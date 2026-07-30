@@ -2,6 +2,7 @@
 from typing import Any, Dict, List, Optional, Sequence, Type, Union
 
 import anyio
+from fastapi_admin.widgets.inputs import ManyToMany
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
@@ -393,13 +394,26 @@ class DrinkView(ModelView):
                     HasOne('scale', identity='scale', exclude_from_list=True),
                     HasOne('body', identity='body', exclude_from_list=True),
                     ]
-    many = ["food_associations",      # Связь с промежуточной таблицей DrinkFood
-            "foods",                  # Прямая Many-to-Many связь с Food
-            "varietal_associations",  # Связь с промежуточной таблицей DrinkVarietal
-            "varietals"]
+    many = [HasMany("food_associations",
+                    identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
+                    label="Связи с едой"),
+            ManyToMany("foods",
+                       identity="food",  # Должно совпадать с identity у FoodView
+                       label="Блюда"
+                       ),
+            HasMany("varietal_associations",
+                    identity="drink_varietal",
+                    # Должно совпадать с identity у DrinkVarietalView
+                    label="Доли сортов"
+                    ),
+            ManyToMany("varietals",
+                       identity="varietal",  # Должно совпадать с identity у VarietalView
+                       label="Сорта винограда"
+                       )
+            ]
+    extra_fields.extend(many)
     fields[3:3] = extra_fields
-    fields.extend(many)
-    # sortable_fields: list = [field.name for field in fields if field.orderable]
+    sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"subcategory": Subcategory.name,
                               "site": Site.name,
                               "parcel": Parcel.name,
@@ -417,6 +431,7 @@ class DrinkVarietalView(ModelView):
     identity = "drink_varietal"
     label = "Пропорции сортов"
     fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
+
 
 class DrinkFoodView(ModelView):
     identity = "drink_food"
