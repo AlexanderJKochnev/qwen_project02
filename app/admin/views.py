@@ -377,6 +377,18 @@ class HandbookView(ModelView):
     fields = core_fields()
 
 
+class DrinkVarietalView(ModelView):
+    identity = "drink_varietal"
+    label = "Пропорции сортов"
+    fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
+
+
+class DrinkFoodView(ModelView):
+    identity = "drink_food"
+    label = "Связи Напиток-Еда"
+    fields = ["drink_id", "food_id", "drink", "food"]
+
+
 class DrinkView(ModelView):
     pk_attr = "id"
     fields = drink_fields()
@@ -424,18 +436,6 @@ class DrinkView(ModelView):
                               "glassware": Glassware.name,
                               "scale": Scale.name,
                               "body": Body.name}
-
-
-class DrinkVarietalView(ModelView):
-    identity = "drink_varietal"
-    label = "Пропорции сортов"
-    fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
-
-
-class DrinkFoodView(ModelView):
-    identity = "drink_food"
-    label = "Связи Напиток-Еда"
-    fields = ["drink_id", "food_id", "drink", "food"]
 
 
 class AutoView(ModelView):
