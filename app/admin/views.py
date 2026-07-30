@@ -393,7 +393,12 @@ class DrinkView(ModelView):
                     HasOne('scale', identity='scale', exclude_from_list=True),
                     HasOne('body', identity='body', exclude_from_list=True),
                     ]
+    many = ["food_associations",      # Связь с промежуточной таблицей DrinkFood
+            "foods",                  # Прямая Many-to-Many связь с Food
+            "varietal_associations",  # Связь с промежуточной таблицей DrinkVarietal
+            "varietals"]
     fields[3:3] = extra_fields
+    fields.extend(many)
     sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"subcategory": Subcategory.name,
                               "site": Site.name,
