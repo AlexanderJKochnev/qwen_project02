@@ -2,7 +2,6 @@
 from typing import Any, Dict, List, Optional, Sequence, Type, Union
 
 import anyio
-from fastapi_admin.widgets.inputs import ManyToMany
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
@@ -397,19 +396,19 @@ class DrinkView(ModelView):
     many = [HasMany("food_associations",
                     identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
                     label="Связи с едой"),
-            ManyToMany("foods",
-                       identity="food",  # Должно совпадать с identity у FoodView
-                       label="Блюда"
-                       ),
+            HasMany("foods",
+                    identity="food",  # Должно совпадать с identity у FoodView
+                    label="Блюда"
+                    ),
             HasMany("varietal_associations",
                     identity="drink_varietal",
                     # Должно совпадать с identity у DrinkVarietalView
                     label="Доли сортов"
                     ),
-            ManyToMany("varietals",
-                       identity="varietal",  # Должно совпадать с identity у VarietalView
-                       label="Сорта винограда"
-                       )
+            HasMany("varietals",
+                    identity="varietal",  # Должно совпадать с identity у VarietalView
+                    label="Сорта винограда"
+                    )
             ]
     extra_fields.extend(many)
     fields[3:3] = extra_fields
