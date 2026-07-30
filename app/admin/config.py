@@ -15,13 +15,13 @@ from starlette_admin.i18n import (get_locale, get_locale_display_name, get_timez
 from starlette_admin.views import BaseModelView, DropDown, Link
 
 from app.admin.auth import AdminAuthProvider
-from app.admin.views import AutoView, CategoryView, CountryView, DrinkView, FoodView, HandbookView, ItemView, \
-    ParcelView, ProducerTitleView, ProducerView, PromptView, RegionView, SiteView, SourceView, SubcategoryView, \
-    SubregionView, SuperFoodView, TranslateHelperView, UserAdminView, VarietalView
+from app.admin.views import AutoView, CategoryView, CountryView, DrinkFoodView, DrinkVarietalView, DrinkView, FoodView, \
+    HandbookView, ItemView, ParcelView, ProducerTitleView, ProducerView, PromptView, RegionView, SiteView, SourceView, \
+    SubcategoryView, SubregionView, SuperFoodView, TranslateHelperView, UserAdminView, VarietalView
 from app.auth.models import User
-from app.support import BaseIngredient, Body, Category, Classification, Country, Designation, Drink, Food, Glassware, \
-    Item, Parcel, Producer, ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, TastingNote, \
-    Varietal, VintageConfig
+from app.support import BaseIngredient, Body, Category, Classification, Country, Designation, Drink, DrinkFood, \
+    DrinkVarietal, Food, Glassware, Item, Parcel, Producer, ProducerTitle, Region, Scale, Site, Source, Subcategory, \
+    Subregion, Superfood, TastingNote, Varietal, VintageConfig
 from app.support.ollama.model import ISOLanguage, Prompt, Proption, WriterRule
 from app.support.vllm.model import TranslateHelper
 
@@ -103,6 +103,8 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
     pairing = [VarietalView(Varietal, identity='varietal', label='Сорта винограда'),
                SuperFoodView(Superfood, identity='superfood', label='Тип продуктов'),
                FoodView(Food, identity='food', label='Продукты'),
+               DrinkVarietalView(DrinkVarietal, identity='drinkvarietal', label='Сорта винограда, входящие в состав'),
+               DrinkFoodView(DrinkFood, identity='drinkfood', label='Сочетание с продуктами'),
                ]
     producer = [ProducerTitleView(ProducerTitle, identity='producertitle', label='Тип производителя'),
                 ProducerView(Producer, identity='producer', label='Производитель')]

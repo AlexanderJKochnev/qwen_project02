@@ -361,7 +361,7 @@ class FoodView(ModelView):
     pk_attr = "id"
     fields = core_fields()
     fields.insert(2, HasOne('superfood', identity='superfood'))
-    fields.insert(3, HasMany('drinks', identity='drink'))  # , exclude_from_list=True, exclude_from_detail=True))
+    fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True))  # , exclude_from_detail=True))
     sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"superfood": Superfood.name, }
 
@@ -369,7 +369,7 @@ class FoodView(ModelView):
 class VarietalView(ModelView):
     pk_attr = "id"
     fields = core_fields()
-    fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True, exclude_from_detail=True))
+    fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True))  # , exclude_from_detail=True))
 
 
 class HandbookView(ModelView):
@@ -406,6 +406,17 @@ class DrinkView(ModelView):
                               "glassware": Glassware.name,
                               "scale": Scale.name,
                               "body": Body.name}
+
+
+class DrinkVarietalView(ModelView):
+    identity = "drink_varietal"
+    label = "Пропорции сортов"
+    fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
+
+class DrinkFoodView(ModelView):
+    identity = "drink_food"
+    label = "Связи Напиток-Еда"
+    fields = ["drink_id", "food_id", "drink", "food"]
 
 
 class AutoView(ModelView):
