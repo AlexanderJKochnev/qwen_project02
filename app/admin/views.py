@@ -412,11 +412,11 @@ class DrinkView(ModelView):
                     identity="food",  # Должно совпадать с identity у FoodView
                     label="Блюда"
                     ),
-            HasMany("varietal_associations",
-                    identity="drink_varietal",
-                    # Должно совпадать с identity у DrinkVarietalView
-                    label="Доли сортов"
-                    ),
+            # HasMany("varietal_associations",
+            #         identity="drink_varietal",
+            #         # Должно совпадать с identity у DrinkVarietalView
+            #         label="Доли сортов"
+            #         ),
             HasMany("varietals",
                     identity="varietal",  # Должно совпадать с identity у VarietalView
                     label="Сорта винограда"
