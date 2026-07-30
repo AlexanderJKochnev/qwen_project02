@@ -399,7 +399,7 @@ class DrinkView(ModelView):
             "varietals"]
     fields[3:3] = extra_fields
     fields.extend(many)
-    sortable_fields: list = [field.name for field in fields if field.orderable]
+    # sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"subcategory": Subcategory.name,
                               "site": Site.name,
                               "parcel": Parcel.name,
