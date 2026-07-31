@@ -405,21 +405,21 @@ class DrinkView(ModelView):
                     HasOne('scale', identity='scale', exclude_from_list=True),
                     HasOne('body', identity='body', exclude_from_list=True),
                     ]
-    many = [HasOne("food_associations",
-                   identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
-                   label="Связи с едой"),
+    many = [HasMany("food_associations",
+                    identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
+                    label="Связи с едой", exclude_from_list=True),
             HasMany("foods",
                     identity="food",  # Должно совпадать с identity у FoodView
-                    label="Блюда"
+                    label="Блюда", exclude_from_list=True
                     ),
-            HasOne("varietal_associations",
-                   identity="drink_varietal",
-                   # Должно совпадать с identity у DrinkVarietalView
-                   label="Доли сортов"
-                   ),
+            HasMany("varietal_associations",
+                    identity="drink_varietal",
+                    # Должно совпадать с identity у DrinkVarietalView
+                    label="Доли сортов", exclude_from_list=True
+                    ),
             HasMany("varietals",
                     identity="varietal",  # Должно совпадать с identity у VarietalView
-                    label="Сорта винограда"
+                    label="Сорта винограда", exclude_from_list=True
                     )
             ]
     extra_fields.extend(many)
