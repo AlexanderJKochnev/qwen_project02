@@ -103,8 +103,8 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
     pairing = [VarietalView(Varietal, identity='varietal', label='Сорта винограда'),
                SuperFoodView(Superfood, identity='superfood', label='Тип продуктов'),
                FoodView(Food, identity='food', label='Продукты'),
-               DrinkVarietalView(DrinkVarietal, identity='drinkvarietal', label='Сорта винограда, входящие в состав'),
-               DrinkFoodView(DrinkFood, identity='drinkfood', label='Сочетание с продуктами'),
+               DrinkVarietalView(DrinkVarietal, identity='drink_varietal', label='Сорта винограда, входящие в состав'),
+               DrinkFoodView(DrinkFood, identity='drink_food', label='Сочетание с продуктами'),
                ]
     producer = [ProducerTitleView(ProducerTitle, identity='producertitle', label='Тип производителя'),
                 ProducerView(Producer, identity='producer', label='Производитель')]
