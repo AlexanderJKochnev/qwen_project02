@@ -405,14 +405,14 @@ class DrinkView(ModelView):
                     HasOne('scale', identity='scale', exclude_from_list=True),
                     HasOne('body', identity='body', exclude_from_list=True),
                     ]
-    many = [HasMany("food_associations",
+    many = [HasOne("food_associations",
                    identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
                    label="Связи с едой"),
             HasMany("foods",
                     identity="food",  # Должно совпадать с identity у FoodView
                     label="Блюда"
                     ),
-            HasMany("varietal_associations",
+            HasOne("varietal_associations",
                    identity="drink_varietal",
                    # Должно совпадать с identity у DrinkVarietalView
                    label="Доли сортов"
