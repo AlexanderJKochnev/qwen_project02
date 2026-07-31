@@ -6,8 +6,8 @@ from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
-from starlette_admin import RequestAction
-from starlette_admin.contrib.sqla import ModelView
+from starlette_admin import link_row_action, RequestAction
+from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
     PasswordField, RelationField, StringField, TextAreaField
@@ -18,11 +18,21 @@ from app.support import Body, Category, Classification, Country, Designation, Gl
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
 
-class CustomModelView(ModelView):
-    """
-    нигде не используется - просто если нужно будет перегрузить
+class ModelView(CoreModelView):
     """
 
+    """
+    row_actions = ["view", "edit", "delete", "go_back"]
+
+    @link_row_action(
+        name="go_back", text="Назад", icon_class="fas fa-arrow-left",  # Иконка стрелки назад
+    )
+    def go_back_row_action(self, request: Request, pk: Any) -> str:
+        # Используем HTTP-реферер для возврата на предыдущую страницу
+        # или ссылку на список, если реферера нет
+        return request.headers.get("referer") or "/admin"
+
+    """
     def __init__(self,
                  model: Type[Any],
                  icon: Optional[str] = None,
@@ -32,10 +42,7 @@ class CustomModelView(ModelView):
                  converter: Optional[BaseSQLAModelConverter] = None,
                  ):
         super().__init__(model, icon, name, label, identity, converter)
-        # if self.sortable_field_mapping:
-        #     self.sortable_fields.extend(self.sortable_field_mapping.keys())
-        #     print(f'{self.sortable_field_mapping=}')
-        #     print(f'==={name=}======{self.sortable_fields=}')
+    """
 
 
 class UserAdminView(ModelView):
