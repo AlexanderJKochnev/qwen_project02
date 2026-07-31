@@ -380,13 +380,13 @@ class HandbookView(ModelView):
 class DrinkVarietalView(ModelView):
     identity = "drink_varietal"
     label = "Пропорции сортов"
-    fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
+    # fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
 
 
 class DrinkFoodView(ModelView):
     identity = "drink_food"
     label = "Связи Напиток-Еда"
-    fields = ["drink_id", "food_id", "drink", "food"]
+    # fields = ["drink_id", "food_id", "drink", "food"]
 
 
 class DrinkView(ModelView):
