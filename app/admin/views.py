@@ -2,6 +2,7 @@
 from typing import Any, Dict, List, Optional, Sequence, Type, Union
 
 import anyio
+from markupsafe import Markup
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
@@ -22,15 +23,10 @@ class ModelView(CoreModelView):
     """
 
     """
-    row_actions = ["view", "edit", "delete", "go_back"]
-
-    @link_row_action(
-        name="go_back", text="Назад", icon_class="fas fa-arrow-left",  # Иконка стрелки назад
+    description = Markup(
+        '<a href="javascript:history.back()" class="btn btn-sm btn-secondary mb-3">'
+        '<i class="fa fa-arrow-left me-2"></i>Назад</a>'
     )
-    def go_back_row_action(self, request: Request, pk: Any) -> str:
-        # Используем HTTP-реферер для возврата на предыдущую страницу
-        # или ссылку на список, если реферера нет
-        return request.headers.get("referer") or "/admin"
 
     """
     def __init__(self,
