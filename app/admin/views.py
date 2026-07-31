@@ -380,13 +380,13 @@ class HandbookView(ModelView):
 class DrinkVarietalView(ModelView):
     identity = "drink_varietal"
     label = "Пропорции сортов"
-    # fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
+    fields = ["drink_id", "varietal_id", "percentage", "drink", "varietal"]
 
 
 class DrinkFoodView(ModelView):
     identity = "drink_food"
     label = "Связи Напиток-Еда"
-    # fields = ["drink_id", "food_id", "drink", "food"]
+    fields = ["drink_id", "food_id", "drink", "food"]
 
 
 class DrinkView(ModelView):
@@ -405,14 +405,14 @@ class DrinkView(ModelView):
                     HasOne('scale', identity='scale', exclude_from_list=True),
                     HasOne('body', identity='body', exclude_from_list=True),
                     ]
-    many = [HasOne("food_associations",
+    many = [HasMany("food_associations",
                    identity="drink_food",      # Должно совпадать с identity у DrinkFoodView
                    label="Связи с едой"),
             HasMany("foods",
                     identity="food",  # Должно совпадать с identity у FoodView
                     label="Блюда"
                     ),
-            HasOne("varietal_associations",
+            HasMany("varietal_associations",
                    identity="drink_varietal",
                    # Должно совпадать с identity у DrinkVarietalView
                    label="Доли сортов"
