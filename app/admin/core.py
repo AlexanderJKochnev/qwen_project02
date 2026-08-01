@@ -2,10 +2,13 @@
 """
 core component of views
 """
-
-from starlette_admin import ColorField, DateTimeField, IntegerField, StringField, TextAreaField
+from markupsafe import Markup
+from starlette.requests import Request
+from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, StringField, TextAreaField
 
 from app.core.config.project_config import settings
+
+IMAGE_BASE_URL = settings.VITE_API_URL
 
 
 class HandBooksFieldsCore():
@@ -80,8 +83,52 @@ class CleanColorField(ColorField):
     help_text = 'Цвет фона на изображении'
 
 
-"""
-    EnumField(
-                    "language",
-                    choices=[("cpp", "C++"), ("py", "Python"), ("text", "Plain Text")],
-"""
+class SeaweedImageField(BaseField):
+    """Кастомное поле для отображения изображений из массива seaweed_fids."""
+
+    async def render_list(self, request: Request, value: list[str]) -> str:
+        """Отображение миниатюры (thumbnail) в таблице списка."""
+        if not value or len(value) < 2:
+            return Markup("<em>Нет фото</em>")
+
+        # Индекс 1 — это thumbnail
+        thumb_id = value[1]
+        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}"
+
+        return Markup(
+            f'<img src="{url}" style="max-height: 50px; max-width: 50px; object-fit: cover; border-radius: 4px;">'
+        )
+
+    async def render_details(self, request: Request, value: list[str]) -> str:
+        """Отображение полного изображения на странице просмотра (Read)."""
+        if not value or len(value) < 1:
+            return Markup("<em>Нет фото</em>")
+
+        # Индекс 0 — это целое изображение
+        full_id = value[0]
+        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}"
+
+        return Markup(
+            f'<a href="{url}" target="_blank">'
+            f'<img src="{url}" style="max-height: 300px; max-width: 100%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">'
+            f'</a>'
+        )
+
+    async def render_form(self, request: Request, value: list[str]) -> str:
+        """Отображение превью полного изображения на странице редактирования (Edit)."""
+        # Рендерим дефолтное поле (по умолчанию BaseField рендерит текстовый инпут)
+        form_input = await super().render_form(request, value)
+
+        if not value or len(value) < 1:
+            return form_input
+
+        # Индекс 0 — целое изображение
+        full_id = value[0]
+        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}"
+
+        preview_html = (f'<div style="margin-top: 10px;">'
+                        f'<p><small style="color: #6c757d;">Текущее изображение (оригинал):</small></p>'
+                        f'<img src="{url}" style="max-height: 150px; border-radius: 4px; border: 1px solid #dee2e6;">'
+                        f'</div>')
+
+        return Markup(f"{form_input}{preview_html}")

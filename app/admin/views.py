@@ -1,19 +1,18 @@
 # app.admin.views.py
-from typing import Any, Dict, List, Optional, Sequence, Type, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 import anyio
-from markupsafe import Markup
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
-from starlette_admin import link_row_action, RequestAction
+from starlette_admin import RequestAction
+from starlette_admin.actions import ActionRow
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
-from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
     PasswordField, RelationField, StringField, TextAreaField
 
-from app.admin.core import HandBooksFieldsCore
+from app.admin.core import HandBooksFieldsCore, SeaweedImageField
 from app.core.enum import Lang2
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
@@ -23,22 +22,20 @@ class ModelView(CoreModelView):
     """
 
     """
-    description = Markup(
-        '<a href="javascript:history.back()" class="btn btn-sm btn-secondary mb-3">'
-        '<i class="fa fa-arrow-left me-2"></i>Назад</a>'
-    )
 
-    """
-    def __init__(self,
-                 model: Type[Any],
-                 icon: Optional[str] = None,
-                 name: Optional[str] = None,
-                 label: Optional[str] = None,
-                 identity: Optional[str] = None,
-                 converter: Optional[BaseSQLAModelConverter] = None,
-                 ):
-        super().__init__(model, icon, name, label, identity, converter)
-    """
+    def init_actions(self):
+        actions = super().init_actions() or []
+
+        # Добавляем кастомное действие в начало списка кнопок
+        actions.insert(
+            0, ActionRow(
+                name="go_back", text="Назад", icon="fa fa-arrow-left",
+                # JS-код, который сработает при клике вместо отправки запроса на бэкенд
+                action="javascript:history.back()",  # Делаем её серой (secondary) кнопкой, а не синей (primary)
+                custom_class="btn-secondary"
+            )
+        )
+        return actions
 
 
 class UserAdminView(ModelView):
@@ -446,7 +443,7 @@ class AutoView(ModelView):
 
 
 class ItemView(ModelView):
-    fields = ["id", "drink", "vol", "price", "seaweed_fids"]
+    fields = ["id", "drink", "vol", "price", SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
     select_related = ["subcategory", "subcategory.category"]
 
 

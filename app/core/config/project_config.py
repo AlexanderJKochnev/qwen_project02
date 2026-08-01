@@ -277,6 +277,7 @@ class Settings(BaseSettings):
     TXT_MIN_WORD_LENGTH: int = 3
     TXT_STROKE_WIDTH: int = 1
     TXT_ALIGNMENT: str = 'center'
+    VITE_API_URL: str
 
     model_config = SettingsConfigDict(env_file=get_path_to_root(),
                                       env_file_encoding='utf-8',
@@ -332,7 +333,6 @@ class Settings(BaseSettings):
     @property
     def drink_fields(self):
         return strtolist(self.DRINK_FIELDS)
-
 
     @property
     def type2_fields(self) -> list:
