@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
 from starlette_admin import RequestAction
-from starlette_admin.actions import ActionRow
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
     PasswordField, RelationField, StringField, TextAreaField
@@ -22,21 +21,7 @@ class ModelView(CoreModelView):
     """
 
     """
-
-    def init_actions(self):
-        actions = super().init_actions() or []
-
-        # Добавляем кастомное действие в начало списка кнопок
-        actions.insert(
-            0, ActionRow(
-                name="go_back", text="Назад", icon="fa fa-arrow-left",
-                # JS-код, который сработает при клике вместо отправки запроса на бэкенд
-                action="javascript:history.back()",  # Делаем её серой (secondary) кнопкой, а не синей (primary)
-                custom_class="btn-secondary"
-            )
-        )
-        return actions
-
+    pass
 
 class UserAdminView(ModelView):
     # Явно декларируем поля для форм и таблиц с правильными типами из starlette_admin.fields
