@@ -23,6 +23,7 @@ class ModelView(CoreModelView):
     """
     pass
 
+
 class UserAdminView(ModelView):
     # Явно декларируем поля для форм и таблиц с правильными типами из starlette_admin.fields
     fields = [IntegerField("id", label="ID"), StringField("username", label="Имя пользователя", required=True),
@@ -430,6 +431,7 @@ class AutoView(ModelView):
 class ItemView(ModelView):
     fields = ["id", "drink", "vol", "price", SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
     select_related = ["subcategory", "subcategory.category"]
+
 
 
 class TranslateHelperView(ModelView):
