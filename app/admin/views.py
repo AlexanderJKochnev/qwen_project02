@@ -8,8 +8,8 @@ from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
 from starlette_admin import RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
-from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
-    PasswordField, RelationField, StringField, TextAreaField
+from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
+    IntegerField, PasswordField, RelationField, StringField, TextAreaField
 
 from app.admin.core import HandBooksFieldsCore, SeaweedImageField
 from app.core.enum import Lang2
@@ -429,7 +429,9 @@ class AutoView(ModelView):
 
 
 class ItemView(ModelView):
-    fields = ["id", "drink", "vol", "price", SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
+    fields = [ImageField("admin_image", label="Изображение"),
+              "id", "drink", "vol", "price",
+              SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
     select_related = ["subcategory", "subcategory.category"]
 
 
