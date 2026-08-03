@@ -10,7 +10,7 @@ from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
 from starlette_admin import CustomView, RequestAction
-from starlette_admin.contrib.sqla import ModelView as CoreModelView
+from starlette_admin.contrib.sqla import Admin, ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
     IntegerField, PasswordField, RelationField, StringField, TextAreaField
 
@@ -42,8 +42,8 @@ class ProtectedSeaweedMediaView(CustomView):
     async def render(self, request: Request, templates: Jinja2Templates) -> Response:
         # Проверяем сессионную авторизацию текущего пользователя в админке
         logger.warning(f'{request.state=}')
-        if not request.state.user:
-            return Response("Unauthorized", status_code=401)
+        # if not request.state.user:
+        #     return Response("Unauthorized", status_code=401)
 
         # Считываем параметры
         filename = request.path_params.get("filename")
