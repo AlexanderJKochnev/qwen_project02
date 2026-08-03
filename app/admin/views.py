@@ -40,11 +40,8 @@ class ProtectedSeaweedMediaView(CustomView):
         )
 
     async def render(self, request: Request, templates: Jinja2Templates) -> Response:
-        # Проверяем сессионную авторизацию текущего пользователя в админке
-        logger.warning(f'{request.state=}')
-        # if not request.state.user:
-        #     return Response("Unauthorized", status_code=401)
-
+        # Не проверяем сессионную авторизацию текущего пользователя в админке
+        logger.info(f'{request.state=}')
         # Считываем параметры
         filename = request.path_params.get("filename")
         content_type = request.query_params.get("content_type", "image/jpeg")

@@ -94,18 +94,14 @@ class ProtectedSeaweedImageField0(ImageField):
     ) -> Any:
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
-        logger.info(f'1.{serialized=}')
 
         # Если файл в базе есть и поле заполнено
         if serialized:
-            # Достаем чистый базовый путь админки из scope (например, '/admin')
-            # Это нативный способ ASGI, он никогда не вернет ошибку или мусор
-            admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
-            logger.warning(f'2.{admin_base_path=}')
+            # admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
+            # logger.warning(f'2.{admin_base_path=}')
             for k in ('url', 'thumbnail_url'):
                 if k in serialized:
                     file_id = serialized.get(k).split('/')[-1]
-                    # path = f"{admin_base_path}/protected-seaweed-media/{filename}"
                     clean_thumb_url = request.url_for("admin:protected_media", filename=file_id)
                     path = str(clean_thumb_url)
                     logger.warning(f'{k}...{path=}')
