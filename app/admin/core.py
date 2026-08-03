@@ -106,6 +106,8 @@ class ProtectedSeaweedImageField(ImageField):
                 if k in serialized:
                     file_id = serialized.get(k).split('/')[-1]
                     path = f"{admin_base_path}/protected-seaweed-media/{file_id}"
+                    clean_thumb_url = request.url_for("admin:protected_media", filename = thumb_fid)
+                    path = str(clean_thumb_url)
                     logger.warning(f'{k}...{path=}')
                     content_type = serialized.get("content_type", "image/jpeg")
                     clean_url = URL(path).include_query_params(content_type=content_type)
