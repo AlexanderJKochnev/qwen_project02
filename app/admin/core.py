@@ -109,16 +109,6 @@ class ProtectedSeaweedImageField0(ImageField):
             serialized.pop('thumbnail_url')
             return serialized
 
-            # admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
-            # logger.warning(f'2.{admin_base_path=}')
-            for k in ('url', 'thumbnail_url'):
-                if k in serialized:
-                    file_id = serialized.get(k).split('/')[-1]
-                    clean_thumb_url = request.url_for("admin:protected_media", filename=file_id)
-                    path = str(clean_thumb_url)
-                    content_type = serialized.get("content_type", "image/jpeg")
-                    clean_url = URL(path).include_query_params(content_type=content_type)
-                    serialized[k] = str(clean_url)
         return serialized
 
 
