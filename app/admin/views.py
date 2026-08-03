@@ -28,13 +28,11 @@ class ModelView(CoreModelView):
 
 class ProtectedSeaweedMediaView(CustomView):
     def __init__(self, seaweed_base_url: str, **kwargs: Any):
-        # Базовый URL к вашему SeaweedFS
+        # Гарантируем, что базовый URL к SeaweedFS заканчивается на слэш
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
 
         super().__init__(
-            path="/protected-seaweed-media/{filename}", name="protected_media",
-            # Фиксируем имя роута для url_for
-            add_to_menu=False,  # Прячем из бокового меню админки
+            path="/protected-seaweed-media/{filename}", add_to_menu=False,  # Скрываем из бокового меню админки
             **kwargs
         )
 
@@ -47,7 +45,7 @@ class ProtectedSeaweedMediaView(CustomView):
         filename = request.path_params.get("filename")
         content_type = request.query_params.get("content_type", "image/jpeg")
 
-        # URL до самого файла внутри SeaweedFS
+        # Полный внутренний URL до файла в SeaweedFS
         seaweed_file_url = f"{self.seaweed_base_url}{filename}"
 
         # Стримим файл напрямую из SeaweedFS клиенту

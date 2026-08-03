@@ -98,13 +98,16 @@ class ProtectedSeaweedImageField(ImageField):
             filename = serialized.get("filename")
             content_type = serialized.get("content_type", "image/jpeg")
 
-            # Нативно генерируем ссылку на наш защищенный эндпоинт
-            # "admin" — имя админки, "protected_media" — имя вьюхи
-            clean_url = request.url_for(
-                "admin:protected_media", filename=filename
-            ).include_query_params(content_type=content_type)
+            # Из состояния админки берем её легальный базовый путь (например, '/admin')
+            admin_base_path = request.state.admin.base_url.rstrip("/")
 
-            # Передаем готовую строку со всеми параметрами во фронтенд
+            # Формируем путь до нашего CustomView
+            protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
+
+            # Используем родной класс URL из Starlette для добавления query_params
+            clean_url = URL(protected_path).include_query_params(content_type=content_type)
+
+            # Передаем готовую строку во фронтенд
             serialized["url"] = str(clean_url)
 
         return serialized
