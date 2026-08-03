@@ -457,7 +457,7 @@ class SeaweedsRouter:
         получение прямой ссылки изображения по fid напрямую из seaweed
         """
         image_url: dict = await service.get_direct_url(fid)
-        return ResponseJust(image_url)
+        return image_url
 
 class SeaweedDirectRouter:
     """
