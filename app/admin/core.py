@@ -95,31 +95,22 @@ class ProtectedSeaweedImageField(ImageField):
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
 
+        # Если файл в базе есть и поле заполнено
         if serialized and "url" in serialized:
             filename = serialized.get("filename")
             content_type = serialized.get("content_type", "image/jpeg")
 
-            # Извлекаем корень админки из текущего URL (например, из '/admin/product/list' получим '/admin')
-            # Находим первое вхождение пути, если админка имеет кастомный префикс
-            current_path = request.url.path
+            # Достаем чистый базовый путь админки из scope (например, '/admin')
+            # Это нативный способ ASGI, он никогда не вернет ошибку или мусор
+            admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
 
-            # По умолчанию ищем стандартный префикс. Если у вас в Admin(base_url="/something"), замените "admin" на него
-            admin_prefix = "admin"
-
-            # Безопасно отрезаем всё, что идет после префикса админки
-            if f"/{admin_prefix}" in current_path:
-                base_parts = current_path.split(f"/{admin_prefix}")
-                admin_base_path = f"{base_parts[0]}/{admin_prefix}".rstrip("/")
-            else:
-                admin_base_path = "/admin"  # Дефолтный фолбек
-
-            # Формируем путь до нашего CustomView
+            # Собираем правильный относительный URL до нашего CustomView
             protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
 
-            # Используем родной класс URL из Starlette для добавления query_params
+            # Безопасно добавляем query-параметры (content_type)
             clean_url = URL(protected_path).include_query_params(content_type=content_type)
 
-            # Передаем готовую строку во фронтенд
+            # Перезаписываем URL валидной строкой. Теперь DataTables получит корректный JSON!
             serialized["url"] = str(clean_url)
 
         return serialized

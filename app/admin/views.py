@@ -28,28 +28,27 @@ class ModelView(CoreModelView):
 
 class ProtectedSeaweedMediaView(CustomView):
     def __init__(self, seaweed_base_url: str, **kwargs: Any):
-        # Гарантируем, что базовый URL к SeaweedFS заканчивается на слэш
+        # Убеждаемся, что адрес SeaweedFS заканчивается на слэш
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
 
         super().__init__(
-            path="/protected-seaweed-media/{filename}",
-            add_to_menu=False,  # Скрываем из бокового меню админки
+            path="/protected-seaweed-media/{filename}", add_to_menu=False,  # Скрываем из бокового меню админки
             **kwargs
         )
 
     async def render(self, request: Request) -> Response:
-        # Проверяем авторизацию сессии в админке
+        # Проверяем сессионную авторизацию текущего пользователя в админке
         if not request.state.user:
             return Response("Unauthorized", status_code=401)
 
-        # Достаем параметры из пути и query-строки
+        # Считываем параметры
         filename = request.path_params.get("filename")
         content_type = request.query_params.get("content_type", "image/jpeg")
 
-        # Полный внутренний URL до файла в SeaweedFS
+        # Ссылка на файл в самом SeaweedFS
         seaweed_file_url = f"{self.seaweed_base_url}{filename}"
 
-        # Стримим файл напрямую из SeaweedFS клиенту
+        # Стримим файл напрямую из SeaweedFS в браузер клиента чанками
         async def stream_file():
             async with httpx.AsyncClient() as client:
                 async with client.stream("GET", seaweed_file_url) as r:
