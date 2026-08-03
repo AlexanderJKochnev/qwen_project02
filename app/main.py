@@ -31,6 +31,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.config import setup_starlette_admin
+from app.admin.route_finder import log_all_admin_routes
 from app.auth.routers import auth_router, user_router
 from app.core.config.database.click_async import ClickHouseManager, get_dump  # , get_ch_client
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
@@ -231,6 +232,7 @@ app.add_middleware(
 )
 
 setup_starlette_admin(app, db_manager.engine)
+log_all_admin_routes(app)
 
 app.include_router(ApiRouter().router)
 app.include_router(GemmaRouter().router)
