@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
+from starlette.templating import Jinja2Templates
 from starlette_admin import CustomView, RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
@@ -38,7 +39,7 @@ class ProtectedSeaweedMediaView(CustomView):
             **kwargs
         )
 
-    async def render(self, request: Request) -> Response:
+    async def render(self, request: Request, templates: Jinja2Templates) -> Response:
         # Проверяем сессионную авторизацию текущего пользователя в админке
         if not request.state.user:
             return Response("Unauthorized", status_code=401)
