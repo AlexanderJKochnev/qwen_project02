@@ -122,6 +122,7 @@ class ProtectedSeaweedImageField(ImageField):
         self, request: Request, value: Any, action: RequestAction
     ) -> Any:
         serialized = await super().serialize_value(request, value, action)
+        logger.warning(f'0.{serialized=}')
         if not serialized:
             return None
 
