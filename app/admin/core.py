@@ -98,8 +98,19 @@ class ProtectedSeaweedImageField(ImageField):
             filename = serialized.get("filename")
             content_type = serialized.get("content_type", "image/jpeg")
 
-            # Из состояния админки берем её легальный базовый путь (например, '/admin')
-            admin_base_path = request.state.admin.base_url.rstrip("/")
+            # Извлекаем корень админки из текущего URL (например, из '/admin/product/list' получим '/admin')
+            # Находим первое вхождение пути, если админка имеет кастомный префикс
+            current_path = request.url.path
+
+            # По умолчанию ищем стандартный префикс. Если у вас в Admin(base_url="/something"), замените "admin" на него
+            admin_prefix = "admin"
+
+            # Безопасно отрезаем всё, что идет после префикса админки
+            if f"/{admin_prefix}" in current_path:
+                base_parts = current_path.split(f"/{admin_prefix}")
+                admin_base_path = f"{base_parts[0]}/{admin_prefix}".rstrip("/")
+            else:
+                admin_base_path = "/admin"  # Дефолтный фолбек
 
             # Формируем путь до нашего CustomView
             protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
