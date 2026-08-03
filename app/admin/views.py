@@ -32,7 +32,8 @@ class ProtectedSeaweedMediaView(CustomView):
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
 
         super().__init__(
-            path="/protected-seaweed-media/{filename}", add_to_menu=False,  # Скрываем из бокового меню админки
+            path="/protected-seaweed-media/{filename}",
+            add_to_menu=False,  # Скрываем из бокового меню админки
             **kwargs
         )
 
