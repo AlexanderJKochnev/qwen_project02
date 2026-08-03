@@ -1,6 +1,6 @@
 # app.admin.views.py
 from typing import Any, Dict, List, Optional, Sequence, Union
-
+from loguru import logger
 import anyio
 import httpx
 from sqlalchemy import or_
@@ -41,6 +41,7 @@ class ProtectedSeaweedMediaView(CustomView):
 
     async def render(self, request: Request, templates: Jinja2Templates) -> Response:
         # Проверяем сессионную авторизацию текущего пользователя в админке
+        logger.warning(f'{request.state=}')
         if not request.state.user:
             return Response("Unauthorized", status_code=401)
 
