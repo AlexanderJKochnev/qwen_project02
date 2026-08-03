@@ -11,7 +11,7 @@ from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
     IntegerField, PasswordField, RelationField, StringField, TextAreaField
 
-from app.admin.core import HandBooksFieldsCore, SeaweedImageField
+from app.admin.core import HandBooksFieldsCore, ProxyImageField, SeaweedImageField
 from app.core.enum import Lang2
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
@@ -430,10 +430,10 @@ class AutoView(ModelView):
 
 class ItemView(ModelView):
     fields = [ImageField("admin_image", label="Изображение"),
+              ProxyImageField("admin_image", label="Изображение"),
               "id", "drink", "vol", "price",
               SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
     select_related = ["subcategory", "subcategory.category"]
-
 
 
 class TranslateHelperView(ModelView):

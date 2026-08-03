@@ -2,9 +2,14 @@
 """
 core component of views
 """
+import urllib
+from dataclasses import dataclass
+from typing import Any
+
 from markupsafe import Markup
 from starlette.requests import Request
-from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, StringField, TextAreaField
+from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, RequestAction, StringField, \
+    TextAreaField
 
 from app.core.config.project_config import settings
 
@@ -132,3 +137,29 @@ class SeaweedImageField(BaseField):
                         f'</div>')
 
         return Markup(f"{form_input}{preview_html}")
+
+
+@dataclass
+class ProxyImageField(BaseField):
+    """
+    Кастомное поле, которое генерирует URL к прокси-эндпоинту
+    вместо прямого URL защищенного ресурса.
+    """
+    async def serialize_value(
+        self, request: Request, value: Any, action: RequestAction
+    ) -> dict:
+        if not value:
+            return {}
+
+        # Извлекаем URL. Поле 'thumbnail_url' для миниатюр, 'url' для полного размера.
+        image_url = value.get("thumbnail_url") or value.get("url")
+        if not image_url:
+            return {}
+
+        # Кодируем URL и формируем путь к нашему прокси-эндпоинту
+        encoded_url = urllib.parse.quote(image_url, safe="")
+        proxy_path = f"/admin/image-proxy?url={encoded_url}"
+
+        # Возвращаем словарь с 'url', который является путем к прокси.
+        # На основании этого 'url' starlette-admin сгенерирует тег <img>.
+        return {"url": proxy_path}
