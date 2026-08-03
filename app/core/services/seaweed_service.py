@@ -340,7 +340,9 @@ class SeaweedsService:
         """
             получение url изображения
         """
+        logger.warning(f'{fid=}')
         result: str = await self.fs.get_public_url(fid)
+        logger.warning((f'{result=}'))
         return {'fid': fid,
                 'url': result}
 
