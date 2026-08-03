@@ -110,7 +110,7 @@ class ProtectedSeaweedImageField(ImageField):
             protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
             logger.warning(f'3.{protected_path=}')
             # Безопасно добавляем query-параметры (content_type)
-            clean_url = URL(protected_path).include_query_params(content_type=content_type)
+            clean_url = URL(protected_path)  # .include_query_params(content_type=content_type)
             logger.warning(f'4.{clean_url=}')
 
             # Перезаписываем URL валидной строкой. Теперь DataTables получит корректный JSON!
