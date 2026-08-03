@@ -94,7 +94,7 @@ class ProtectedSeaweedImageField0(ImageField):
     ) -> Any:
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
-        default_fid = request.state.seaweed_fids_default
+        default_fid = request.app.state.seaweed_fids_default
         logger.critical(f'{default_fid=}, {type(default_fid)=}')
         # Если файл в базе есть и поле заполнено
         if serialized:
