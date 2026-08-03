@@ -30,7 +30,8 @@ class ProtectedSeaweedMediaView(CustomView):
     def __init__(self, seaweed_base_url: str, **kwargs: Any):
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
         super().__init__(
-            path="/protected-seaweed-media/{filename}", name="protected_seaweed_media", add_to_menu=False,
+            path="/protected-seaweed-media/{filename}", name="protected_seaweed_media",
+            add_to_menu=False, identity="protected_seaweed_media",
             **kwargs
         )
 

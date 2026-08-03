@@ -99,11 +99,14 @@ class ProtectedSeaweedImageField(ImageField):
         if serialized and "url" in serialized:
             filename = serialized.get("filename")
             content_type = serialized.get("content_type", "image/jpeg")
-            # Генерируем ссылку на наш защищенный эндпоинт
-            base_protected_url = request.url_for(
-                "admin:protected_seaweed_media", filename=filename
-            )
-            # Добавляем content_type в query-параметры (URL-safe)
-            encoded_type = urllib.parse.quote(content_type)
-            serialized["url"] = f"{base_protected_url}?content_type={encoded_type}"
+            # ВАЖНО:
+            # 1. Ссылаемся через двоеточие на маут админки и identity нашей вьюхи.
+            # 2. Передаем обязательный path-параметр `filename`.
+            # 3. Через .include_query_params() красиво добавляем query-строку.
+            clean_url = (request.url_for(
+                "admin:protected_seaweed_media", filename=filename)
+                .include_query_params(content_type=content_type))
+            # Превращаем объект URL в строку для фронтенда
+            serialized["url"] = str(clean_url)
+
         return serialized
