@@ -138,7 +138,6 @@ class SeaweedImageField(BaseField):
         return Markup(f"{form_input}{preview_html}")
 
 
-@dataclass
 class ProxyImageField(BaseField):
     """
     Кастомное поле, которое генерирует URL к прокси-эндпоинту

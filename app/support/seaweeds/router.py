@@ -1,7 +1,7 @@
 # app.core.support.seaweeds.router.py
 from typing import List, Literal
 from app.core.enum import Alignment, COLORS, DRINK_FIELD, ImageProcessing
-from fastapi import File, HTTPException, Path, Query, UploadFile, BackgroundTasks, Request
+from fastapi import File, HTTPException, Path, Query, UploadFile, Request
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
@@ -57,6 +57,10 @@ class SeaweedsRouter:
         )
         self.router.add_api_route(
             "/direct/{fid}", self.get_direct_by_fid, methods=["GET"],
+            openapi_extra={'x-request-schema': None}
+        )
+        self.router.add_api_route(
+            "/direct_url/{fid}", self.get_direct_url_by_fid, methods=["GET"],
             openapi_extra={'x-request-schema': None}
         )
         self.router.add_api_route(
@@ -447,3 +451,28 @@ class SeaweedsRouter:
         service = get_service('Item')
         response: bytes = await service.test_generate_image_by_background(request, id, result, session)
         return ResponseStreaming(response)
+
+    async def get_direct_url_by_fid(self, fid: str, service: SeaweedsService = Depends()) -> dict:
+        """
+        получение прямой ссылки изображения по fid напрямую из seaweed
+        """
+        image_url: dict = await service.get_direct_url(fid)
+        return ResponseJust(image_url)
+
+class SeaweedDirectRouter:
+    """
+        эндпойнт для прямого запроса изображения без авторизации
+    """
+    def __init__(self):
+        prefix = 'seadirect'
+        self.tags, self.prefix = [f'{prefix}'], f'/{prefix}'
+        self.router = APIRouter(
+            prefix=self.prefix, tags=self.tags,  # dependencies=[Depends(get_active_user_or_internal)]
+        )
+        self.setup_routes()
+
+    def setup_routes(self):
+        pass
+        # self.router.add_api_route(
+        #     "/search_tags", self.search_by_tag, methods=["GET"], openapi_extra={'x-request-schema': None}
+        # )

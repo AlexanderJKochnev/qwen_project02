@@ -336,6 +336,16 @@ class SeaweedsService:
         result = await self.get_image(fid)
         return result
 
+    async def get_direct_url(self, fid: str):
+        """
+            получение url изображения
+        """
+        result: str = await self.fs.get_public_url(fid)
+        return {'fid': fid,
+                'url': result}
+
+    # one time transfer methods
+
     async def transfer_tierX(self, batch: int, background_tasks: BackgroundTasks, session: AsyncSession,
                              image_service  # : ThumbnailImageService
                              ):
