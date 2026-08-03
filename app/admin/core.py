@@ -132,11 +132,11 @@ class ProtectedSeaweedImageField(ImageField):
         if "url" in serialized and serialized["url"]:
             file_fid = serialized["url"].split("/")[-1]  # Вытаскиваем FID
             # Нативно генерирует абсолютную ссылку с http://
-            serialized["url"] = str(request.url_for(global_route_name, filename=file_fid))
+            serialized["url"] = str(request.url_for(global_route_name, fid=file_fid))
 
         # 2. Обрабатываем URL миниатюры (thumbnail_url)
         if "thumbnail_url" in serialized and serialized["thumbnail_url"]:
             thumb_fid = serialized["thumbnail_url"].split("/")[-1]
-            serialized["thumbnail_url"] = str(request.url_for(global_route_name, filename=thumb_fid))
+            serialized["thumbnail_url"] = str(request.url_for(global_route_name, fid=thumb_fid))
 
         return serialized
