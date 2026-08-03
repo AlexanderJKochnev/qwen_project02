@@ -4,11 +4,10 @@ core component of views
 """
 import urllib
 from dataclasses import dataclass
-from typing import Any
 
 from markupsafe import Markup
 from starlette.requests import Request
-from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, RequestAction, StringField, \
+from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, StringField, \
     TextAreaField
 
 from app.core.config.project_config import settings
@@ -145,21 +144,15 @@ class ProxyImageField(BaseField):
     Кастомное поле, которое генерирует URL к прокси-эндпоинту
     вместо прямого URL защищенного ресурса.
     """
-    async def serialize_value(
-        self, request: Request, value: Any, action: RequestAction
-    ) -> dict:
+
+    async def serialize_value(self, request: Request, value: dict, action):
         if not value:
             return {}
 
-        # Извлекаем URL. Поле 'thumbnail_url' для миниатюр, 'url' для полного размера.
-        image_url = value.get("thumbnail_url") or value.get("url")
-        if not image_url:
-            return {}
+        original_url = value.get('thumbnail_url') or value.get('url')
 
-        # Кодируем URL и формируем путь к нашему прокси-эндпоинту
-        encoded_url = urllib.parse.quote(image_url, safe="")
-        proxy_path = f"/admin/image-proxy?url={encoded_url}"
+        # Генерируем URL для прокси внутри нашего приложения
+        proxy_url = f"/admin/image-proxy?url={urllib.parse.quote(original_url, safe='')}"
 
-        # Возвращаем словарь с 'url', который является путем к прокси.
-        # На основании этого 'url' starlette-admin сгенерирует тег <img>.
-        return {"url": proxy_path}
+        # Возвращаем именно этот URL, а не оригинальный
+        return {"url": proxy_url}
