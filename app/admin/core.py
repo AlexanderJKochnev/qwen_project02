@@ -2,13 +2,11 @@
 """
 core component of views
 """
-import urllib
 from dataclasses import dataclass
 from typing import Any
 
-from markupsafe import Markup
 from starlette.requests import Request
-from starlette_admin import BaseField, ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
+from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
     TextAreaField
 
 from app.core.config.project_config import settings
@@ -93,20 +91,20 @@ class ProtectedSeaweedImageField(ImageField):
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
     ) -> Any:
-        # Базовая сериализация starlette-admin (получаем dict с именем файла)
+        # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
 
         if serialized and "url" in serialized:
             filename = serialized.get("filename")
             content_type = serialized.get("content_type", "image/jpeg")
-            # ВАЖНО:
-            # 1. Ссылаемся через двоеточие на маут админки и identity нашей вьюхи.
-            # 2. Передаем обязательный path-параметр `filename`.
-            # 3. Через .include_query_params() красиво добавляем query-строку.
-            clean_url = (request.url_for(
-                "admin:protected_seaweed_media", filename=filename)
-                .include_query_params(content_type=content_type))
-            # Превращаем объект URL в строку для фронтенда
+
+            # Нативно генерируем ссылку на наш защищенный эндпоинт
+            # "admin" — имя админки, "protected_media" — имя вьюхи
+            clean_url = request.url_for(
+                "admin:protected_media", filename=filename
+            ).include_query_params(content_type=content_type)
+
+            # Передаем готовую строку со всеми параметрами во фронтенд
             serialized["url"] = str(clean_url)
 
         return serialized

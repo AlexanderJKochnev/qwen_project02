@@ -28,39 +28,37 @@ class ModelView(CoreModelView):
 
 class ProtectedSeaweedMediaView(CustomView):
     def __init__(self, seaweed_base_url: str, **kwargs: Any):
+        # Базовый URL к вашему SeaweedFS
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
+
         super().__init__(
-            path="/protected-seaweed-media/{filename}", name="protected_seaweed_media",
-            add_to_menu=False,
+            path="/protected-seaweed-media/{filename}", name="protected_media",
+            # Фиксируем имя роута для url_for
+            add_to_menu=False,  # Прячем из бокового меню админки
             **kwargs
         )
 
     async def render(self, request: Request) -> Response:
-        # 1. Проверяем авторизацию сессии админки
+        # Проверяем авторизацию сессии в админке
         if not request.state.user:
             return Response("Unauthorized", status_code=401)
 
+        # Достаем параметры из пути и query-строки
         filename = request.path_params.get("filename")
-
-        # 2. Достаем content_type из GET-параметров (браузер сам нам его прислал)
-        # Если его почему-то нет, ставим дефолтный image/jpeg
         content_type = request.query_params.get("content_type", "image/jpeg")
 
-        # 3. Строим прямой URL до файла внутри SeaweedFS
+        # URL до самого файла внутри SeaweedFS
         seaweed_file_url = f"{self.seaweed_base_url}{filename}"
 
-        # 4. Стримим файл напрямую из SeaweedFS в браузер клиента
+        # Стримим файл напрямую из SeaweedFS клиенту
         async def stream_file():
             async with httpx.AsyncClient() as client:
-                # Делаем только ОДИН GET-запрос вместо двух
                 async with client.stream("GET", seaweed_file_url) as r:
-                    if r.status_code == 404:
-                        # Если файла в SeaweedFS нет — стрим оборвется пустым
+                    if r.status_code != 200:
                         return
                     async for chunk in r.aiter_bytes():
                         yield chunk
 
-        # Отдаем ответ с правильным типом, который мы вытащили из поля
         return StreamingResponse(stream_file(), media_type=content_type)
 
 
