@@ -5,6 +5,7 @@ core component of views
 from dataclasses import dataclass
 from typing import Any
 
+from starlette.datastructures import URL
 from starlette.requests import Request
 from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
     TextAreaField
