@@ -2,16 +2,18 @@
 from typing import Any, Dict, List, Optional, Sequence, Union
 
 import anyio
+import httpx
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
-from starlette_admin import RequestAction
+from starlette.responses import Response, StreamingResponse
+from starlette_admin import CustomView, RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
     IntegerField, PasswordField, RelationField, StringField, TextAreaField
 
-from app.admin.core import HandBooksFieldsCore, ProxyImageField, SeaweedImageField
+from app.admin.core import HandBooksFieldsCore
 from app.core.enum import Lang2
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
@@ -22,6 +24,43 @@ class ModelView(CoreModelView):
 
     """
     pass
+
+
+class ProtectedSeaweedMediaView(CustomView):
+    def __init__(self, seaweed_base_url: str, **kwargs: Any):
+        self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
+        super().__init__(
+            path="/protected-seaweed-media/{filename}", name="protected_seaweed_media", add_to_menu=False,
+            **kwargs
+        )
+
+    async def render(self, request: Request) -> Response:
+        # 1. Проверяем авторизацию сессии админки
+        if not request.state.user:
+            return Response("Unauthorized", status_code=401)
+
+        filename = request.path_params.get("filename")
+
+        # 2. Достаем content_type из GET-параметров (браузер сам нам его прислал)
+        # Если его почему-то нет, ставим дефолтный image/jpeg
+        content_type = request.query_params.get("content_type", "image/jpeg")
+
+        # 3. Строим прямой URL до файла внутри SeaweedFS
+        seaweed_file_url = f"{self.seaweed_base_url}{filename}"
+
+        # 4. Стримим файл напрямую из SeaweedFS в браузер клиента
+        async def stream_file():
+            async with httpx.AsyncClient() as client:
+                # Делаем только ОДИН GET-запрос вместо двух
+                async with client.stream("GET", seaweed_file_url) as r:
+                    if r.status_code == 404:
+                        # Если файла в SeaweedFS нет — стрим оборвется пустым
+                        return
+                    async for chunk in r.aiter_bytes():
+                        yield chunk
+
+        # Отдаем ответ с правильным типом, который мы вытащили из поля
+        return StreamingResponse(stream_file(), media_type=content_type)
 
 
 class UserAdminView(ModelView):
@@ -429,10 +468,9 @@ class AutoView(ModelView):
 
 
 class ItemView(ModelView):
-    fields = [ImageField("admin_image", label="Изображение0"),
-              # ProxyImageField("admin_image", label="Изображение"),
+    fields = [ProtectedSeaweedMediaView("admin_image", label="Изображение"),
               "id", "drink", "vol", "price",
-              SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
+              ]
     select_related = ["subcategory", "subcategory.category"]
 
 

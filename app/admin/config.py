@@ -16,9 +16,11 @@ from starlette_admin.views import BaseModelView, DropDown, Link
 
 from app.admin.auth import AdminAuthProvider
 from app.admin.views import AutoView, CategoryView, CountryView, DrinkFoodView, DrinkVarietalView, DrinkView, FoodView, \
-    HandbookView, ItemView, ParcelView, ProducerTitleView, ProducerView, PromptView, RegionView, SiteView, SourceView, \
-    SubcategoryView, SubregionView, SuperFoodView, TranslateHelperView, UserAdminView, VarietalView
+    HandbookView, ItemView, ParcelView, ProducerTitleView, ProducerView, PromptView, ProtectedSeaweedMediaView, \
+    RegionView, SiteView, SourceView, SubcategoryView, SubregionView, SuperFoodView, TranslateHelperView, UserAdminView, \
+    VarietalView
 from app.auth.models import User
+from app.core.config.project_config import settings
 from app.support import BaseIngredient, Body, Category, Classification, Country, Designation, Drink, DrinkFood, \
     DrinkVarietal, Food, Glassware, Item, Parcel, Producer, ProducerTitle, Region, Scale, Site, Source, Subcategory, \
     Subregion, Superfood, TastingNote, Varietal, VintageConfig
@@ -172,4 +174,5 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
     admin.add_view(ItemView(Item, identity="item", label="Item"))
     admin.mount_to(app)
 
+    admin.add_view(ProtectedSeaweedMediaView(seaweed_base_url=settings.seaweed_url))
     return admin

@@ -4,10 +4,11 @@ core component of views
 """
 import urllib
 from dataclasses import dataclass
+from typing import Any
 
 from markupsafe import Markup
 from starlette.requests import Request
-from starlette_admin import BaseField, ColorField, DateTimeField, IntegerField, StringField, \
+from starlette_admin import BaseField, ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
     TextAreaField
 
 from app.core.config.project_config import settings
@@ -87,71 +88,22 @@ class CleanColorField(ColorField):
     help_text = 'Цвет фона на изображении'
 
 
-class SeaweedImageField(BaseField):
-    """Кастомное поле для отображения изображений из массива seaweed_fids."""
+@dataclass
+class ProtectedSeaweedImageField(ImageField):
+    async def serialize_value(
+            self, request: Request, value: Any, action: RequestAction
+    ) -> Any:
+        # Базовая сериализация starlette-admin (получаем dict с именем файла)
+        serialized = await super().serialize_value(request, value, action)
 
-    async def render_list(self, request: Request, value: list[str]) -> str:
-        """Отображение миниатюры (thumbnail) в таблице списка."""
-        if not value or len(value) < 2:
-            return Markup("<em>Нет фото</em>")
-
-        # Индекс 1 — это thumbnail
-        thumb_id = value[1]
-        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}"
-
-        return Markup(
-            f'<img src="{url}" style="max-height: 50px; max-width: 50px; object-fit: cover; border-radius: 4px;">'
-        )
-
-    async def render_details(self, request: Request, value: list[str]) -> str:
-        """Отображение полного изображения на странице просмотра (Read)."""
-        if not value or len(value) < 1:
-            return Markup("<em>Нет фото</em>")
-
-        # Индекс 0 — это целое изображение
-        full_id = value[0]
-        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}"
-
-        return Markup(
-            f'<a href="{url}" target="_blank">'
-            f'<img src="{url}" style="max-height: 300px; max-width: 100%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">'
-            f'</a>'
-        )
-
-    async def render_form(self, request: Request, value: list[str]) -> str:
-        """Отображение превью полного изображения на странице редактирования (Edit)."""
-        # Рендерим дефолтное поле (по умолчанию BaseField рендерит текстовый инпут)
-        form_input = await super().render_form(request, value)
-
-        if not value or len(value) < 1:
-            return form_input
-
-        # Индекс 0 — целое изображение
-        full_id = value[0]
-        url = f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}"
-
-        preview_html = (f'<div style="margin-top: 10px;">'
-                        f'<p><small style="color: #6c757d;">Текущее изображение (оригинал):</small></p>'
-                        f'<img src="{url}" style="max-height: 150px; border-radius: 4px; border: 1px solid #dee2e6;">'
-                        f'</div>')
-
-        return Markup(f"{form_input}{preview_html}")
-
-
-class ProxyImageField(BaseField):
-    """
-    Кастомное поле, которое генерирует URL к прокси-эндпоинту
-    вместо прямого URL защищенного ресурса.
-    """
-
-    async def serialize_value(self, request: Request, value: dict, action):
-        if not value:
-            return {}
-
-        original_url = value.get('thumbnail_url') or value.get('url')
-
-        # Генерируем URL для прокси внутри нашего приложения
-        proxy_url = f"/admin/image-proxy?url={urllib.parse.quote(original_url, safe='')}"
-
-        # Возвращаем именно этот URL, а не оригинальный
-        return {"url": proxy_url}
+        if serialized and "url" in serialized:
+            filename = serialized.get("filename")
+            content_type = serialized.get("content_type", "image/jpeg")
+            # Генерируем ссылку на наш защищенный эндпоинт
+            base_protected_url = request.url_for(
+                "admin:protected_seaweed_media", filename=filename
+            )
+            # Добавляем content_type в query-параметры (URL-safe)
+            encoded_type = urllib.parse.quote(content_type)
+            serialized["url"] = f"{base_protected_url}?content_type={encoded_type}"
+        return serialized
