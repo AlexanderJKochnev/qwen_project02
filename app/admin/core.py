@@ -104,10 +104,11 @@ class ProtectedSeaweedImageField(ImageField):
             logger.warning(f'2.{admin_base_path=}')
             for k in ('url', 'thumbnail_url'):
                 if k in serialized:
-                    file_id = serialized.get(k).split['/'][-1]
+                    file_id = serialized.get(k).split('/')[-1]
                     path = f"{admin_base_path}/protected-seaweed-media/{file_id}"
                     logger.warning(f'{k}...{path=}')
                     # content_type = serialized.get("content_type", "image/jpeg")
                     clean_url = URL(path)  # .include_query_params(content_type=content_type)
                     serialized[k] = str(clean_url)
+            logger.warning(serialized)
         return serialized
