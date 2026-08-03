@@ -94,7 +94,8 @@ class ProtectedSeaweedImageField0(ImageField):
     ) -> Any:
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
-
+        default_fid = request.state.seaweed_fids_default
+        logger.critical(f'{default_fid=}, {type(default_fid)=}')
         # Если файл в базе есть и поле заполнено
         if serialized:
             # admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
@@ -104,11 +105,9 @@ class ProtectedSeaweedImageField0(ImageField):
                     file_id = serialized.get(k).split('/')[-1]
                     clean_thumb_url = request.url_for("admin:protected_media", filename=file_id)
                     path = str(clean_thumb_url)
-                    logger.warning(f'{k}...{path=}')
                     content_type = serialized.get("content_type", "image/jpeg")
                     clean_url = URL(path).include_query_params(content_type=content_type)
                     serialized[k] = str(clean_url)
-            logger.warning(serialized)
         return serialized
 
 
