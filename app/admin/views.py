@@ -429,9 +429,9 @@ class AutoView(ModelView):
 
 
 class ItemView(ModelView):
-    fields = [ImageField("admin_image", label="Изображение"),
-              ProxyImageField("admin_image", label="Изображение"),
-              "id", "drink", "vol", "price",
+    fields = [  # ImageField("admin_image", label="Изображение"),
+        ProxyImageField("admin_image", label="Изображение"),
+        "id", "drink", "vol", "price",
               SeaweedImageField("seaweed_fids", label="Изображение Seaweed")]
     select_related = ["subcategory", "subcategory.category"]
 
