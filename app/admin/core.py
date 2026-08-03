@@ -105,7 +105,7 @@ class ProtectedSeaweedImageField0(ImageField):
             for k in ('url', 'thumbnail_url'):
                 if k in serialized:
                     file_id = serialized.get(k).split('/')[-1]
-                    path = f"{admin_base_path}/protected-seaweed-media/{file_id}"
+                    # path = f"{admin_base_path}/protected-seaweed-media/{filename}"
                     clean_thumb_url = request.url_for("admin:protected_media", filename=file_id)
                     path = str(clean_thumb_url)
                     logger.warning(f'{k}...{path=}')
