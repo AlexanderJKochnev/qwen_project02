@@ -138,5 +138,5 @@ class ProtectedSeaweedImageField(ImageField):
         if "thumbnail_url" in serialized and serialized["thumbnail_url"]:
             thumb_fid = serialized["thumbnail_url"].split("/")[-1]
             serialized["thumbnail_url"] = str(request.url_for(global_route_name, fid=thumb_fid))
-
+        logger.warning(serialized)
         return serialized
