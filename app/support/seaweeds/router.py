@@ -33,7 +33,7 @@ class SeaweedsRouter:
         prefix = 'seaweeds'
         self.tags, self.prefix = [f'{prefix}'], f'/{prefix}'
         self.router = APIRouter(
-            prefix=self.prefix, tags=self.tags  # , dependencies=[Depends(get_active_user_or_internal)]
+            prefix=self.prefix, tags=self.tags, dependencies=[Depends(get_active_user_or_internal)]
         )
         # self.service: SeaweedsService = Depends()
         self.setup_routes()
