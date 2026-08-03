@@ -94,7 +94,7 @@ class ProtectedSeaweedImageField(ImageField):
     ) -> Any:
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
-        logger.info(f'{serialized=}')
+        logger.info(f'1.{serialized=}')
 
         # Если файл в базе есть и поле заполнено
         if serialized and "url" in serialized:
@@ -104,16 +104,16 @@ class ProtectedSeaweedImageField(ImageField):
             # Достаем чистый базовый путь админки из scope (например, '/admin')
             # Это нативный способ ASGI, он никогда не вернет ошибку или мусор
             admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
-            logger.warning(f'{admin_base_path=}')
+            logger.warning(f'2.{admin_base_path=}')
 
             # Собираем правильный относительный URL до нашего CustomView
             protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
-            logger.warning(f'{admin_base_path=}')
+            logger.warning(f'3.{protected_path=}')
             # Безопасно добавляем query-параметры (content_type)
             clean_url = URL(protected_path).include_query_params(content_type=content_type)
-            logger.warning(f'{clean_url=}')
+            logger.warning(f'4.{clean_url=}')
 
             # Перезаписываем URL валидной строкой. Теперь DataTables получит корректный JSON!
             serialized["url"] = str(clean_url)
-            logger.info(f'{serialized=}')
+            logger.info(f'5.{serialized=}')
         return serialized
