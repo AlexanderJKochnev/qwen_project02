@@ -169,10 +169,10 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
         )
     )
     # Other
-
+    admin.add_view(ProtectedSeaweedMediaView(seaweed_base_url=settings.seaweed_url, label="seaweed_img"))
     admin.add_view(DrinkView(Drink, identity="drink", label="Drink"))
     admin.add_view(ItemView(Item, identity="item", label="Item"))
+
     admin.mount_to(app)
 
-    admin.add_view(ProtectedSeaweedMediaView(seaweed_base_url=settings.seaweed_url, label="seaweed_img"))
     return admin
