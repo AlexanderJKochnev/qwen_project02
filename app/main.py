@@ -232,7 +232,7 @@ app.add_middleware(
 )
 
 setup_starlette_admin(app, db_manager.engine)
-log_all_admin_routes(app)
+# log_all_admin_routes(app)
 
 app.include_router(ApiRouter().router)
 app.include_router(GemmaRouter().router)
