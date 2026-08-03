@@ -340,11 +340,11 @@ class SeaweedsService:
         """
             получение url изображения
         """
-        logger.warning(f'{fid=}')
-        result: str = await self.fs.get_public_url(fid)
-        logger.warning((f'{result=}'))
+        public_url: str = await self.fs.get_public_url(fid)
+        url: str = await self.fs.get_url(fid)
         return {'fid': fid,
-                'url': result}
+                'url': url,
+                'public_url': public_url}
 
     # one time transfer methods
 
