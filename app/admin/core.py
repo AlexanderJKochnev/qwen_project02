@@ -104,14 +104,16 @@ class ProtectedSeaweedImageField(ImageField):
             # Достаем чистый базовый путь админки из scope (например, '/admin')
             # Это нативный способ ASGI, он никогда не вернет ошибку или мусор
             admin_base_path = request.scope.get("root_path", "/admin").rstrip("/")
+            logger.warning(f'{admin_base_path=}')
 
             # Собираем правильный относительный URL до нашего CustomView
             protected_path = f"{admin_base_path}/protected-seaweed-media/{filename}"
-
+            logger.warning(f'{admin_base_path=}')
             # Безопасно добавляем query-параметры (content_type)
             clean_url = URL(protected_path).include_query_params(content_type=content_type)
+            logger.warning(f'{clean_url=}')
 
             # Перезаписываем URL валидной строкой. Теперь DataTables получит корректный JSON!
             serialized["url"] = str(clean_url)
-
+            logger.info(f'{serialized=}')
         return serialized
