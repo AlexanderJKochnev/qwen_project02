@@ -4,7 +4,7 @@ core component of views
 """
 from dataclasses import dataclass
 from typing import Any
-
+from loguru import logger
 from starlette.datastructures import URL
 from starlette.requests import Request
 from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
@@ -94,6 +94,7 @@ class ProtectedSeaweedImageField(ImageField):
     ) -> Any:
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
+        logger.info(f'{serialized=}')
 
         # Если файл в базе есть и поле заполнено
         if serialized and "url" in serialized:
