@@ -18,7 +18,7 @@
                             <i class="bi bi-file-image"></i> {{ image.filename }}
                         </span>
                         <div>
-                            <button onclick="window.open('{{ image.url }}', '_blank')" class="btn btn-primary btn-sm">
+                            <button onclick="openImageModal('{{ image.url }}', '{{ image.filename }}')" class="btn btn-primary btn-sm">
                                 <i class="bi bi-box-arrow-up-right"></i> Open Full Size
                             </button>
                         </div>
