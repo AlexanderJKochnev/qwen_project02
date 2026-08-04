@@ -35,7 +35,7 @@ class ProtectedSeaweedMediaView(CustomView):
         super().__init__(
             path="/protected-seaweed-media/{filename}",
             name="protected_media",
-            add_to_menu=True,  # Скрываем из бокового меню админки
+            add_to_menu=False,  # Скрываем из бокового меню админки
             **kwargs
         )
 
