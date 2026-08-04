@@ -445,6 +445,7 @@ class DrinkView(ModelView):
                     label="Сорта винограда", exclude_from_list=True
                     )
             ]
+    items = HasMany('items', identity='item', exclude_from_list=True)
     extra_fields.extend(many)
     fields[3:3] = extra_fields
     sortable_fields: list = [field.name for field in fields if field.orderable]
