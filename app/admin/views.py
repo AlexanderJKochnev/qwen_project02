@@ -33,7 +33,7 @@ class ProtectedSeaweedMediaView(CustomView):
         self.seaweed_base_url = seaweed_base_url.rstrip("/") + "/"
 
         super().__init__(
-            path="/protected-seaweed-media/{filename}", 
+            path="/protected-seaweed-media/{filename}",
             name="protected_media",
             add_to_menu=True,  # Скрываем из бокового меню админки
             **kwargs
@@ -468,7 +468,7 @@ class AutoView(ModelView):
 class ItemView(ModelView):
     fields = [ProtectedSeaweedImageField0("admin_image", label="Изображение"),
               "id", "drink", "vol", "price",
-              ]gory
+              ]
     select_related = ["subcategory", "subcategory.cate"]
 
 
