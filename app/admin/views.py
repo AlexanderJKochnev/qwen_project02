@@ -468,8 +468,8 @@ class AutoView(ModelView):
 class ItemView(ModelView):
     fields = [ProtectedSeaweedImageField0("admin_image", label="Изображение"),
               "id", "drink", "vol", "price",
-              ]
-    select_related = ["subcategory", "subcategory.category"]
+              ]gory
+    select_related = ["subcategory", "subcategory.cate"]
 
 
 class TranslateHelperView(ModelView):

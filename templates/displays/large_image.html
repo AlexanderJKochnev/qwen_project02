@@ -2,7 +2,6 @@
 <div class="d-flex flex-wrap">
     {% for image in (data if field.multiple else [data]) %}
         <div class="mx-1 my-2" style="width: 100%;">
-            {% if action == "detail" %}
                 <!-- Детальный просмотр - большое изображение -->
                 <div style="width: 100%; max-width: 900px; margin: 0 auto; padding: 20px; background: #f8f9fa; border-radius: 12px; border: 1px solid #e9ecef;">
                     <div style="position: relative; width: 100%; padding-bottom: 75%; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
@@ -24,15 +23,6 @@
                         </div>
                     </div>
                 </div>
-            {% else %}
-                <!-- Список, редактирование и другие представления - стандартный thumbnail -->
-                <img
-                    style="width: 5em; height: 5em; object-fit: cover"
-                    src="{{ image.url }}"
-                    class="img-fluid rounded me-3 d-block"
-                    alt="{{ image.filename }}"
-                />
-            {% endif %}
         </div>
     {% endfor %}
 </div>

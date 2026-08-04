@@ -89,6 +89,8 @@ class CleanColorField(ColorField):
 
 @dataclass
 class ProtectedSeaweedImageField0(ImageField):
+    display_template: str = "displays/large_image.html"
+    
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
     ) -> Any:
