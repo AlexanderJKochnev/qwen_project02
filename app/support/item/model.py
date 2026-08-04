@@ -38,3 +38,9 @@ class Item(Search, Base, BaseAt, ImageMixin):
     def __repr__(self):
         # return f"<Category(name={self.name})>"
         return str(self)
+
+    async def __admin_repr__(self, request):
+        """
+        используется в starlette-admin
+        """
+        return self.admin_image
