@@ -1,8 +1,9 @@
 # app.admin.views.py
 from typing import Any, Dict, List, Optional, Sequence, Union
-from loguru import logger
+
 import anyio
 import httpx
+from loguru import logger
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
@@ -10,11 +11,11 @@ from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
 from starlette_admin import CustomView, RequestAction
-from starlette_admin.contrib.sqla import Admin, ModelView as CoreModelView
-from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, ImageField, \
-    IntegerField, PasswordField, RelationField, StringField, TextAreaField
+from starlette_admin.contrib.sqla import ModelView as CoreModelView
+from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
+    PasswordField, RelationField, StringField, TextAreaField
 
-from app.admin.core import HandBooksFieldsCore, ProtectedSeaweedImageField, ProtectedSeaweedImageField0
+from app.admin.core import HandBooksFieldsCore, ProtectedSeaweedImageField0
 from app.core.enum import Lang2
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
