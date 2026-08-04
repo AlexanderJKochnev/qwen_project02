@@ -447,7 +447,7 @@ class DrinkView(ModelView):
             ]
     items = HasMany('items', identity='item', exclude_from_list=True)
     extra_fields.extend(many)
-    fields.append(items)
+    fields.insert(3, items)
     fields[4:4] = extra_fields
     sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"subcategory": Subcategory.name,
