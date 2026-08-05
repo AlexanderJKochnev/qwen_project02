@@ -88,7 +88,7 @@ class CleanColorField(ColorField):
 
 
 @dataclass
-class ProtectedSeaweedImageField0(ImageField):
+class ProtectedSeaweedImageField(ImageField):
     display_template: str = "displays/large_image.html"
 
     async def serialize_value(
@@ -110,31 +110,4 @@ class ProtectedSeaweedImageField0(ImageField):
             serialized['url'] = str(clean_url)
             serialized.pop('thumbnail_url')
             return serialized
-        return serialized
-
-
-@dataclass
-class ProtectedSeaweedImageField(ImageField):
-    async def serialize_value(
-        self, request: Request, value: Any, action: RequestAction
-    ) -> Any:
-        serialized = await super().serialize_value(request, value, action)
-        logger.warning(f'0.{serialized=}')
-        if not serialized:
-            return None
-
-        # Имя глобального роута, который мы зарегистрируем в приложении ниже
-        global_route_name = "seaweeds"
-
-        # 1. Обрабатываем URL оригинала
-        if "url" in serialized and serialized["url"]:
-            file_fid = serialized["url"].split("/")[-1]  # Вытаскиваем FID
-            # Нативно генерирует абсолютную ссылку с http://
-            serialized["url"] = str(request.url_for(global_route_name, fid=file_fid))
-
-        # 2. Обрабатываем URL миниатюры (thumbnail_url)
-        if "thumbnail_url" in serialized and serialized["thumbnail_url"]:
-            thumb_fid = serialized["thumbnail_url"].split("/")[-1]
-            serialized["thumbnail_url"] = str(request.url_for(global_route_name, fid=thumb_fid))
-        logger.warning(serialized)
         return serialized

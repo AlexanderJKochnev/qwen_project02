@@ -101,5 +101,27 @@
 6. ## ВХОД БЕЗ ПАРОЛЯ 
     ssh-copy-id mydebby
 
+## включение в ядре Linux сбора статистики о задержках задач (Task Delay Accounting)
+echo "kernel.task_delayacct = 1" | sudo tee /etc/sysctl.d/99-clickhouse-delays.conf
+sudo systemctl restart systemd-sysctl
 
 
+## Transparent Hugepages - перевод в режим madvise (повышение стаильности системы, предупреждение зависаний при работе с базами данных)
+
+sudo systemctl edit --force --full clickhouse-thp-disable.service
+[Unit]
+Description=Disable Transparent Hugepages for ClickHouse
+DefaultDependencies=no
+After=sysfsutils.service
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo madvise > /sys/kernel/mm/transparent_hugepage/enabled'
+RemainingAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now clickhouse-thp-disable.service
