@@ -469,8 +469,8 @@ class AutoView(ModelView):
 
 
 class ItemView(ModelView):
-    fields = [ProtectedSeaweedImageField("admin_image", label="Изображение"),
-              "id", "drink", "vol", "price",
+    fields = ["id", "drink", "vol", "price",
+              ProtectedSeaweedImageField("admin_image", label="Изображение"),
               ]
     select_related = ["subcategory", "subcategory.cate"]
 
