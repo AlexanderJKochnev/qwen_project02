@@ -480,14 +480,17 @@ class SeaweedDirectRouter:
 
     async def test_route(self, request: Request,
                          id: int = Query(..., description="item_id"),
+                         file: UploadFile = File(..., description='загружаемое изображение'),
                          session: AsyncSession = Depends(get_db)) -> dict:
         """
         тестовый роут для всяких тестов
         """
-        # 1. получение tags для картинки;
         model = Item
         service = ItemService
         repository = ItemRepository
+        # 1. получение tags для картинки;
         result: Item = await repository.get_by_id(id, model, session)
         logger.info(f'{result.__repr__()}')
+        # 2. загрузка изображения
+        
         return {'result': result.__repr__()}
