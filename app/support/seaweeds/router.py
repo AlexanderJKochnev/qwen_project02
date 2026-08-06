@@ -11,7 +11,8 @@ from app.core.config.database.db_async import get_db
 from app.auth.dependencies import get_active_user_or_internal
 from app.core.services.seaweed_service import SeaweedsService
 from app.core.utils.pydantic_utils import get_service
-
+from app.support import Item, ItemService
+from app.support.item.repository import ItemRepository
 
 """
     all bellow routes for the test purpose only
@@ -459,6 +460,7 @@ class SeaweedsRouter:
         image_url: dict = await service.get_direct_url(fid)
         return image_url
 
+
 class SeaweedDirectRouter:
     """
         эндпойнт для прямого запроса изображения без авторизации
@@ -467,12 +469,24 @@ class SeaweedDirectRouter:
         prefix = 'seadirect'
         self.tags, self.prefix = [f'{prefix}'], f'/{prefix}'
         self.router = APIRouter(
-            prefix=self.prefix, tags=self.tags,  # dependencies=[Depends(get_active_user_or_internal)]
+            prefix=self.prefix, tags=self.tags,  dependencies=[Depends(get_active_user_or_internal)]
         )
         self.setup_routes()
 
     def setup_routes(self):
-        pass
-        # self.router.add_api_route(
-        #     "/search_tags", self.search_by_tag, methods=["GET"], openapi_extra={'x-request-schema': None}
-        # )
+        self.router.add_api_route(
+            "/test", self.test_route, methods=["GET"], openapi_extra={'x-request-schema': None}
+        )
+
+    async def test_route(self, request: Request,
+                         id: int = Query(..., description="item_id"),
+                         session: AsyncSession = Depends(get_db)) -> dict:
+        """
+        тестовый роут для всяких тестов
+        """
+        # 1. получение tags для картинки;
+        model = Item
+        service = ItemService
+        repository = ItemRepository
+        result = await repository.get_field_by_id(1, 'drinks',model, session)
+        logger.info(f'{result}')

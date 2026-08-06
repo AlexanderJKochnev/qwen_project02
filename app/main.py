@@ -68,7 +68,7 @@ from app.support.parser.router import (CodeRouter, ImageRouter, NameRouter, Orch
                                        RegistryRouter, StatusRouter)
 from app.support.producer.router import ProducerRouter, ProducerTitleRouter
 from app.support.region.router import RegionRouter
-from app.support.seaweeds.router import SeaweedsRouter
+from app.support.seaweeds.router import SeaweedsRouter, SeaweedDirectRouter
 from app.support.source.router import SourceRouter
 from app.support.subcategory.router import SubcategoryRouter
 from app.support.subregion.router import SubregionRouter
@@ -244,7 +244,7 @@ app.include_router(WriterRuleRouter().router)
 app.include_router(VllmRouter().router)
 
 app.include_router(SeaweedsRouter().router)
-# app.include_router(MongoRouter)
+app.include_router(SeaweedDirectRouter().router)
 app.include_router(HandbookRouter().router)
 app.include_router(HandbookRouterPage().router)
 app.include_router(CreateRouter().router)

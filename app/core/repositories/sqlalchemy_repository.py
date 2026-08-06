@@ -340,12 +340,24 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
             get one record by id
         """
-        mtmfileds = cls.get_many_to_many_fields(cls.model)
-        logger.warning(f'{mtmfileds=}')
+        # mtmfileds = cls.get_many_to_many_fields(cls.model)
+        # logger.warning(f'{mtmfileds=}')
         stmt = cls.get_query(model).where(model.id == id)
         result = await session.execute(stmt)
         obj = result.scalar_one_or_none()
         return obj
+
+    @classmethod
+    async def get_field_by_id(cls, id: int, field_name: str, model: ModelType, session: AsyncSession) -> Optional[ModelType]:
+        """
+            получает значение заданного поля по id
+        """
+        column = getattr(model, field_name, None)
+        if column is None:
+            raise ValueError(f"Поле '{field_name}' не найдено в модели {model.__name__}")
+        stmt = select(column).where(model.id == id)
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
 
     @classmethod
     async def get_by_ids(cls, ids: Tuple[int], model: ModelType, session: AsyncSession) -> Optional[ModelType]:

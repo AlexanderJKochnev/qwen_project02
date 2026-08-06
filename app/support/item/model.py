@@ -43,5 +43,5 @@ class Item(Search, Base, BaseAt, ImageMixin):
         """
         используется в starlette-admin
         """
-        return f"{self.drink}, {f'{self.vol / 100:.2}l' if self.vol is not None else ''}"
+        return str(self)
         # return self.admin_image
