@@ -487,6 +487,11 @@ class SeaweedDirectRouter:
         """
         model = Item
         service = ItemService
+        result = await service.create_image(id, model, session)
+        return result
+
+        model = Item
+        service = ItemService
         repository = ItemRepository
         # 1. получение tags для картинки;
         result: Item = await repository.get_by_id(id, model, session)

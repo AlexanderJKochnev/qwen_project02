@@ -14,7 +14,7 @@
     update
 
 """
-from typing import List
+from typing import List, Type
 
 import aiohttp
 from fastapi import Depends, HTTPException, BackgroundTasks
@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import DatabaseManager
 from app.core.models.base_model import get_model_by_name
+from app.core.types import ModelType
 from app.core.utils.common_utils import jprint  # noqa: F401
 from app.core.utils.hashes import FastImageHasher
 from app.core.config.database.seaweed_async import SeaweedFSManager, get_swfs
@@ -34,9 +35,12 @@ from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_utils import image_aligning
 from app.core.utils.image_utils2 import create_thumbnail, get_mime_type
 from app.core.utils.image_webp import process_image_to_webp
-from app.core.utils.pydantic_utils import get_repo
+# from app.core.utils.pydantic_utils import get_repo
+from app.service_registry import get_repo
 from app.dependencies import ClickHouseRepositoryFactory, get_clickhouse_repository_factory
 from loguru import logger  # NOQA: F401
+
+from app.service_registry import get_service
 
 """
     SeaweedService для прямого общения с SeaweedRepository
@@ -509,3 +513,26 @@ class SeaweedsService:
         )
         logger.warning("background_tasks.add_task: status: ok")
         return "background_tasks.add_task: status: ok"
+
+
+class ImgService:
+    """
+        mixin класс сервиса обработки изображений
+        нужен дляя бесшовного внедрения и использования так как SeaweedsService запускается через Depends
+    """
+    @classmethod
+    async def create_image(cls, id: int, model: ModelType, session: AsyncSession):
+        """ создание изображения
+            1. получение описания
+            2. загрузка и обработка изображения (удаление фона, обрезка, подгонка размера, создание thumbnail
+            3. запись в базу данных (seaweed/clickhouse)
+            4. запись полученных fid/thumbnail_fid в базу pg
+        """
+        table_name: str = model.__tablename__
+        service = get_service(model.__name__)
+        repository = get_repo(model.__name__)
+        # 1. получение tags для картинки;
+        result: ModelType = await repository.get_by_id(id, model, session)
+        logger.info(f'{result.__repr__()}')
+        # 2. загрузка изображения
+        return {'result': result.__repr__()}
