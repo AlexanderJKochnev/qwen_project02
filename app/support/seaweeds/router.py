@@ -475,7 +475,7 @@ class SeaweedDirectRouter:
 
     def setup_routes(self):
         self.router.add_api_route(
-            "/test", self.test_route, methods=["GET"], openapi_extra={'x-request-schema': None}
+            "/test", self.test_route, methods=["POST"], openapi_extra={'x-request-schema': None}
         )
 
     async def test_route(self, request: Request,
