@@ -535,5 +535,5 @@ class ImgService:
         result: ModelType = await repository.get_by_id(id, model, session)
         logger.info(f'{result.__repr__()}')
         # 2. загрузка изображения
-        sea_service = SeaweedsService()
+        sea_service = SeaweedsService
         return {'result': result.__repr__()}
