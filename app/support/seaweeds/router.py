@@ -488,6 +488,6 @@ class SeaweedDirectRouter:
         model = Item
         service = ItemService
         repository = ItemRepository
-        result = await repository.get_by_id(id, 'drinks', model, session)
+        result = await repository.get_by_id(id, model, session)
         logger.info(f'{result}')
         return {'result': result}
