@@ -91,29 +91,3 @@ class SeaweedFSManager:
                     raise RuntimeError(f"Volume {vid} not found")
                 self._cache[vid] = self._format_url(locs[0]["url"])
         return self._cache[vid]
-
-
-_manager: Optional[SeaweedFSManager] = None
-
-
-async def init_seaweed(master_url: str = "http://seaweedfs_master:9333"):
-    global _manager
-    try:
-        _manager = SeaweedFSManager(master_url)
-        await _manager.start()
-        return _manager
-    except Exception as e:
-        logger.error(f"SeaweedFSManager not initialized. {e}")
-
-
-async def close_seaweed():
-    if _manager:
-        await _manager.stop()
-
-# 3. Та самая Dependency Injection
-
-
-def get_swfs() -> SeaweedFSManager:
-    if _manager is None:
-        raise HTTPException(status_code=500, detail="SeaweedFS not initialized")
-    return _manager

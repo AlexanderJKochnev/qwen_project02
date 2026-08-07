@@ -22,20 +22,20 @@ import sys
 from contextlib import asynccontextmanager
 from time import perf_counter
 from typing import List, Optional
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from loguru import logger
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.admin.config import setup_starlette_admin
-from app.admin.route_finder import log_all_admin_routes
 from app.auth.routers import auth_router, user_router
 from app.core.config.database.click_async import ClickHouseManager, get_dump  # , get_ch_client
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
-from app.core.config.database.seaweed_async import close_seaweed, SeaweedFSManager
+from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
@@ -68,7 +68,7 @@ from app.support.parser.router import (CodeRouter, ImageRouter, NameRouter, Orch
                                        RegistryRouter, StatusRouter)
 from app.support.producer.router import ProducerRouter, ProducerTitleRouter
 from app.support.region.router import RegionRouter
-from app.support.seaweeds.router import SeaweedsRouter, SeaweedDirectRouter
+from app.support.seaweeds.router import SeaweedDirectRouter, SeaweedsRouter
 from app.support.source.router import SourceRouter
 from app.support.subcategory.router import SubcategoryRouter
 from app.support.subregion.router import SubregionRouter
@@ -164,7 +164,7 @@ async def lifespan(app: FastAPI):
     logger.success('DatabaseManager stopped')
     await ch_manager.close()
     logger.success('ChManager stopped')
-    await close_seaweed()
+    await sw_manager.stop()
     logger.success('Seaweed stopped')
     await service_manager.stop()
     logger.success('ServiceManager stopped')
