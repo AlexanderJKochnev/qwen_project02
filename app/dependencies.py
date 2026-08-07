@@ -2,7 +2,7 @@
 from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
 
-from app.core.config.database.redis_async import RedisManager
+# from app.core.config.database.redis_async import RedisManager
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
 from redis.asyncio import Redis as AsyncRedis
