@@ -42,7 +42,7 @@ itemdetailmanytomanylocalized = get_field_name(ItemDetailManyToManyLocalized)
 ItemListViewAdapter: TypeAdapter = TypeAdapter(List[ItemListView])
 
 
-class ItemService(ArrayService, SearchService, SeaweedsService, Service):
+class ItemService(ArrayService, SearchService, Service):
     default = ['vol', 'drink_id', 'image_id']
     repository = ItemRepository
     model = Item
