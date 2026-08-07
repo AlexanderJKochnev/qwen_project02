@@ -14,10 +14,13 @@ class ImageService:
     """
         тестируем методы в SeaweedsService затем переносим сюда
     """
+    seaweed_repo = SeaweedRepository
 
-    def __init__(self, request: Request):
-        self.fs: SeaweedFSManager = get_swfs(request),
-        self.click_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
-        self.click_repo = self.click_repo_factory.for_table('images_metadata')
-        self.seaweed_repo = SeaweedRepository
-    
+    @classmethod
+    def click_repo(cls, request: Request):
+        click_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
+        return click_repo_factory.for_table('images_metadata')
+
+    @classmethod
+    def get_fs(cls, request: Request) -> SeaweedFSManager:
+        return get_swfs(request),
