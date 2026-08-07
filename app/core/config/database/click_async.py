@@ -1,9 +1,7 @@
 # app.core.config.database.click_async.py
-from contextlib import asynccontextmanager
 from typing import Optional
 
 import clickhouse_connect
-from fastapi import Request
 from loguru import logger
 from pypika import CustomFunction, Query, Table  # , functions as fn, CustomFunction
 
@@ -42,24 +40,6 @@ class ClickHouseManager:
         if not self._client:
             raise RuntimeError("ClickHouse not connected")
         return self._client
-
-
-# Зависимость (Dependency Injection) для получения клиента в эндпоинтах
-
-
-async def get_ch_client(request: Request):
-    return request.app.state.ch_client
-
-
-@asynccontextmanager
-async def get_ch_session():
-    """Контекстный менеджер для сессии (для фоновых задач)"""
-    client = await get_ch_client()
-    try:
-        yield client
-    except Exception as e:
-        logger.error(f"Session error: {e}")
-        raise
 
 
 # получение заглушки для изображений

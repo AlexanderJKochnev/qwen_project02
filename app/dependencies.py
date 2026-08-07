@@ -13,12 +13,12 @@ from app.core.utils.translation_utils import fill_missing_translations
 
 
 @lru_cache()
-async def get_ch_client(request: Request) -> ClickAsyncClient:
+def get_ch_client(request: Request) -> ClickAsyncClient:
     """Получение асинхронного клиента ClickHouse."""
     client = request.app.state.ch_client
     if client is None:
         raise RuntimeError("ClickHouse client not initialized")
-    return client  # ← это уже AsyncClient, не корутина!
+    return client
 
 
 def get_clickhouse_repository_factory(request: Request

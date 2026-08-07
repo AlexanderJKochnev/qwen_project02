@@ -7,7 +7,6 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_active_user_or_internal
-from app.core.config.database.click_async import get_ch_client
 from app.core.config.database.db_async import get_db
 from app.core.config.project_config import get_paging
 from app.core.enum import CliSearchMode
@@ -18,6 +17,7 @@ from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import SeaweedsService
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
+from app.dependencies import get_ch_client
 from app.support.item.model import Item
 from app.support.item.repository import ItemRepository
 from app.support.item.schemas import (FileUpload, ItemCreate, ItemCreatePreact, ItemCreateRelation,
