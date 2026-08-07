@@ -35,7 +35,7 @@ from app.admin.route_finder import log_all_admin_routes
 from app.auth.routers import auth_router, user_router
 from app.core.config.database.click_async import ClickHouseManager, get_dump  # , get_ch_client
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
-from app.core.config.database.seaweed_async import close_seaweed, init_seaweed
+from app.core.config.database.seaweed_async import close_seaweed, SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
@@ -132,7 +132,10 @@ async def lifespan(app: FastAPI):
     logger.success("✅ ClickHouse connected")
 
     # SEAWEED
-    await init_seaweed(master_url="http://seaweedfs_master:9333")
+    sw_manager = SeaweedFSManager(master_url="http://seaweedfs_master:9333")
+    await sw_manager.start()
+    app.state.sw_manager = sw_manager
+    # await init_seaweed(master_url="http://seaweedfs_master:9333")
     logger.success('✅ Seaweed connected with url "http://seaweedfs_master:9333"')
 
     # VLLM SERVICE MANAGER

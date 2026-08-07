@@ -26,7 +26,7 @@ from app.core.models.base_model import get_model_by_name
 from app.core.types import ModelType
 from app.core.utils.common_utils import jprint  # noqa: F401
 from app.core.utils.hashes import FastImageHasher
-from app.core.config.database.seaweed_async import SeaweedFSManager, get_swfs
+from app.core.config.database.seaweed_async import SeaweedFSManager  # , get_swfs
 from app.core.config.project_config import settings
 from app.core.repositories.seaweed_repository import SeaweedRepository
 from app.core.utils.headers import make_meta
@@ -37,7 +37,7 @@ from app.core.utils.image_utils2 import create_thumbnail, get_mime_type
 from app.core.utils.image_webp import process_image_to_webp
 # from app.core.utils.pydantic_utils import get_repo
 from app.service_registry import get_repo
-from app.dependencies import ClickHouseRepositoryFactory, get_clickhouse_repository_factory
+from app.dependencies import ClickHouseRepositoryFactory, get_clickhouse_repository_factory, get_swfs
 from loguru import logger  # NOQA: F401
 
 from app.service_registry import get_service
@@ -543,7 +543,7 @@ class ImgService:
         result: ModelType = await repository.get_by_id(id, model, session)
         logger.info(f'{result.__repr__()}')
         # 2. загрузка изображения
-        resp = await sea_service.test_create_img(file, )
+        # resp = await sea_service.test_create_img(file, )
         return {'result': result.__repr__()}
         """
         from app.core.utils.hashes import FastImageHasher

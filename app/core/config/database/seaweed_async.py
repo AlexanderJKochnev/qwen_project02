@@ -96,10 +96,14 @@ class SeaweedFSManager:
 _manager: Optional[SeaweedFSManager] = None
 
 
-async def init_seaweed(master_url: str):
+async def init_seaweed(master_url: str = "http://seaweedfs_master:9333"):
     global _manager
-    _manager = SeaweedFSManager(master_url)
-    await _manager.start()
+    try:
+        _manager = SeaweedFSManager(master_url)
+        await _manager.start()
+        return _manager
+    except Exception as e:
+        logger.error(f"SeaweedFSManager not initialized. {e}")
 
 
 async def close_seaweed():

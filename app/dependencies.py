@@ -1,7 +1,8 @@
 # app/dependencies.py
 from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
-
+from loguru import logger
+from app.core.config.database.seaweed_async import SeaweedFSManager
 # from app.core.config.database.redis_async import RedisManager
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
@@ -44,3 +45,12 @@ def get_redis_client(request: Request) -> AsyncRedis:
     """Отдать чистый асинхронный клиент Redis в эндпоинт."""
     redis_manager = request.app.state.redis_manager
     return redis_manager.get_async_client()
+
+
+def get_swfs(request: Request) -> SeaweedFSManager | None:
+    try:
+        manager = request.app.state.sw_manager
+        return manager
+    except Exception as e:
+        logger.error(f'SeaweedFSManager not found. {e}')
+        return None
