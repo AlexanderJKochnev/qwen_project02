@@ -126,6 +126,15 @@ class Repository(Background, metaclass=RepositoryMeta):
         return select(model).options(load_only(*fields))
 
     @classmethod
+    def get_repr_query(cls, model: ModelType):
+        """
+            запроc для загрузки relationships полей испольуемых в query
+            по умолчанию без них
+            select(model).options(selectinload(model.drinks))
+        """
+        return select(model)
+
+    @classmethod
     async def pagination(cls, stmt: Select, skip: int, limit: int, session: AsyncSession):
         """
             получает запрос, сдвиг и размер страницы, сессию
@@ -365,7 +374,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             получает строковое представление __repr__
         """
         try:
-            stmt = select(model).where(model.id == id)
+            stmt = cls.get_repr_query(model).where(model.id == id)
             result = await session.scalar(stmt)
             return repr(result)
         except Exception as e:

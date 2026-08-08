@@ -35,6 +35,15 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         return query
 
     @classmethod
+    def get_repr_query(cls, model: ModelType):
+        """
+            запроc для загрузки relationships полей испольуемых в query
+            по умолчанию без них
+            select(model).options(selectinload(model.drinks))
+        """
+        return select(model).options(selectinload(Item.drink).options(load_only('display_name', 'title', 'subtitle')))
+
+    @classmethod
     def get_query_for_list_view(cls, model: ModelType):
         """
             get_query для запроса list_view - без varietals & foods
