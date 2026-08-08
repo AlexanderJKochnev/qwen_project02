@@ -221,5 +221,5 @@ class ChimeraRouter:
                                  repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory),
                                  session: AsyncSession = Depends(get_db),
                                  ):
-        result = await self.service.append_image_by_id(id, file, self.model, self.repo, session)
+        result = await self.service.append_image_by_id(id, file, self.model, self.repo, repo_factory, session)
         return {'result': result}
