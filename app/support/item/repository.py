@@ -41,7 +41,9 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
             по умолчанию без них
             select(model).options(selectinload(model.drinks))
         """
-        return select(model).options(selectinload(Item.drink).options(load_only('display_name', 'title', 'subtitle')))
+        return select(model).options(selectinload(Item.drink).options(load_only(Drink.display_name,
+                                                                                Drink.title,
+                                                                                Drink.subtitle)))
 
     @classmethod
     def get_query_for_list_view(cls, model: ModelType):
