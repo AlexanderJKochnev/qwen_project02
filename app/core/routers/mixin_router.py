@@ -217,5 +217,5 @@ class ChimeraRouter:
                                  file: UploadFile = File(..., description='файл изображения'),
                                  full: bool = Query(True, description='True: full, False: thumb'),
                                  session: AsyncSession = Depends(get_db)):
-        result = await self.service.append_image_by_id(id, self.model, self.repository, session)
+        result = await self.service.append_image_by_id(id, self.model, self.repo, session)
         return {'result': result}
