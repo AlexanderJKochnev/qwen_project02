@@ -11,7 +11,7 @@ from starlette.requests import Request
 
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.services.array_service import ArrayService
-from app.core.services.chimera_service import ChimeraService
+# from app.core.services.chimera_service import ChimeraService
 from app.core.types import ModelType
 from app.core.config.database.db_async import get_db
 from app.core.utils.io_utils import ResponseStreaming
