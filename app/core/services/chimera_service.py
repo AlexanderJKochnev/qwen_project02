@@ -2,13 +2,17 @@
 """
     mixin for service layer of models with images
 """
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Tuple, Type
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
 # from app.core.config.database.seaweed_async import get_swfs
 from app.core.repositories.seaweed_repository import SeaweedRepository
+from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.types import ModelType
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_webp import process_image_to_webp
 from app.dependencies import get_clickhouse_repository_factory, get_swfs
@@ -21,6 +25,7 @@ class ChimeraService:
         выносим все dependencies, что бы можно было запускать вне fastapi
         тестируем методы в SeaweedsService затем переносим сюда
         seaweeds & array endpoints
+        0. test image processing
         0. add images for record
         1. get list of id: fids, thumbnail_fids
         2. get image by id
@@ -94,8 +99,22 @@ class ChimeraService:
                 processor_fast = ImageProcessor(config_fast)
                 return await processor_fast.process_single(content, remove_bg=True)
 
-    async def create_image_for_id(self):
-        pass
+    @classmethod
+    async def append_image_by_id(cls, id: int, model: ModelType, repository: Type[Repository],
+                                 session: AsyncSession):
+        """
+            1. получение изображения
+            2. получение id записи + __repr__ для тэга картинки
+            3. поиск такого же изображения в базе (по хэшу), если есть берем его
+            4. погонка размера удаление фона, создание thumb
+            5. сохранение в seaweed
+            6. получение fid/thumb_fid
+            7. сохранение fid/thumb_fid/tag в каталоге ch
+            8. сохранение fid/thumb_fid в поде seaweed_fids записи.
+            9. возврат результата (full_image/thumb)
+        """
+        tag = await repository.get_repr_by_id(id, model, session)
+        return tag
 
 
 class ChimeraHelper:

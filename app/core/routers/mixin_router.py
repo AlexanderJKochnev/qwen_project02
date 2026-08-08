@@ -7,6 +7,8 @@ from fastapi import Depends, File, Query, Path, UploadFile
 from typing import Any, Dict
 # from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
+
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
@@ -174,6 +176,10 @@ class ChimeraRouter:
         2. get image by id
         3. delete image fids from record
         4. prune seaweed/click from free image
+        parent router attr:
+        model
+        service
+        repository
     """
 
     def setup_routes(self):
@@ -183,12 +189,17 @@ class ChimeraRouter:
         self.router.add_api_route(
             "/ch/test", self.test_image_processing, methods=["POST"], openapi_extra={'x-request-schema': None}
         )
+        self.router.add_api_route(
+            "/ch/add_image", self.append_image_by_id, methods=["POST"],
+            openapi_extra={'x-request-schema': None}
+        )
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
         if next_method:
             next_method()
 
-    async def test_image_processing(self, file: UploadFile = File(..., description='файл изображения'),
+    async def test_image_processing(self, request: Request,
+                                    file: UploadFile = File(..., description='файл изображения'),
                                     full: bool = Query(True, description='True: full, False: thumb')):
         """
         тестирование изображения
@@ -200,3 +211,11 @@ class ChimeraRouter:
         else:
             img = response[1]
         return ResponseStreaming(img)
+
+    async def append_image_by_id(self, request: Request,
+                                 id: int = Query(..., description="id записи в которую добавляется изображение"),
+                                 file: UploadFile = File(..., description='файл изображения'),
+                                 full: bool = Query(True, description='True: full, False: thumb'),
+                                 session: AsyncSession = Depends(get_db)):
+        result = await self.service.append_image_by_id(id, self.model, self.repository, session)
+        return {'result': result}

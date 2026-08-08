@@ -17,13 +17,12 @@
 from typing import List
 
 import aiohttp
-from fastapi import Depends, HTTPException, BackgroundTasks, UploadFile
+from fastapi import Depends, HTTPException, BackgroundTasks
 from aiohttp.client_exceptions import ClientResponseError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import DatabaseManager
 from app.core.models.base_model import get_model_by_name
-from app.core.types import ModelType
 from app.core.utils.common_utils import jprint  # noqa: F401
 from app.core.utils.hashes import FastImageHasher
 from app.core.config.database.seaweed_async import SeaweedFSManager  # , get_swfs
@@ -39,8 +38,6 @@ from app.core.utils.image_webp import process_image_to_webp
 from app.service_registry import get_repo
 from app.dependencies import ClickHouseRepositoryFactory, get_clickhouse_repository_factory, get_swfs
 from loguru import logger  # NOQA: F401
-
-from app.service_registry import get_service
 
 """
     SeaweedService для прямого общения с SeaweedRepository

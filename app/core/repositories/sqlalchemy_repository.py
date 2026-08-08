@@ -360,6 +360,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.scalar_one_or_none()
 
     @classmethod
+    async def get_repr_by_id(cls, id: int, model: ModelType, session: AsyncSession) -> str | None:
+        """
+            получает строковое представление __repr__
+        """
+        try:
+            stmt = select(model).where(model.id == id)
+            result = await session.scalar(stmt)
+            return repr(result)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f'Ошибка получения записи: {e}')
+
+    @classmethod
     async def get_by_ids(cls, ids: Tuple[int], model: ModelType, session: AsyncSession) -> Optional[ModelType]:
         """
             get records by ids tuple
