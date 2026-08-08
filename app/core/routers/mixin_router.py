@@ -10,11 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.repositories.array_repository import ArrayRepository
+from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
 # from app.core.services.chimera_service import ChimeraService
 from app.core.types import ModelType
 from app.core.config.database.db_async import get_db
 from app.core.utils.io_utils import ResponseStreaming
+from app.dependencies import get_clickhouse_repository_factory
 
 
 class ArrayRouter:
@@ -216,6 +218,8 @@ class ChimeraRouter:
                                  id: int = Query(..., description="id записи в которую добавляется изображение"),
                                  file: UploadFile = File(..., description='файл изображения'),
                                  full: bool = Query(True, description='True: full, False: thumb'),
-                                 session: AsyncSession = Depends(get_db)):
-        result = await self.service.append_image_by_id(id, self.model, self.repo, session)
+                                 repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory),
+                                 session: AsyncSession = Depends(get_db),
+                                 ):
+        result = await self.service.append_image_by_id(id, file, self.model, self.repo, session)
         return {'result': result}

@@ -3,7 +3,7 @@
     mixin for service layer of models with images
 """
 from typing import Any, Dict, Tuple, Type
-
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.seaweed_async import SeaweedFSManager
@@ -13,10 +13,11 @@ from app.core.repositories.clickhouse_repository import ClickHouseRepository, Cl
 from app.core.repositories.seaweed_repository import SeaweedRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
+from app.core.utils.hashes import FastImageHasher
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_webp import process_image_to_webp
 from app.dependencies import get_clickhouse_repository_factory, get_swfs
-from fastapi import Request
+from fastapi import Request, UploadFile
 
 
 class ChimeraService:
@@ -35,10 +36,11 @@ class ChimeraService:
     seaweed_repo = SeaweedRepository
 
     @classmethod
-    async def hash_exists(cls, source_hash: int, ch_repository: ClickHouseRepository) -> tuple | None:
+    async def hash_exists(cls, content: bytes, ch_repository: ClickHouseRepository) -> tuple | None:
         """
             проверка - существует ли уже изображение если да - возвращает fis fid_thumb, если нет - None
         """
+        source_hash = FastImageHasher.xxhash64(content)
         res: dict = await ch_repository.get_by_id(
             'data_hash', source_hash, ['fid', 'fid_thumb', 'tags']
         )
@@ -100,11 +102,13 @@ class ChimeraService:
                 return await processor_fast.process_single(content, remove_bg=True)
 
     @classmethod
-    async def append_image_by_id(cls, id: int, model: ModelType, repository: Type[Repository],
+    async def append_image_by_id(cls, id: int, file: UploadFile, model: ModelType,
+                                 repository: Type[Repository],
+                                 repo_factory: ClickHouseRepositoryFactory,
                                  session: AsyncSession):
         """
-            1. получение изображения
-            2. получение id записи + __repr__ для тэга картинки
+            * 1. получение изображения
+            * 2. получение id записи + __repr__ для тэга картинки
             3. поиск такого же изображения в базе (по хэшу), если есть берем его
             4. погонка размера удаление фона, создание thumb
             5. сохранение в seaweed
@@ -114,7 +118,11 @@ class ChimeraService:
             9. возврат результата (full_image/thumb)
         """
         tag = await repository.get_repr_by_id(id, model, session)
-        return tag
+        content: bytes = await file.read()
+        ch_repo = repo_factory.for_table('images_metadata')
+        if resp := cls.hash_exists(content, ch_repo):
+            logger.warning(resp)
+        return resp, tag
 
 
 class ChimeraHelper:
