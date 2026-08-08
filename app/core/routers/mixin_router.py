@@ -193,7 +193,8 @@ class ChimeraRouter:
         """
         тестирование изображения
         """
-        response = await self.service.image_processing(file)
+        content: bytes = await file.read()
+        response = await self.service.image_processing(content)
         if full:
             img = response[0]
         else:
