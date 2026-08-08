@@ -120,7 +120,7 @@ class ChimeraService:
         tag = await repository.get_repr_by_id(id, model, session)
         content: bytes = await file.read()
         ch_repo = repo_factory.for_table('images_metadata')
-        if resp := cls.hash_exists(content, ch_repo):
+        if resp := await cls.hash_exists(content, ch_repo):
             logger.warning(resp)
         return resp, tag
 
