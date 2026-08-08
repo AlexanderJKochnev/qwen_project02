@@ -116,7 +116,7 @@ class SeaweedsService:
                           content_include: int = 0, processor_type: int = 4,
                           ) -> dict | tuple:
         """
-        загрзука изображения в базу данных:
+        загрузка изображения в базу данных:
         content: изображегние в байтах
         description: tags
         table: таблица к которой принадлежит рисунок
@@ -516,41 +516,7 @@ class SeaweedsService:
 
 
 def create_seaweeds_service():
-    """Создает экземпляр SeaweedsService с реальными зависимостями (для non-FastApi)"""
+    """Создает экземпляр SeaweedsService с реальными зависимостями (для non-FastApi) удалить?"""
     fs = get_swfs()  # Вызываем ту же функцию, что используется в Depends
     click_repo_factory = get_clickhouse_repository_factory()
     return SeaweedsService(fs=fs, click_repo_factory=click_repo_factory)
-
-
-class ImgService:
-    """
-        mixin класс сервиса обработки изображений
-        нужен дляя бесшовного внедрения и использования так как SeaweedsService запускается через Depends
-    """
-
-    @classmethod
-    async def create_image(cls, id: int, model: ModelType, file: UploadFile, session: AsyncSession):
-        """ создание изображения
-            1. получение описания
-            2. загрузка и обработка изображения (удаление фона, обрезка, подгонка размера, создание thumbnail
-            3. запись в базу данных (seaweed/clickhouse)
-            4. запись полученных fid/thumbnail_fid в базу pg
-        """
-        table_name: str = model.__tablename__
-        service = get_service(model.__name__)
-        repository = get_repo(model.__name__)
-        # 1. получение tags для картинки;
-        result: ModelType = await repository.get_by_id(id, model, session)
-        logger.info(f'{result.__repr__()}')
-        # 2. загрузка изображения
-        # resp = await sea_service.test_create_img(file, )
-        return {'result': result.__repr__()}
-        """
-        from app.core.utils.hashes import FastImageHasher
-        content = await file.read()
-        source_hash = FastImageHasher.xxhash64(content)
-        original_size = len(content)
-        logger.info(f'{original_size=}')
-        image_data = await service.test_create_img(content, dimension, size, type, quality, full)
-        return ResponseStreaming(image_data, source_size = original_size, xxhash = source_hash)
-        """

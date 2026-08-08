@@ -15,7 +15,7 @@ from app.core.config.database.seaweed_async import SeaweedFSManager
 # from app.core.schemas.base import PaginatedResponse
 from app.core.repositories.clickhouse_repository import ClickHouseRepository
 from app.core.services.array_service import ArrayService
-from app.core.services.image_service import ImageService
+from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchService
 from app.core.services.service import Service
 from app.core.types import ModelType
@@ -42,7 +42,7 @@ itemdetailmanytomanylocalized = get_field_name(ItemDetailManyToManyLocalized)
 ItemListViewAdapter: TypeAdapter = TypeAdapter(List[ItemListView])
 
 
-class ItemService(ArrayService, SearchService, ImageService, Service):
+class ItemService(ArrayService, SearchService, ChimeraService, Service):
     default = ['vol', 'drink_id', 'image_id']
     repository = ItemRepository
     model = Item

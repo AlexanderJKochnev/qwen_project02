@@ -4,7 +4,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 from loguru import logger
 from app.core.config.database.seaweed_async import SeaweedFSManager
 # from app.core.config.database.redis_async import RedisManager
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
 from redis.asyncio import Redis as AsyncRedis
 from fastapi import Request

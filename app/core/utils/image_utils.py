@@ -56,9 +56,10 @@ def image_aligning(content: bytes, remove_bg: bool = True,
                    dim: int = None, size: int = None, quality: int = None) -> tuple:
     """
     Полный цикл: Метаданные -> Удаление фона -> Автокроп -> Ресайз -> Оптимизация
+    старый метод - удалить?
     """
     if not content:
-        return content
+        return None
 
     max_w, max_h = dim or settings.IMAGE_WIDTH, dim or settings.IMAGE_HEIGH
     MAX_FILE_SIZE = size or settings.max_file_size  # 100 * 1024 * 5  # не более 100кб

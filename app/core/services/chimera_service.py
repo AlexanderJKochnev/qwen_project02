@@ -1,0 +1,121 @@
+# app.core.services.image_service.py
+"""
+    mixin for service layer of models with images
+"""
+from typing import Any, Dict, Tuple
+
+from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.project_config import settings
+from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
+# from app.core.config.database.seaweed_async import get_swfs
+from app.core.repositories.seaweed_repository import SeaweedRepository
+from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
+from app.core.utils.image_webp import process_image_to_webp
+from app.dependencies import get_clickhouse_repository_factory, get_swfs
+from fastapi import Request
+
+
+class ChimeraService:
+    """
+        микс ArrayService & SeaweedsService:
+        выносим все dependencies, что бы можно было запускать вне fastapi
+        тестируем методы в SeaweedsService затем переносим сюда
+        seaweeds & array endpoints
+        0. add images for record
+        1. get list of id: fids, thumbnail_fids
+        2. get image by id
+        3. delete image fids from record
+        4. prune seaweed/click from free image
+    """
+    seaweed_repo = SeaweedRepository
+
+    @classmethod
+    async def hash_exists(cls, source_hash: int, ch_repository: ClickHouseRepository) -> tuple | None:
+        """
+            проверка - существует ли уже изображение если да - возвращает fis fid_thumb, если нет - None
+        """
+        res: dict = await ch_repository.get_by_id(
+            'data_hash', source_hash, ['fid', 'fid_thumb', 'tags']
+        )
+        if res:  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
+            fid, fid_thumb, tags = res.values()
+            return fid, fid_thumb
+        return None
+
+    @staticmethod
+    async def image_processing(content: bytes, type: int = 4) -> Tuple[bytes, bytes, Dict[str, Any]]:
+        """ обработка изображения разными способами
+            по умолчанию - web lossy, все настройки из .env
+            return: Tuple(image: bytes, thumb: butes, metadata: dict
+            {original_format,
+             original_mode,
+             original_size,
+             full_size_bytes,
+             thumb_size_bytes,
+             full_mime,
+             thumb_mime,
+             has_alpha: RGBA,
+             mode: deterministic | performance
+             config: {параметры обработки картинки}})
+        """
+
+        dim, size, quality, thumb_size = (settings.MAX_FULL_HEIGHT,
+                                          settings.MAX_FILE_SIZE, settings.WEBP_QUALITY,
+                                          settings.MAX_THUMB_WIDTH)
+        imageprocessing_config = settings.imageprocessing_config
+        if type < 4:
+            imageprocessing_config['webp_lossless'] = False
+        match type:
+            case 2:  # OLD WEBP
+                return process_image_to_webp(
+                    content=content, remove_bg=True,
+                    max_size_kb=size, thumb_size=thumb_size,
+                    dim=dim,
+                    quality=quality
+                )
+            case 3:  # WEBP LOSSLESS
+                config_deterministic = ImageProcessingConfig(**imageprocessing_config)
+                processor_det = ImageProcessor(config_deterministic)
+                return await processor_det.process_single(content, remove_bg=True)
+            case 4:  # WEBP LOSSY
+                config_fast = ImageProcessingConfig(**imageprocessing_config)
+                processor_fast = ImageProcessor(config_fast)
+                return await processor_fast.process_single(content, remove_bg=True)
+            case 5:  # WEBP LOSSY BATCH - это массовая обработка изображений
+                # здесь просто для примера: на вход нужно подать список изображений
+                config_fast = ImageProcessingConfig(**imageprocessing_config)
+                processor_fast = ImageProcessor(config_fast)
+                contents = [content] * 10
+                result = await processor_fast.process_batch(contents, remove_bg=True)
+                # compaire results
+                return result[-1]
+            case _:  # WEBP LOSSY
+                config_fast = ImageProcessingConfig(**imageprocessing_config)
+                processor_fast = ImageProcessor(config_fast)
+                return await processor_fast.process_single(content, remove_bg=True)
+
+    async def create_image_for_id(self):
+        pass
+
+
+class ChimeraHelper:
+    """
+        емтоды для получения clickhouse repository factory, SeaweedFSManager
+    """
+    @staticmethod
+    def click_repo(request: Request, table_name: str = 'images_metadata') -> ClickHouseRepository:
+        """
+        получение репозитория clickhouse с сессией
+        по умочанию для каталога изображений, а так можно любую таблицу
+        """
+        # получаем фабрику
+        click_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
+        # получаем репозиторий для заданной таблицы
+        return click_repo_factory.for_table('images_metadata')
+
+    @staticmethod
+    def get_fs(request: Request) -> SeaweedFSManager:
+        """
+        получение клиента seaweed
+        """
+        return get_swfs(request)

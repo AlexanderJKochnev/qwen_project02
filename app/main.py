@@ -64,7 +64,9 @@ from app.support.lwin.router import LwinRouter
 from app.support.merging.router import MergingRouter
 from app.support.ollama.router import ISOLanguageRouter, PromptRouter, ProptionRouter, WriterRuleRouter
 from app.support.parcel.router import ParcelRouter, SiteRouter
-from app.support.parser.router import (CodeRouter, ImageRouter, NameRouter, OrchestratorRouter, RawdataRouter,
+from app.support.parser.router import (CodeRouter,
+                                       # ImageRouter,
+                                       NameRouter, OrchestratorRouter, RawdataRouter,
                                        RegistryRouter, StatusRouter)
 from app.support.producer.router import ProducerRouter, ProducerTitleRouter
 from app.support.region.router import RegionRouter
@@ -169,7 +171,7 @@ async def lifespan(app: FastAPI):
     await service_manager.stop()
     logger.success('ServiceManager stopped')
     # await redis_manager.disconnect()
-    logger.success('RedisManager stopped')
+    # logger.success('RedisManager stopped')
     logger.remove(std_id)
     logger.remove(log_id)
     await logger.complete()
@@ -280,7 +282,7 @@ app.include_router(SourceRouter().router)
 app.include_router(StatusRouter().router)
 app.include_router(CodeRouter().router)
 app.include_router(NameRouter().router)
-app.include_router(ImageRouter().router)
+# app.include_router(ImageRouter().router)
 app.include_router(RawdataRouter().router)
 app.include_router(RegistryRouter().router)
 app.include_router(OrchestratorRouter().router)

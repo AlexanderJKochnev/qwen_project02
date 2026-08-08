@@ -3,14 +3,16 @@
     mixins routers = добавлять после BaseRouter
     ItemRouter(BaseRouter, MixinRouter)
 """
-from fastapi import Depends, Query, Path
+from fastapi import Depends, File, Query, Path, UploadFile
 from typing import Any, Dict
 # from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.services.array_service import ArrayService
+from app.core.services.chimera_service import ChimeraService
 from app.core.types import ModelType
 from app.core.config.database.db_async import get_db
+from app.core.utils.io_utils import ResponseStreaming
 
 
 class ArrayRouter:
@@ -25,27 +27,27 @@ class ArrayRouter:
         #                           openapi_extra={'x-request-schema': None})
         # Позволяет безопасно замыкать цепочку или вызывать другие миксины.
         # пути без параметров сверху super, c параметрами под супер
-        self.router.add_api_route("/mixin/get/{id}", self.get_array_by_id, methods=["GET"],
+        self.router.add_api_route("/array/get/{id}", self.get_array_by_id, methods=["GET"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/add/", self.add_to_array,
+        self.router.add_api_route("/array/add/", self.add_to_array,
                                   methods=["POST"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/del/{id}", self.  clear_array_by_id, methods=["DELETE"],
+        self.router.add_api_route("/array/del/{id}", self.  clear_array_by_id, methods=["DELETE"],
                                   openapi_extra={'x-request-schema': None})
         # --- ДОБАВЛЕННЫЕ МАРШРУТЫ ---
-        self.router.add_api_route("/mixin/add-first/", self.add_first_to_array,
+        self.router.add_api_route("/array/add-first/", self.add_first_to_array,
                                   methods=["POST"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/replace/", self.replace_array,
+        self.router.add_api_route("/array/replace/", self.replace_array,
                                   methods=["PUT"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/del-by-index/", self.del_by_index_array,
+        self.router.add_api_route("/array/del-by-index/", self.del_by_index_array,
                                   methods=["DELETE"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/swap/", self.swap_by_index_array,
+        self.router.add_api_route("/array/swap/", self.swap_by_index_array,
                                   methods=["POST"],
                                   openapi_extra={'x-request-schema': None})
-        self.router.add_api_route("/mixin/replace-by-index/", self.replace_by_index_array,
+        self.router.add_api_route("/array/replace-by-index/", self.replace_by_index_array,
                                   methods=["PUT"],
                                   openapi_extra={'x-request-schema': None})
         # -----------------------------------------------------------------------------------------
@@ -162,3 +164,38 @@ class ArrayRouter:
         model: ModelType = self.model
         arrayName = self.arrayName
         return await service.replace_by_index_array(id, pos, newdata, model, arrayName, repository, session)
+
+
+class ChimeraRouter:
+    """
+        seaweeds & array endpoints
+        0. add images for record
+        1. get list of id: fids, thumbnail_fids
+        2. get image by id
+        3. delete image fids from record
+        4. prune seaweed/click from free image
+    """
+
+    def setup_routes(self):
+        """ Маршруты из миксина
+            добавить префикс что бы не пересекались пути со стандартными путями
+        """
+        self.router.add_api_route(
+            "/ch/test", self.test_image_processing, methods=["POST"], openapi_extra={'x-request-schema': None}
+        )
+        # добавление остальных роутов
+        next_method = getattr(super(), "setup_routes", None)
+        if next_method:
+            next_method()
+
+    async def test_image_processing(self, file: UploadFile = File(..., description='файл изображения'),
+                                    full: bool = Query(True, description='True: full, False: thumb')):
+        """
+        тестирование изображения
+        """
+        response = await self.service.image_processing(file)
+        if full:
+            img = response[0]
+        else:
+            img = response[1]
+        return ResponseStreaming(img)
