@@ -172,7 +172,7 @@ class ChimeraService:
         else:
             # 4-7 return fid, fid_thumb, content
             response = await cls.image_save(content, tag, source_hash, model.__name__,
-                                            fs_manager, ch_repo, 4, False)
+                                            fs_manager, ch_repo, 4, full)
             if response:
                 fid, fid_thumb, content = response
             else:
