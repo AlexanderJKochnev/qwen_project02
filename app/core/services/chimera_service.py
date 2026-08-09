@@ -174,14 +174,14 @@ class ChimeraService:
                                             fs_manager, ch_repo, 4, False)
             if response:
                 fid, fid_thumb, content = response
-                # 8. сохранение fid/thumb_fid в поле seaweed_fids записи. записываем в начало
-                repository: ArrayRepository = get_repo(model.__name__)
-                resp = await repository.add_first_to_array(id,
-                                                          [fid, fid_thumb], model,
-                                                          'seaweed_fids', session)
-                result = content
             else:
-                raise HTTPException(status_code=500, detail=f'image for record {id}. {tag} has not been saved')
+                raise HTTPException(status_code=500, detail=f'image for record {id}. {tag} has not been converted')
+        # 8. сохранение fid/thumb_fid в поле seaweed_fids записи. записываем в начало
+        repository: ArrayRepository = get_repo(model.__name__)
+        resp = await repository.add_first_to_array(id,
+                                                   [fid, fid_thumb], model,
+                                                   'seaweed_fids', session)
+        result = content
         return {'fid': resp[0],
                 'fid_thumbnail': resp[1],
                 'content': result}
