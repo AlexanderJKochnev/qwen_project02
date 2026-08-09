@@ -166,8 +166,9 @@ class ChimeraService:
         source_hash: int = FastImageHasher.xxhash64(content)
         if resp := await cls.hash_exists(source_hash, ch_repo):
             # находим и скачиваем изображение для отображения
-            fid = resp[0] if full else resp[1]
-            result = await cls.seaweed_repo.get_by_fid(fid, fs_manager)
+            fid, fid_thumb = resp
+            fi = fid if full else fid_thumb
+            result = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
         else:
             # 4-7 return fid, fid_thumb, content
             response = await cls.image_save(content, tag, source_hash, model.__name__,
