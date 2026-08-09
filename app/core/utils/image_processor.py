@@ -249,22 +249,31 @@ class ImageProcessor:
         """
         Основная асинхронная обработка
         """
+        logger.info("image processing 1._load_and_prepare START")
         # 1. Загрузка и подготовка
         image, metadata = await self._load_and_prepare(image_bytes)
-
+        logger.info("image processing 1._load_and_prepare END")
         # 2. Удаление фона (опционально)
         if remove_bg and self._rembg_session:
+            logger.info("image processing 2._remove_background_async START")
             image = await self._remove_background_async(image)
+            logger.info("image processing 2._remove_background_async END")
             # image = self._normalize_alpha_channel(image)
+            logger.info("image processing 3._smart_crop START")
             image = self._smart_crop(image)
+            logger.info("image processing 3._smart_crop END")
 
         # 3. Создание full-изображения
+        logger.info("image processing 4._create_full_image START")
         full_data = await self._create_full_image(image)
+        logger.info("image processing 4._create_full_image END")
 
         # 4. Создание thumbnail
+        logger.info("image processing 4._create_thumbnail START")
         thumb_data = await self._create_thumbnail(image)
-
+        logger.info("image processing 4._create_thumbnail END")
         # 5. Метаданные
+        logger.info("image processing 5.metadata.update START")
         metadata.update(
             {'full_size_bytes': len(full_data), 'thumb_size_bytes': len(thumb_data),
              'full_mime': f'image/{self.config.save_format.lower()}',
@@ -277,6 +286,7 @@ class ImageProcessor:
                         'rembg_model': self.config.rembg_model,
                         'rembg_num_threads': self.config.rembg_num_threads}}
         )
+        logger.info("image processing 5.metadata.update END")
 
         return full_data, thumb_data, metadata
 
