@@ -9,6 +9,7 @@ from typing import Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
@@ -16,7 +17,7 @@ from app.core.services.array_service import ArrayService
 from app.core.types import ModelType
 from app.core.config.database.db_async import get_db
 from app.core.utils.io_utils import ResponseStreaming
-from app.dependencies import get_clickhouse_repository_factory
+from app.dependencies import get_clickhouse_repository_factory, get_swfs
 
 
 class ArrayRouter:
@@ -219,7 +220,12 @@ class ChimeraRouter:
                                  file: UploadFile = File(..., description='файл изображения'),
                                  full: bool = Query(True, description='True: full, False: thumb'),
                                  repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory),
+                                 fs_manager: SeaweedFSManager = Depends(get_swfs),
                                  session: AsyncSession = Depends(get_db),
                                  ):
-        result = await self.service.append_image_by_id(id, file, self.model, self.repo, repo_factory, session)
-        return {'result': result}
+        result = await self.service.append_image_by_id(id, file, self.model,
+                                                       self.repo, full,
+                                                       repo_factory, 
+                                                       fs_manager,
+                                                       session)
+        return ResponseStreaming(result)

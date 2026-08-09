@@ -53,7 +53,7 @@ class ChimeraService:
     async def image_processing(content: bytes, type: int = 4) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """ обработка изображения разными способами
             по умолчанию - web lossy, все настройки из .env
-            return: Tuple(image: bytes, thumb: butes, metadata: dict
+            return: Tuple(image: bytes, thumb: bytes, metadata: dict
             {original_format,
              original_mode,
              original_size,
@@ -104,12 +104,14 @@ class ChimeraService:
     @classmethod
     async def append_image_by_id(cls, id: int, file: UploadFile, model: ModelType,
                                  repository: Type[Repository],
+                                 full: bool,
                                  repo_factory: ClickHouseRepositoryFactory,
-                                 session: AsyncSession):
+                                 fs_manager: SeaweedFSManager,
+                                 session: AsyncSession) -> bytes:
         """
             * 1. получение изображения
             * 2. получение id записи + __repr__ для тэга картинки
-            3. поиск такого же изображения в базе (по хэшу), если есть берем его
+            * 3. поиск такого же изображения в базе (по хэшу), если есть берем его
             4. погонка размера удаление фона, создание thumb
             5. сохранение в seaweed
             6. получение fid/thumb_fid
@@ -117,12 +119,24 @@ class ChimeraService:
             8. сохранение fid/thumb_fid в поде seaweed_fids записи.
             9. возврат результата (full_image/thumb)
         """
+        # 2. получение id записи + __repr__ для тэга картинки
         tag = await repository.get_repr_by_id(id, model, session)
+        # 1. получение изображения
         content: bytes = await file.read()
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
         ch_repo = repo_factory.for_table('images_metadata')
         if resp := await cls.hash_exists(content, ch_repo):
-            logger.warning(resp)
-        return resp, tag
+            # находим и скачиваем изображение для отображения
+            fid = resp[0] if full else resp[1]
+            result = await cls.seaweed_repo.get_by_fid(fid, fs_manager)
+        else:
+            # 4. погонка размера удаление фона, создание thumb
+            image_data: Tuple[bytes, bytes, Dict[str, Any]] = await cls.image_processing(content)
+            if full:
+                result: bytes = image_data[0]
+            else:
+                result: bytes = image_data[1]
+        return result
 
 
 class ChimeraHelper:
