@@ -5,7 +5,7 @@
 """
 from fastapi import Depends, File, Query, Path, UploadFile
 from typing import Any, Dict
-# from loguru import logger
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
@@ -223,9 +223,10 @@ class ChimeraRouter:
                                  fs_manager: SeaweedFSManager = Depends(get_swfs),
                                  session: AsyncSession = Depends(get_db),
                                  ):
-        result = await self.service.append_image_by_id(id, file, self.model,
-                                                       self.repo, full,
-                                                       repo_factory, 
-                                                       fs_manager,
-                                                       session)
-        return ResponseStreaming(result)
+        result: dict = await self.service.append_image_by_id(id, file, self.model,
+                                                             self.repo, full,
+                                                             repo_factory,
+                                                             fs_manager,
+                                                             session)
+        logger.info(f'{result.get('fid')=}, {result.get('fid_thumbnail')=}')
+        return ResponseStreaming(result.get('content'))
