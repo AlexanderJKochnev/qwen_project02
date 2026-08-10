@@ -3,23 +3,22 @@
 обработка изображегниий с детерминированным результатом (для того что бы по хешам дедуплицировать входные данные
 """
 import asyncio
-import io
 import gc
-import threading
+import io
 import os
 import random
-from typing import Tuple, List, Dict, Any
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from PIL import Image, ImageOps
+from typing import Any, Dict, List, Tuple
+
 import numpy as np
 # import onnxruntime as ort
 from loguru import logger
+from PIL import Image, ImageOps
 
 
 # Импортируем rembg на уровне модуля
 # from rembg import remove, new_session
-from app.core.utils.rembg_import import get_remove, get_new_session
 
 
 @dataclass
@@ -249,7 +248,7 @@ class ImageProcessor:
         logger.info("image processing 1._load_and_prepare START")
         image, metadata = await self._load_and_prepare(image_bytes)
         logger.info("image processing 1._load_and_prepare END")
-        
+
         if remove_bg and self._rembg_session:
             logger.info("image processing 2._remove_background_async START")
             image = await self._remove_background_async(image)
@@ -265,7 +264,7 @@ class ImageProcessor:
         logger.info("image processing 4._create_thumbnail START")
         thumb_data = await self._create_thumbnail(image)
         logger.info("image processing 4._create_thumbnail END")
-        
+
         logger.info("image processing 5.metadata.update START")
         metadata.update(
             {'full_size_bytes': len(full_data), 'thumb_size_bytes': len(thumb_data),
@@ -461,7 +460,7 @@ class ImageProcessor:
         # Ждем завершения загрузки модели
         if self._loading_task and not self._loading_task.done():
             await self._loading_task
-            
+
         if self._rembg_session is not None:
             del self._rembg_session
             self._rembg_session = None
