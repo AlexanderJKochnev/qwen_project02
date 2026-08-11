@@ -45,10 +45,10 @@ class Subregion(BaseFullFree):
         parts = []
 
         # Безопасно собираем географическую цепочку снизу вверх
-        if self.subregion.region:
-            parts.append(self.subregion.region.name)
-            if self.subregion.region.country:
-                parts.append(self.subregion.region.country.name)
+        if self.region:
+            parts.append(self.region.name)
+            if self.region.country:
+                parts.append(self.region.country.name)
 
         geo_string = ", ".join([p for p in parts if p])
 
