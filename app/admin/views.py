@@ -475,7 +475,7 @@ class DrinkView(ModelView):
 
 class ItemView(ModelView):
     fields = ["id", "drink", "vol", "price",
-              ProtectedSeaweedImageField(Item, "admin_image", label="Изображение"),
+              ProtectedSeaweedImageField("admin_image", label="Изображение"),
               ]
     select_related = ["subcategory", "subcategory.cate"]
 
