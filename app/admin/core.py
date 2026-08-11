@@ -12,6 +12,7 @@ from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField,
 
 from app.core.config.project_config import settings
 from app.core.types import ModelType
+from app.core.utils.common_utils import jprint
 from app.service_registry import get_repo
 
 IMAGE_BASE_URL = settings.VITE_API_URL
@@ -130,4 +131,5 @@ class ProtectedSeaweedImageField(ImageField):
         file, should_be_deleted = await super().parse_form_data(request, form_data, action)
         logger.info(f'{self.model.__name__=}')
         logger.info(f'{type(file)=}, {should_be_deleted=}')
+        jprint(FormData.keys())
         return file, should_be_deleted
