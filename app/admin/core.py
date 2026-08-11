@@ -93,9 +93,6 @@ class CleanColorField(ColorField):
 class ProtectedSeaweedImageField(ImageField):
     display_template: str = "displays/large_image.html"
 
-    def __init__(self, model, name: str, *args, **kwargs):
-        self.model: ModelType = model
-        super().__init__(name, *args, **kwargs)
 
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
