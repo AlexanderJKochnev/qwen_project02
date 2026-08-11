@@ -202,6 +202,17 @@ class ChimeraService:
         else:
             return None
 
+    @classmethod
+    async def add_image_to_record(cls, file: UploadFile, tag: str,
+                                  model: ModelType
+                                  ) -> Tuple[str, str]:
+        """
+            return: tuple(fid, thumbnail_fid)
+        """
+        content = file.read()
+        source_hash: int = FastImageHasher.xxhash64(content)
+        result = cls.image_save(content, tag, source_hash, model.__name__)
+
 
 class ChimeraHelper:
     """

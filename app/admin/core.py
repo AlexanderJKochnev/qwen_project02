@@ -132,7 +132,5 @@ class ProtectedSeaweedImageField(ImageField):
         """
         file, should_be_deleted = await super().parse_form_data(request, form_data, action)
         logger.info(f'{self.model.__name__=}')
-        logger.info(f'{type(file)=}, {should_be_deleted=}')
-        jprint(form_data.keys())
-        # raise HTTPException(status_code=505)
+        logger.info(f'{type(file)=}, {should_be_deleted=}, {self.id=}, {form_data.keys()}')
         return file, should_be_deleted
