@@ -154,7 +154,7 @@ class ChimeraService:
             * 5. сохранение в seaweed
             * 6. получение fid/thumb_fid
             * 7. сохранение fid/thumb_fid/tag в каталоге ch
-            8. сохранение fid/thumb_fid в поде seaweed_fids записи.
+            8. сохранение fid/thumb_fid в поде seaweed_fids записи.НА ПЕРВОМ МЕСТЕ - ОСТАЛЬНЫЕ СДВИГАЮТСЯ
             9. возврат результата (full_image/thumb)
         """
         # 2. получение id записи + __repr__ для тэга картинки
@@ -186,6 +186,21 @@ class ChimeraService:
         return {'fid': resp[0],
                 'fid_thumbnail': resp[1],
                 'content': result}
+
+    @classmethod
+    async def delete_default_image_by_id(cls, id: int, model: ModelType,
+                                         repository: Type[ArrayRepository],
+                                         session: AsyncSession) -> list | None:
+        """
+        удаление первого (дефолтного изображения. остальные, если они есть сдвигаются вперед
+        return: list =  model.seawwed_fids
+        """
+        result: list = await repository.del_by_index_array(id=id, pos=0, model=model, array_name='seaweed_fids',
+                                                           block=2)
+        if isinstance(result, list) and len(result) > 1:
+            return result[0:2]
+        else:
+            return None
 
 
 class ChimeraHelper:

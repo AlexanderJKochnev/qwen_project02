@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 import anyio
 import httpx
-from loguru import logger
+from loguru import logger  # NOQA; F401
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
@@ -14,10 +14,11 @@ from starlette_admin import CustomView, RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
     PasswordField, RelationField, StringField, TextAreaField
-
 from app.admin.core import HandBooksFieldsCore, ProtectedSeaweedImageField
 from app.core.enum import Lang2
-from app.support import Body, Category, Classification, Country, Designation, Glassware, Parcel, Producer, \
+from app.core.services.chimera_service import ChimeraService
+from app.service_registry import get_repo
+from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
 
@@ -25,6 +26,10 @@ class ModelView(CoreModelView):
     """
 
     """
+    pass
+
+
+class AutoView(ModelView):
     pass
 
 
@@ -86,6 +91,10 @@ drink_fields = HandBooksFieldsCore(1)
 
 
 class BaseModelView(ModelView):
+    """
+    ?
+    """
+
     async def render(self, request, obj, field):
         # Если поле - это отношение, пробуем получить строковое представление
         if isinstance(field, HasOne) and obj is not None:
@@ -464,13 +473,9 @@ class DrinkView(ModelView):
                               "body": Body.name}
 
 
-class AutoView(ModelView):
-    pass
-
-
 class ItemView(ModelView):
     fields = ["id", "drink", "vol", "price",
-              ProtectedSeaweedImageField("admin_image", label="Изображение"),
+              ProtectedSeaweedImageField(Item, "admin_image", label="Изображение"),
               ]
     select_related = ["subcategory", "subcategory.cate"]
 

@@ -3,14 +3,16 @@
 core component of views
 """
 from dataclasses import dataclass
-from typing import Any
-from loguru import logger
-from starlette.datastructures import URL
+from typing import Any, List, Tuple, Union
+from loguru import logger  # NOQA: F401
+from starlette.datastructures import FormData, UploadFile, URL
 from starlette.requests import Request
 from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
     TextAreaField
 
 from app.core.config.project_config import settings
+from app.core.types import ModelType
+from app.service_registry import get_repo
 
 IMAGE_BASE_URL = settings.VITE_API_URL
 
@@ -91,6 +93,10 @@ class CleanColorField(ColorField):
 class ProtectedSeaweedImageField(ImageField):
     display_template: str = "displays/large_image.html"
 
+    def __init__(self, model, name: str, *args, **kwargs):
+        self.model: ModelType = model
+        super().__init__(name, *args, **kwargs)
+
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
     ) -> Any:
@@ -111,3 +117,14 @@ class ProtectedSeaweedImageField(ImageField):
             serialized.pop('thumbnail_url')
             return serialized
         return serialized
+
+    async def parse_form_data(self, request: Request,
+                              form_data: FormData,
+                              action: RequestAction) -> Tuple[Union[UploadFile, List[UploadFile], None], bool]:
+        """
+            парсинг данных
+        """
+        file, should_be_deleted = await super().parse_form_data(request, form_data, action)
+        logger.info(f'{self.model.__name__=}')
+        logger.info(f'{type(file)=}, {should_be_deleted=}')
+        return file, should_be_deleted
