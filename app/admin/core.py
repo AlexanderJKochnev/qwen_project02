@@ -90,13 +90,18 @@ class CleanColorField(ColorField):
 
 
 @dataclass
-class ProtectedSeaweedImageField(ImageField):
-    display_template: str = "displays/large_image.html"
+class ModelField:
+    model_name: str
 
+
+@dataclass
+class ProtectedSeaweedImageField(ImageField, ModelField):
+    display_template: str = "displays/large_image.html"
 
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
     ) -> Any:
+        logger.critical(f'{self.model_name=}')
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
         # Если файл в базе есть и поле заполнено
