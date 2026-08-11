@@ -4,6 +4,8 @@ core component of views
 """
 from dataclasses import dataclass
 from typing import Any, List, Tuple, Union
+
+from fastapi import HTTPException
 from loguru import logger  # NOQA: F401
 from starlette.datastructures import FormData, UploadFile, URL
 from starlette.requests import Request
@@ -132,4 +134,5 @@ class ProtectedSeaweedImageField(ImageField):
         logger.info(f'{self.model.__name__=}')
         logger.info(f'{type(file)=}, {should_be_deleted=}')
         jprint(FormData.keys())
+        raise HTTPException(status_code=505)
         return file, should_be_deleted
