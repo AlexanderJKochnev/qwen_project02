@@ -211,7 +211,11 @@ class ChimeraService:
         """
         content = file.read()
         source_hash: int = FastImageHasher.xxhash64(content)
-        result = cls.image_save(content, tag, source_hash, model.__name__)
+        result = await cls.image_save(content, tag, source_hash, model.__name__)
+        if result and len(result) == 3:
+            return result[0:2]
+        else:
+            raise HTTPException(status_code=505, detail='ошибка преобраования и сохранения изображения')
 
 
 class ChimeraHelper:

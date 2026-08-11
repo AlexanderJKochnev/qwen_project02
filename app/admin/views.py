@@ -113,8 +113,7 @@ class SubcategoryView(ModelView):
             'color', label='Color', display_template="displays/color.html", help_text='Цвет фона на изображении'
         )
     )
-    fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True, exclude_from_detail=True,
-                             orderable=True
+    fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True, exclude_from_detail=True
                              ))
     # добавление в сортировку HasOne Fields
     sortable_fields: list = [field.name for field in fields if field.orderable]
