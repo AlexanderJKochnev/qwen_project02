@@ -361,7 +361,7 @@ class Drink(ClickId, Base, BaseAt, Lang, ForeignOneToMany, BackRelation, Vintage
                 result = f'{self.title}, {self.subtitle}'
         else:
             result = result = f'{self.title}, {self.subtitle}'
-        return result.replace('None')
+        return result.replace('None', '')
         # return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
 
     def __admin_select2_repr__(self, request: Request) -> str:
