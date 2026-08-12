@@ -53,16 +53,27 @@ class Subcategory(ColorMixin, BaseFullFree):
     async def __admin_repr__(self, request):
         """
         используется в starlette-admin
+        костыль, но другого пока нет
+        remove Other
+        remove double
         """
-        # Если категория уже загружена через relationship
-        # if hasattr(self, 'category') and self.category:
-        #     logger.warning(f'{self.name} / {self.category.name} =================0')
-        #     return f'{self.name} / {self.category.name}'
-        # Иначе загружаем из БД
         session: AsyncSession = request.state.session
         from app.support.category.model import Category
         query = select(Category).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
-        logger.warning(f'{self.name} / {self.category.name} =================1')
-        return f'{self.name} / {category.name if category else "Без категории"}'
+        return self.good_view(category, self.name)
+
+    def good_view(self, category: str | None, subcategory: str | None):
+        """
+            вид для вывода на экран
+        """
+        if not subcategory or len(subcategory) == 0:
+            return category or "Без категории"
+        if category == 'Wine':
+            return f'{subcategory.capitalize()} {category.lower()}'
+        if category == 'Other':
+            return f'{subcategory.capitalize()}'
+        if category.lower() in subcategory.lower():
+            return f'{subcategory.capitalize()}'
+        return f'{category}: {subcategory}'
