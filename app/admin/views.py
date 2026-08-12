@@ -13,8 +13,10 @@ from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
 from starlette_admin import CustomView, RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
-from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
-    PasswordField, RelationField, StringField, TextAreaField
+from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, FileField, HasMany, HasOne, \
+    IntegerField, PasswordField, RelationField, StringField, TextAreaField
+from starlette_admin.helpers import not_none
+
 from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
 from app.core.enum import Lang2
 from app.core.utils.common_utils import jprint
@@ -37,12 +39,15 @@ class ModelView(CoreModelView):
             data: Dict values contained converted form data.
             obj: The object about to be created.
         """
+        pass
+        """
         try:
             if image := data.pop('admin_image', None):
                 logger.warning('data has image field')
             logger.warning(f'{obj=}, {type(obj)=}')
         except Exception as e:
             logger.error(f'before_error: {e}')
+        """
 
     async def create(self, request: Request, data: Dict[str, Any]) -> Any:
         # image = data.pop('admin_image', None)
@@ -75,6 +80,29 @@ class ModelView(CoreModelView):
             return obj
         except Exception as e:
             return self.handle_exception(e)
+
+    async def _populate_obj(
+        self,
+        request: Request,
+        obj: Any,
+        data: Dict[str, Any],
+        is_edit: bool = False,
+    ) -> Any:
+        for field in self.get_fields_list(request, request.state.action):
+            name, value = field.name, data.get(field.name)
+            logger.warning(f'{name=} {type(field)=}++++++++++++++++++++')
+            if isinstance(field, FileField):
+                logger.warning(f'{name=} ++++++++++++++++++++')
+                value, should_be_deleted = not_none(value)
+                if should_be_deleted:
+                    setattr(obj, name, None)
+                elif (not field.multiple and value is not None) or (
+                    field.multiple and isinstance(value, list) and len(value) > 0
+                ):
+                    setattr(obj, name, value)
+            else:
+                setattr(obj, name, value)
+        return obj
 
 
 class AutoView(ModelView):
