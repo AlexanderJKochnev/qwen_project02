@@ -45,7 +45,7 @@ class ModelView(CoreModelView):
 
     async def create(self, request: Request, data: Dict[str, Any]) -> Any:
         image = data.pop('admin_image', None)
-        data['admin_image'] = None
+        # data['admin_image'] = None
         jprint(data)
         logger.critical(f'{type(image)=}')
         return await super().create(request, data)
