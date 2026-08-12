@@ -1,12 +1,16 @@
 # app/support/drink/model.py
 from __future__ import annotations
 
+from html import escape
 from typing import TYPE_CHECKING, List
 
 from sqlalchemy import (CheckConstraint, Column, ForeignKey, Integer, String, Index)
 from sqlalchemy.orm import Mapped, mapped_column, relationship, declared_attr, validates
 from sqlalchemy.types import DECIMAL
 from decimal import Decimal
+
+from starlette.requests import Request
+
 from app.core.config.project_config import settings
 from app.core.models.base_model import (Base, BaseAt, boolnone, ClickId, descr, plural, str_null_false, str_null_true)
 from app.service_registry import registers_search_update
@@ -344,6 +348,16 @@ class Drink(ClickId, Base, BaseAt, Lang, ForeignOneToMany, BackRelation, Vintage
         используется в starlette-admin
         """
         return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
+
+    @property
+    def full_name(self) -> str:
+        """
+        Формирует полное имя: 'Имя_Сайта (Subregion, Region, Country)'
+        """
+        return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
+
+    def __admin_select2_repr__(self, request: Request) -> str:
+        return f'<div>{escape(self.full_name)}</div>'
 
 
 @registers_search_update("drink.item")

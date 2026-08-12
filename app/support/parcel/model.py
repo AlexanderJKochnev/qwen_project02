@@ -66,7 +66,7 @@ class Site(BaseFullFree):
         parts = []
 
         # Безопасно собираем географическую цепочку снизу вверх
-        if 1 == 1:  # self.subregion:
+        if self.subregion:
             parts.append(self.subregion.name)
             if self.subregion.region:
                 parts.append(self.subregion.region.name)
