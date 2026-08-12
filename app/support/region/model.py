@@ -4,7 +4,8 @@ from __future__ import annotations
 from html import escape
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import (Mapped, mapped_column, relationship)
 from starlette.requests import Request
 
@@ -61,10 +62,24 @@ class Region(BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    @property
-    async def __admin_repr__(self, request: Request) -> str:
+    async def __admin_repr__(self, request):
         """
         используется в starlette-admin
+        костыль, но другого пока нет
+        remove Other
+        remove double
         """
-        return self.full_name
-        # return self.admin_image
+        session: AsyncSession = request.state.session
+        from app.support.country.model import Country
+        query = select(Country.name).where(Country.id == self.country_id)
+        result = await session.execute(query)
+        country = result.scalar_one_or_none()
+        return self.good_view(country, self.name)
+
+    def good_view(self, name: str | None, subname: str | None):
+        """
+            преобразование для вывода на экран
+        """
+        if not subname or len(subname) == 0:
+            return name.capitalize() or "Без категории"
+        return f'{subname.capitalize()} ({name.capitalize()})'

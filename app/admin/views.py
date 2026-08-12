@@ -139,14 +139,11 @@ class SubcategoryView(ModelView):
 
     def get_list_query(self, request: Request = None):
         """
+        ПРОВЕРИТЬ И УДАЛИТЬ
         На всякий случай отключаем JOIN и для обычной таблицы со списком подкатегорий
         """
         query = super().get_list_query(request) if request else super().get_list_query()
         query = query.options(joinedload(self.model.category), noload(self.model.drinks))
-        raw_sql = str(
-            query.compile(dialect=postgresql.dialect(), compile_kwargs={"render_postcompile_parameters": True})
-        )
-        logger.warning(f'{raw_sql=}')
         return query
 
     async def find_all(

@@ -66,7 +66,7 @@ class Subcategory(ColorMixin, BaseFullFree):
 
     def good_view(self, category: str | None, subcategory: str | None):
         """
-            вид для вывода на экран
+            преобразование для вывода на экран
         """
         if not subcategory or len(subcategory) == 0:
             return category or "Без категории"
