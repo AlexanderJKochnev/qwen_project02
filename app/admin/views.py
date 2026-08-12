@@ -100,7 +100,7 @@ class ModelView(CoreModelView):
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
                     # ВОТ ТУТ МЕНЯЕМ!!!
-                    jprint(data)
+                    jprint(data.keys())
                     logger.critical('===================')
                     setattr(obj, name, value)
             else:
