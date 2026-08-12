@@ -48,7 +48,7 @@ class Item(Search, Base, BaseAt, ImageMixin):
         remove double
         """
         session: AsyncSession = request.state.session
-        from app.support.country.model import Drink
+        from app.support import Drink
         query = select(Drink.display_name, Drink.title, Drink.subtitle).where(Drink.id == self.drink_id)
         result = await session.execute(query)
         row = result.first()
