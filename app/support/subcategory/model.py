@@ -62,7 +62,7 @@ class Subcategory(ColorMixin, BaseFullFree):
         query = select(Category).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
-        return self.good_view(category, self.name)
+        return self.good_view(category.name, self.name)
 
     def good_view(self, category: str | None, subcategory: str | None):
         """
