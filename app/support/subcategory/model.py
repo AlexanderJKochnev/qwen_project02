@@ -56,11 +56,12 @@ class Subcategory(ColorMixin, BaseFullFree):
         """
         # Если категория уже загружена через relationship
         if hasattr(self, 'category') and self.category:
+            logger.warning(f'{self.name} / {self.category.name} =================0')
             return f'{self.name} / {self.category.name}'
         # Иначе загружаем из БД
         session: AsyncSession = request.state.session
         query = select(Category).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
-
+        logger.warning(f'{self.name} / {self.category.name} =================1')
         return f'{self.name} / {category.name if category else "Без категории"}'
