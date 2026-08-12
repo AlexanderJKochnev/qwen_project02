@@ -99,6 +99,9 @@ class ModelView(CoreModelView):
                 elif (not field.multiple and value is not None) or (
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
+                    # ВОТ ТУТ МЕНЯЕМ!!!
+                    jprint(data)
+                    logger.critical('===================')
                     setattr(obj, name, value)
             else:
                 setattr(obj, name, value)
