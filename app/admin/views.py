@@ -25,7 +25,40 @@ class ModelView(CoreModelView):
     """
 
     """
-    pass
+    async def before_create(
+        self, request: Request, data: Dict[str, Any], obj: Any
+    ) -> None:
+        """
+        This hook is called before a new item is created.
+
+        Args:
+            request: The request being processed.
+            data: Dict values contained converted form data.
+            obj: The object about to be created.
+        """
+        logger.warning(f'{data=}')
+        logger.warning(f'{obj=}, {type(obj)=}')
+
+    """
+        async def create(self, request: Request, data: Dict[str, Any]) -> Any:
+        try:
+            data = await self._arrange_data(request, data)
+            await self.validate(request, data)
+            session: Union[Session, AsyncSession] = request.state.session
+            obj = await self._populate_obj(request, self.model(), data)
+            session.add(obj)
+            await self.before_create(request, data, obj)
+            if isinstance(session, AsyncSession):
+                await session.commit()
+                await session.refresh(obj)
+            else:
+                await anyio.to_thread.run_sync(session.commit)  # type: ignore[arg-type]
+                await anyio.to_thread.run_sync(session.refresh, obj)  # type: ignore[arg-type]
+            await self.after_create(request, obj)
+            return obj
+        except Exception as e:
+            return self.handle_exception(e)
+    """
 
 
 class AutoView(ModelView):
