@@ -59,3 +59,10 @@ class Subregion(BaseFullFree):
 
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
+
+    async def __admin_repr__(self, request):
+        """
+        используется в starlette-admin
+        """
+        return self.full_name
+        # return self.admin_image
