@@ -148,14 +148,14 @@ class ProtectedSeaweedImageField(ImageField):
             return serialized
         return serialized
 
+    """
     async def parse_form_data(self, request: Request,
                               form_data: FormData,
                               action: RequestAction) -> Tuple[Union[UploadFile, List[UploadFile], None], bool]:
-        """
-            парсинг данных
-        """
+        #    парсинг данных
         file, should_be_deleted = await super().parse_form_data(request, form_data, action)
         logger.info(f'{self.model.__name__=}')
         logger.info(f'{type(file)=}, {should_be_deleted=}, {self.id=}, {form_data.keys()}')
         logger.info(f'{form_data.get("drink")}')
         return file, should_be_deleted
+    """

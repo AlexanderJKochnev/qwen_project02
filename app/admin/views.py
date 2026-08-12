@@ -36,8 +36,11 @@ class ModelView(CoreModelView):
             data: Dict values contained converted form data.
             obj: The object about to be created.
         """
-        logger.warning(f'{data=}')
-        logger.warning(f'{obj=}, {type(obj)=}')
+        try:
+            logger.warning(f'{data=}')
+            logger.warning(f'{obj=}, {type(obj)=}')
+        except Exception as e:
+            logger.error(f'before_error: {e}')
 
     """
         async def create(self, request: Request, data: Dict[str, Any]) -> Any:
