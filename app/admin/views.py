@@ -47,7 +47,7 @@ class ModelView(CoreModelView):
         image = data.pop('admin_image', None)
         jprint(data)
         logger.critical(f'{type(image)=}')
-        return super().create(request, data)
+        return await super().create(request, data)
     """
         async def create(self, request: Request, data: Dict[str, Any]) -> Any:
         try:
