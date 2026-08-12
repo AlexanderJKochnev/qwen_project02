@@ -65,7 +65,7 @@ class Site(BaseFullFree):
         parts = []
 
         # Безопасно собираем географическую цепочку снизу вверх
-        if self.subregion:
+        if 1 == 1:  # self.subregion:
             parts.append(self.subregion.name)
             if self.subregion.region:
                 parts.append(self.subregion.region.name)
@@ -82,7 +82,7 @@ class Site(BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    async def __admin_repr__(self, request):
+    async def __admin_repr__(self, request: Request):
         """
         используется в starlette-admin
         """
