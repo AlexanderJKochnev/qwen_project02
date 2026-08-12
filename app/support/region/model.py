@@ -1,10 +1,12 @@
 # app/support/region/model.py
 from __future__ import annotations
 
+from html import escape
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import (Mapped, mapped_column, relationship)
+from starlette.requests import Request
 
 from app.core.config.project_config import settings
 from app.core.models.base_model import BaseFullFree, plural, str_null_false
@@ -37,3 +39,24 @@ class Region(BaseFullFree):
               ),
     )
     """
+
+    @property
+    def full_name(self) -> str:
+        """
+        Формирует полное имя: 'Subregion, Region, Country'
+        """
+        parts = []
+
+        # Безопасно собираем географическую цепочку снизу вверх
+        if self.country:
+            parts.append(self.country.name)
+
+        geo_string = ", ".join([p for p in parts if p])
+
+        if self.name and len(self.name.strip()) > 0:
+            return f"{self.name} ({geo_string})" if geo_string else self.name
+
+        return geo_string or "Без названия"
+
+    def __admin_select2_repr__(self, request: Request) -> str:
+        return f'<div>{escape(self.full_name)}</div>'
