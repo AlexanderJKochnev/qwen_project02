@@ -14,7 +14,7 @@ from starlette_admin import CustomView, RequestAction
 from starlette_admin.contrib.sqla import ModelView as CoreModelView
 from starlette_admin.fields import BooleanField, ColorField, DateTimeField, EnumField, HasMany, HasOne, IntegerField, \
     PasswordField, RelationField, StringField, TextAreaField
-from app.admin.core import HandBooksFieldsCore, ProtectedSeaweedImageField
+from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
 from app.core.enum import Lang2
 from app.core.services.chimera_service import ChimeraService
 from app.service_registry import get_repo
@@ -88,6 +88,7 @@ class UserAdminView(ModelView):
 
 core_fields = HandBooksFieldsCore(0)
 drink_fields = HandBooksFieldsCore(1)
+core_fields_free = HandBooksFieldsCoreFree(0)  # для моделей с составным индексом
 
 
 class BaseModelView(ModelView):
@@ -106,7 +107,7 @@ class BaseModelView(ModelView):
 
 class SubcategoryView(ModelView):
     pk_attr = "id"
-    fields = core_fields()
+    fields = core_fields_free()
     fields.insert(2, HasOne('category', identity='category', searchable=True))
     fields.insert(
         1, ColorField(
@@ -223,7 +224,7 @@ class CountryView(ModelView):
 
 class RegionView(ModelView):
     pk_attr = "id"
-    fields = core_fields()
+    fields = core_fields_free()
     fields.insert(2, HasOne('country', identity='country', orderable=True))
     fields.insert(3, HasMany('subregions', identity='subregion', exclude_from_list=True))
     # добавление в сортировку HasOne Fields
@@ -233,7 +234,7 @@ class RegionView(ModelView):
 
 class SubregionView(ModelView):
     pk_attr = "id"
-    fields = core_fields()
+    fields = core_fields_free()
     fields.insert(2, HasOne('region', identity='region', orderable=True))
     fields.insert(3, HasMany('sites', identity='site', exclude_from_list=True))
     # добавление в сортировку HasOne Fields
@@ -319,6 +320,7 @@ class SubregionView(ModelView):
         stmt = self.build_order_clauses(request, order_by or [], stmt)
 
         # Перезаписываем автоматические joinedload админки, защищая поле 'drinks'
+        """
         for field in self.get_fields_list(request, RequestAction.LIST):
             if isinstance(field, RelationField):
                 if field.name == "drinks":
@@ -327,6 +329,7 @@ class SubregionView(ModelView):
                     # Для всех остальных полей оставляем дефолтное поведение,
                     # но подмешиваем наши оптимизированные гео-опции
                     stmt = stmt.options(joinedload(getattr(self.model, field.name)))
+        """
 
         # Принудительно накатываем наши гео-опции поверх структуры запроса
         stmt = stmt.options(*self._get_geo_options())
@@ -343,7 +346,7 @@ class SubregionView(ModelView):
 
 class SiteView(ModelView):
     pk_attr = "id"
-    fields = core_fields()
+    fields = core_fields_free()
     fields.insert(2, HasOne('subregion', identity='subregion', orderable=True))
     fields.insert(3, HasMany('drinks', identity='drink', exclude_from_list=True, exclude_from_detail=True))
     # добавление в сортировку HasOne Fields

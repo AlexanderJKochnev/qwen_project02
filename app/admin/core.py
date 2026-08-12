@@ -84,6 +84,30 @@ class HandBooksFieldsCore():
         return result
 
 
+class HandBooksFieldsCoreFree(HandBooksFieldsCore):
+    """
+         для полей nullable true в моделях с составным индексом
+    """
+    def localized_field_generator(self) -> list:
+        """
+            возвращает список локлизованных полей
+        """
+        strfields: list = []
+        textfields: list = []
+        for lang in self.langs:
+            # required = True if lang == '' else False
+            for field in self.fields_localized:
+                if field in self.textareafields:
+                    textfields.append(TextAreaField(f'{field}{lang}', label=f'{field}{lang}'.capitalize(),
+                                                    required=False, exclude_from_list=True, orderable=False))
+                else:
+                    strfields.append(StringField(f'{field}{lang}', label=f'{field}{lang}'.capitalize(),
+                                                 required=False, searchable=True, orderable=True,
+                                                 ))
+        result: list = strfields + textfields
+        return result
+
+
 class CleanColorField(ColorField):
     # 1. Привязываем шаблон для Detail страницы
     display_template = "displays/color.html"
