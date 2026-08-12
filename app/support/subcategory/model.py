@@ -60,6 +60,7 @@ class Subcategory(ColorMixin, BaseFullFree):
         #     return f'{self.name} / {self.category.name}'
         # Иначе загружаем из БД
         session: AsyncSession = request.state.session
+        from app.support.category.model import Category
         query = select(Category).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
