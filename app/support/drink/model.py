@@ -347,7 +347,8 @@ class Drink(ClickId, Base, BaseAt, Lang, ForeignOneToMany, BackRelation, Vintage
         """
         используется в starlette-admin
         """
-        return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
+        return self.full_name
+        # return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
 
     @property
     def full_name(self) -> str:
