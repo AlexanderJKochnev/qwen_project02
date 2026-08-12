@@ -354,7 +354,15 @@ class Drink(ClickId, Base, BaseAt, Lang, ForeignOneToMany, BackRelation, Vintage
         """
         Формирует полное имя: 'Имя_Сайта (Subregion, Region, Country)'
         """
-        return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
+        if self.display_name:
+            if self.title in self.display_name and self.subtitle in self.display_name:
+                result = self.display_name
+            else:
+                result = f'{self.title}, {self.subtitle}'
+        else:
+            result = result = f'{self.title}, {self.subtitle}'
+        return result.replace('None')
+        # return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
 
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
