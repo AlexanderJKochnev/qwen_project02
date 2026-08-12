@@ -142,7 +142,7 @@ class SubcategoryView(ModelView):
         На всякий случай отключаем JOIN и для обычной таблицы со списком подкатегорий
         """
         query = super().get_list_query(request) if request else super().get_list_query()
-        query = query.options(selectinload(self.model.category), noload(self.model.drinks))
+        query = query.options(joinedload(self.model.category), noload(self.model.drinks))
         raw_sql = str(
             query.compile(dialect=postgresql.dialect(), compile_kwargs={"render_postcompile_parameters": True})
         )

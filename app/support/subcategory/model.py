@@ -5,8 +5,9 @@ from html import escape
 from typing import TYPE_CHECKING
 
 from loguru import logger
-from sqlalchemy import ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import ForeignKey, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload, Mapped, mapped_column, relationship
 from starlette.requests import Request
 
 from app.core.config.project_config import settings
@@ -53,6 +54,13 @@ class Subcategory(ColorMixin, BaseFullFree):
         """
         используется в starlette-admin
         """
-        session = request.state.session
-        logger.warning(f'{self.id=}===============================================')
-        return self.full_name
+        # Если категория уже загружена через relationship
+        if hasattr(self, 'category') and self.category:
+            return f'{self.name} / {self.category.name}'
+        # Иначе загружаем из БД
+        session: AsyncSession = request.state.session
+        query = select(Category).where(Category.id == self.category_id)
+        result = await session.execute(query)
+        category = result.scalar_one_or_none()
+
+        return f'{self.name} / {category.name if category else "Без категории"}'
