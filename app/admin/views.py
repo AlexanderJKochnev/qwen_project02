@@ -49,27 +49,32 @@ class ModelView(CoreModelView):
         # data['admin_image'] = None
         # jprint(data.keys())
         # logger.critical(f'{type(image)=}')
-        return await super().create(request, data)
-    """
-        async def create(self, request: Request, data: Dict[str, Any]) -> Any:
+        # return await super().create(request, data)
         try:
             data = await self._arrange_data(request, data)
+            logger.info('01.==============================')
             await self.validate(request, data)
+            logger.info('02.==============================')
             session: Union[Session, AsyncSession] = request.state.session
+            logger.info('03.==============================')
             obj = await self._populate_obj(request, self.model(), data)
+            logger.info('04.==============================')
             session.add(obj)
+            logger.info('05.==============================')
             await self.before_create(request, data, obj)
+            logger.info('06.==============================')
             if isinstance(session, AsyncSession):
                 await session.commit()
                 await session.refresh(obj)
             else:
                 await anyio.to_thread.run_sync(session.commit)  # type: ignore[arg-type]
                 await anyio.to_thread.run_sync(session.refresh, obj)  # type: ignore[arg-type]
+            logger.info('07.==============================')
             await self.after_create(request, obj)
+            logger.info('08.==============================')
             return obj
         except Exception as e:
             return self.handle_exception(e)
-    """
 
 
 class AutoView(ModelView):
