@@ -44,10 +44,10 @@ class ModelView(CoreModelView):
             logger.error(f'before_error: {e}')
 
     async def create(self, request: Request, data: Dict[str, Any]) -> Any:
-        image = data.pop('admin_image', None)
+        # image = data.pop('admin_image', None)
         # data['admin_image'] = None
-        jprint(data)
-        logger.critical(f'{type(image)=}')
+        jprint(data.keys())
+        # logger.critical(f'{type(image)=}')
         return await super().create(request, data)
     """
         async def create(self, request: Request, data: Dict[str, Any]) -> Any:
