@@ -82,7 +82,7 @@ class Site(BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    async def __admin_repr__(self, request: Request):
+    async def __admin_repr1__(self, request: Request):
         """
         используется в starlette-admin
         """
