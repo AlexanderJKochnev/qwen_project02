@@ -141,7 +141,7 @@ class SubcategoryView(ModelView):
         На всякий случай отключаем JOIN и для обычной таблицы со списком подкатегорий
         """
         query = super().get_list_query(request) if request else super().get_list_query()
-        return query.options(noload(self.model.drinks))
+        return query.options(joinedload(self.model.category), noload(self.model.drinks))
 
     async def find_all(
             self, request: Request, skip: int = 0, limit: int = 100, where: Union[Dict[str, Any], str, None] = None,
