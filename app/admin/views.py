@@ -17,6 +17,7 @@ from starlette_admin.fields import BooleanField, ColorField, DateTimeField, Enum
     PasswordField, RelationField, StringField, TextAreaField
 from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
 from app.core.enum import Lang2
+from app.core.utils.common_utils import jprint
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
@@ -42,6 +43,11 @@ class ModelView(CoreModelView):
         except Exception as e:
             logger.error(f'before_error: {e}')
 
+    async def create(self, request: Request, data: Dict[str, Any]) -> Any:
+        image = data.pop('admin_image', None)
+        jprint(data)
+        logger.critical(f'{type(image)=}')
+        return super().create(request, data)
     """
         async def create(self, request: Request, data: Dict[str, Any]) -> Any:
         try:
