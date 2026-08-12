@@ -250,7 +250,8 @@ class SubregionView(ModelView):
                 self.model.region.property.mapper.class_.country
             ),
             # Намертво отключаем загрузку напитков, чтобы избежать декартова произведения
-            noload(self.model.drinks)]
+            # noload(self.model.drinks)
+        ]
 
     async def find_by_pks(self, request: Request, pks: List[Any]) -> List[Any]:
         """
