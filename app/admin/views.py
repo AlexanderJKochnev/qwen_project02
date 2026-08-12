@@ -38,7 +38,8 @@ class ModelView(CoreModelView):
             obj: The object about to be created.
         """
         try:
-            logger.warning(f'{data=}')
+            if image := data.pop('admin_image', None):
+                logger.warning('data has image field')
             logger.warning(f'{obj=}, {type(obj)=}')
         except Exception as e:
             logger.error(f'before_error: {e}')
@@ -46,7 +47,7 @@ class ModelView(CoreModelView):
     async def create(self, request: Request, data: Dict[str, Any]) -> Any:
         # image = data.pop('admin_image', None)
         # data['admin_image'] = None
-        jprint(data.keys())
+        # jprint(data.keys())
         # logger.critical(f'{type(image)=}')
         return await super().create(request, data)
     """
