@@ -100,7 +100,7 @@ class ModelView(CoreModelView):
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
                     # ВОТ ТУТ МЕНЯЕМ!!!
-                    logger.warning(data.keys())
+                    logger.warning(f'{data.keys()=} {data.get('drink')=}')
                     logger.critical('===================')
                     setattr(obj, name, value)
             else:
