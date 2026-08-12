@@ -6,7 +6,7 @@ import httpx
 from loguru import logger  # NOQA; F401
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload, Session
+from sqlalchemy.orm import joinedload, noload, selectinload, Session
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
@@ -141,7 +141,7 @@ class SubcategoryView(ModelView):
         На всякий случай отключаем JOIN и для обычной таблицы со списком подкатегорий
         """
         query = super().get_list_query(request) if request else super().get_list_query()
-        return query.options(joinedload(self.model.category), noload(self.model.drinks))
+        return query.options(selectinload(self.model.category), noload(self.model.drinks))
 
     async def find_all(
             self, request: Request, skip: int = 0, limit: int = 100, where: Union[Dict[str, Any], str, None] = None,
