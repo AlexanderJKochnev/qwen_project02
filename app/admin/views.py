@@ -231,6 +231,88 @@ class RegionView(ModelView):
     sortable_fields: list = [field.name for field in fields if field.orderable]
     sortable_field_mapping = {"country": Country.name, }
 
+    def _get_geo_options(self):
+        """
+        Вспомогательный метод для построения правильной и быстрой загрузки.
+        Загружает всю цепочку за 1 запрос и блокирует тяжелые напитки.
+        """
+        return [  # Цепочка жадной загрузки: Site -> Subregion -> Region -> Country
+            joinedload(self.model.country)
+        ]
+
+    async def find_by_pks(self, request: Request, pks: List[Any]) -> List[Any]:
+        """
+        Метод для точечных запросов (например, ?select2=true&pks=3)
+        """
+        session = request.state.session
+
+        try:
+            int_pks = [int(pk) for pk in pks]
+        except (ValueError, TypeError):
+            int_pks = pks
+
+        stmt = (super().get_list_query(request).where(self.model.id.in_(int_pks)).options(*self._get_geo_options())
+                # Применяем оптимизацию связей
+                )
+
+        result = await session.execute(stmt)
+        return result.scalars().unique().all()
+
+    async def find_all(
+            self, request: Request, skip: int = 0, limit: int = 100, where: Union[Dict[str, Any], str, None] = None,
+            order_by: Optional[List[str]] = None, ) -> Sequence[Any]:
+        session: Union[Session, AsyncSession] = request.state.session
+
+        stmt = self.get_list_query(request).offset(skip)
+        if limit > 0:
+            stmt = stmt.limit(limit)
+
+        # Динамически получаем классы связанных моделей для построения JOIN и условий поиска
+        CountryModel = self.model.country.property.mapper.class_
+
+        # Перехватываем текстовый поиск
+        if where is not None:
+            if isinstance(where, dict):
+                search_term = None
+                if "name" in where and isinstance(where["name"], dict):
+                    search_term = where["name"].get("ilike") or where["name"].get("like")
+
+                if search_term:
+                    # Для сквозного поиска делаем последовательные JOIN всех таблиц
+                    stmt = stmt.join(self.model.country)
+
+                    where_clause = or_(
+                        self.model.name.ilike(search_term),       # Поиск по имени сайта
+                        CountryModel.name.ilike(search_term)      # Поиск по стране
+                    )
+                else:
+                    from starlette_admin.contrib.sqla.helpers import build_query
+                    where_clause = build_query(where, self.model)
+            else:
+                # Глобальный полнотекстовый поиск (пришла чистая строка)
+                stmt = stmt.join(self.model.country)
+                search_pattern = f"%{where}%"
+                where_clause = or_(
+                    self.model.name.ilike(search_pattern),
+                    CountryModel.name.ilike(search_pattern)
+                )
+
+            stmt = stmt.where(where_clause)
+
+        stmt = self.build_order_clauses(request, order_by or [], stmt)
+
+        # Принудительно накатываем гео-опции поверх структуры запроса
+        stmt = stmt.options(*self._get_geo_options())
+
+        if isinstance(session, AsyncSession):
+            return (await session.execute(stmt)).scalars().unique().all()
+        return (
+            (await anyio.to_thread.run_sync(session.execute, stmt))
+            .scalars()
+            .unique()
+            .all()
+        )
+
 
 class SubregionView(ModelView):
     pk_attr = "id"
@@ -250,8 +332,6 @@ class SubregionView(ModelView):
             joinedload(self.model.region).joinedload(
                 self.model.region.property.mapper.class_.country
             ),
-            # Намертво отключаем загрузку напитков, чтобы избежать декартова произведения
-            # noload(self.model.drinks)
         ]
 
     async def find_by_pks(self, request: Request, pks: List[Any]) -> List[Any]:
