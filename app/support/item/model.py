@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 from typing import TYPE_CHECKING
-from sqlalchemy import ForeignKey, Index, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, select, UniqueConstraint
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 # from sqlalchemy.engine import Connection
 # from sqlalchemy.sql import Table
@@ -42,6 +43,15 @@ class Item(Search, Base, BaseAt, ImageMixin):
     async def __admin_repr__(self, request):
         """
         используется в starlette-admin
+        костыль, но другого пока нет
+        remove Other
+        remove double
         """
-        return str(self)
-        # return self.admin_image
+        session: AsyncSession = request.state.session
+        from app.support.country.model import Drink
+        query = select(Drink.display_name, Drink.title, Drink.subtitle).where(Drink.id == self.drink_id)
+        result = await session.execute(query)
+        row = result.first()
+        drink = row[0] or f'{row[1], row[2]}'.replace('None','')
+        result = f'{drink}, {self.vol} l'
+        return result.replace('None', '')
