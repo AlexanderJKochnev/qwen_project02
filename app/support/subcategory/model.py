@@ -48,7 +48,6 @@ class Subcategory(ColorMixin, BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    @property
     def __admin_repr__(self):
         """
         используется в starlette-admin
