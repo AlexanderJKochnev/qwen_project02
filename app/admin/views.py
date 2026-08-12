@@ -16,8 +16,6 @@ from starlette_admin.fields import BooleanField, ColorField, DateTimeField, Enum
     PasswordField, RelationField, StringField, TextAreaField
 from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
 from app.core.enum import Lang2
-from app.core.services.chimera_service import ChimeraService
-from app.service_registry import get_repo
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
@@ -610,7 +608,7 @@ class DrinkView(ModelView):
     fields = drink_fields()
     extra_fields = [StringField('display_name', label='Полное наименование', exclude_from_list=True),
                     HasOne('subcategory', identity='subcategory'),
-                    HasOne('site', identity='site', exclude_from_list=True),
+                    HasOne('site', identity='site', exclude_from_list=False),
                     HasOne('parcel', identity='parcel', exclude_from_list=True),
                     HasOne('producer', identity='producer'),
                     HasOne('source', identity='source', exclude_from_list=True),
