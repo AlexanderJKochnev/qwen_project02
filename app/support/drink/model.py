@@ -340,8 +340,8 @@ class Drink(ClickId, Base, BaseAt, Lang, ForeignOneToMany, BackRelation, Vintage
                       )
 
     def __str__(self):
-        # return f"{self.title}"
-        return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
+        return self.full_name
+        # return f"{self.display_name if self.display_name is not None else f'{self.title}, {self.subtitle}'}"
 
     async def __admin_repr__(self, request):
         """
