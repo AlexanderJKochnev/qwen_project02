@@ -72,7 +72,7 @@ class Subcategory(ColorMixin, BaseFullFree):
             return category or "Без категории"
         if category == 'Wine':
             return f'{subcategory.capitalize()} {category.lower()}'
-        if category == 'Other':
+        if category in ('Other', 'Brandy'):
             return f'{subcategory.capitalize()}'
         if category.lower() in subcategory.lower():
             return f'{subcategory.capitalize()}'
