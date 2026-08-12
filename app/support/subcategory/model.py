@@ -59,10 +59,10 @@ class Subcategory(ColorMixin, BaseFullFree):
         """
         session: AsyncSession = request.state.session
         from app.support.category.model import Category
-        query = select(Category).where(Category.id == self.category_id)
+        query = select(Category.name).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
-        return self.good_view(category.name, self.name)
+        return self.good_view(category, self.name)
 
     def good_view(self, category: str | None, subcategory: str | None):
         """
