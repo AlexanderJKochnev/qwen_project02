@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from html import escape
 from typing import TYPE_CHECKING
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from starlette.requests import Request
 
@@ -82,9 +83,35 @@ class Site(BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    async def __admin_repr1__(self, request: Request):
+    async def __admin_repr__(self, request):
         """
         используется в starlette-admin
+        костыль, но другого пока нет
+        remove Other
+        remove double
         """
-        return self.full_name
-        # return self.admin_image
+        session: AsyncSession = request.state.session
+        from app.support import Subregion, Region, Country
+        query = select(
+            Subregion.name,
+            Region.name,  # 1. Выбираем название региона
+            Country.name  # 2. Выбираем название страны с псевдонимом
+        ).join(
+            Subregion.region
+        ).join(
+            Region.country  # 3. JOIN с таблицей стран через связь
+        ).where(
+            Subregion.id == self.subregion_id  # 4. Фильтруем по ID региона
+        )
+        result = await session.execute(query)
+        row = result.first()
+        row = (', ').join((f'{x}'.capitalize() for x in row if x and len(x) > 0))
+        return self.good_view(row, self.name)
+
+    def good_view(self, name: str | None, subname: str | None):
+        """
+            преобразование для вывода на экран
+        """
+        if not subname or len(subname) == 0:
+            return name or "Без категории"
+        return f'{subname.capitalize()} ({name})'
