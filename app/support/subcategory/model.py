@@ -4,6 +4,7 @@ from __future__ import annotations
 from html import escape
 from typing import TYPE_CHECKING
 
+from loguru import logger
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from starlette.requests import Request
@@ -48,8 +49,10 @@ class Subcategory(ColorMixin, BaseFullFree):
     def __admin_select2_repr__(self, request: Request) -> str:
         return f'<div>{escape(self.full_name)}</div>'
 
-    def __admin_repr__(self, request):
+    async def __admin_repr__(self, request):
         """
         используется в starlette-admin
         """
+        session = request.state.session
+        logger.warning(f'{self.id=}===============================================')
         return self.full_name
