@@ -5,6 +5,7 @@ import anyio
 import httpx
 from loguru import logger  # NOQA; F401
 from sqlalchemy import or_
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, selectinload, Session
 from starlette.requests import Request
@@ -141,7 +142,12 @@ class SubcategoryView(ModelView):
         На всякий случай отключаем JOIN и для обычной таблицы со списком подкатегорий
         """
         query = super().get_list_query(request) if request else super().get_list_query()
-        return query.options(selectinload(self.model.category), noload(self.model.drinks))
+        query = query.options(selectinload(self.model.category), noload(self.model.drinks))
+        raw_sql = str(
+            query.compile(dialect=postgresql.dialect(), compile_kwargs={"render_postcompile_parameters": True})
+        )
+        logger.warning(f'{raw_sql=}')
+        return query
 
     async def find_all(
             self, request: Request, skip: int = 0, limit: int = 100, where: Union[Dict[str, Any], str, None] = None,
