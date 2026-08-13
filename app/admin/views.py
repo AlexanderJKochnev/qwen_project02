@@ -111,7 +111,7 @@ class ModelView(CoreModelView):
                 setattr(obj, name, value)
         return obj
 
-    async def __tage_generator__(self, data: dict, value: UploadFile):
+    def __tage_generator__(self, data: dict, value: UploadFile):
         """
         генератор тэгов для изображений
         по умолчанию - оригинальное имя файла
@@ -755,7 +755,7 @@ class ItemView(ModelView):
               ]
     select_related = ["subcategory", "subcategory.cate"]
 
-    async def __tage_generator__(self, data: dict, value: UploadFile):
+    def __tage_generator__(self, data: dict, value: UploadFile):
         """
         генератор тэгов для изображений
         по умолчанию - оригинальное имя файла
