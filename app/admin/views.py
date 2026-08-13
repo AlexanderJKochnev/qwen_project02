@@ -104,7 +104,6 @@ class ModelView(CoreModelView):
         """
         app = self.parent_app
         image_field = settings.IMAGE_FIELD
-        logger.critical('================================')
         ch_repo_factory: ClickHouseRepositoryFactory = app.state.ch_repo_factory
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')
         fs_manager: SeaweedFSManager = app.state.sw_manager
@@ -125,8 +124,8 @@ class ModelView(CoreModelView):
                                                                     fs_manager, ch_repo, processor_type, full)
                     if fids:
                         images_fids.extend(fids)
-                logger.critical(f'{tag=}, {type(tag)=}')
-                logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
+                # logger.critical(f'{tag=}, {type(tag)=}')
+                # logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 """
                 if should_be_deleted:
                     setattr(obj, name, None)
@@ -137,7 +136,6 @@ class ModelView(CoreModelView):
                 """
                 # =============
             else:
-                logger.info(f'{name=}: {value=} {type(value)=}')
                 setattr(obj, name, value)
             if images_fids:
                 setattr(obj, image_field, images_fids)
