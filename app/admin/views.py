@@ -24,7 +24,6 @@ from app.core.enum import Lang2
 from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
 from app.core.services.chimera_service import ChimeraService
 from app.core.utils.pydantic_utils import get_service
-from app.dependencies import get_clickhouse_repository_factory
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
@@ -112,7 +111,7 @@ class ModelView(CoreModelView):
         processor_type: int = 4  # LOSSLESS
         full: bool = True  # вернет полное изображение
         images_fids: list = []
-        service: ChimeraService = get_service(obj)
+        service: ChimeraService = get_service(self.model)
 
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
