@@ -3,22 +3,23 @@
 обработка изображегниий с детерминированным результатом (для того что бы по хешам дедуплицировать входные данные
 """
 import asyncio
-import gc
 import io
+import gc
+import threading
 import os
 import random
+from typing import Tuple, List, Dict, Any
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any, Dict, List, Tuple
-
+from PIL import Image, ImageOps
 import numpy as np
 # import onnxruntime as ort
 from loguru import logger
-from PIL import Image, ImageOps
 
 
 # Импортируем rembg на уровне модуля
 # from rembg import remove, new_session
+from app.core.utils.rembg_import import get_remove, get_new_session
 
 
 @dataclass
@@ -95,16 +96,16 @@ class ImageProcessor:
         self._rembg_session = None
         self._executor = ThreadPoolExecutor(max_workers=self.config.max_workers)
         self._batch_counter = 0
-        self._rembg_lock = asyncio.Lock()  # Меняем на asyncio.Lock
-        self._loading_task = None  # Новое поле для фоновой загрузки
+        self._rembg_lock = threading.Lock()
 
+        # Устанавливаем детерминированные настройки (если включено)
         if self.config.deterministic_mode:
             self._setup_deterministic_environment()
         else:
             self._setup_performance_environment()
 
-        # НЕ загружаем синхронно, а запускаем в фоне
-        self._loading_task = asyncio.create_task(self._load_rembg_async())
+        # Загружаем сессию rembg с соответствующими настройками
+        self._get_rembg_session()
 
         mode_str = "детерминированный" if self.config.deterministic_mode else "производительный"
         logger.info(
@@ -115,66 +116,65 @@ class ImageProcessor:
         )
 
     def _setup_deterministic_environment(self):
+        """
+        Установка детерминированного окружения для ONNX Runtime
+        Эти переменные должны быть установлены ДО импорта тяжелых библиотек
+        """
+        # Системные переменные
         os.environ["OMP_NUM_THREADS"] = str(self.config.rembg_num_threads_deterministic)
         os.environ["PYTHONHASHSEED"] = str(self.config.rembg_seed)
 
+        # Устанавливаем seed для Python и NumPy
         if self.config.rembg_seed is not None:
             random.seed(self.config.rembg_seed)
             np.random.seed(self.config.rembg_seed)
             logger.debug(f"Детерминированный режим: seed={self.config.rembg_seed}")
 
     def _setup_performance_environment(self):
+        """
+        Установка производительного окружения (без ограничений)
+        """
+        # Убираем ограничения на потоки
         if "OMP_NUM_THREADS" in os.environ:
             del os.environ["OMP_NUM_THREADS"]
         if "PYTHONHASHSEED" in os.environ:
             del os.environ["PYTHONHASHSEED"]
-        logger.debug(f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}")
-    
-    async def _load_rembg_async(self):
-        """Асинхронная загрузка модели в фоне"""
-        try:
-            loop = asyncio.get_event_loop()
-            from rembg import new_session
-            session = await loop.run_in_executor(
-                    self._executor, lambda: new_session(model_name = self.config.rembg_model)
-                    )
-            self._rembg_session = session
-            logger.info("Модель rembg успешно загружена")
-        except Exception as e:
-            logger.error(f"Ошибка загрузки модели rembg: {e}")
-            self._rembg_session = None
-            raise
 
-    async def _get_rembg_session(self):
+        logger.debug(f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}")
+
+    def _get_rembg_session(self):
         """
         Ленивая потокобезопасная загрузка модели rembg.
         Модель загружается один раз при первом вызове.
         """
-        if self._rembg_session is not None:
-            return self._rembg_session
+        if self._rembg_session is None:
+            with self._rembg_lock:
+                # Double-check locking
+                if self._rembg_session is None:
+                    try:
+                        new_session = get_new_session()
+                        self._rembg_session = new_session("u2net")
+                        logger.info("Модель rembg успешно загружена")
+                    except Exception as e:
+                        logger.error(f"Ошибка загрузки модели rembg: {e}")
+                        self._rembg_session = None
+                        raise
+        return self._rembg_session
 
-        async with self._rembg_lock:
-            if self._rembg_session is not None:
-                return self._rembg_session
-
-            if self._loading_task and not self._loading_task.done():
-                await self._loading_task
-                return self._rembg_session
-
-            # Если по какой-то причине загрузка не запущена
-            if self._loading_task is None or self._loading_task.done():
-                self._loading_task = asyncio.create_task(self._load_rembg_async())
-                await self._loading_task
-
-            return self._rembg_session
-
-    # ==================== ПУБЛИЧНЫЕ МЕТОДЫ (НЕ МЕНЯЕМ) ====================
+    # ==================== ПУБЛИЧНЫЕ МЕТОДЫ ====================
 
     async def process_single(
             self, image_bytes: bytes, remove_bg: bool = True
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """
         Обработка одного изображения (асинхронно)
+
+        Args:
+            image_bytes: исходное изображение в bytes
+            remove_bg: удалять ли фон
+
+        Returns:
+            (full_webp_bytes, thumb_webp_bytes, metadata)
         """
         return await self._process_single_async(image_bytes, remove_bg)
 
@@ -183,38 +183,42 @@ class ImageProcessor:
     ) -> List[Tuple[bytes, bytes, Dict[str, Any]]]:
         """
         Пакетная обработка изображений с очисткой памяти
+
+        Args:
+            images: список исходных изображений
+            remove_bg: удалять ли фон
+            cleanup_every: очищать память каждые N изображений (берется из config если None)
+
+        Returns:
+            список результатов (full_webp, thumb_webp, metadata)
         """
         cleanup_every = cleanup_every or self.config.cleanup_every
         results = []
         total = len(images)
 
-        # Semaphore для контроля параллелизма
-        semaphore = asyncio.Semaphore(self.config.max_workers)
-
-        async def process_one(idx, img_bytes):
-            async with semaphore:
-                try:
-                    return idx, await self._process_single_async(img_bytes, remove_bg), None
-                except Exception as e:
-                    logger.error(f"Ошибка обработки изображения {idx}: {e}", exc_info=True)
-                    return idx, (None, None, {"error": str(e), "index": idx}), None
-
         logger.info(f"Начало пакетной обработки {total} изображений, cleanup_every={cleanup_every}")
 
-        tasks = [process_one(i, img) for i, img in enumerate(images)]
+        for idx, img_bytes in enumerate(images):
+            try:
+                # Обработка одного изображения
+                result = await self._process_single_async(img_bytes, remove_bg)
+                results.append(result)
 
-        for i, task in enumerate(asyncio.as_completed(tasks)):
-            idx, result, _ = await task
-            results.append(result)
+                # Периодическая очистка памяти
+                if (idx + 1) % cleanup_every == 0:
+                    await self._cleanup_memory()
+                    logger.debug(f"Обработано {idx + 1}/{total}, выполнена очистка памяти")
 
-            if (i + 1) % cleanup_every == 0:
-                await self._cleanup_memory()
-                logger.debug(f"Обработано {i + 1}/{total}, выполнена очистка памяти")
+                # Принудительный сбор мусора для больших пакетов
+                if (idx + 1) % (cleanup_every * 10) == 0:
+                    gc.collect()
+                    logger.debug(f"Выполнен принудительный GC после {idx + 1} изображений")
 
-            if (i + 1) % (cleanup_every * 10) == 0:
-                gc.collect()
-                logger.debug(f"Выполнен принудительный GC после {i + 1} изображений")
+            except Exception as e:
+                logger.error(f"Ошибка обработки изображения {idx}: {e}", exc_info=True)
+                results.append((None, None, {"error": str(e), "index": idx}))
 
+        # Финальная очистка
         await self._cleanup_memory()
         gc.collect()
 
@@ -237,7 +241,7 @@ class ImageProcessor:
         finally:
             loop.close()
 
-    # ==================== ВНУТРЕННИЕ МЕТОДЫ (НЕ МЕНЯЕМ) ====================
+    # ==================== ВНУТРЕННИЕ МЕТОДЫ ====================
 
     async def _process_single_async(
             self, image_bytes: bytes, remove_bg: bool
@@ -246,25 +250,29 @@ class ImageProcessor:
         Основная асинхронная обработка
         """
         logger.info("image processing 1._load_and_prepare START")
+        # 1. Загрузка и подготовка
         image, metadata = await self._load_and_prepare(image_bytes)
         logger.info("image processing 1._load_and_prepare END")
-
+        # 2. Удаление фона (опционально)
         if remove_bg and self._rembg_session:
             logger.info("image processing 2._remove_background_async START")
             image = await self._remove_background_async(image)
             logger.info("image processing 2._remove_background_async END")
+            # image = self._normalize_alpha_channel(image)
             logger.info("image processing 3._smart_crop START")
             image = self._smart_crop(image)
             logger.info("image processing 3._smart_crop END")
 
+        # 3. Создание full-изображения
         logger.info("image processing 4._create_full_image START")
         full_data = await self._create_full_image(image)
         logger.info("image processing 4._create_full_image END")
 
+        # 4. Создание thumbnail
         logger.info("image processing 4._create_thumbnail START")
         thumb_data = await self._create_thumbnail(image)
         logger.info("image processing 4._create_thumbnail END")
-
+        # 5. Метаданные
         logger.info("image processing 5.metadata.update START")
         metadata.update(
             {'full_size_bytes': len(full_data), 'thumb_size_bytes': len(thumb_data),
@@ -302,10 +310,9 @@ class ImageProcessor:
         loop = asyncio.get_event_loop()
 
         def _remove_bg():
-            # Получаем сессию (ждем если загружается)
-            # Используем _get_rembg_session но это async, поэтому в синхронном коде
-            # Проверяем напрямую
-            if self._rembg_session is None:
+            # Получаем сессию (ленивая загрузка)
+            session = self._get_rembg_session()
+            if session is None:
                 logger.warning("Rembg сессия не доступна, возвращаем исходное изображение")
                 return image.convert('RGBA')
 
@@ -316,8 +323,9 @@ class ImageProcessor:
             else:
                 rgb_img = image.convert('RGB')
 
-            from rembg import remove
-            result = remove(rgb_img, session=self._rembg_session)
+            # remove использует переданную сессию
+            remove = get_remove()
+            result = remove(rgb_img, session=session)
             return result.convert('RGBA')
 
         return await loop.run_in_executor(self._executor, _remove_bg)
@@ -330,6 +338,7 @@ class ImageProcessor:
         r, g, b, a = image.split()
         binary_alpha = a.point(lambda p: 255 if p > self.config.alpha_threshold else 0)
         return Image.merge('RGBA', (r, g, b, binary_alpha))
+        return image
 
     def _smart_crop(self, image: Image.Image) -> Image.Image:
         """Умный кроп с выравниванием до четных размеров"""
@@ -346,6 +355,7 @@ class ImageProcessor:
         right = min(image.width, bbox[2] + margin)
         bottom = min(image.height, bbox[3] + margin)
 
+        # Выравнивание до четных
         if (right - left) % 2:
             right = min(image.width, right + 1)
         if (bottom - top) % 2:
@@ -353,6 +363,7 @@ class ImageProcessor:
 
         cropped = image.crop((left, top, right, bottom))
 
+        # Убираем прозрачную кайму (быстрая проверка по углам)
         if cropped.mode == 'RGBA' and cropped.width > 0 and cropped.height > 0:
             alpha = cropped.split()[-1]
             try:
@@ -371,11 +382,16 @@ class ImageProcessor:
 
         def _create():
             temp_img = image.copy()
+
+            # Ресайз до максимальных размеров
             temp_img.thumbnail(
                 (self.config.max_full_width, self.config.max_full_height), Image.Resampling.LANCZOS
             )
+
+            # Сохраняем в выбранном формате
             data = self._save_image(temp_img)
 
+            # Проверка размера (если превышает - уменьшаем)
             if len(data) > self.config.max_file_size_bytes:
                 scale = 0.9
                 while len(data) > self.config.max_file_size_bytes and scale > 0.4:
@@ -389,12 +405,14 @@ class ImageProcessor:
         return await loop.run_in_executor(self._executor, _create)
 
     def _save_image(self, image: Image.Image) -> bytes:
-        """Сохранение изображения с учетом настроек формата"""
+        """
+        Сохранение изображения с учетом настроек формата
+        """
         buf = io.BytesIO()
 
         if self.config.save_format.upper() == "WEBP":
             save_kwargs = {'format': 'WEBP', 'method': self.config.webp_method,
-                           'exact': self.config.webp_exact if self.config.webp_lossless else False}
+                           'exact': self.config.webp_exact if self.config.webp_lossless else False, }
 
             if self.config.webp_lossless:
                 save_kwargs['lossless'] = True
@@ -408,6 +426,7 @@ class ImageProcessor:
             image.save(buf, **save_kwargs)
 
         elif self.config.save_format.upper() == "PNG":
+            # Для отладки или особых случаев
             image.save(buf, format='PNG', optimize=True, compress_level=9)
 
         else:
@@ -420,6 +439,7 @@ class ImageProcessor:
         loop = asyncio.get_event_loop()
 
         def _create():
+            # Конвертируем в RGB с белым фоном
             if image.mode == 'RGBA':
                 bg = Image.new('RGB', image.size, (255, 255, 255))
                 bg.paste(image, mask=image.split()[-1])
@@ -427,10 +447,12 @@ class ImageProcessor:
             else:
                 img = image.convert('RGB')
 
+            # Ресайз
             img.thumbnail(
                 (self.config.max_thumb_width, self.config.max_thumb_height), Image.Resampling.LANCZOS
             )
 
+            # Квадрат
             square = Image.new('RGB', (self.config.max_thumb_width, self.config.max_thumb_height), (255, 255, 255))
             x = (self.config.max_thumb_width - img.width) // 2
             y = (self.config.max_thumb_height - img.height) // 2
@@ -447,19 +469,16 @@ class ImageProcessor:
         loop = asyncio.get_event_loop()
 
         def _clean():
+            # Очищаем кэш PIL
             Image._initialized = False
 
         await loop.run_in_executor(self._executor, _clean)
         self._batch_counter += 1
 
-    # ==================== МЕТОДЫ ДЛЯ ТЕСТИРОВАНИЯ (НЕ МЕНЯЕМ) ====================
+    # ==================== МЕТОДЫ ДЛЯ ТЕСТИРОВАНИЯ ====================
 
     async def shutdown(self):
         """Корректное завершение работы"""
-        # Ждем завершения загрузки модели
-        if self._loading_task and not self._loading_task.done():
-            await self._loading_task
-
         if self._rembg_session is not None:
             del self._rembg_session
             self._rembg_session = None
@@ -482,6 +501,9 @@ class ImageProcessor:
     def switch_mode(self, deterministic: bool):
         """
         Переключение режима работы (требует перезагрузки модели)
+
+        Args:
+            deterministic: True - детерминированный, False - производительный
         """
         if self.config.deterministic_mode == deterministic:
             logger.info(f"Режим уже установлен: {'детерминированный' if deterministic else 'производительный'}")
@@ -489,10 +511,77 @@ class ImageProcessor:
 
         self.config.deterministic_mode = deterministic
         # Перезагружаем сессию с новыми настройками
-        # Синхронный метод - оставляем как есть для совместимости
-        self._get_rembg_session_sync()
-        # Или асинхронный вызов
-        # asyncio.create_task(self._reload_model())
+        self._get_rembg_session()
 
         mode_str = "детерминированный" if deterministic else "производительный"
         logger.info(f"Переключен режим: {mode_str}, threads={self.config.rembg_num_threads}")
+
+
+# ==================== ПРИМЕР ИСПОЛЬЗОВАНИЯ ====================
+
+async def example_usage():
+    # Пример 1: Детерминированный режим (для дедупликации)
+    config_deterministic = ImageProcessingConfig(
+        max_full_width=1024, max_full_height=1024, max_thumb_width=200, max_thumb_height=200,
+        webp_lossless=True, deterministic_mode=True,  # Включаем детерминизм
+        rembg_seed=42, rembg_num_threads_deterministic=1, rembg_model="u2net"
+    )
+
+    # Пример 2: Производительный режим (для быстрой обработки)
+    config_fast = ImageProcessingConfig(
+        max_full_width=1024, max_full_height=1024, max_thumb_width=200, max_thumb_height=200,
+        webp_lossless=False,  # Lossy для скорости и размера
+        webp_quality=80, deterministic_mode=False,  # Отключаем детерминизм
+        rembg_num_threads_fast=4, rembg_model="u2net"
+    )
+
+    processor_det = ImageProcessor(config_deterministic)
+    processor_fast = ImageProcessor(config_fast)
+
+    print(f"Детерминированный режим: {processor_det.get_config_info()}")
+    print(f"Производительный режим: {processor_fast.get_config_info()}")
+
+    # Обработка с демонстрацией разницы в скорости
+    with open('input.png', 'rb') as f:
+        image_bytes = f.read()
+
+    import time
+
+    # Тест детерминированного режима
+    start = time.time()
+    full_det, thumb_det, meta_det = await processor_det.process_single(image_bytes, remove_bg=True)
+    det_time = time.time() - start
+
+    # Тест производительного режима
+    start = time.time()
+    full_fast, thumb_fast, meta_fast = await processor_fast.process_single(image_bytes, remove_bg=True)
+    fast_time = time.time() - start
+
+    print(f"\nРезультаты:")
+    print(f"  Детерминированный: {det_time:.2f}s, размер={len(full_det)} bytes")
+    print(f"  Производительный: {fast_time:.2f}s, размер={len(full_fast)} bytes")
+    print(f"  Ускорение: {det_time / fast_time:.1f}x")
+
+    # Сохраняем результаты
+    with open('output_deterministic.webp', 'wb') as f:
+        f.write(full_det)
+    with open('output_fast.webp', 'wb') as f:
+        f.write(full_fast)
+
+    # Пакетная обработка в производительном режиме
+    images = [image_bytes] * 10
+    results = await processor_fast.process_batch(images, remove_bg=True, cleanup_every=3)
+
+    print(f"\nПакетная обработка: {len([r for r in results if r[0] is not None])}/{len(images)} успешно")
+
+    # Динамическое переключение режима
+    print("\nПереключаем режим на лету...")
+    processor_fast.switch_mode(deterministic=True)
+    print(f"Новый режим: deterministic={processor_fast.config.deterministic_mode}")
+
+    await processor_det.shutdown()
+    await processor_fast.shutdown()
+
+
+if __name__ == '__main__':
+    asyncio.run(example_usage())
