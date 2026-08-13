@@ -33,7 +33,6 @@ class ModelView(CoreModelView):
     """
 
     """
-
     async def before_create(
         self, request: Request, data: Dict[str, Any], obj: Any
     ) -> None:
@@ -103,8 +102,9 @@ class ModelView(CoreModelView):
             4. Передать в
         """
         image_field = settings.IMAGE_FIELD
-        print(request.scope.get('app'))
-        print(request.scope.keys())
+        app = request.scope.get('app')
+        print(app.state.__dict__)
+        # print(request.scope.keys())
         logger.critical('================================')
         ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')

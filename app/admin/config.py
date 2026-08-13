@@ -32,6 +32,9 @@ class CustomAdmin(Admin):
     """
         переписываем def _setup_templates_ что бы не лез за дефолтными шаблонами
     """
+    def __init__(self, *args, parent_app=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.parent_app = parent_app
 
     def _setup_templates(self) -> None:
         env = Environment(
@@ -131,7 +134,8 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
         templates_dir="templates",  # Указывает на вашу папку с измененным layout.html
         statics_dir="statics",  # Указывает на папку со скачанными CSS/JS файлами
         auth_provider=AdminAuthProvider(),
-        route_name="admin"
+        route_name="admin",
+        parent_app=app
     )
 
     admin.add_view(UserAdminView(User, identity="user", label="Пользователи"))
