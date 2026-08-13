@@ -7,6 +7,7 @@ from loguru import logger  # NOQA; F401
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, noload, Session
+from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
@@ -93,7 +94,7 @@ class ModelView(CoreModelView):
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
             if isinstance(field, FileField):
-                # это обработка изображений и файлов
+                # это обработка изображений и файлов - по соглашению
                 value, should_be_deleted = not_none(value)
                 logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 if should_be_deleted:
@@ -108,11 +109,13 @@ class ModelView(CoreModelView):
                 setattr(obj, name, value)
         return obj
 
-    async def __tage_generator__(self, data: dict):
+    async def __tage_generator__(self, data: dict, value: UploadFile):
         """
         генератор тэгов для изображений
+        по умолчанию - оригинальное имя файла
+        переписать для каждого view если не так
         """
-        
+        return value.filename
 
 
 class AutoView(ModelView):
@@ -749,6 +752,18 @@ class ItemView(ModelView):
               ProtectedSeaweedImageField("admin_image", label="Изображение", model=Item)
               ]
     select_related = ["subcategory", "subcategory.cate"]
+
+    async def __tage_generator__(self, data: dict, value: UploadFile):
+        """
+        генератор тэгов для изображений
+        по умолчанию - оригинальное имя файла
+        переписать для каждого view если не так
+        """
+        tmp: ModelView = data.get('drink')
+        if tmp:
+            logger.critical(f'{tmp.__str__}')
+            return tmp.__str__
+        return value.filename
 
 
 class TranslateHelperView(ModelView):

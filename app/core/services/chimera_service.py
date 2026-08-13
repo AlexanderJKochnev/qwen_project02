@@ -3,7 +3,6 @@
     mixin for service layer of models with images
 """
 from typing import Any, Dict, Tuple, Type
-from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.seaweed_async import SeaweedFSManager
@@ -38,6 +37,7 @@ class ChimeraService:
         4. prune seaweed/click from free image
     """
     seaweed_repo = SeaweedRepository
+    seaweed_fids = settings.IMAGE_FIELD
 
     @classmethod
     async def hash_exists(cls, source_hash: int, ch_repository: ClickHouseRepository) -> tuple | None:
@@ -181,7 +181,7 @@ class ChimeraService:
         repository: ArrayRepository = get_repo(model.__name__)
         resp = await repository.add_first_to_array(id,
                                                    [fid, fid_thumb], model,
-                                                   'seaweed_fids', session)
+                                                   cls.seaweed_fids, session)
         result = content
         return {'fid': resp[0],
                 'fid_thumbnail': resp[1],
@@ -195,7 +195,7 @@ class ChimeraService:
         удаление первого (дефолтного изображения. остальные, если они есть сдвигаются вперед
         return: list =  model.seawwed_fids
         """
-        result: list = await repository.del_by_index_array(id=id, pos=0, model=model, array_name='seaweed_fids',
+        result: list = await repository.del_by_index_array(id=id, pos=0, model=model, array_name=cls.seaweed_fids,
                                                            block=2)
         if isinstance(result, list) and len(result) > 1:
             return result[0:2]

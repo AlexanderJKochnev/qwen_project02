@@ -4,6 +4,8 @@ from random import randint
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends, HTTPException, Request, UploadFile
+
+from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.base import BaseModel
 from app.core.types import ModelType
@@ -125,7 +127,7 @@ class ArrayService:
             получение полноразмерного изображения по id напитка
         """
         #  ПОИСК КОЛОНКИ seaweed_fids
-        arrayColname = 'seaweed_fids'
+        arrayColname = settings.IMAGE_FIELD
         if not has_column(model, arrayColname):
             raise HTTPException(status_code=422, detail=f'{model.__name__} model has no images at all')
         # 1. получение image_id by id

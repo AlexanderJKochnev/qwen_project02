@@ -19,6 +19,7 @@ class ImageMixin:
     # image id - ИМЯ НЕ МЕНЯТЬ
     image_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # ПРЕДЫДУЩИЕ ЗНАЧЕНИЯ DEPRECATED удалить после импорта данных в seaweeds
+    # это имя сохранено в переменных - его не менять
     seaweed_fids: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=True)
     # ДАННЫЕ В ЭТОМ ПОЛЕЯ ХРАНЯТСЯ СЛЕДУЮЩИМ СПОСОБОМ:
     # кол-во не огранично НО ОСНОВНЫМИ СЧИТАЮТСЯ 0 И 1

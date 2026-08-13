@@ -53,6 +53,7 @@ class SeaweedsService:
         self.fs = fs
         self.click_repo = click_repo_factory.for_table('images_metadata')
         self.seaweed_repo = SeaweedRepository
+        self.seaweed_fids = settings.IMAGE_FIELD
 
     async def hash_exists(self, source_hash: int) -> tuple:
         """
@@ -387,7 +388,7 @@ class SeaweedsService:
             res: dict = await self.create_img(content, description, 'items')
             # 3. запись fid в Items.seaweed_fids[0]
             fid_list = [res.get('fid')]
-            response = await repository.add_to_array(id, fid_list, model, 'seaweed_fids', session)
+            response = await repository.add_to_array(id, fid_list, model, self.seaweed_fids, session)
             result[id] = response
         return result
 
@@ -407,7 +408,7 @@ class SeaweedsService:
         result: dict = {}
         for id, fid in cycle:
             if thumb := thumbs.get(fid):
-                res = await repository.replace_by_index_array(id, 1, thumb, model, 'seaweed_fids', session)
+                res = await repository.replace_by_index_array(id, 1, thumb, model, self.seaweed_fids, session)
                 result[id] = res
         return result
 
@@ -428,7 +429,7 @@ class SeaweedsService:
             res: dict = await self.create_img(content, description, 'items')
             # 3. запись fid в Items.seaweed_fids[0]
             fid_list = [res.get('fid'), res.get('fid_thumb')]
-            response = await repository.add_to_array(id, fid_list, model, 'seaweed_fids', session)
+            response = await repository.add_to_array(id, fid_list, model, self.seaweed_fids, session)
             logger.success(f'создано: {response}')
             result[id] = response
         return result

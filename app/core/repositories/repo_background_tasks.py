@@ -301,6 +301,7 @@ class Background:
             session_factory):
         """
             запуск переноса изображений из mongodb в seaweed)
+            одноразовое не используется оставлено для примера
         """
         task_name = 'import_mongo_to_seaweed'
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")

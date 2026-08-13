@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.project_config import settings
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
@@ -24,7 +25,7 @@ class ArrayRouter:
     """
         эндпойнты для обработки полей с массивами
     """
-    arrayName: str = 'seaweed_fids'  # default value.
+    arrayName: str = settings.IMAGE_FIELD  # 'seaweed_fids'  # default value.
 
     def setup_routes(self):
         """Маршруты из миксина"""

@@ -255,6 +255,7 @@ class Settings(BaseSettings):
     SEAWEED_PORT: str = '8080'
 
     # === IMAGE PROCESSING CONFIG ===
+    IMAGE_FIELD: str = 'seaweed_fids'
     MAX_FULL_WIDTH: int = 1000
     MAX_FULL_HEIGHT: int = 1000
     MAX_THUMB_WIDTH: int = 200
