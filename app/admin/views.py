@@ -18,7 +18,13 @@ from starlette_admin.fields import BooleanField, ColorField, DateTimeField, Enum
 from starlette_admin.helpers import not_none
 
 from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
+from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.project_config import settings
 from app.core.enum import Lang2
+from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
+from app.core.services.chimera_service import ChimeraService
+from app.core.utils.pydantic_utils import get_service
+from app.dependencies import get_clickhouse_repository_factory
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
@@ -90,25 +96,48 @@ class ModelView(CoreModelView):
         """
             создает объект на базе модели из словаря
             здесь включаем бизнес логику для обработки словаря в нормальные данные
+            0. Имя поля для сохранения изображений
+            1. Найти в цикле FileField поля
+            2. Получить тэги
+            3. Получить value, should_be_deleted
+            4. Передать в
         """
+        image_field = settings.IMAGE_FIELD
+        fs_manager: SeaweedFSManager = request.app.state.sw_manager
+        ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
+        ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')
+        processor_type: int = 4  # LOSSLESS
+        full: bool = True  # вернет полное изображение
+        images_fids: list = []
+        service: ChimeraService = get_service(obj)
+
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
             if isinstance(field, FileField):
-                # это обработка изображений и файлов - по соглашению
+                # это обработка изображений и файлов
                 value, should_be_deleted = not_none(value)
-                tag = self.__tage_generator__(data, value)
+                if not should_be_deleted:
+                    tag: str = self.__tage_generator__(data, value)
+                    fids: tuple = await service.add_image_to_seawee(value, tag, obj,
+                                                                    fs_manager, ch_repo, processor_type, full)
+                    if fids:
+                        images_fids.extend(fids)
                 logger.critical(f'{tag=}, {type(tag)=}')
                 logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
+                """
                 if should_be_deleted:
                     setattr(obj, name, None)
                 elif (not field.multiple and value is not None) or (
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
                     setattr(obj, name, value)
+                """
                 # =============
             else:
                 logger.info(f'{name=}: {value=} {type(value)=}')
                 setattr(obj, name, value)
+            if images_fids:
+                setattr(obj, images_fids)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
@@ -764,7 +793,7 @@ class ItemView(ModelView):
         tmp = data.get('drink')
         vol = data.get('vol')
         if tmp:
-            return f'{tmp}, {vol}'
+            return f'{tmp}, {vol} l'
         return value.filename
 
 

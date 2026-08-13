@@ -203,15 +203,20 @@ class ChimeraService:
             return None
 
     @classmethod
-    async def add_image_to_record(cls, file: UploadFile, tag: str,
-                                  model: ModelType
+    async def add_image_to_seawee(cls, file: UploadFile, tag: str,
+                                  model: ModelType,
+                                  fs_manager: SeaweedFSManager,
+                                  ch_repo: ClickHouseRepository,
+                                  processor_type: int,
+                                  full: bool
                                   ) -> Tuple[str, str]:
         """
             return: tuple(fid, thumbnail_fid)
         """
         content = file.read()
         source_hash: int = FastImageHasher.xxhash64(content)
-        result = await cls.image_save(content, tag, source_hash, model.__name__)
+        result = await cls.image_save(content, tag, source_hash, model.__name__,
+                                      fs_manager, ch_repo, processor_type, full)
         if result and len(result) == 3:
             return result[0:2]
         else:
