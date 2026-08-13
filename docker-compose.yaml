@@ -111,7 +111,7 @@ services:
       # llm models
       # - ${BIND_VOLUMES}/distill/models:/app/models
       # - ${BIND_VOLUMES}/distill/onnx:/app/onnx
-      - ${BIND_VOLUMES}/onnx:/root/.u2net:ro
+      - ${BIND_VOLUMES}/onnx:/root/.u2net:rw
     ulimits:
       nofile:
         soft: 65535
