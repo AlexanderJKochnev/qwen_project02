@@ -103,7 +103,7 @@ class ModelView(CoreModelView):
         """
         image_field = settings.IMAGE_FIELD
         app = request.scope.get('app')
-        print(app.state.__dict__)
+        print(f'{self.admin.parent_app=}')
         # print(request.scope.keys())
         logger.critical('================================')
         ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
