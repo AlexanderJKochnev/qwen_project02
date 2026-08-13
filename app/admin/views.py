@@ -120,7 +120,7 @@ class ModelView(CoreModelView):
                 logger.warning(f'{type(value)=} {value=}')
                 if not should_be_deleted:
                     tag: str = self.__tage_generator__(data, value)
-                    fids: tuple = await service.add_image_to_seawee(value, tag, obj,
+                    fids: tuple = await service.add_image_to_seawee(value, tag, self.model,
                                                                     fs_manager, ch_repo, processor_type, full)
                     if fids:
                         images_fids.extend(fids)
