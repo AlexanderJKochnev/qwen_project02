@@ -763,7 +763,7 @@ class ItemView(ModelView):
         """
         tmp = data.get('drink')
         if tmp:
-            return tmp.__str__
+            return str(tmp)
         return value.filename
 
 
