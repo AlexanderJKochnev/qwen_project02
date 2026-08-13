@@ -129,16 +129,16 @@ class ImageProcessor:
         if "PYTHONHASHSEED" in os.environ:
             del os.environ["PYTHONHASHSEED"]
         logger.debug(f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}")
-
+    
     async def _load_rembg_async(self):
         """Асинхронная загрузка модели в фоне"""
         try:
             loop = asyncio.get_event_loop()
-            new_session = await loop.run_in_executor(
-                self._executor,
-                lambda: __import__('rembg').get_new_session()
-            )
-            self._rembg_session = new_session(self.config.rembg_model)
+            from rembg import new_session
+            session = await loop.run_in_executor(
+                    self._executor, lambda: new_session(model_name = self.config.rembg_model)
+                    )
+            self._rembg_session = session
             logger.info("Модель rembg успешно загружена")
         except Exception as e:
             logger.error(f"Ошибка загрузки модели rembg: {e}")
@@ -316,8 +316,7 @@ class ImageProcessor:
             else:
                 rgb_img = image.convert('RGB')
 
-            from rembg import get_remove
-            remove = get_remove()
+            from rembg import remove
             result = remove(rgb_img, session=self._rembg_session)
             return result.convert('RGBA')
 
