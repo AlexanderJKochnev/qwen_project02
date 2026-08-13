@@ -103,7 +103,7 @@ class ModelView(CoreModelView):
             4. Передать в
         """
         image_field = settings.IMAGE_FIELD
-        print(request.scope.keys())
+        print(request.scope.app)
         logger.critical('================================')
         ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')
