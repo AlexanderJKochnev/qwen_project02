@@ -90,22 +90,24 @@ class ModelView(CoreModelView):
     ) -> Any:
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
-            logger.warning(f'{name=} {type(field)=}++++++++++++++++++++')
             if isinstance(field, FileField):
-                logger.warning(f'{name=} ++++++++++++++++++++')
+                # это обработка изображений и файлов
                 value, should_be_deleted = not_none(value)
+                logger.warning(f'{type(value)=} {should_be_deleted=} =====================')
                 if should_be_deleted:
                     setattr(obj, name, None)
                 elif (not field.multiple and value is not None) or (
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
                     # ВОТ ТУТ МЕНЯЕМ!!!
-                    logger.warning(f'{data.keys()=} {data.get('drink')=}')
-                    logger.critical('===================')
                     setattr(obj, name, value)
+                # =============
             else:
                 setattr(obj, name, value)
         return obj
+
+    async def _image_modifier(self, data: dict):
+        pass
 
 
 class AutoView(ModelView):
