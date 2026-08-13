@@ -762,8 +762,9 @@ class ItemView(ModelView):
         переписать для каждого view если не так
         """
         tmp = data.get('drink')
+        vol = data.get('vol')
         if tmp:
-            return str(tmp)
+            return f'{tmp}, {vol}'
         return value.filename
 
 
