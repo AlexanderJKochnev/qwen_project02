@@ -96,37 +96,37 @@ class CustomAdmin(Admin):
 
 def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
     """Инициализирует админку, принимая асинхронный AsyncEngine."""
-    categories = [CategoryView(Category, identity="category", label="Категории"),
-                  SubcategoryView(Subcategory, identity="subcategory", label="Подкатегории")
+    categories = [CategoryView(Category, identity="category", label="Категории", parent_app=app),
+                  SubcategoryView(Subcategory, identity="subcategory", label="Подкатегории", parent_app=app)
                   ]
-    geography = [CountryView(Country, identity='country', label='Страны'),
-                 RegionView(Region, identity='region', label='Регионы'),
-                 SubregionView(Subregion, identity='subregion', label='Cубрегионы'),
-                 SiteView(Site, identity='site', label='Терруары'),
-                 ParcelView(Parcel, identity='parcel', label='Миктротерруары'),
+    geography = [CountryView(Country, identity='country', label='Страны', parent_app=app),
+                 RegionView(Region, identity='region', label='Регионы', parent_app=app),
+                 SubregionView(Subregion, identity='subregion', label='Cубрегионы', parent_app=app),
+                 SiteView(Site, identity='site', label='Терруары', parent_app=app),
+                 ParcelView(Parcel, identity='parcel', label='Миктротерруары', parent_app=app),
                  ]
-    pairing = [VarietalView(Varietal, identity='varietal', label='Сорта винограда'),
-               SuperFoodView(Superfood, identity='superfood', label='Тип продуктов'),
-               FoodView(Food, identity='food', label='Продукты'),
-               DrinkVarietalView(DrinkVarietal, identity='drink_varietal', label='Сорта винограда, входящие в состав'),
-               DrinkFoodView(DrinkFood, identity='drink_food', label='Сочетание с продуктами'),
+    pairing = [VarietalView(Varietal, identity='varietal', label='Сорта винограда', parent_app=app),
+               SuperFoodView(Superfood, identity='superfood', label='Тип продуктов', parent_app=app),
+               FoodView(Food, identity='food', label='Продукты', parent_app=app),
+               DrinkVarietalView(DrinkVarietal, identity='drink_varietal', label='Сорта винограда, входящие в состав', parent_app=app),
+               DrinkFoodView(DrinkFood, identity='drink_food', label='Сочетание с продуктами', parent_app=app),
                ]
-    producer = [ProducerTitleView(ProducerTitle, identity='producertitle', label='Тип производителя'),
-                ProducerView(Producer, identity='producer', label='Производитель')]
-    other = [HandbookView(BaseIngredient, identity='baseingredient', label='Основные ингредиенты'),
-             HandbookView(Body, identity='body', label='Тело вина'),
-             HandbookView(Glassware, identity='glassware', label='Бокалы'),
-             HandbookView(Scale, identity='scale', label='Scale'),
-             HandbookView(TastingNote, identity='tastingnote', label='Вкусовые оттенки'),
-             HandbookView(Classification, identity='classification', label='Classification'),
-             HandbookView(Designation, identity='designation', label='Designation'),
-             HandbookView(VintageConfig, identity='vintageconfig', label='VintageConfig'),
+    producer = [ProducerTitleView(ProducerTitle, identity='producertitle', label='Тип производителя', parent_app=app),
+                ProducerView(Producer, identity='producer', label='Производитель', parent_app=app)]
+    other = [HandbookView(BaseIngredient, identity='baseingredient', label='Основные ингредиенты', parent_app=app),
+             HandbookView(Body, identity='body', label='Тело вина', parent_app=app),
+             HandbookView(Glassware, identity='glassware', label='Бокалы', parent_app=app),
+             HandbookView(Scale, identity='scale', label='Scale', parent_app=app),
+             HandbookView(TastingNote, identity='tastingnote', label='Вкусовые оттенки', parent_app=app),
+             HandbookView(Classification, identity='classification', label='Classification', parent_app=app),
+             HandbookView(Designation, identity='designation', label='Designation', parent_app=app),
+             HandbookView(VintageConfig, identity='vintageconfig', label='VintageConfig', parent_app=app),
              ]
-    translate = [TranslateHelperView(TranslateHelper, identity="translatehelper", label='Словарь сложных терминов'),
-                 AutoView(ISOLanguage, identity="isolanguage", label="Языки"),
-                 PromptView(Prompt, identity="prompt", label="Роли (system prompt)"),
-                 AutoView(WriterRule, identity="writerrule", label="Правила перевода (User prompt)"),
-                 AutoView(Proption, identity="proption", label="Настройки LLM")
+    translate = [TranslateHelperView(TranslateHelper, identity="translatehelper", label='Словарь сложных терминов', parent_app=app),
+                 AutoView(ISOLanguage, identity="isolanguage", label="Языки", parent_app=app),
+                 PromptView(Prompt, identity="prompt", label="Роли (system prompt)", parent_app=app),
+                 AutoView(WriterRule, identity="writerrule", label="Правила перевода (User prompt)", parent_app=app),
+                 AutoView(Proption, identity="proption", label="Настройки LLM", parent_app=app)
                  ]
     admin = CustomAdmin(
         engine=async_engine,  # Передаем ваш асинхронный engine
@@ -138,9 +138,9 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
         parent_app=app
     )
 
-    admin.add_view(UserAdminView(User, identity="user", label="Пользователи"))
+    admin.add_view(UserAdminView(User, identity="user", label="Пользователи", parent_app=app))
     # admin.add_view(SomeView(TranslateHelper, identity="translatehelper", label="Словарь"))
-    admin.add_view(SourceView(Source, identity="source", label="Источники данных"))
+    admin.add_view(SourceView(Source, identity="source", label="Источники данных", parent_app=app))
     admin.add_view(DropDown(
         "Categories",
         icon="fa fa-list",
@@ -173,9 +173,9 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
         )
     )
     # Other
-    admin.add_view(ProtectedSeaweedMediaView(seaweed_base_url=settings.seaweed_url, label="seaweed_img"))
-    admin.add_view(DrinkView(Drink, identity="drink", label="Drink"))
-    admin.add_view(ItemView(Item, identity="item", label="Item"))
+    admin.add_view(ProtectedSeaweedMediaView(seaweed_base_url=settings.seaweed_url, label="seaweed_img", parent_app=app))
+    admin.add_view(DrinkView(Drink, identity="drink", label="Drink", parent_app=app))
+    admin.add_view(ItemView(Item, identity="item", label="Item", parent_app=app))
 
     admin.mount_to(app)
 

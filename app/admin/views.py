@@ -30,9 +30,11 @@ from app.support import Body, Category, Classification, Country, Designation, Gl
 
 
 class ModelView(CoreModelView):
-    """
 
-    """
+    def __init__(self, *args, parent_app=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.parent_app = parent_app
+
     async def before_create(
         self, request: Request, data: Dict[str, Any], obj: Any
     ) -> None:
@@ -101,14 +103,12 @@ class ModelView(CoreModelView):
             3. Получить value, should_be_deleted
             4. Передать в
         """
+        app = self.parent_app
         image_field = settings.IMAGE_FIELD
-        app = request.scope.get('app')
-        print(f'{self.admin.parent_app=}')
-        # print(request.scope.keys())
         logger.critical('================================')
-        ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
+        ch_repo_factory: ClickHouseRepositoryFactory = app.state.ch_repo_factory
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')
-        fs_manager: SeaweedFSManager = request.app.state.sw_manager
+        fs_manager: SeaweedFSManager = app.state.sw_manager
         processor_type: int = 4  # LOSSLESS
         full: bool = True  # вернет полное изображение
         images_fids: list = []
