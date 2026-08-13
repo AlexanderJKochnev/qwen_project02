@@ -168,7 +168,7 @@ class ChimeraService:
         source_hash: int = FastImageHasher.xxhash64(content)
         if resp := await cls.hash_exists(source_hash, ch_repo):
             # находим и скачиваем изображение для отображения
-            logger.warning('hash found. image from database will be used')
+            logger.warning(f'hash {source_hash} found. image from database will be used')
             fid, fid_thumb = resp
             fi = fid if full else fid_thumb
             result = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
@@ -221,7 +221,7 @@ class ChimeraService:
         source_hash: int = FastImageHasher.xxhash64(content)
         if resp := await cls.hash_exists(source_hash, ch_repo):
             # находим и скачиваем изображение для отображения
-            logger.warning('hash found. image from database will be used')
+            logger.warning(f'hash {source_hash} found. image from database will be used')
             fid, fid_thumb = resp
             fi = fid if full else fid_thumb
             content = await cls.seaweed_repo.get_by_fid(fi, fs_manager)

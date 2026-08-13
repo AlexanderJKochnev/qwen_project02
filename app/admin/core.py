@@ -129,7 +129,6 @@ class ProtectedSeaweedImageField(ImageField):
     async def serialize_value(
             self, request: Request, value: Any, action: RequestAction
     ) -> Any:
-        logger.info(f'{self.model.__name__=}')
         # Извлекаем оригинальный словарь starlette-admin с метаданными файла
         serialized = await super().serialize_value(request, value, action)
         # Если файл в базе есть и поле заполнено
