@@ -26,6 +26,7 @@ class ModelView(CoreModelView):
     """
 
     """
+
     async def before_create(
         self, request: Request, data: Dict[str, Any], obj: Any
     ) -> None:
@@ -94,13 +95,12 @@ class ModelView(CoreModelView):
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 value, should_be_deleted = not_none(value)
-                logger.warning(f'{type(value)=} {should_be_deleted=} =====================')
+                logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 if should_be_deleted:
                     setattr(obj, name, None)
                 elif (not field.multiple and value is not None) or (
                     field.multiple and isinstance(value, list) and len(value) > 0
                 ):
-                    # ВОТ ТУТ МЕНЯЕМ!!!
                     setattr(obj, name, value)
                 # =============
             else:
@@ -108,8 +108,11 @@ class ModelView(CoreModelView):
                 setattr(obj, name, value)
         return obj
 
-    async def _image_modifier(self, data: dict):
-        pass
+    async def __tage_generator__(self, data: dict):
+        """
+        генератор тэгов для изображений
+        """
+        
 
 
 class AutoView(ModelView):
