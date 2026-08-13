@@ -5,9 +5,8 @@ import anyio
 import httpx
 from loguru import logger  # NOQA; F401
 from sqlalchemy import or_
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, noload, selectinload, Session
+from sqlalchemy.orm import joinedload, noload, Session
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.templating import Jinja2Templates
@@ -19,7 +18,6 @@ from starlette_admin.helpers import not_none
 
 from app.admin.core import HandBooksFieldsCore, HandBooksFieldsCoreFree, ProtectedSeaweedImageField
 from app.core.enum import Lang2
-from app.core.utils.common_utils import jprint
 from app.support import Body, Category, Classification, Country, Designation, Glassware, Item, Parcel, Producer, \
     ProducerTitle, Region, Scale, Site, Source, Subcategory, Subregion, Superfood, VintageConfig
 
@@ -50,11 +48,10 @@ class ModelView(CoreModelView):
         """
 
     async def create(self, request: Request, data: Dict[str, Any]) -> Any:
-        # image = data.pop('admin_image', None)
-        # data['admin_image'] = None
-        # jprint(data.keys())
-        # logger.critical(f'{type(image)=}')
-        # return await super().create(request, data)
+        """
+        удалить
+        """
+        return await super().create(request, data)
         try:
             data = await self._arrange_data(request, data)
             logger.info('01.==============================')
@@ -88,6 +85,10 @@ class ModelView(CoreModelView):
         data: Dict[str, Any],
         is_edit: bool = False,
     ) -> Any:
+        """
+            создает объект на базе модели из словаря
+            здесь включаем бизнес логику для обработки словаря в нормальные данные
+        """
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
             if isinstance(field, FileField):
@@ -103,6 +104,7 @@ class ModelView(CoreModelView):
                     setattr(obj, name, value)
                 # =============
             else:
+                logger.info(f'{name=}: {value=} {type(value)=}')
                 setattr(obj, name, value)
         return obj
 
