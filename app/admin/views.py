@@ -117,15 +117,12 @@ class ModelView(CoreModelView):
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 value, should_be_deleted = not_none(value)
-                logger.warning(f'{type(value)=} {value=}')
                 if not should_be_deleted:
                     tag: str = self.__tage_generator__(data, value)
                     fids: tuple = await service.add_image_to_seawee(value, tag, self.model,
                                                                     fs_manager, ch_repo, processor_type, full)
                     if fids:
                         images_fids.extend(fids)
-                # logger.critical(f'{tag=}, {type(tag)=}')
-                # logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 """
                 if should_be_deleted:
                     setattr(obj, name, None)
@@ -136,8 +133,10 @@ class ModelView(CoreModelView):
                 """
                 # =============
             else:
+                logger.warning(f'{name}: {value}')
                 setattr(obj, name, value)
             if images_fids:
+                logger.warning(f'{image_field}: {images_fids}')
                 setattr(obj, image_field, images_fids)
         return obj
 
