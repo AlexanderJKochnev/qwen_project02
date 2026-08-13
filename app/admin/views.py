@@ -96,6 +96,7 @@ class ModelView(CoreModelView):
             if isinstance(field, FileField):
                 # это обработка изображений и файлов - по соглашению
                 value, should_be_deleted = not_none(value)
+                tag = self.__tage_generator__(data, value)
                 logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 if should_be_deleted:
                     setattr(obj, name, None)
