@@ -103,9 +103,9 @@ class ModelView(CoreModelView):
             4. Передать в
         """
         image_field = settings.IMAGE_FIELD
-        fs_manager: SeaweedFSManager = request.app.state.sw_manager
         ch_repo_factory: ClickHouseRepositoryFactory = get_clickhouse_repository_factory(request)
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table('images_metadata')
+        fs_manager: SeaweedFSManager = request.app.state.sw_manager
         processor_type: int = 4  # LOSSLESS
         full: bool = True  # вернет полное изображение
         images_fids: list = []
@@ -137,7 +137,7 @@ class ModelView(CoreModelView):
                 logger.info(f'{name=}: {value=} {type(value)=}')
                 setattr(obj, name, value)
             if images_fids:
-                setattr(obj, images_fids)
+                setattr(obj, image_field, images_fids)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
