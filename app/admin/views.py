@@ -97,6 +97,7 @@ class ModelView(CoreModelView):
                 # это обработка изображений и файлов - по соглашению
                 value, should_be_deleted = not_none(value)
                 tag = self.__tage_generator__(data, value)
+                logger.critical(f'{tag=}, {type(tag)=}')
                 logger.warning(f'{type(value)=} {should_be_deleted=} {value=} {value.filename=}=====================')
                 if should_be_deleted:
                     setattr(obj, name, None)
@@ -760,9 +761,8 @@ class ItemView(ModelView):
         по умолчанию - оригинальное имя файла
         переписать для каждого view если не так
         """
-        tmp: ModelView = data.get('drink')
+        tmp = data.get('drink')
         if tmp:
-            logger.critical(f'{tmp.__str__}')
             return tmp.__str__
         return value.filename
 
