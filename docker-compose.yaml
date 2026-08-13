@@ -129,6 +129,11 @@ services:
         reservations:
           cpus: '${APP_CPU_RESERVATION}'
           memory: '${APP_MEM_RESERVATION}'
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    runtime: nvidia
     networks:
       # - postgres_network  # расскомментировать для теста
       - pgbouncer_network # Для связи с pgbouncer
