@@ -3,6 +3,8 @@
     mixin for service layer of models with images
 """
 from typing import Any, Dict, Tuple, Type
+
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.seaweed_async import SeaweedFSManager
@@ -214,6 +216,7 @@ class ChimeraService:
             return: tuple(fid, thumbnail_fid)
         """
         content = file.read()
+        logger.warning(f'{type(content)=}')
         source_hash: int = FastImageHasher.xxhash64(content)
         result = await cls.image_save(content, tag, source_hash, model.__name__,
                                       fs_manager, ch_repo, processor_type, full)

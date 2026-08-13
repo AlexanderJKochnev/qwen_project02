@@ -118,6 +118,7 @@ class ModelView(CoreModelView):
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 value, should_be_deleted = not_none(value)
+                logger.warning(f'{type(value)=} {value=}')
                 if not should_be_deleted:
                     tag: str = self.__tage_generator__(data, value)
                     fids: tuple = await service.add_image_to_seawee(value, tag, obj,
