@@ -113,7 +113,7 @@ services:
       # llm models
       # - ${BIND_VOLUMES}/distill/models:/app/models
       # - ${BIND_VOLUMES}/distill/onnx:/app/onnx
-      - ${BIND_VOLUMES}/onnx/:/app/onnx:rw
+      # - ${BIND_VOLUMES}/onnx/:/app/onnx:rw
     ulimits:
       nofile:
         soft: 65535
