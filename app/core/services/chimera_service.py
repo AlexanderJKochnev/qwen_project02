@@ -125,6 +125,7 @@ class ChimeraService:
         """
         try:
             result: Tuple[bytes, bytes, Dict[str, Any]] = await cls.image_processing(content, type)
+            logger.warning(f'image processing finished')
             if result:
                 full_data, thumb_data, meta_data = result
                 # * 5. сохранение в seaweed /* 6. получение fid/thumb_fid
@@ -220,7 +221,7 @@ class ChimeraService:
         # logger.warning(f'{type(content)=}')
         source_hash: int = FastImageHasher.xxhash64(content)
         if resp := await cls.hash_exists(source_hash, ch_repo):
-            # находим и скачиваем изображение для отображения
+            # находим и и забираем из бд изображение для отображения
             logger.warning(f'hash {source_hash} found. image from database will be used')
             fid, fid_thumb = resp
             fi = fid if full else fid_thumb
