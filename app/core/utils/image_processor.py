@@ -45,7 +45,7 @@ class ImageProcessingConfig:
     margin_pct: float = 0.05
 
     # U²-Net настройки
-    rembg_model: str = "u2net"
+    rembg_model: str = "/app/.u2net/u2net.onnx"
     rembg_seed: int = 42
 
     # Режимы работы
