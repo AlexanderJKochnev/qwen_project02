@@ -34,7 +34,7 @@ COPY --from=builder /root/.local /root/.local
 # Добавляем путь пользователя в PATH, чтобы приложения их видели
 ENV PATH="/root/.local/bin:$PATH"
 
-RUN mkdir -p /app/.fuckyou
+# RUN mkdir -p /app/.fuckyou
 # Копируем модель для удаоения фона, где его ищет rembg по умолчанию
 # COPY ./onnx/u2net.onnx /app/.u2net/u2net.onnx
 
