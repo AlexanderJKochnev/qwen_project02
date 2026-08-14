@@ -3,19 +3,16 @@
 core component of views
 """
 from dataclasses import dataclass
-from typing import Any, List, Tuple, Union
+from typing import Any
 
-from fastapi import HTTPException
 from loguru import logger  # NOQA: F401
-from starlette.datastructures import FormData, UploadFile, URL
+from starlette.datastructures import URL
 from starlette.requests import Request
 from starlette_admin import ColorField, DateTimeField, ImageField, IntegerField, RequestAction, StringField, \
     TextAreaField
 
 from app.core.config.project_config import settings
 from app.core.types import ModelType
-from app.core.utils.common_utils import jprint
-from app.service_registry import get_repo
 
 IMAGE_BASE_URL = settings.VITE_API_URL
 
