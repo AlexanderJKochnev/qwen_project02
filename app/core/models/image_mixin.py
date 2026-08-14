@@ -29,10 +29,11 @@ class ImageMixin:
     # default image seaweed_fids_default
 
     @hybrid_property
-    def admin_image(self) -> dict | None:
+    def admin_image_00(self) -> dict | None:
         """
                 ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
                 коробочный ImageField из starlette-admin понимает без кастомизации.
+                суффик - индекс fid в seaweed_fids (0, 2, 4, ...)
         """
         IMAGE_BASE_URL = settings.VITE_API_URL
         if not self.seaweed_fids or len(self.seaweed_fids) < 1:
@@ -45,7 +46,7 @@ class ImageMixin:
                 "thumbnail_url": f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}"}
 
     @hybrid_property
-    def admin_image2(self) -> dict | None:
+    def admin_image_02(self) -> dict | None:
         """
                 ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
                 коробочный ImageField из starlette-admin понимает без кастомизации.

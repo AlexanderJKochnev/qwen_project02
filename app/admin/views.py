@@ -34,58 +34,6 @@ class ModelView(CoreModelView):
         super().__init__(*args, **kwargs)
         self.parent_app = parent_app
 
-    async def before_create(
-        self, request: Request, data: Dict[str, Any], obj: Any
-    ) -> None:
-        """
-        This hook is called before a new item is created.
-
-        Args:
-            request: The request being processed.
-            data: Dict values contained converted form data.
-            obj: The object about to be created.
-        """
-        pass
-        """
-        try:
-            if image := data.pop('admin_image', None):
-                logger.warning('data has image field')
-            logger.warning(f'{obj=}, {type(obj)=}')
-        except Exception as e:
-            logger.error(f'before_error: {e}')
-        """
-
-    async def create(self, request: Request, data: Dict[str, Any]) -> Any:
-        """
-        удалить
-        """
-        return await super().create(request, data)
-        try:
-            data = await self._arrange_data(request, data)
-            logger.info('01.==============================')
-            await self.validate(request, data)
-            logger.info('02.==============================')
-            session: Union[Session, AsyncSession] = request.state.session
-            logger.info('03.==============================')
-            obj = await self._populate_obj(request, self.model(), data)
-            logger.info('04.==============================')
-            session.add(obj)
-            logger.info('05.==============================')
-            await self.before_create(request, data, obj)
-            logger.info('06.==============================')
-            if isinstance(session, AsyncSession):
-                await session.commit()
-                await session.refresh(obj)
-            else:
-                await anyio.to_thread.run_sync(session.commit)  # type: ignore[arg-type]
-                await anyio.to_thread.run_sync(session.refresh, obj)  # type: ignore[arg-type]
-            logger.info('07.==============================')
-            await self.after_create(request, obj)
-            logger.info('08.==============================')
-            return obj
-        except Exception as e:
-            return self.handle_exception(e)
-
     async def _populate_obj(
         self,
         request: Request,
@@ -109,35 +57,35 @@ class ModelView(CoreModelView):
         fs_manager: SeaweedFSManager = app.state.sw_manager
         processor_type: int = 4  # LOSSLESS
         full: bool = True  # вернет полное изображение
-        images_fids: list = []
+        images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
 
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
+                """
+                    суффикc в name (_00, _02, ...) - индекс fid в seaweed_fids (0, 2, 4, ...)
+                    если should_be_deleted=true: пара значений в seaweed_fids начиная с этого индекса удаляется
+                    со сдвигом оставшихся значений вперед
+                """
+                fid_index = int(name.rsplit('_', 1)[-1])
                 value, should_be_deleted = not_none(value)
-                if not should_be_deleted:
+                if should_be_deleted:
+                    images_fids[fid_index] = None
+                else:
                     tag: str = self.__tage_generator__(data, value)
                     fids: tuple = await service.add_image_to_seawee(value, tag, self.model,
                                                                     fs_manager, ch_repo, processor_type, full)
                     if fids:
-                        images_fids.extend(fids)
-                """
-                if should_be_deleted:
-                    setattr(obj, name, None)
-                elif (not field.multiple and value is not None) or (
-                    field.multiple and isinstance(value, list) and len(value) > 0
-                ):
-                    setattr(obj, name, value)
-                """
-                # =============
+                        images_fids[fid_index] = fids
             else:
                 logger.warning(f'{name}: {value}')
                 setattr(obj, name, value)
             if images_fids:
                 logger.warning(f'{image_field}: {images_fids}')
-                setattr(obj, image_field, images_fids)
+                fids = [x for v in images_fids.values() if v for x in v]
+                setattr(obj, image_field, fids)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
@@ -780,8 +728,8 @@ class DrinkView(ModelView):
 
 class ItemView(ModelView):
     fields = ["id", "drink", "vol", "price",
-              ProtectedSeaweedImageField("admin_image", label="Изображение", model=Item),
-              ProtectedSeaweedImageField("admin_image2", label="Изображение2", model=Item, exclude_from_list=True ),
+              ProtectedSeaweedImageField("admin_image_00", label="Image_1", model=Item),
+              ProtectedSeaweedImageField("admin_image_02", label="Image_2", model=Item, exclude_from_list=True),
               ]
     select_related = ["subcategory", "subcategory.cate"]
 

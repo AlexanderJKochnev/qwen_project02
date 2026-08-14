@@ -94,7 +94,9 @@ services:
       WEB_HOST: pgbouncer
       BASE_URL: ${BASE_URL}
       U2NET_HOME: '/root/.u2net'
-      NLTK_DATA: "/usr/share/nltk_data"
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: all
+      # NLTK_DATA: "/usr/share/nltk_data"
       SEARXNG_URL: "http://searxng:8080"
       # OLLAMA_HOST: "http://ollama:11434"
       # REDIS_HOST: redis
