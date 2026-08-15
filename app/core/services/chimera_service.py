@@ -126,6 +126,7 @@ class ChimeraService:
         dim, size, quality, thumb_size = (
             settings.MAX_FULL_HEIGHT, settings.MAX_FILE_SIZE, settings.WEBP_QUALITY, settings.MAX_THUMB_WIDTH)
         imageprocessing_config = settings.imageprocessing_config
+        imageprocessing_config['rembg_model'] = 'silueta'
         if type < 4:
             imageprocessing_config['webp_lossless'] = False
         match type:
@@ -174,7 +175,7 @@ class ChimeraService:
         """
         try:
             result: Tuple[bytes, bytes, Dict[str, Any]] = await cls.image_processing(content, type)
-            logger.warning(f'image processing finished')
+            logger.warning('image processing finished')
             if result:
                 full_data, thumb_data, meta_data = result
                 # * 5. сохранение в seaweed /* 6. получение fid/thumb_fid
