@@ -31,13 +31,6 @@ class U2netSession(RembgSession, U2netSession1):
     pass
 
 
-sessions: dict = {}
-sessions[U2netSession.name()] = U2netSession
-sessions[SiluetaSession.name()] = SiluetaSession
-sessions_names = list(sessions.keys())
-sessions_class = list(sessions.values())
-
-
 def new_session(
     model_name: str = "u2net",
     *args,
@@ -66,12 +59,21 @@ def new_session(
     Returns:
         BaseSession: The created session object.
     """
+
+    sessions: dict = {}
+    sessions[U2netSession.name()] = U2netSession
+    sessions[SiluetaSession.name()] = SiluetaSession
+    sessions_names = list(sessions.keys())
+    sessions_class = list(sessions.values())
+
     session_class: Optional[Type[BaseSession]] = None
 
     for sc in sessions_class:
         if sc.name() == model_name:
             session_class = sc
             break
+    else:
+        session_class = U2netSession
 
     if session_class is None:
         raise ValueError(f"No session class found for model '{model_name}'")
