@@ -93,7 +93,7 @@ services:
       WEB_PORT: 6432
       WEB_HOST: pgbouncer
       BASE_URL: ${BASE_URL}
-      U2NET_HOME: '/app/.u2net/'
+      U2NET_HOME: '/.u2net/'
       MODEL_CHECKSUM_DISABLED: 1
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: all
