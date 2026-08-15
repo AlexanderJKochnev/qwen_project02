@@ -18,5 +18,7 @@ def get_new_session():
     global _rembg_new_session
     if _rembg_new_session is None:
         from rembg import new_session
+        from loguru import logger
+        logger.critical(f'{type(new_session)=}')
         _rembg_new_session = new_session
     return _rembg_new_session
