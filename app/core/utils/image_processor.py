@@ -120,7 +120,7 @@ class ImageProcessor:
         """Установка детерминированного окружения"""
         os.environ["OMP_NUM_THREADS"] = str(self.config.rembg_num_threads_deterministic)
         os.environ["PYTHONHASHSEED"] = str(self.config.rembg_seed)
-        os.environ["MODEL_CHECKSUM_DISABLED"] = 1
+        os.environ["MODEL_CHECKSUM_DISABLED"] = "1"
 
         if self.config.rembg_seed is not None:
             random.seed(self.config.rembg_seed)
@@ -133,7 +133,7 @@ class ImageProcessor:
             del os.environ["OMP_NUM_THREADS"]
         if "PYTHONHASHSEED" in os.environ:
             del os.environ["PYTHONHASHSEED"]
-        os.environ["MODEL_CHECKSUM_DISABLED"] = 1
+        os.environ["MODEL_CHECKSUM_DISABLED"] = "1"
 
         logger.debug(f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}")
 
