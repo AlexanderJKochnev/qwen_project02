@@ -14,6 +14,7 @@ from PIL import Image, ImageOps
 import numpy as np
 from loguru import logger
 
+from app.core.utils.common_utils import jprint
 from app.core.utils.rembg_import import get_remove, get_new_session
 
 
@@ -116,6 +117,8 @@ class ImageProcessor:
             f"model={self.config.rembg_model}"
         )
         logger.info("Загрузка модели rembg будет выполнена асинхронно при первом запросе")
+        logger.warning('==============================')
+        jprint(self.config)
 
     def _setup_deterministic_environment(self):
         """Установка детерминированного окружения"""
