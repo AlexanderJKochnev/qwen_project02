@@ -63,7 +63,7 @@ def new_session(
     sessions: dict = {}
     sessions[U2netSession.name()] = U2netSession
     sessions[SiluetaSession.name()] = SiluetaSession
-    sessions_names = list(sessions.keys())
+    # sessions_names = list(sessions.keys())
     sessions_class = list(sessions.values())
 
     session_class: Optional[Type[BaseSession]] = None
