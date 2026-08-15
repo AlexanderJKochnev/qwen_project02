@@ -5,7 +5,6 @@
 import os
 from typing import Optional, Type
 import onnxruntime as ort
-from loguru import logger
 from rembg.sessions import (BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1  # NOQA: F401
                             )
 
@@ -21,7 +20,6 @@ class RembgSession():
         """
         fname = f"{cls.name()}.onnx"
         result = os.path.join(cls.u2net_home(*args, **kwargs), fname)
-        logger.warning(f'{result=}')
         return result
 
 
@@ -107,7 +105,5 @@ def get_new_session():
     global _rembg_new_session
     if _rembg_new_session is None:
         from rembg import new_session  # noqa: F401
-        from loguru import logger
-        logger.critical(f'{type(new_session)=}')
         _rembg_new_session = new_session
     return _rembg_new_session

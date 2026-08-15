@@ -397,7 +397,7 @@ class Settings(BaseSettings):
                 'webp_quality': self.WEBP_QUALITY,
                 'deterministic_mode': self.DETERMINISTIC_MODE,  # Отключаем детерминизм
                 'rembg_num_threads_fast': self.REMBG_NUM_TREADS_FAST,
-                'rembg_model': 'silueta'  # self.REMBG_MODEL
+                'rembg_model': self.REMBG_MODEL
                 }
 
 
