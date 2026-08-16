@@ -8,6 +8,7 @@ from typing import Optional, Type
 logger.info('before import onnxruntime modules')
 import onnxruntime as ort  # NOQA: F401, E402
 logger.info('before import rembg modules')
+# строка ниже - продублировать в DockerFile - прогрев кэша на этапе сборки контейнера
 from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1  # NOQA: F401, E402
 logger.info('after import rembg modules')
 
@@ -83,9 +84,10 @@ def new_session(
 
     if sess_opts is None:
         sess_opts = ort.SessionOptions()
+    sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
     if "OMP_NUM_THREADS" in os.environ:
-        threads = int(os.environ["OMP_NUM_THREADS"])
+        threads = int(os.environ["OMP_NUM_THREADS"]) or 4
         if sess_opts.inter_op_num_threads == 0:
             sess_opts.inter_op_num_threads = threads
         if sess_opts.intra_op_num_threads == 0:
