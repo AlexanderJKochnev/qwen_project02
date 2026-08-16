@@ -42,7 +42,7 @@ COPY .env .
 # МЕСТО ДЛЯ КЭША NUMBA
 RUN mkdir -p /tmp/numba_cache && chmod 777 /tmp/numba_cache
 ENV NUMBA_CACHE_DIR=/tmp/numba_cache
-
+RUN python -c "from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1"
 # ARG APP_PORT
 # ENV APP_PORT=${APP_PORT}
 
