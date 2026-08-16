@@ -7,11 +7,8 @@ import os
 from typing import Optional, Type
 
 from loguru import logger
-
-logger.info("before import onnxruntime modules")
 import onnxruntime as ort  # NOQA: F401, E402
 
-logger.info("before import rembg modules")
 # строка ниже - продублировать в DockerFile - прогрев кэша на этапе сборки контейнера
 from rembg.sessions import (  # NOQA: F401, E402
     BaseSession,  # NOQA: F401, E402

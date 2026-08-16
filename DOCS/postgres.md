@@ -3,6 +3,7 @@
 docker exec -it test-wine_host-1 psql -U wine -d wine_db
 ## команды psql
 1. \dt список таблиц
+2. \l  список баз данных
 
 Выбор библиотеки: asyncpg vs psycopg (v3)
 Характеристика
