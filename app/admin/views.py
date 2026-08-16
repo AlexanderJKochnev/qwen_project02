@@ -842,7 +842,7 @@ class DrinkView(ModelView):
     fields = drink_fields()
     extra_fields = [
         StringField(
-            "display_name", label="Полное наименование", exclude_from_list=True
+            "display_name", label="Полное наименование", exclude_from_list=False
         ),
         HasOne("subcategory", identity="subcategory"),
         HasOne("site", identity="site", exclude_from_list=False),

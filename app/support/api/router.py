@@ -1,30 +1,31 @@
 # app/support/api/router.py
-from fastapi import HTTPException, status, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timezone
 from typing import List
+
 from dateutil.relativedelta import relativedelta
-from fastapi import Depends, Query
+from fastapi import Depends, HTTPException, Query, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.auth.dependencies import get_current_api_user
-from app.core.config.project_config import settings, get_paging
+
+# from app.mongodb import router as mongorouter
+from app.core.config.database.db_async import get_db
+from app.core.config.project_config import get_paging, settings
 from app.core.schemas.base import PaginatedResponse
+from app.core.utils.common_utils import back_to_the_future, delta_data
 
 # from app.core.utils.io_utils import ResponseStreaming
 # from app.core.services.seaweed_service import SeaweedsService
 # from app.core.utils.io_utils import ResponseStreaming
 from app.core.utils.pydantic_utils import orresponse
 
-# from app.mongodb import router as mongorouter
-from app.core.config.database.db_async import get_db
-from app.core.utils.common_utils import back_to_the_future, delta_data
+# from app.support.item.schemas import ItemApi
+from app.support.api.service import ApiService
+from app.support.item.repository import ItemRepository
 
 # from app.mongodb.models import FileListResponse
 # from app.mongodb.service import ThumbnailImageService
 from app.support.item.router import ItemRouter
-
-# from app.support.item.schemas import ItemApi
-from app.support.api.service import ApiService
-from app.support.item.repository import ItemRepository
 
 delta = delta_data(settings.DATA_DELTA)
 paging = get_paging
@@ -90,6 +91,18 @@ class ApiRouter(ItemRouter):
             "/thumbnail/{id}",
             self.get_thumbnail_by_id,
             methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/insert_image",
+            self.insert_image_by_id,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/extend_image",
+            self.extend_image_by_id,
+            methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
 

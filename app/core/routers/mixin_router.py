@@ -3,12 +3,15 @@
 mixins routers = добавлять после BaseRouter
 ItemRouter(BaseRouter, MixinRouter)
 """
-from fastapi import Depends, File, Query, Path, UploadFile
+
 from typing import Any, Dict
+
+from fastapi import Depends, File, Path, Query, UploadFile
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from app.core.config.database.db_async import get_db
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.repositories.array_repository import ArrayRepository
@@ -17,7 +20,6 @@ from app.core.services.array_service import ArrayService
 
 # from app.core.services.chimera_service import ChimeraService
 from app.core.types import ModelType
-from app.core.config.database.db_async import get_db
 from app.core.utils.io_utils import ResponseStreaming
 from app.dependencies import get_clickhouse_repository_factory, get_swfs
 
@@ -241,7 +243,8 @@ class ChimeraRouter:
     """
 
     def setup_routes(self):
-        """Маршруты из миксина
+        """
+        Маршруты из миксина
         добавить префикс что бы не пересекались пути со стандартными путями
         """
         self.router.add_api_route(
@@ -290,8 +293,75 @@ class ChimeraRouter:
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
     ):
+        """
+        получает, обрабаывает и сохраняет изображение в базу данных и в запись
+        на входе id,  UploadFile
+        на выходе возвращает картинку
+        """
         result: dict = await self.service.append_image_by_id(
             id, file, self.model, self.repo, full, repo_factory, fs_manager, session
+        )
+        logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        return ResponseStreaming(result.get("content"))
+
+    async def insert_image_by_id(
+        self,
+        request: Request,
+        id: int = Query(..., description="id записи в которую добавляется изображение"),
+        file: UploadFile = File(..., description="файл изображения"),
+        # full: bool = Query(True, description="True: full, False: thumb"),
+        repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+        fs_manager: SeaweedFSManager = Depends(get_swfs),
+        session: AsyncSession = Depends(get_db),
+    ):
+        """
+        принимает id UpoadFile
+        обрабатывает и сохраняет вначале
+        """
+        result: dict = await self.service.append_image_by_id(
+            id,
+            file,
+            self.model,
+            self.repo,
+            True,
+            repo_factory,
+            fs_manager,
+            session,
+            extend=False,
+        )
+        logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        return ResponseStreaming(result.get("content"))
+
+    async def extend_image_by_id(
+        self,
+        request: Request,
+        id: int = Query(..., description="id записи в которую добавляется изображение"),
+        file: UploadFile = File(..., description="файл изображения"),
+        # full: bool = Query(True, description="True: full, False: thumb"),
+        repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+        fs_manager: SeaweedFSManager = Depends(get_swfs),
+        session: AsyncSession = Depends(get_db),
+    ):
+        """
+
+        принимает id UpoadFile
+        обрабатывает и сохраняет в конце списка изображений
+
+        """
+        result: dict = await self.service.append_image_by_id(
+            id,
+            file,
+            self.model,
+            self.repo,
+            True,
+            repo_factory,
+            fs_manager,
+            session,
+            extend=True,
         )
         logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         return ResponseStreaming(result.get("content"))

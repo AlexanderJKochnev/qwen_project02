@@ -182,8 +182,11 @@ class ChimeraService:
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         session: AsyncSession,
+        extend: bool = False,
     ) -> dict:
         """
+        extend: bool = True: добавление в конец массива
+                       False: вставка на первое место, остальное сдвигается
         * 1. получение изображения
         * 2. получение id записи + __repr__ для тэга картинки
         * 3. поиск такого же изображения в базе (по хэшу), если есть берем его
@@ -223,9 +226,11 @@ class ChimeraService:
                 )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи. записываем в начало
         repository: ArrayRepository = get_repo(model.__name__)
-        resp = await repository.add_first_to_array(
-            id, [fid, fid_thumb], model, cls.seaweed_fids, session
-        )
+        if extend:
+            mtd = repository.add_to_array
+        else:
+            mtd = repository.add_first_to_array
+        resp = await mtd(id, [fid, fid_thumb], model, cls.seaweed_fids, session)
         result = content
         return {"fid": resp[0], "fid_thumbnail": resp[1], "content": result}
 
@@ -261,6 +266,8 @@ class ChimeraService:
         full: bool,
     ) -> Tuple[str, str]:
         """
+        used in starlette-admin ModelView._populate_obj
+        add image to seaweed & clickhouse,
         return: tuple(fid, thumbnail_fid)
         """
         content = await file.read()
