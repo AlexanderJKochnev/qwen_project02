@@ -4,6 +4,7 @@ import logging
 from typing import Tuple, Optional
 from PIL import Image, ImageOps, ImageFilter
 import numpy as np
+
 # from rembg import remove, new_session
 import magic
 from loguru import logger
@@ -12,11 +13,15 @@ from loguru import logger
 _REMBG_SESSION = None
 
 # Конфигурация
-CONFIG = {'max_width': 1200, 'max_height': 1200, 'max_file_size': 100 * 1024,  # 100 KB
-          'thumb_size': 150,  # 150x150
-          'margin_pct': 0.05, 'webp_quality': 100,  # lossless = качество 100
-          'alpha_quality': 90,  # качество альфа-канала
-          }
+CONFIG = {
+    "max_width": 1200,
+    "max_height": 1200,
+    "max_file_size": 100 * 1024,  # 100 KB
+    "thumb_size": 150,  # 150x150
+    "margin_pct": 0.05,
+    "webp_quality": 100,  # lossless = качество 100
+    "alpha_quality": 90,  # качество альфа-канала
+}
 
 
 def get_rembg_session():
@@ -24,6 +29,7 @@ def get_rembg_session():
     global _REMBG_SESSION
     if _REMBG_SESSION is None:
         from rembg import remove, new_session
+
         try:
             _REMBG_SESSION = new_session("u2net")
             logger.info("Модель rembg загружена")
@@ -33,11 +39,12 @@ def get_rembg_session():
 
 
 def process_image_to_webp(
-        content: bytes, remove_bg: bool = True,
-        max_size_kb: int = 100,
-        thumb_size: int = 150,
-        dim: int = 1000,
-        quality: int = 85
+    content: bytes,
+    remove_bg: bool = True,
+    max_size_kb: int = 100,
+    thumb_size: int = 150,
+    dim: int = 1000,
+    quality: int = 85,
 ) -> Tuple[Optional[bytes], Optional[bytes], Optional[dict]]:
     """
     Полный конвейер: bytes → WebP lossless+alpha + thumbnail
@@ -51,7 +58,7 @@ def process_image_to_webp(
     Returns:
         (full_webp_bytes, thumb_webp_bytes, metadata)
     """
-    dim = dim or min(CONFIG['max_width'], CONFIG['max_height'])
+    dim = dim or min(CONFIG["max_width"], CONFIG["max_height"])
     if not content:
         return None, None, None
 
@@ -65,7 +72,7 @@ def process_image_to_webp(
         if remove_bg:
             image = remove_background_optimized(image)
             image = postprocess_alpha_for_webp(image)
-            image = smart_crop(image, margin_pct=CONFIG['margin_pct'])
+            image = smart_crop(image, margin_pct=CONFIG["margin_pct"])
 
         # 3. Создание thumbnail (ДО оптимизации full)
         thumb = create_thumbnail(image, thumb_size)
@@ -77,8 +84,12 @@ def process_image_to_webp(
         )
         # 5. Метаданные
         metadata.update(
-            {'full_size_bytes': len(full_data), 'thumb_size_bytes': len(thumb_data), 'full_mime': 'image/webp',
-             'thumb_mime': 'image/webp'}
+            {
+                "full_size_bytes": len(full_data),
+                "thumb_size_bytes": len(thumb_data),
+                "full_mime": "image/webp",
+                "thumb_mime": "image/webp",
+            }
         )
 
         return full_data, thumb_data, metadata
@@ -93,11 +104,11 @@ def remove_background_optimized(image: Image.Image) -> Image.Image:
     session = get_rembg_session()
     if session:
         # rembg работает быстрее с RGB (без альфа-канала на входе)
-        if image.mode != 'RGB':
-            image = image.convert('RGB')
+        if image.mode != "RGB":
+            image = image.convert("RGB")
         result = remove(image, session=session)
-        return result.convert('RGBA')
-    return image.convert('RGBA')
+        return result.convert("RGBA")
+    return image.convert("RGBA")
 
 
 def postprocess_alpha_for_webp(image: Image.Image) -> Image.Image:
@@ -105,7 +116,7 @@ def postprocess_alpha_for_webp(image: Image.Image) -> Image.Image:
     Очистка альфа-канала для WebP lossless
     Уменьшает размер файла на 20-30% без потери качества
     """
-    if image.mode != 'RGBA':
+    if image.mode != "RGBA":
         return image
 
     r, g, b, a = image.split()
@@ -117,6 +128,7 @@ def postprocess_alpha_for_webp(image: Image.Image) -> Image.Image:
 
     # 2. Медианный фильтр для удаления "битых" пикселей
     from scipy.ndimage import median_filter
+
     cleaned = median_filter(binary_mask, size=2)
 
     # 3. Легкое размытие для антиалиасинга (1 пиксель)
@@ -125,7 +137,7 @@ def postprocess_alpha_for_webp(image: Image.Image) -> Image.Image:
 
     cleaned_alpha = np.array(mask_img, dtype=np.uint8)
 
-    return Image.merge('RGBA', (r, g, b, Image.fromarray(cleaned_alpha)))
+    return Image.merge("RGBA", (r, g, b, Image.fromarray(cleaned_alpha)))
 
 
 def smart_crop(image: Image.Image, margin_pct: float = 0.05) -> Image.Image:
@@ -152,7 +164,7 @@ def smart_crop(image: Image.Image, margin_pct: float = 0.05) -> Image.Image:
     cropped = image.crop((left, top, right, bottom))
 
     # Убираем прозрачную кайму
-    alpha = cropped.split()[-1] if cropped.mode == 'RGBA' else None
+    alpha = cropped.split()[-1] if cropped.mode == "RGBA" else None
     if alpha:
         alpha_array = np.array(alpha)
         if np.all(alpha_array[0, :] < 10):
@@ -169,14 +181,14 @@ def create_thumbnail(image: Image.Image, size: int) -> Image.Image:
     thumb = image.copy()
 
     # Для thumbnail с прозрачностью - белый фон не нужен
-    if thumb.mode != 'RGBA':
-        thumb = thumb.convert('RGBA')
+    if thumb.mode != "RGBA":
+        thumb = thumb.convert("RGBA")
 
     # Ресайз с сохранением пропорций
     thumb.thumbnail((size, size), Image.Resampling.LANCZOS)
 
     # Создаем квадратный канвас
-    square = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    square = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     x = (size - thumb.width) // 2
     y = (size - thumb.height) // 2
     square.paste(thumb, (x, y))
@@ -190,17 +202,20 @@ def optimize_thumbnail_to_webp(thumb: Image.Image) -> bytes:
 
     # Для thumbnail можно сильнее сжимать
     thumb.save(
-        buf, format='WEBP', lossless=True, quality=95,  # lossless == 100, 95 почти lossless
+        buf,
+        format="WEBP",
+        lossless=True,
+        quality=95,  # lossless == 100, 95 почти lossless
         alpha_quality=80,  # альфе можно чуть срезать
         method=4,  # быстрее
-        exact=False
+        exact=False,
     )
 
     return buf.getvalue()
 
 
 def optimize_full_to_webp(
-        image: Image.Image, max_size_bytes: int, max_dimensions: Tuple[int, int]
+    image: Image.Image, max_size_bytes: int, max_dimensions: Tuple[int, int]
 ) -> bytes:
     """
     Оптимизация full-изображения с контролем размера
@@ -214,18 +229,15 @@ def optimize_full_to_webp(
     # Пробуем lossless с разными параметрами
     strategies = [  # Стратегия 1: оптимальный lossless
         lambda img: save_webp_lossless(img, quality=100, alpha_q=90, method=4),
-
         # Стратегия 2: чуть агрессивнее
         lambda img: save_webp_lossless(img, quality=100, alpha_q=75, method=6),
-
         # Стратегия 3: уменьшаем размер
         lambda img: resize_and_save(img, 0.9, 95, 70),
-
         # Стратегия 4: еще уменьшаем
         lambda img: resize_and_save(img, 0.8, 90, 60),
-
         # Стратегия 5: финальная
-        lambda img: resize_and_save(img, 0.7, 85, 50), ]
+        lambda img: resize_and_save(img, 0.7, 85, 50),
+    ]
 
     for strategy in strategies:
         data = strategy(temp_img)
@@ -233,7 +245,7 @@ def optimize_full_to_webp(
             logger.debug(f"WebP размер: {len(data)} байт (лимит {max_size_bytes})")
             return data
         # Обновляем temp_img для следующей стратегии
-        if hasattr(strategy, 'last_img'):
+        if hasattr(strategy, "last_img"):
             temp_img = strategy.last_img
 
     # Фолбек: последний вариант (даже если больше лимита)
@@ -241,18 +253,25 @@ def optimize_full_to_webp(
 
 
 def save_webp_lossless(
-        img: Image.Image, quality: int = 100, alpha_q: int = 90, method: int = 4
+    img: Image.Image, quality: int = 100, alpha_q: int = 90, method: int = 4
 ) -> bytes:
     """Сохранение в WebP lossless"""
     buf = io.BytesIO()
     img.save(
-        buf, format='WEBP', lossless=True,  # quality=100 означает lossless
-        quality=quality, alpha_quality=alpha_q, method=method, exact=False
+        buf,
+        format="WEBP",
+        lossless=True,  # quality=100 означает lossless
+        quality=quality,
+        alpha_quality=alpha_q,
+        method=method,
+        exact=False,
     )
     return buf.getvalue()
 
 
-def resize_and_save(img: Image.Image, scale: float, quality: int, alpha_q: int) -> bytes:
+def resize_and_save(
+    img: Image.Image, scale: float, quality: int, alpha_q: int
+) -> bytes:
     """Ресайз и сохранение (для адаптивного подхода)"""
     new_size = tuple(int(dim * scale) for dim in img.size)
     resized = img.resize(new_size, Image.Resampling.LANCZOS)
@@ -263,11 +282,16 @@ def resize_and_save(img: Image.Image, scale: float, quality: int, alpha_q: int) 
 
 def extract_metadata_fast(image: Image.Image) -> dict:
     """Быстрое извлечение метаданных (без глубокого парсинга)"""
-    return {'format': image.format, 'mode': image.mode, 'size': image.size,
-            'has_alpha': image.mode in ('RGBA', 'LA', 'PA')}
+    return {
+        "format": image.format,
+        "mode": image.mode,
+        "size": image.size,
+        "has_alpha": image.mode in ("RGBA", "LA", "PA"),
+    }
 
 
 # ============= Вспомогательные функции =============
+
 
 def get_file_info(content: bytes) -> Tuple[str, int]:
     """MIME-тип и размер"""
@@ -277,9 +301,9 @@ def get_file_info(content: bytes) -> Tuple[str, int]:
 
 # ============= Пример использования =============
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Читаем исходное изображение
-    with open('input_image.png', 'rb') as f:
+    with open("input_image.png", "rb") as f:
         input_bytes = f.read()
 
     # Обрабатываем
@@ -289,12 +313,12 @@ if __name__ == '__main__':
 
     # Сохраняем результаты
     if full_webp:
-        with open('output_full.webp', 'wb') as f:
+        with open("output_full.webp", "wb") as f:
             f.write(full_webp)
         print(f"Full WebP: {len(full_webp)} bytes")
 
     if thumb_webp:
-        with open('output_thumb.webp', 'wb') as f:
+        with open("output_thumb.webp", "wb") as f:
             f.write(thumb_webp)
         print(f"Thumb WebP: {len(thumb_webp)} bytes")
 

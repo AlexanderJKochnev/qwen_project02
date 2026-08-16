@@ -30,13 +30,15 @@ async def seed_word_dictionary(session: AsyncSession, result_stream, word_model:
     counts = Counter(all_tokens)
     del all_tokens  # явно освобождаем память
 
-    data = [{"word": w, "hash": get_cached_hash(w), "freq": c} for w, c in counts.items()]
+    data = [
+        {"word": w, "hash": get_cached_hash(w), "freq": c} for w, c in counts.items()
+    ]
 
     for i in range(0, len(data), 5000):
-        batch = data[i:i + 5000]
+        batch = data[i : i + 5000]
         stmt = insert(word_model).values(batch)
         stmt = stmt.on_conflict_do_update(
-            index_elements=['word'], set_={'freq': word_model.freq + stmt.excluded.freq}
+            index_elements=["word"], set_={"freq": word_model.freq + stmt.excluded.freq}
         )
         await session.execute(stmt)
         await session.commit()

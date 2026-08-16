@@ -8,6 +8,7 @@ from app.support.item import schemas
 def print_pydantic_schema():
     # Генерируем JSON-схему
     from app.core.utils.common_utils import jprint
+
     sch = schemas.ItemUpdatePreact
     schema = sch.model_json_schema()
     x = schema

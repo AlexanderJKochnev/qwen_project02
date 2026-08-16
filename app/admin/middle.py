@@ -1,8 +1,10 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
+
 """ middleware убирает префикс bearer из ответа если он попал туба по ощибке
     просто как примре
 """
+
 
 class FixAmisCookieMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -24,7 +26,7 @@ class FixAmisCookieMiddleware(BaseHTTPMiddleware):
                     if k == "Authorization":
                         all_cookies.append(f'{k}="{clean_token}"')
                     else:
-                        all_cookies.append(f'{k}={v}')
+                        all_cookies.append(f"{k}={v}")
 
                 new_cookie_header = "; ".join(all_cookies)
 

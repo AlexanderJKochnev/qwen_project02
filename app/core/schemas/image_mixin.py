@@ -5,14 +5,16 @@ from app.core.config.project_config import settings
 
 
 class ImageUrlMixin(BaseModel):
-    """ добавляет поле для image_id"""
+    """добавляет поле для image_id"""
+
     image_id: Optional[str] = Field(default=None)  # DEPRECATED
     image_path: Optional[str] = Field(default=None)  # DEPRECATED
-    seaweed_fids: Optional[List[str]] = Field(default=[] )
+    seaweed_fids: Optional[List[str]] = Field(default=[])
 
 
 class ImageUrlMixinPath(BaseModel):
     """Pydantic миксин для автоматической генерации image_url из image_path"""
+
     image_path: Optional[str] = Field(default=None, exclude=True)
 
     @computed_field
@@ -26,15 +28,15 @@ class ImageUrlMixinPath(BaseModel):
         try:
             if not self.image_path:
                 return None
-            base_url = settings.BASE_URL or 'http://localhost/'
+            base_url = settings.BASE_URL or "http://localhost/"
 
-            prefix = settings.MONGODB_PREFIX or 'mongodb'
+            prefix = settings.MONGODB_PREFIX or "mongodb"
             # если ссылка по image id
             # images = settings.IMAGES_PREFIX or 'images'
             # если ссылка по имени файла
-            images = settings.FILES_PREFIX or 'images'
+            images = settings.FILES_PREFIX or "images"
             url = f"{base_url.rstrip('/')}/{prefix.strip('/')}/{images.strip('/')}/{self.image_path.strip('/')}"
             return url
         except Exception as e:
-            print(f'image_url.error: {e}')
+            print(f"image_url.error: {e}")
             return None

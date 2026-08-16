@@ -20,6 +20,7 @@ from app.core.utils.rembg_import import get_remove, get_new_session
 
 class RembgLoadError(Exception):
     """Исключение при загрузке модели rembg"""
+
     pass
 
 
@@ -109,7 +110,11 @@ class ImageProcessor:
             self._setup_performance_environment()
 
         # НЕ загружаем модель синхронно в __init__
-        mode_str = "детерминированный" if self.config.deterministic_mode else "производительный"
+        mode_str = (
+            "детерминированный"
+            if self.config.deterministic_mode
+            else "производительный"
+        )
         logger.info(
             f"ImageProcessor инициализирован: режим={mode_str}, "
             f"lossless={self.config.webp_lossless}, "
@@ -134,7 +139,9 @@ class ImageProcessor:
         if "PYTHONHASHSEED" in os.environ:
             del os.environ["PYTHONHASHSEED"]
 
-        logger.debug(f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}")
+        logger.debug(
+            f"Производительный режим: без ограничений, threads={self.config.rembg_num_threads_fast}"
+        )
 
     async def _load_rembg_model_async(self) -> None:
         """
@@ -151,7 +158,9 @@ class ImageProcessor:
             if self._load_error is not None:
                 error = self._load_error
                 self._load_error = None
-                raise RembgLoadError(f"Ошибка загрузки модели rembg: {error}") from error
+                raise RembgLoadError(
+                    f"Ошибка загрузки модели rembg: {error}"
+                ) from error
 
             # Проверяем, не загружается ли уже модель в фоне
             if self._loading_task is not None and not self._loading_task.done():
@@ -171,8 +180,10 @@ class ImageProcessor:
                     try:
                         new_session = get_new_session()
                         session = new_session(self.config.rembg_model)
-                        logger.critical(f'{type(session)=}')
-                        logger.info(f"Модель rembg '{self.config.rembg_model}' успешно загружена")
+                        logger.critical(f"{type(session)=}")
+                        logger.info(
+                            f"Модель rembg '{self.config.rembg_model}' успешно загружена"
+                        )
                         return session
                     except Exception as e:
                         logger.error(f"Ошибка загрузки модели rembg: {e}")
@@ -180,9 +191,7 @@ class ImageProcessor:
 
                 # ПРАВИЛЬНЫЙ СПОСОБ: напрямую используем run_in_executor
                 # run_in_executor возвращает Future, но await корректно его обрабатывает
-                session = await loop.run_in_executor(
-                    self._executor, _load_model
-                )
+                session = await loop.run_in_executor(self._executor, _load_model)
 
                 self._rembg_session = session
                 self._is_loaded = True
@@ -212,13 +221,15 @@ class ImageProcessor:
         что модель уже загружена.
         """
         if self._rembg_session is None:
-            raise RembgLoadError("Rembg сессия не загружена. Используйте асинхронный метод.")
+            raise RembgLoadError(
+                "Rembg сессия не загружена. Используйте асинхронный метод."
+            )
         return self._rembg_session
 
     # ==================== ПУБЛИЧНЫЕ МЕТОДЫ ====================
 
     async def process_single(
-            self, image_bytes: bytes, remove_bg: bool = True
+        self, image_bytes: bytes, remove_bg: bool = True
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """
         Обработка одного изображения (асинхронно)
@@ -229,7 +240,7 @@ class ImageProcessor:
         return await self._process_single_async(image_bytes, remove_bg)
 
     async def process_batch(
-            self, images: List[bytes], remove_bg: bool = True, cleanup_every: int = None
+        self, images: List[bytes], remove_bg: bool = True, cleanup_every: int = None
     ) -> List[Tuple[bytes, bytes, Dict[str, Any]]]:
         """
         Пакетная обработка изображений с очисткой памяти
@@ -241,7 +252,9 @@ class ImageProcessor:
         results = []
         total = len(images)
 
-        logger.info(f"Начало пакетной обработки {total} изображений, cleanup_every={cleanup_every}")
+        logger.info(
+            f"Начало пакетной обработки {total} изображений, cleanup_every={cleanup_every}"
+        )
 
         for idx, img_bytes in enumerate(images):
             try:
@@ -250,11 +263,15 @@ class ImageProcessor:
 
                 if (idx + 1) % cleanup_every == 0:
                     await self._cleanup_memory()
-                    logger.debug(f"Обработано {idx + 1}/{total}, выполнена очистка памяти")
+                    logger.debug(
+                        f"Обработано {idx + 1}/{total}, выполнена очистка памяти"
+                    )
 
                 if (idx + 1) % (cleanup_every * 10) == 0:
                     gc.collect()
-                    logger.debug(f"Выполнен принудительный GC после {idx + 1} изображений")
+                    logger.debug(
+                        f"Выполнен принудительный GC после {idx + 1} изображений"
+                    )
 
             except Exception as e:
                 logger.error(f"Ошибка обработки изображения {idx}: {e}", exc_info=True)
@@ -268,7 +285,7 @@ class ImageProcessor:
         return results
 
     def process_single_sync(
-            self, image_bytes: bytes, remove_bg: bool = True
+        self, image_bytes: bytes, remove_bg: bool = True
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """
         Синхронная версия для простых случаев
@@ -276,16 +293,14 @@ class ImageProcessor:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            return loop.run_until_complete(
-                self.process_single(image_bytes, remove_bg)
-            )
+            return loop.run_until_complete(self.process_single(image_bytes, remove_bg))
         finally:
             loop.close()
 
     # ==================== ВНУТРЕННИЕ МЕТОДЫ ====================
 
     async def _process_single_async(
-            self, image_bytes: bytes, remove_bg: bool
+        self, image_bytes: bytes, remove_bg: bool
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """
         Основная асинхронная обработка
@@ -310,14 +325,32 @@ class ImageProcessor:
 
         # 5. Метаданные
         metadata.update(
-            {'full_size_bytes': len(full_data), 'thumb_size_bytes': len(thumb_data),
-             'full_mime': f'image/{self.config.save_format.lower()}',
-             'thumb_mime': f'image/{self.config.save_format.lower()}', 'has_alpha': image.mode == 'RGBA',
-             'mode': 'deterministic' if self.config.deterministic_mode else 'performance',
-             'config': {'deterministic_mode': self.config.deterministic_mode, 'lossless': self.config.webp_lossless,
-                        'quality': self.config.webp_quality if not self.config.webp_lossless else None,
-                        'rembg_seed': self.config.rembg_seed if self.config.deterministic_mode else None,
-                        'rembg_model': self.config.rembg_model, 'rembg_num_threads': self.config.rembg_num_threads}}
+            {
+                "full_size_bytes": len(full_data),
+                "thumb_size_bytes": len(thumb_data),
+                "full_mime": f"image/{self.config.save_format.lower()}",
+                "thumb_mime": f"image/{self.config.save_format.lower()}",
+                "has_alpha": image.mode == "RGBA",
+                "mode": (
+                    "deterministic" if self.config.deterministic_mode else "performance"
+                ),
+                "config": {
+                    "deterministic_mode": self.config.deterministic_mode,
+                    "lossless": self.config.webp_lossless,
+                    "quality": (
+                        self.config.webp_quality
+                        if not self.config.webp_lossless
+                        else None
+                    ),
+                    "rembg_seed": (
+                        self.config.rembg_seed
+                        if self.config.deterministic_mode
+                        else None
+                    ),
+                    "rembg_model": self.config.rembg_model,
+                    "rembg_num_threads": self.config.rembg_num_threads,
+                },
+            }
         )
 
         return full_data, thumb_data, metadata
@@ -333,7 +366,11 @@ class ImageProcessor:
 
         image = await loop.run_in_executor(self._executor, _load)
 
-        metadata = {'original_format': image.format, 'original_mode': image.mode, 'original_size': image.size}
+        metadata = {
+            "original_format": image.format,
+            "original_mode": image.mode,
+            "original_size": image.size,
+        }
 
         return image, metadata
 
@@ -347,26 +384,26 @@ class ImageProcessor:
                 raise RembgLoadError("Rembg сессия не доступна")
 
             # Конвертируем в RGB для лучших результатов
-            if image.mode == 'RGBA':
-                rgb_img = Image.new('RGB', image.size, (255, 255, 255))
+            if image.mode == "RGBA":
+                rgb_img = Image.new("RGB", image.size, (255, 255, 255))
                 rgb_img.paste(image, mask=image.split()[-1])
             else:
-                rgb_img = image.convert('RGB')
+                rgb_img = image.convert("RGB")
 
             remove = get_remove()
             result = remove(rgb_img, session=session)
-            return result.convert('RGBA')
+            return result.convert("RGBA")
 
         return await loop.run_in_executor(self._executor, _remove_bg)
 
     def _normalize_alpha_channel(self, image: Image.Image) -> Image.Image:
         """Нормализация альфа-канала для детерминированности"""
-        if image.mode != 'RGBA':
+        if image.mode != "RGBA":
             return image
 
         r, g, b, a = image.split()
         binary_alpha = a.point(lambda p: 255 if p > self.config.alpha_threshold else 0)
-        return Image.merge('RGBA', (r, g, b, binary_alpha))
+        return Image.merge("RGBA", (r, g, b, binary_alpha))
 
     def _smart_crop(self, image: Image.Image) -> Image.Image:
         """Умный кроп с выравниванием до четных размеров"""
@@ -390,7 +427,7 @@ class ImageProcessor:
 
         cropped = image.crop((left, top, right, bottom))
 
-        if cropped.mode == 'RGBA' and cropped.width > 0 and cropped.height > 0:
+        if cropped.mode == "RGBA" and cropped.width > 0 and cropped.height > 0:
             alpha = cropped.split()[-1]
             try:
                 if alpha.getpixel((cropped.width // 2, 0)) < 10:
@@ -409,7 +446,8 @@ class ImageProcessor:
         def _create():
             temp_img = image.copy()
             temp_img.thumbnail(
-                (self.config.max_full_width, self.config.max_full_height), Image.Resampling.LANCZOS
+                (self.config.max_full_width, self.config.max_full_height),
+                Image.Resampling.LANCZOS,
             )
             data = self._save_image(temp_img)
 
@@ -430,22 +468,25 @@ class ImageProcessor:
         buf = io.BytesIO()
 
         if self.config.save_format.upper() == "WEBP":
-            save_kwargs = {'format': 'WEBP', 'method': self.config.webp_method,
-                           'exact': self.config.webp_exact if self.config.webp_lossless else False}
+            save_kwargs = {
+                "format": "WEBP",
+                "method": self.config.webp_method,
+                "exact": self.config.webp_exact if self.config.webp_lossless else False,
+            }
 
             if self.config.webp_lossless:
-                save_kwargs['lossless'] = True
-                save_kwargs['quality'] = 100
-                save_kwargs['alpha_quality'] = self.config.webp_alpha_quality
+                save_kwargs["lossless"] = True
+                save_kwargs["quality"] = 100
+                save_kwargs["alpha_quality"] = self.config.webp_alpha_quality
             else:
-                save_kwargs['lossless'] = False
-                save_kwargs['quality'] = self.config.webp_quality
-                save_kwargs['alpha_quality'] = self.config.webp_alpha_quality
+                save_kwargs["lossless"] = False
+                save_kwargs["quality"] = self.config.webp_quality
+                save_kwargs["alpha_quality"] = self.config.webp_alpha_quality
 
             image.save(buf, **save_kwargs)
 
         elif self.config.save_format.upper() == "PNG":
-            image.save(buf, format='PNG', optimize=True, compress_level=9)
+            image.save(buf, format="PNG", optimize=True, compress_level=9)
 
         else:
             raise ValueError(f"Unsupported format: {self.config.save_format}")
@@ -457,24 +498,29 @@ class ImageProcessor:
         loop = asyncio.get_event_loop()
 
         def _create():
-            if image.mode == 'RGBA':
-                bg = Image.new('RGB', image.size, (255, 255, 255))
+            if image.mode == "RGBA":
+                bg = Image.new("RGB", image.size, (255, 255, 255))
                 bg.paste(image, mask=image.split()[-1])
                 img = bg
             else:
-                img = image.convert('RGB')
+                img = image.convert("RGB")
 
             img.thumbnail(
-                (self.config.max_thumb_width, self.config.max_thumb_height), Image.Resampling.LANCZOS
+                (self.config.max_thumb_width, self.config.max_thumb_height),
+                Image.Resampling.LANCZOS,
             )
 
-            square = Image.new('RGB', (self.config.max_thumb_width, self.config.max_thumb_height), (255, 255, 255))
+            square = Image.new(
+                "RGB",
+                (self.config.max_thumb_width, self.config.max_thumb_height),
+                (255, 255, 255),
+            )
             x = (self.config.max_thumb_width - img.width) // 2
             y = (self.config.max_thumb_height - img.height) // 2
             square.paste(img, (x, y))
 
             buf = io.BytesIO()
-            square.save(buf, format='JPEG', quality=85, optimize=True)
+            square.save(buf, format="JPEG", quality=85, optimize=True)
             return buf.getvalue()
 
         return await loop.run_in_executor(self._executor, _create)
@@ -509,13 +555,22 @@ class ImageProcessor:
 
     def get_config_info(self) -> Dict[str, Any]:
         """Получить информацию о текущей конфигурации"""
-        return {'deterministic_mode': self.config.deterministic_mode, 'lossless': self.config.webp_lossless,
-                'quality': self.config.webp_quality if not self.config.webp_lossless else 'N/A',
-                'rembg_model': self.config.rembg_model,
-                'rembg_seed': self.config.rembg_seed if self.config.deterministic_mode else None,
-                'rembg_num_threads': self.config.rembg_num_threads, 'max_workers': self.config.max_workers,
-                'save_format': self.config.save_format, 'max_file_size_bytes': self.config.max_file_size_bytes,
-                'model_loaded': self._is_loaded}
+        return {
+            "deterministic_mode": self.config.deterministic_mode,
+            "lossless": self.config.webp_lossless,
+            "quality": (
+                self.config.webp_quality if not self.config.webp_lossless else "N/A"
+            ),
+            "rembg_model": self.config.rembg_model,
+            "rembg_seed": (
+                self.config.rembg_seed if self.config.deterministic_mode else None
+            ),
+            "rembg_num_threads": self.config.rembg_num_threads,
+            "max_workers": self.config.max_workers,
+            "save_format": self.config.save_format,
+            "max_file_size_bytes": self.config.max_file_size_bytes,
+            "model_loaded": self._is_loaded,
+        }
 
     def is_rembg_available(self) -> bool:
         """Проверка доступности модели rembg"""
@@ -541,4 +596,6 @@ class ImageProcessor:
         await self._ensure_rembg_loaded()
 
         mode_str = "детерминированный" if deterministic else "производительный"
-        logger.info(f"Переключен режим: {mode_str}, threads={self.config.rembg_num_threads}")
+        logger.info(
+            f"Переключен режим: {mode_str}, threads={self.config.rembg_num_threads}"
+        )

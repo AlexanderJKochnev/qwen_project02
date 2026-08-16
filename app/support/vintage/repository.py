@@ -12,8 +12,7 @@ class VintageConfigRepository(Repository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.vintageconfig_id == id
+            Drink.id == Item.drink_id, Drink.vintageconfig_id == id
         )
 
 
@@ -23,8 +22,7 @@ class ClassificationRepository(Repository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.classification_id == id
+            Drink.id == Item.drink_id, Drink.classification_id == id
         )
 
 
@@ -34,6 +32,5 @@ class DesignationRepository(Repository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.designation_id == id
+            Drink.id == Item.drink_id, Drink.designation_id == id
         )

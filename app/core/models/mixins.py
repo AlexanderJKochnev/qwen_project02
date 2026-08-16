@@ -46,7 +46,7 @@ class GeneralMixin:
 
         # Возвращаем единый кортеж для SQLAlchemy — без дубликатов и костылей
         final_args = []
-        for arg in (local_args + mixin_args):
+        for arg in local_args + mixin_args:
             if arg not in final_args:
                 final_args.append(arg)
 
@@ -63,13 +63,22 @@ class Search(GeneralMixin):
     @declared_attr
     def search_vector(cls):
         return mapped_column(
-            TSVECTOR, Computed("to_tsvector('simple', coalesce(search_content, ''))", persisted=True)
+            TSVECTOR,
+            Computed(
+                "to_tsvector('simple', coalesce(search_content, ''))", persisted=True
+            ),
         )
 
     @classmethod
     def __extra_indices__(cls):
         # Передаем строку имени столбца — теперь Alembic увидит её идеально
-        return [Index(f"idx_{cls.__tablename__}_search_vector_gin", "search_vector", postgresql_using="gin")]
+        return [
+            Index(
+                f"idx_{cls.__tablename__}_search_vector_gin",
+                "search_vector",
+                postgresql_using="gin",
+            )
+        ]
 
     @classmethod
     def __extra_constraints__(cls):
@@ -86,13 +95,14 @@ class UniqueNormalizedNameMixin(GeneralMixin):
     Автоматически добавляет уникальный функциональный индекс
     по нижнему регистру без диакритики для поля 'name'.
     """
+
     name: Mapped[str] = mapped_column(String, nullable=False)
 
     @classmethod
     def __extra_indices__(cls):
-        """ в случае изменения в индексе - изменить суффикс _м1 на следубщи1/другйо иначе
-            alembic не увидит изменения
-            индекс должен начинаться с uq_idx (см is_tracked_problematic_index in mogrations/env.py
+        """в случае изменения в индексе - изменить суффикс _м1 на следубщи1/другйо иначе
+        alembic не увидит изменения
+        индекс должен начинаться с uq_idx (см is_tracked_problematic_index in mogrations/env.py
         """
         index_name = f"uq_idx_{cls.__tablename__}_norm_name_v2"[:63]
         # Достаем реальный объект колонки "name" из таблицы текущего класса
@@ -102,7 +112,7 @@ class UniqueNormalizedNameMixin(GeneralMixin):
                 index_name,
                 # func.unaccent(func.lower(text("name"))),
                 func.public.immutable_unaccent(func.lower(cls.name)),
-                unique=True
+                unique=True,
             )
         ]
 
@@ -123,6 +133,7 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
         country_id = Column(Integer, nullable=True) # Обычный ваш ForeignKey
         alcohol = Column(Integer)
     """
+
     name: Mapped[str] = mapped_column(String, nullable=True)
 
     @classmethod
@@ -135,10 +146,10 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
         return [
             Index(
                 index_name,
-                text(fk_field_name),                          # Динамическое поле (например, country_id)
+                text(fk_field_name),  # Динамическое поле (например, country_id)
                 # func.unaccent(func.lower(text("name"))),      # Нормализованное имя
                 func.public.immutable_unaccent(func.lower(text("name"))),
                 unique=True,
-                postgresql_nulls_not_distinct=True            # Обработка NULL как идентичных (PG 15+)
+                postgresql_nulls_not_distinct=True,  # Обработка NULL как идентичных (PG 15+)
             )
         ]

@@ -13,7 +13,7 @@ class JSONValidator:
     def load_file(self) -> bool:
         """Load file content into memory. Return True if successful."""
         try:
-            with open(self.file_path, 'r', encoding='utf-8') as f:
+            with open(self.file_path, "r", encoding="utf-8") as f:
                 self.content = f.read()
             self.lines = self.content.splitlines(keepends=True)
             return True
@@ -35,7 +35,13 @@ class JSONValidator:
             - list: list of errors if invalid
         """
         if not self.load_file():
-            return [{"error": f"Could not load file '{self.file_path}'", "line": 1, "description": "File access error"}]
+            return [
+                {
+                    "error": f"Could not load file '{self.file_path}'",
+                    "line": 1,
+                    "description": "File access error",
+                }
+            ]
 
         # Try to parse JSON
         try:
@@ -44,13 +50,17 @@ class JSONValidator:
             return self._analyze_json_error(e)
 
         # If valid, return number of top-level keys
-        if all((isinstance(parsed_json, dict),
+        if all(
+            (
+                isinstance(parsed_json, dict),
                 len(parsed_json.keys()) == 1,
-                parsed_json.get('items'))):
-            parsed_json = parsed_json.get('items')
+                parsed_json.get("items"),
+            )
+        ):
+            parsed_json = parsed_json.get("items")
         if isinstance(parsed_json, dict):
-            if len(parsed_json.keys()) == 1 and parsed_json.get('items'):
-                return len(parsed_json.get('items'))
+            if len(parsed_json.keys()) == 1 and parsed_json.get("items"):
+                return len(parsed_json.get("items"))
             return len(parsed_json.keys())
         elif isinstance(parsed_json, list):
             return len(parsed_json)
@@ -64,8 +74,12 @@ class JSONValidator:
 
         # Basic error from json.JSONDecodeError
         errors.append(
-            {"error": str(error), "line": error.lineno, "column": error.colno,
-             "description": self._get_error_description(error)}
+            {
+                "error": str(error),
+                "line": error.lineno,
+                "column": error.colno,
+                "description": self._get_error_description(error),
+            }
         )
 
         # Additional analysis for common issues
@@ -113,35 +127,53 @@ class JSONValidator:
 
             # Check for missing closing brackets/braces nearby
             line_before = self.lines[error.lineno - 2] if error.lineno > 1 else ""
-            line_after = self.lines[error.lineno] if error.lineno < len(self.lines) else ""
+            line_after = (
+                self.lines[error.lineno] if error.lineno < len(self.lines) else ""
+            )
 
             # Look for unmatched brackets
-            all_content_up_to_error = ''.join(self.lines[:error.lineno])
-            open_braces = all_content_up_to_error.count('{')
-            close_braces = all_content_up_to_error.count('}')
-            open_brackets = all_content_up_to_error.count('[')
-            close_brackets = all_content_up_to_error.count(']')
+            all_content_up_to_error = "".join(self.lines[: error.lineno])
+            open_braces = all_content_up_to_error.count("{")
+            close_braces = all_content_up_to_error.count("}")
+            open_brackets = all_content_up_to_error.count("[")
+            close_brackets = all_content_up_to_error.count("]")
 
             if open_braces > close_braces:
                 errors.append(
-                    {"error": "Unmatched opening brace '{'", "line": error.lineno, "column": error.colno,
-                     "description": f"There are {open_braces - close_braces} more opening braces than closing braces"}
+                    {
+                        "error": "Unmatched opening brace '{'",
+                        "line": error.lineno,
+                        "column": error.colno,
+                        "description": f"There are {open_braces - close_braces} more opening braces than closing braces",
+                    }
                 )
             elif open_braces < close_braces:
                 errors.append(
-                    {"error": "Unmatched closing brace '}'", "line": error.lineno, "column": error.colno,
-                     "description": f"There are {close_braces - open_braces} more closing braces than opening braces"}
+                    {
+                        "error": "Unmatched closing brace '}'",
+                        "line": error.lineno,
+                        "column": error.colno,
+                        "description": f"There are {close_braces - open_braces} more closing braces than opening braces",
+                    }
                 )
 
             if open_brackets > close_brackets:
                 errors.append(
-                    {"error": "Unmatched opening bracket '['", "line": error.lineno, "column": error.colno,
-                     "description": f"There are {open_brackets - close_brackets} more opening brackets than closing brackets"}
+                    {
+                        "error": "Unmatched opening bracket '['",
+                        "line": error.lineno,
+                        "column": error.colno,
+                        "description": f"There are {open_brackets - close_brackets} more opening brackets than closing brackets",
+                    }
                 )
             elif open_brackets < close_brackets:
                 errors.append(
-                    {"error": "Unmatched closing bracket ']'", "line": error.lineno, "column": error.colno,
-                     "description": f"There are {close_brackets - open_brackets} more closing brackets than opening brackets"}
+                    {
+                        "error": "Unmatched closing bracket ']'",
+                        "line": error.lineno,
+                        "column": error.colno,
+                        "description": f"There are {close_brackets - open_brackets} more closing brackets than opening brackets",
+                    }
                 )
 
         return errors
@@ -177,7 +209,7 @@ def main():
         for i, error_info in enumerate(result, 1):
             print(f"\nError {i}:")
             print(f"  Line: {error_info.get('line', '?')}")
-            if 'column' in error_info:
+            if "column" in error_info:
                 print(f"  Column: {error_info['column']}")
             print(f"  Error: {error_info['error']}")
             print(f"  Description: {error_info['description']}")

@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 
 @registers_search_update("drink_associations.drink.items")
 class TastingNote(BaseFull):
-    table_description = 'Дегустация. Сравнительные вкусовые характеристики'
+    table_description = "Дегустация. Сравнительные вкусовые характеристики"
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'tastingnote'
+    single_name = "tastingnote"
     plural_name = plural(single_name)
     # Связь с промежуточной таблицей
     drink_associations: Mapped[List["DrinkTastingNote"]] = relationship(
@@ -31,7 +31,7 @@ class TastingNote(BaseFull):
 class BaseIngredient(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'baseingredient'
+    single_name = "baseingredient"
     plural_name = plural(single_name)
     # Связь с промежуточной таблицей
     drink_associations: Mapped[List["DrinkBaseIngredient"]] = relationship(
@@ -43,7 +43,7 @@ class BaseIngredient(BaseFull):
 class Glassware(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'glassware'
+    single_name = "glassware"
     plural_name = plural(single_name)
     drinks = relationship(
         "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
@@ -54,7 +54,7 @@ class Glassware(BaseFull):
 class Scale(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'scale'
+    single_name = "scale"
     plural_name = plural(single_name)
     drinks = relationship(
         "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
@@ -65,7 +65,7 @@ class Scale(BaseFull):
 class Body(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'body'
+    single_name = "body"
     plural_name = plural(single_name)
     drinks = relationship(
         "Drink", back_populates=single_name, cascade=cascade, lazy=lazy

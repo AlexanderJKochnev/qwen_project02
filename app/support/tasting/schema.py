@@ -1,6 +1,12 @@
 # app/support/category/schemas.py
 
-from app.core.schemas.base import CreateSchema, ReadSchema, UpdateSchema, CreateResponse, DetailView
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    CreateResponse,
+    DetailView,
+)
 
 """
 TastingNote
@@ -81,6 +87,7 @@ class BaseIngredientCreateResponseSchema(BaseIngredientCreate, CreateResponse):
 
 class BaseIngredientDetailView(DetailView):
     pass
+
 
 # ---------
 class GlasswareRead(ReadSchema, CustomReadSchema):

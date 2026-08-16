@@ -7,14 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.database.db_async import get_db
 from app.core.config.project_config import settings
 from app.auth.repository import UserRepository
+
 # from app.auth.utils import verify_token
 from app.auth.models import User
 
 
 # oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token",
-                                     auto_error=False       # это для неавторизованных внутрисетевых запросов
-                                     )
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/auth/token",
+    auto_error=False,  # это для неавторизованных внутрисетевых запросов
+)
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 TECH_API_KEY = settings.API_KEY
@@ -48,7 +50,9 @@ async def allow_internal_network(request: Request) -> bool:
 
 
 async def get_user_or_internal(
-    request: Request, token: Optional[str] = Depends(oauth2_scheme), session: AsyncSession = Depends(get_db)
+    request: Request,
+    token: Optional[str] = Depends(oauth2_scheme),
+    session: AsyncSession = Depends(get_db),
 ) -> User:
     """
     Умная dependency:
@@ -58,12 +62,14 @@ async def get_user_or_internal(
     # 1. Быстрая проверка внутренней сети (~1ms)
     if await allow_internal_network(request):
         # Создаем "системного пользователя" для внутренних запросов
-        return User(id=0,
-                    username="internal_user",
-                    email="internal@localhost",
-                    is_active=True,
-                    is_superuser=False,
-                    hashed_password="")
+        return User(
+            id=0,
+            username="internal_user",
+            email="internal@localhost",
+            is_active=True,
+            is_superuser=False,
+            hashed_password="",
+        )
     if token is None:
         raise credentials_exception  # внешний запрос без токена → ошибка
     # 2. Для внешних запросов - полная аутентификация
@@ -72,7 +78,9 @@ async def get_user_or_internal(
 
 
 async def get_active_user_or_internal(
-    request: Request, token: Optional[str] = Depends(oauth2_scheme), session: AsyncSession = Depends(get_db)
+    request: Request,
+    token: Optional[str] = Depends(oauth2_scheme),
+    session: AsyncSession = Depends(get_db),
 ) -> User:
     """
     Умная dependency с проверкой активности пользователя
@@ -91,12 +99,14 @@ async def get_active_user_or_internal(
 
 
 async def get_current_user(
-        token: str = Depends(oauth2_scheme),
-        session: AsyncSession = Depends(get_db)):
+    token: str = Depends(oauth2_scheme), session: AsyncSession = Depends(get_db)
+):
     """Получение текущего пользователя по JWT токену"""
     try:
-        token = token or ''
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        token = token or ""
+        payload = jwt.decode(
+            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+        )
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
@@ -108,24 +118,23 @@ async def get_current_user(
     return user
 
 
-async def get_current_active_user(
-        current_user: User = Depends(get_current_user)):
+async def get_current_active_user(current_user: User = Depends(get_current_user)):
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
 
 
 async def get_current_active_superuser(
-        current_user: User = Depends(get_current_active_user)):
+    current_user: User = Depends(get_current_active_user),
+):
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400,
-                            detail="The user doesn't have enough privileges")
+        raise HTTPException(
+            status_code=400, detail="The user doesn't have enough privileges"
+        )
     return current_user
 
 
-async def get_current_api_user(
-    x_api_key: Optional[str] = Security(api_key_header)
-):
+async def get_current_api_user(x_api_key: Optional[str] = Security(api_key_header)):
     # 1. Проверка API Key (Технический аккаунт)
     if x_api_key == TECH_API_KEY:
         return {"user": "tech_account", "scope": "all"}

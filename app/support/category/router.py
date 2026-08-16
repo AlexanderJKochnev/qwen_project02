@@ -5,9 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.category.model import Category
+
 # from app.support.category.repository import CategoryRepository
-from app.support.category.schemas import (CategoryCreate,  # CategoryCreateRelation,
-                                          CategoryUpdate)
+from app.support.category.schemas import (
+    CategoryCreate,  # CategoryCreateRelation,
+    CategoryUpdate,
+)
 
 
 # from app.support.category.service import CategoryService
@@ -20,11 +23,13 @@ class CategoryRouter(BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRe
             prefix="/categories",
         )
 
-    async def create(self, data: CategoryCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(
+        self, data: CategoryCreate, session: AsyncSession = Depends(get_db)
+    ):
         return await super().create(data, session)
 
-    async def create_relation(self, data: CategoryCreate,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: CategoryCreate, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result

@@ -13,4 +13,4 @@ def read_json(filename: str) -> dict:
     return None
 
 
-jprint(read_json('relation_output.json'))
+jprint(read_json("relation_output.json"))

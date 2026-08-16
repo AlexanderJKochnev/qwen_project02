@@ -11,7 +11,7 @@ from app.service_registry import registers_search_update
 @registers_search_update("subcategory.drink.item")
 class Category(ColorMixin, BaseFull):
     lazy = settings.LAZY
-    single_name = 'category'
+    single_name = "category"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     table_description = "Категории и виды алкогольных и безалкогольных напитков"

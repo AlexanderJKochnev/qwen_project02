@@ -3,11 +3,16 @@ from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
 from loguru import logger
 from app.core.config.database.seaweed_async import SeaweedFSManager
+
 # from app.core.config.database.redis_async import RedisManager
-from app.core.repositories.clickhouse_repository import ClickHouseRepository, ClickHouseRepositoryFactory
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
 from redis.asyncio import Redis as AsyncRedis
 from fastapi import Request
+
 # from app.core.services.translate_service import TranslationService
 # from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.utils.translation_utils import fill_missing_translations
@@ -22,17 +27,18 @@ def get_ch_client(request: Request) -> ClickAsyncClient:
     return client
 
 
-def get_clickhouse_repository_factory(request: Request
-                                      ) -> ClickHouseRepositoryFactory:
-    """ Фабрика для работы с любыми таблицами.
-        пример:
-        repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory)
-        repo = repo_factory.for_table('images_metadata')
+def get_clickhouse_repository_factory(request: Request) -> ClickHouseRepositoryFactory:
+    """Фабрика для работы с любыми таблицами.
+    пример:
+    repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory)
+    repo = repo_factory.for_table('images_metadata')
     """
     return request.app.state.ch_repo_factory
 
 
-def get_translator_func() -> Callable[[Dict[str, Any], Optional[bool]], Awaitable[Dict[str, Any]]]:
+def get_translator_func() -> (
+    Callable[[Dict[str, Any], Optional[bool]], Awaitable[Dict[str, Any]]]
+):
     return fill_missing_translations
 
 
@@ -52,5 +58,5 @@ def get_swfs(request: Request) -> SeaweedFSManager | None:
         manager = request.app.state.sw_manager
         return manager
     except Exception as e:
-        logger.error(f'SeaweedFSManager not found. {e}')
+        logger.error(f"SeaweedFSManager not found. {e}")
         return None

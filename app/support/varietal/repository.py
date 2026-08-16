@@ -19,18 +19,20 @@ class VarietalRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id,
             Drink.id == DrinkVarietal.drink_id,
-            DrinkVarietal.varietal_id == id
+            DrinkVarietal.varietal_id == id,
         )
 
     @classmethod
     def get_query_back(cls, id: int):
-        """ Returns a query to select Item IDs related to this model
-             just for memory
+        """Returns a query to select Item IDs related to this model
+        just for memory
         """
-        return (select(Item.id)
-                .join(Item.drink)
-                .join(Drink.varietal_associations)
-                .where(DrinkVarietal.varietal_id == id))
+        return (
+            select(Item.id)
+            .join(Item.drink)
+            .join(Drink.varietal_associations)
+            .where(DrinkVarietal.varietal_id == id)
+        )
 
     @classmethod
     def get_query(cls, model: ModelType):
@@ -39,9 +41,11 @@ class VarietalRepository(HandbookRepository):
         # return select(cls.model).options(selectinload(Varietal.drink_associations).joinedload(DrinkVarietal.drink))
 
     @classmethod
-    async def get_by_ids(cls, ids: Tuple[int], model: ModelType, session: AsyncSession) -> Optional[ModelType]:
+    async def get_by_ids(
+        cls, ids: Tuple[int], model: ModelType, session: AsyncSession
+    ) -> Optional[ModelType]:
         """
-            get records by ids tuple
+        get records by ids tuple
         """
         stmt = select(model).where(model.id.in_(ids)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
@@ -52,14 +56,21 @@ class VarietalRepository(HandbookRepository):
 
     @classmethod
     async def get_full_with_pagination(
-            cls, skip: int, limit: int, model: ModelType, session: AsyncSession, ) -> tuple:
+        cls,
+        skip: int,
+        limit: int,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> tuple:
         """
-            Запрос полного списка без связей с пагинацией
-            return Tuple[List[instances], int]
+        Запрос полного списка без связей с пагинацией
+        return Tuple[List[instances], int]
         """
         try:
             stmt = select(model).order_by(model.id.asc())
             result = await cls.pagination(stmt, skip, limit, session)
             return result
         except Exception as e:
-            raise AppBaseException(message=f'get_full_with_pagination.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"get_full_with_pagination.error; {str(e)}", status_code=404
+            )

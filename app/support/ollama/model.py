@@ -1,7 +1,17 @@
 # app.suport.ollama.model.py
 from datetime import datetime
 from typing import Optional, List
-from sqlalchemy import String, BigInteger, DateTime, Integer, JSON, CheckConstraint, Float, Text
+from sqlalchemy import (
+    String,
+    BigInteger,
+    DateTime,
+    Integer,
+    JSON,
+    CheckConstraint,
+    Float,
+    Text,
+)
+
 # from sqlalchemy.dialects.postgresql import JSONB  # Если используете PostgreSQL
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models.base_model import Base, BaseAt, plural, ActiveMixin
@@ -10,8 +20,9 @@ from app.core.config.project_config import settings
 
 class Ollama(Base, BaseAt):
     """
-         список загружегннных  ll моделей
+    список загружегннных  ll моделей
     """
+
     # Первичный ключ
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
@@ -38,12 +49,13 @@ class Ollama(Base, BaseAt):
 
 class Prompt(ActiveMixin, BaseAt, Base):
     """
-        модель для хранения ролей:
-        известный писатель по произведениям которого наверняка обучалась модель
+    модель для хранения ролей:
+    известный писатель по произведениям которого наверняка обучалась модель
     """
+
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'prompt'
+    single_name = "prompt"
     plural_name = plural(single_name)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -59,11 +71,12 @@ class Prompt(ActiveMixin, BaseAt, Base):
 
 class Proption(ActiveMixin, BaseAt, Base):
     """
-        параметры настройки Prompt
+    параметры настройки Prompt
     """
+
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'proption'
+    single_name = "proption"
     plural_name = plural(single_name)
 
     # наименовение настройки
@@ -122,59 +135,46 @@ class Proption(ActiveMixin, BaseAt, Base):
 
     __table_args__ = (  # Температура
         CheckConstraint(
-            'temperature >= 0.0 AND temperature <= 2.0', name='temperature_range'
+            "temperature >= 0.0 AND temperature <= 2.0", name="temperature_range"
         ),
-
         # Top-P
-        CheckConstraint(
-            'top_p >= 0.0 AND top_p <= 1.0', name='top_p_range'
-        ),
-
+        CheckConstraint("top_p >= 0.0 AND top_p <= 1.0", name="top_p_range"),
         # Min-P
-        CheckConstraint(
-            'min_p >= 0.0 AND min_p <= 1.0', name='min_p_range'
-        ),
-
+        CheckConstraint("min_p >= 0.0 AND min_p <= 1.0", name="min_p_range"),
         # Typical-P
         CheckConstraint(
-            'typical_p >= 0.0 AND typical_p <= 1.0', name='typical_p_range'
+            "typical_p >= 0.0 AND typical_p <= 1.0", name="typical_p_range"
         ),
-
         # Top-K
-        CheckConstraint(
-            'top_k >= 1 AND top_k <= 100', name='top_k_range'
-        ),
-
+        CheckConstraint("top_k >= 1 AND top_k <= 100", name="top_k_range"),
         # Num predict (специальное значение -1 означает "без лимита")
-        CheckConstraint(
-            'num_predict >= -1', name='num_predict_range'
-        ),
-
+        CheckConstraint("num_predict >= -1", name="num_predict_range"),
         # Repeat penalty
         CheckConstraint(
-            'repeat_penalty >= 1.0 AND repeat_penalty <= 2.0', name='repeat_penalty_range'
+            "repeat_penalty >= 1.0 AND repeat_penalty <= 2.0",
+            name="repeat_penalty_range",
         ),
-
         # Frequency penalty
         CheckConstraint(
-            'frequency_penalty >= -2.0 AND frequency_penalty <= 2.0', name='frequency_penalty_range'
+            "frequency_penalty >= -2.0 AND frequency_penalty <= 2.0",
+            name="frequency_penalty_range",
         ),
-
         # Presence penalty
         CheckConstraint(
-            'presence_penalty >= -2.0 AND presence_penalty <= 2.0', name='presence_penalty_range'
+            "presence_penalty >= -2.0 AND presence_penalty <= 2.0",
+            name="presence_penalty_range",
         ),
-
         # Num context
-        CheckConstraint(
-            'num_ctx >= 1', name='num_ctx_range'
-        ),)
+        CheckConstraint("num_ctx >= 1", name="num_ctx_range"),
+    )
 
 
 class ISOLanguage(Base, BaseAt):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     iso_639_3: Mapped[str] = mapped_column(String(3), index=True)
-    iso_639_1: Mapped[Optional[str]] = mapped_column(String(2), unique=True, index=True, nullable=True)
+    iso_639_1: Mapped[Optional[str]] = mapped_column(
+        String(2), unique=True, index=True, nullable=True
+    )
 
     name_en: Mapped[str] = mapped_column(String(100), nullable=False)
     name_ru: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -185,15 +185,16 @@ class ISOLanguage(Base, BaseAt):
 
 class WriterRule(ActiveMixin, BaseAt, Base):
     """
-        правила написания текста для каждой категории пример:
-        Напиши статью о "{phrase}" (3-4 предложения) на {lang} языке.
-        Правила: смысловая точность прежде всего,
-        можно немного подумать про себя и сразу переходи к ответу,
-        не анализируй запрос вслух, Пиши только финальный текст
+    правила написания текста для каждой категории пример:
+    Напиши статью о "{phrase}" (3-4 предложения) на {lang} языке.
+    Правила: смысловая точность прежде всего,
+    можно немного подумать про себя и сразу переходи к ответу,
+    не анализируй запрос вслух, Пиши только финальный текст
     """
+
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'writerrule'
+    single_name = "writerrule"
     plural_name = plural(single_name)
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)

@@ -12,7 +12,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from pydantic import BaseModel
 
 # Импортируйте вашу функцию генерации
-from app.core.utils.pydantic_utils import sqlalchemy_to_pydantic_post  # замените your_module на реальный путь
+from app.core.utils.pydantic_utils import (
+    sqlalchemy_to_pydantic_post,
+)  # замените your_module на реальный путь
 
 
 # Тестовые модели SQLAlchemy
@@ -25,7 +27,9 @@ class TestCategory(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=True)
-    parent_id: Mapped[int] = mapped_column(ForeignKey("test_categories.id"), nullable=True)
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey("test_categories.id"), nullable=True
+    )
     weight: Mapped[float] = mapped_column(Float, nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     optional_int: Mapped[int] = mapped_column(Integer, nullable=True)
@@ -35,7 +39,9 @@ class TestProduct(Base):
     __tablename__ = "test_products"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    category_id: Mapped[int] = mapped_column(ForeignKey("test_categories.id"), nullable=False)
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("test_categories.id"), nullable=False
+    )
     created_at: Mapped[str] = mapped_column(String, nullable=False)  # будет исключено
 
 
@@ -56,10 +62,19 @@ def test_sqlalchemy_to_pydantic_post_basic():
     sqla_columns = {col.key: col for col in mapper.columns}
 
     # Поля, которые должны быть в Pydantic модели (исключая служебные)
-    expected_fields = {"name", "description", "parent_id", "weight", "price", "optional_int"}
+    expected_fields = {
+        "name",
+        "description",
+        "parent_id",
+        "weight",
+        "price",
+        "optional_int",
+    }
     actual_fields = set(pydantic_annotations.keys())
 
-    assert actual_fields == expected_fields, f"Expected fields {expected_fields}, got {actual_fields}"
+    assert (
+        actual_fields == expected_fields
+    ), f"Expected fields {expected_fields}, got {actual_fields}"
 
     # Проверяем типы каждого поля
     assert pydantic_annotations["name"] == str
@@ -122,8 +137,14 @@ def test_sqlalchemy_to_pydantic_post_validation():
     CategoryCreate = sqlalchemy_to_pydantic_post(TestCategory)
 
     # Валидные данные
-    valid_data = {"name": "Electronics", "description": "Electronic devices", "parent_id": 1, "weight": 1.5,
-                  "price": Decimal("99.99"), "optional_int": 42}
+    valid_data = {
+        "name": "Electronics",
+        "description": "Electronic devices",
+        "parent_id": 1,
+        "weight": 1.5,
+        "price": Decimal("99.99"),
+        "optional_int": 42,
+    }
 
     model = CategoryCreate(**valid_data)
     assert model.name == "Electronics"
@@ -145,8 +166,7 @@ def test_sqlalchemy_to_pydantic_post_validation():
     # Невалидные данные - должно вызвать ошибку
     with pytest.raises(ValueError):
         CategoryCreate(
-            name=123,  # должно быть строкой
-            weight=1.5, price=Decimal("10.00")
+            name=123, weight=1.5, price=Decimal("10.00")  # должно быть строкой
         )
 
 
@@ -154,8 +174,14 @@ def test_sqlalchemy_to_pydantic_post_model_dump():
     """Тест совместимости с model_dump() для создания SQLAlchemy объекта"""
     CategoryCreate = sqlalchemy_to_pydantic_post(TestCategory)
 
-    data = {"name": "Test Category", "description": "Test description", "parent_id": 5, "weight": 2.3,
-            "price": Decimal("50.00"), "optional_int": None}
+    data = {
+        "name": "Test Category",
+        "description": "Test description",
+        "parent_id": 5,
+        "weight": 2.3,
+        "price": Decimal("50.00"),
+        "optional_int": None,
+    }
 
     pydantic_model = CategoryCreate(**data)
 
@@ -163,7 +189,14 @@ def test_sqlalchemy_to_pydantic_post_model_dump():
     sqla_kwargs = pydantic_model.model_dump(exclude_unset=True)
 
     # Проверяем, что все ключи корректны
-    expected_keys = {"name", "description", "parent_id", "weight", "price", "optional_int"}
+    expected_keys = {
+        "name",
+        "description",
+        "parent_id",
+        "weight",
+        "price",
+        "optional_int",
+    }
     assert set(sqla_kwargs.keys()) == expected_keys
 
     # Проверяем значения

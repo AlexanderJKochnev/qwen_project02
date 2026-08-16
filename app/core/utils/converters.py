@@ -12,20 +12,20 @@ def detect_json_structure(filename):
     определяет где находятся нужные записи
     в корне или на 2 уровне
     """
-    with open(filename, 'rb') as file:
+    with open(filename, "rb") as file:
         parser = ijson.parse(file)
         try:
             # Первое событие — обычно 'start_map' для корня
             prefix, event, value = next(parser)
-            if event == 'start_map':
+            if event == "start_map":
                 # Следующее событие — либо ключ корня, либо конец
                 prefix, event, value = next(parser)
-                if event == 'map_key':
-                    if value in ['items', 'item']:
+                if event == "map_key":
+                    if value in ["items", "item"]:
                         return value
                     else:
                         # Это ключ корневого уровня, значит, словари на первом уровне
-                        return ''
+                        return ""
         except StopIteration:
             pass
     return None
@@ -33,7 +33,7 @@ def detect_json_structure(filename):
 
 def read_json_by_keys(filename: str):
     """
-        парсит json файл по одному значению (экономия памяти)
+    парсит json файл по одному значению (экономия памяти)
     """
     # получает путь к файлу
     filepath = get_filepath_from_dir_by_name(filename)
@@ -42,15 +42,15 @@ def read_json_by_keys(filename: str):
     if path is None:
         raise ValueError("Не удалось определить структуру JSON-файла")
 
-    with open(filepath, 'rb') as file:
+    with open(filepath, "rb") as file:
         # Итерируемся по парам (ключ, значение) на корневом уровне
         for n, (key, value) in enumerate(ijson.kvitems(file, path)):
             yield key, value
 
 
-def read_convert_json(filename: str = 'data.json'):
+def read_convert_json(filename: str = "data.json"):
     """
-        парсит json файл по одному значению (экономия памяти)
+    парсит json файл по одному значению (экономия памяти)
     """
     # получает путь к файлу
     filepath = get_filepath_from_dir_by_name(filename)
@@ -59,7 +59,7 @@ def read_convert_json(filename: str = 'data.json'):
     if path is None:
         raise ValueError("Не удалось определить структуру JSON-файла")
 
-    with open(filepath, 'rb') as file:
+    with open(filepath, "rb") as file:
         # Итерируемся по парам (ключ, значение) на корневом уровне
         for n, (key, value) in enumerate(ijson.kvitems(file, path)):
             yield n, convert_custom(value)
@@ -67,14 +67,15 @@ def read_convert_json(filename: str = 'data.json'):
 
 def convert_custom(dict1: Dict[str, Any]) -> Dict[str, Any]:
     """
-        Конвертирует словарь 1 в словарь 2 согласно заданным правилам.
-        Валидирует pymodel = ItemCreateRelation(**item)
-            back_item = pymodel.model_dump(exclude_unset=True)
-            assert item == back_item
+    Конвертирует словарь 1 в словарь 2 согласно заданным правилам.
+    Валидирует pymodel = ItemCreateRelation(**item)
+        back_item = pymodel.model_dump(exclude_unset=True)
+        assert item == back_item
     """
     from app.support.item.schemas import ItemCreateRelation
     from app.support.drink.schemas import DrinkCreateRelation
     from app.core.config.project_config import settings
+
     source = deepcopy(dict1)
     # fields: madeof, recommendation, age
     redundant_fields = settings.redundant
@@ -109,7 +110,7 @@ def convert_custom(dict1: Dict[str, Any]) -> Dict[str, Any]:
         # 7.1. валидация drink_dict
         drink = DrinkCreateRelation.model_validate(drink_dict)
         drink_validated = drink.model_dump(exclude_unset=True)
-        item_dict['drink'] = drink_validated
+        item_dict["drink"] = drink_validated
         item = ItemCreateRelation.model_validate(item_dict)
         return item.model_dump(exclude_unset=True)
     except ValidationError as exc:
@@ -118,12 +119,12 @@ def convert_custom(dict1: Dict[str, Any]) -> Dict[str, Any]:
             print(f"  Сообщение (msg): {error['msg']}")
             print(f"  Тип ошибки (type): {error['type']}")
             # input_value обычно присутствует в словаре ошибки
-            if 'input_value' in error:
+            if "input_value" in error:
                 print(f"  Некорректное значение (input_value): {error['input_value']}")
             print("-" * 20)
-        assert False, 'ошибка валидации в методе'
+        assert False, "ошибка валидации в методе"
     except Exception as e:
-        print(f'convert_custom.error: {e}')
+        print(f"convert_custom.error: {e}")
 
 
 def remove_redundant(root_dict: dict, redundant_fields: list):
@@ -132,7 +133,7 @@ def remove_redundant(root_dict: dict, redundant_fields: list):
             _ = root_dict.pop(key, None)
         return True
     except Exception as e:
-        print(f'remove_redundant.error: {e}')
+        print(f"remove_redundant.error: {e}")
         return False
 
 
@@ -140,120 +141,127 @@ def get_varietal(drink_dict: dict, language_key: dict) -> bool:
     try:
         tmp: dict = {}
         for lang in language_key.values():
-            varietal = drink_dict.pop(f'varietal{lang}', None)
-            if not varietal:    # если нет varietal in data
+            varietal = drink_dict.pop(f"varietal{lang}", None)
+            if not varietal:  # если нет varietal in data
                 return True
-            err = f'1: {varietal}'
+            err = f"1: {varietal}"
             varietal = parse_grapes(varietal)
-            err = f'2: {varietal}'
-            tmp[f'name{lang}'] = varietal
+            err = f"2: {varietal}"
+            tmp[f"name{lang}"] = varietal
         varietals = convert_varietals(tmp)
-        drink_dict['varietals'] = varietals
+        drink_dict["varietals"] = varietals
         return True
     except Exception as e:
-        print(f'get_varietal.error: {e}')
-        print(f'{err=}')
+        print(f"get_varietal.error: {e}")
+        print(f"{err=}")
         return False
 
 
-def get_pairing(drink_dict: dict, language_key: dict,
-                delim: str) -> bool:
-    """ DELETE ?"""
+def get_pairing(drink_dict: dict, language_key: dict, delim: str) -> bool:
+    """DELETE ?"""
     try:
         pair: dict = {}
         pair2: list = []
         for lang in language_key.values():
-            foods = drink_dict.pop(f'pairing{lang}', None)
+            foods = drink_dict.pop(f"pairing{lang}", None)
             if not foods:  # если нет pairing в исходных данных
                 return True
-            err = f'1: {foods=}'
+            err = f"1: {foods=}"
             foods = split_outside_parentheses_multi(foods)
-            err = f'2: {foods=}'
+            err = f"2: {foods=}"
             foods = [food.capitalize() if food else food for food in foods]
-            err = f'3: {foods=}'
+            err = f"3: {foods=}"
             if foods:
-                pair[f'name{lang}'] = foods
-            err = f'4: {pair=}'
-        length = len(pair.get('name'))
+                pair[f"name{lang}"] = foods
+            err = f"4: {pair=}"
+        length = len(pair.get("name"))
 
         for n in range(length):
-            item: dict = {"superfood": {"name": "Unclassified", "name_ru": "Не классифицированный"}}
+            item: dict = {
+                "superfood": {
+                    "name": "Unclassified",
+                    "name_ru": "Не классифицированный",
+                }
+            }
             for key in pair.keys():
                 val: list = pair[key]
                 if val and len(val) < length:
                     val.extend([None] * (length - len(val)))
                 item[key] = val[n]
-            err = f'5: {item=}'
+            err = f"5: {item=}"
             pair2.append(item)
-            err = f'6: {pair2=}'
-        drink_dict['foods'] = pair2
+            err = f"6: {pair2=}"
+        drink_dict["foods"] = pair2
         return True
     except Exception as e:
-        print(f'get_pairing.error: {e}')
+        print(f"get_pairing.error: {e}")
         print(err)
         return False
 
 
-def country_norm(country: str, delim: str = '_') -> str:
-    """ United_states_of_america -> United States Of America"""
+def country_norm(country: str, delim: str = "_") -> str:
+    """United_states_of_america -> United States Of America"""
     from app.core.config.project_config import settings
+
     if not country:
         return country
     dlm = settings.RE_DELIMITER
-    return (' ').join((item.capitalize().strip(dlm) for item in country.split("_")))
+    return (" ").join((item.capitalize().strip(dlm) for item in country.split("_")))
 
 
-def get_subregion(drink_dict: dict, language_key: dict,
-                  delim: str) -> bool:
+def get_subregion(drink_dict: dict, language_key: dict, delim: str) -> bool:
     """
-        формируем subregion->region->country
+    формируем subregion->region->country
     """
     from app.core.config.project_config import settings
+
     try:
         dlm = settings.RE_DELIMITER
-        country = dict_pop(drink_dict, 'country')
+        country = dict_pop(drink_dict, "country")
         country = country_norm(country)
         subregion = {"region": {"country": {"name": country}}}
         for lang in language_key.values():
-            tmp = dict_pop(drink_dict, f'region{lang}')
+            tmp = dict_pop(drink_dict, f"region{lang}")
             region, sub = split_outside_parentheses(tmp, delim)
-            subregion[f'name{lang}'] = sub.capitalize().strip(dlm) if sub else None
-            subregion['region'][f'name{lang}'] = region.capitalize().strip(dlm) if region else None
-        drink_dict['subregion'] = subregion
+            subregion[f"name{lang}"] = sub.capitalize().strip(dlm) if sub else None
+            subregion["region"][f"name{lang}"] = (
+                region.capitalize().strip(dlm) if region else None
+            )
+        drink_dict["subregion"] = subregion
         return True
     except Exception as e:
-        print(f'get_subregion.error: {e}')
+        print(f"get_subregion.error: {e}")
 
 
-def get_subcategory(drink_dict: dict, language_key: dict,
-                    delim: str) -> bool:
+def get_subcategory(drink_dict: dict, language_key: dict, delim: str) -> bool:
     """
     формируем subcategory->category
     """
     from app.core.config.project_config import settings
+
     try:
         delim = settings.RE_DELIMITER
         wine_category = settings.wine_category
-        category = dict_pop(drink_dict, 'category')
+        category = dict_pop(drink_dict, "category")
         if category in wine_category:
-            subcat, category = category.capitalize(), 'Wine'
+            subcat, category = category.capitalize(), "Wine"
             subcat = subcat.capitalize().strip(delim)
             subcategory = {"name": subcat, "category": {"name": category}}
         else:
             subcategory = {"category": {"name": category.capitalize()}}
             for lang in language_key.values():
-                tmp = dict_pop(drink_dict, f'type{lang}')
+                tmp = dict_pop(drink_dict, f"type{lang}")
                 subcat = tmp.capitalize().strip(delim) if tmp else None
-                subcategory[f'name{lang}'] = subcat
-        drink_dict['subcategory'] = subcategory
+                subcategory[f"name{lang}"] = subcat
+        drink_dict["subcategory"] = subcategory
         return True
 
     except Exception as e:
-        print(f'get_category.error: {e}')
+        print(f"get_category.error: {e}")
         return False
 
 
-def split_outside_parentheses(text: str, separators=',.:;') -> List:
+def split_outside_parentheses(text: str, separators=",.:;") -> List:
     """
     Разделяет строку по первому найденному разделителю (из списка ',.:;'),
     который находится **вне скобок** `()`.
@@ -267,22 +275,22 @@ def split_outside_parentheses(text: str, separators=',.:;') -> List:
 
         depth = 0  # уровень вложенности скобок
         for i, char in enumerate(text):
-            if char == '(':
+            if char == "(":
                 depth += 1
-            elif char == ')':
+            elif char == ")":
                 depth -= 1
                 # Защита от отрицательной глубины (например, ")abc")
                 if depth < 0:
                     depth = 0
             elif depth == 0 and char in separators:
                 # Найден разделитель вне скобок
-                left = text[:i].strip(f' {separators}:')
-                right = text[i + 1:].strip(f' {separators}:')
+                left = text[:i].strip(f" {separators}:")
+                right = text[i + 1 :].strip(f" {separators}:")
                 return [left, right]
         # Разделителей вне скобок не найдено
         return [text.strip(), None]
     except Exception as e:
-        print(f'split_outside_parentheses.error: {e}. input_value: {text}')
+        print(f"split_outside_parentheses.error: {e}. input_value: {text}")
 
 
 def drink_level(source: dict, casted_fields: dict, language_key: dict) -> dict:
@@ -291,7 +299,7 @@ def drink_level(source: dict, casted_fields: dict, language_key: dict) -> dict:
         if isinstance(val, dict):
             suffix = language_key[key]
             for k2, v2 in val.items():
-                result[f'{k2}{suffix}'] = field_cast(k2, v2, casted_fields)
+                result[f"{k2}{suffix}"] = field_cast(k2, v2, casted_fields)
         else:
             result[key] = field_cast(key, val, casted_fields)
     return result
@@ -299,7 +307,7 @@ def drink_level(source: dict, casted_fields: dict, language_key: dict) -> dict:
 
 def root_level(source: dict, first_level_fields: tuple, casted_fields: dict) -> dict:
     """
-        собирает словарь корневого уровня
+    собирает словарь корневого уровня
     """
     newdict: dict = {}
     for val in first_level_fields:
@@ -307,27 +315,29 @@ def root_level(source: dict, first_level_fields: tuple, casted_fields: dict) -> 
         if val in casted_fields.keys():
             value = field_cast(val, value, casted_fields)
             newdict[val] = value
-        if val == 'uid':
-            newdict['image_path'] = f'{dict_find(source, 'uid')}.png'
+        if val == "uid":
+            newdict["image_path"] = f"{dict_find(source, 'uid')}.png"
     return newdict
 
 
-def field_cast(field_name: str, val: Any, casted_fields: dict) -> Union[float, int, str]:
+def field_cast(
+    field_name: str, val: Any, casted_fields: dict
+) -> Union[float, int, str]:
     """
     преобразует значение в требуемый тип
     """
     try:
         casting = casted_fields.get(field_name)
         match casting:
-            case 'float':
+            case "float":
                 result = string_to_float(val)
-            case 'int':
+            case "int":
                 result = string_to_int(val)
             case _:
                 result = val
         return result
     except Exception as e:
-        print(f'field_cast.error: {e}')
+        print(f"field_cast.error: {e}")
 
 
 def string_to_float(s: str) -> float:
@@ -340,15 +350,15 @@ def string_to_float(s: str) -> float:
     if isinstance(s, float):
         return s
     # Заменяем запятую на точку
-    s = s.replace(',', '.')
+    s = s.replace(",", ".")
 
     # Оставляем только цифры и точки
-    cleaned = ''.join(c for c in s if c.isdigit() or c == '.')
+    cleaned = "".join(c for c in s if c.isdigit() or c == ".")
 
     # Удаляем лишние точки (оставляем только первую)
-    parts = cleaned.split('.')
+    parts = cleaned.split(".")
     if len(parts) > 1:
-        cleaned = parts[0] + '.' + ''.join(parts[1:])
+        cleaned = parts[0] + "." + "".join(parts[1:])
 
     try:
         return float(cleaned) if cleaned else 0.0
@@ -422,19 +432,20 @@ def dict_pop(d, key):
 
 def split_outside_parentheses_multi(text: str, maxsplit: int = -1) -> list[str]:
     from app.core.config.project_config import settings
+
     if not text:
         return []
 
     # Разделители-слова
     word_separators = settings.ext_delimiter  # ['and', 'or', 'и', 'или']
     # delim = settings.RE_DELIMITER
-    word_pattern = r'\b(?:' + '|'.join(re.escape(w) for w in word_separators) + r')\b'
+    word_pattern = r"\b(?:" + "|".join(re.escape(w) for w in word_separators) + r")\b"
 
     # Компилируем регулярку для слов
     word_regex = re.compile(word_pattern, re.IGNORECASE)
 
     # Символы-разделители
-    symbol_separators = set(',.:;')
+    symbol_separators = set(",.:;")
     symbol_separators = set(settings.RE_DELIMITER)
 
     parts = []
@@ -448,9 +459,9 @@ def split_outside_parentheses_multi(text: str, maxsplit: int = -1) -> list[str]:
         char = text[i]
 
         # Обработка скобок
-        if char == '(':
+        if char == "(":
             depth += 1
-        elif char == ')':
+        elif char == ")":
             depth = max(0, depth - 1)
 
         # Проверка: находимся ли вне скобок
@@ -461,7 +472,7 @@ def split_outside_parentheses_multi(text: str, maxsplit: int = -1) -> list[str]:
                 sep_len = match.end() - match.start()
                 # Нашли слово-разделитель
                 if maxsplit < 0 or splits_done < maxsplit:
-                    part = ''.join(current).strip()
+                    part = "".join(current).strip()
                     if part:
                         parts.append(part)
                     current = []
@@ -471,7 +482,7 @@ def split_outside_parentheses_multi(text: str, maxsplit: int = -1) -> list[str]:
             # Проверка на символ-разделитель
             elif char in symbol_separators:
                 if maxsplit < 0 or splits_done < maxsplit:
-                    part = ''.join(current).strip()
+                    part = "".join(current).strip()
                     if part:
                         parts.append(part)
                     current = []
@@ -484,7 +495,7 @@ def split_outside_parentheses_multi(text: str, maxsplit: int = -1) -> list[str]:
         i += 1
 
     # Добавляем последнюю часть
-    last_part = ''.join(current).strip()
+    last_part = "".join(current).strip()
     if last_part:
         parts.append(last_part)
 
@@ -495,7 +506,7 @@ def parse_grapes(text: str) -> dict[str, int]:
     if not text or not text.strip():
         return {}
 
-    text = text.strip().rstrip('.')
+    text = text.strip().rstrip(".")
 
     # Разделяем на компоненты
     parts = split_outside_parentheses_multi(text)
@@ -511,25 +522,27 @@ def parse_grapes(text: str) -> dict[str, int]:
 
         # === УДАЛЯЕМ КАВЫЧКИ ТОЛЬКО ПО КРАЯМ (до и после) ===
         quote_chars = '"«»“”‘’'
-        part_clean = part_orig.strip(quote_chars + ' \t')
+        part_clean = part_orig.strip(quote_chars + " \t")
 
         # Ищем процент в конце (даже если были кавычки)
         # Паттерн: число, возможно диапазон, затем % в конце (с возможными пробелами)
-        percent_match = re.search(r'(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?%$', part_clean)
+        percent_match = re.search(
+            r"(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?%$", part_clean
+        )
         if percent_match:
             has_percent = True
             low = float(percent_match.group(1))
             high = float(percent_match.group(2)) if percent_match.group(2) else low
             percent = round((low + high) / 2)
-            name_raw = part_clean[:percent_match.start()].rstrip()
+            name_raw = part_clean[: percent_match.start()].rstrip()
             # Удаляем кавычки ещё раз, на случай, если они остались внутри
-            name = name_raw.strip(quote_chars + ' \t')
+            name = name_raw.strip(quote_chars + " \t")
             name = _normalize_grape_name(name)
             items.append((name, percent))
             total_percent += percent
         else:
             # Нет процента — сохраняем как есть (для равномерного деления)
-            name = part_clean.strip(quote_chars + ' \t')
+            name = part_clean.strip(quote_chars + " \t")
             name = _normalize_grape_name(name)
             items.append((name, None))
 
@@ -552,22 +565,22 @@ def _normalize_grape_name(name: str) -> str:
     if not name:
         return name
     # Убираем лишние пробелы
-    name = re.sub(r'\s+', ' ', name.strip())
+    name = re.sub(r"\s+", " ", name.strip())
     # -----------
-    name = name.replace('"', '')
+    name = name.replace('"', "")
     # -----------
     words = []
     for word in name.split():
         if len(word) == 0:
             continue
         # Если слово — скобка целиком, обрабатываем содержимое
-        if word.startswith('(') and word.endswith(')') and len(word) > 2:
+        if word.startswith("(") and word.endswith(")") and len(word) > 2:
             inner = word[1:-1]
-            inner_norm = ' '.join(w.capitalize() for w in inner.split())
+            inner_norm = " ".join(w.capitalize() for w in inner.split())
             words.append(f"({inner_norm})")
         else:
             words.append(word.capitalize())
-    return ' '.join(words)
+    return " ".join(words)
 
 
 def convert_varietals(data: dict) -> list[dict]:
@@ -600,17 +613,14 @@ def convert_varietals(data: dict) -> list[dict]:
                 varietal_entry[lang] = lang_names[i]
             else:
                 varietal_entry[lang] = None
-        result.append({
-            "varietal": varietal_entry,
-            "percentage": percentage
-        })
+        result.append({"varietal": varietal_entry, "percentage": percentage})
     return result
 
 
 def list_move(source: list, item: Any, pos: int = 0) -> list:
     """
-        перемещает элемент item со своей позиции на позицию pos (начиная с 0)
-        при отсутствии item или pos > кол-ва элнингьла в списке возвращает исходный список
+    перемещает элемент item со своей позиции на позицию pos (начиная с 0)
+    при отсутствии item или pos > кол-ва элнингьла в списке возвращает исходный список
     """
     result = source[:]
     try:
@@ -624,19 +634,20 @@ def list_move(source: list, item: Any, pos: int = 0) -> list:
 
 def lang_suffix_list(source: list) -> list:
     """
-        конверирует лист вида ['en', 'ru', 'fr',...]
-        в ['', '_ru', '_fr', ...]
+    конверирует лист вида ['en', 'ru', 'fr',...]
+    в ['', '_ru', '_fr', ...]
     """
     from app.core.config.project_config import settings
+
     default_lang = settings.DEFAULT_LANG
-    return ['' if lang == default_lang else f'_{lang}' for lang in source]
+    return ["" if lang == default_lang else f"_{lang}" for lang in source]
 
 
 def lang_suffix_dict(source: list) -> Dict[str, tuple]:
     """
-         комбинация lang_suffix_list и list_move
-         возвращает:
-         {'en': ('', ('en', 'ru', 'fr'), ),...}
+    комбинация lang_suffix_list и list_move
+    возвращает:
+    {'en': ('', ('en', 'ru', 'fr'), ),...}
     """
     return {key: (lang_suffix_list(list_move(source, key))) for key in source}
 
@@ -649,22 +660,23 @@ def lang_sorted(lang: str) -> tuple:
     source - список языков
     """
     from app.core.config.project_config import settings
+
     source = settings.LANGUAGES
     default_lang = settings.DEFAULT_LANG
     tmp: list = source[:]
     tmp.remove(lang)
     tmp.insert(0, lang)
-    return tuple('' if lang == default_lang else f'_{lang}' for lang in tmp)
+    return tuple("" if lang == default_lang else f"_{lang}" for lang in tmp)
 
 
 def color_converter(value: str, opacity: int, tp: int = 0):
-    hex_val = value.lstrip('#')
-    r, g, b = tuple(int(hex_val[i:i + 2], 16) for i in (0, 2, 4))
+    hex_val = value.lstrip("#")
+    r, g, b = tuple(int(hex_val[i : i + 2], 16) for i in (0, 2, 4))
 
     match tp:
-        case 0:     # rgba
+        case 0:  # rgba
             return (r, g, b, opacity)
-        case 1:     # hex
+        case 1:  # hex
             alpha_hex_int = opacity
             # Форматируем число в 2-значную HEX строку с ведущим нулем (например, '80')
             alpha_hex_str = f"{alpha_hex_int:02X}"

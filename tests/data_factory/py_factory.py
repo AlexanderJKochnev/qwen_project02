@@ -17,7 +17,7 @@ import random
 
 
 def generate_test_data1(
-        model: Type[BaseModel], n: int, factory_kwargs: Optional[Dict[str, Any]] = None
+    model: Type[BaseModel], n: int, factory_kwargs: Optional[Dict[str, Any]] = None
 ) -> List[Dict[str, Any]]:
     """
     Генерирует n тестовых данных для указанной Pydantic-модели с использованием Polyfactory.
@@ -41,9 +41,9 @@ def generate_test_data1(
     factory_kwargs = factory_kwargs or {}
 
     # Извлекаем настройки диапазонов
-    int_range = factory_kwargs.pop('int_range', {})
-    float_range = factory_kwargs.pop('float_range', {})
-    decimal_range = factory_kwargs.pop('decimal_range', {})
+    int_range = factory_kwargs.pop("int_range", {})
+    float_range = factory_kwargs.pop("float_range", {})
+    decimal_range = factory_kwargs.pop("decimal_range", {})
 
     # Обрабатываем глобальные диапазоны (если переданы как кортеж, а не словарь)
     global_int_range = int_range if isinstance(int_range, tuple) else None
@@ -64,28 +64,28 @@ def generate_test_data1(
         int_range = {}
         for field_name, field_info in model.model_fields.items():
             base_type = get_base_type(field_info.annotation)
-            if hasattr(base_type, '__name__') and base_type.__name__ == 'int':
+            if hasattr(base_type, "__name__") and base_type.__name__ == "int":
                 int_range[field_name] = global_int_range
 
     if global_float_range:
         float_range = {}
         for field_name, field_info in model.model_fields.items():
             base_type = get_base_type(field_info.annotation)
-            if hasattr(base_type, '__name__') and base_type.__name__ == 'float':
+            if hasattr(base_type, "__name__") and base_type.__name__ == "float":
                 float_range[field_name] = global_float_range
 
     if global_decimal_range:
         decimal_range = {}
         for field_name, field_info in model.model_fields.items():
             base_type = get_base_type(field_info.annotation)
-            if hasattr(base_type, '__name__') and base_type.__name__ == 'Decimal':
+            if hasattr(base_type, "__name__") and base_type.__name__ == "Decimal":
                 decimal_range[field_name] = global_decimal_range
 
     # Добавляем обработку Decimal по умолчанию
     default_providers = {Decimal: lambda: Decimal(round(random.uniform(1, 1000), 2))}
 
     # Объединяем с пользовательскими провайдерами
-    custom_providers = factory_kwargs.pop('providers', {})
+    custom_providers = factory_kwargs.pop("providers", {})
     providers = {**default_providers, **custom_providers}
 
     # Создаем кастомную фабрику
@@ -98,35 +98,41 @@ def generate_test_data1(
             return {**base_providers, **providers}
 
     # Применяем field_overrides если они есть
-    field_overrides = factory_kwargs.pop('field_overrides', {})
+    field_overrides = factory_kwargs.pop("field_overrides", {})
     for field_name, value in field_overrides.items():
         setattr(CustomFactory, field_name, value)
 
     # Добавляем обработку диапазонов для полей
     for field_name, (min_val, max_val) in int_range.items():
         setattr(
-            CustomFactory, field_name, classmethod(
-                lambda cls, mn=min_val, mx=max_val: random.randint(mn, mx)
-            )
+            CustomFactory,
+            field_name,
+            classmethod(lambda cls, mn=min_val, mx=max_val: random.randint(mn, mx)),
         )
 
     for field_name, (min_val, max_val) in float_range.items():
         setattr(
-            CustomFactory, field_name, classmethod(
-                lambda cls, mn=min_val, mx=max_val: random.uniform(mn, mx)
-            )
+            CustomFactory,
+            field_name,
+            classmethod(lambda cls, mn=min_val, mx=max_val: random.uniform(mn, mx)),
         )
 
     for field_name, (min_val, max_val) in decimal_range.items():
         setattr(
-            CustomFactory, field_name, classmethod(
-                lambda cls, mn=min_val, mx=max_val: Decimal(round(random.uniform(mn, mx), 2))
-            )
+            CustomFactory,
+            field_name,
+            classmethod(
+                lambda cls, mn=min_val, mx=max_val: Decimal(
+                    round(random.uniform(mn, mx), 2)
+                )
+            ),
         )
 
     # Создаем динамическую фабрику для модели
     factory_class = type(
-        f"{model.__name__}Factory", (CustomFactory,), {"__model__": model, **factory_kwargs}
+        f"{model.__name__}Factory",
+        (CustomFactory,),
+        {"__model__": model, **factory_kwargs},
     )
 
     # Генерируем данные
@@ -134,7 +140,7 @@ def generate_test_data1(
 
 
 def generate_test_data_batch(
-        model: Type[BaseModel], n: int, factory_kwargs: Optional[Dict[str, Any]] = None
+    model: Type[BaseModel], n: int, factory_kwargs: Optional[Dict[str, Any]] = None
 ) -> List[Dict[str, Any]]:
     """
     Генерирует n тестовых данных используя batch-метод для большей производительности.
@@ -151,7 +157,9 @@ def generate_test_data_batch(
 
     # Создаем динамическую фабрику для модели
     factory_class = type(
-        f"{model.__name__}Factory", (ModelFactory,), {"__model__": model, **factory_kwargs}
+        f"{model.__name__}Factory",
+        (ModelFactory,),
+        {"__model__": model, **factory_kwargs},
     )
 
     # Генерируем данные батчем
@@ -161,7 +169,7 @@ def generate_test_data_batch(
 
 # Пример использования с кастомизацией полей
 def generate_custom_test_data(
-        model: Type[BaseModel], n: int, field_overrides: Optional[Dict[str, Any]] = None
+    model: Type[BaseModel], n: int, field_overrides: Optional[Dict[str, Any]] = None
 ) -> List[Dict[str, Any]]:
     """
     Генерирует тестовые данные с кастомными значениями для определенных полей.
@@ -198,17 +206,21 @@ if __name__ == "__main__":
     from tests.data_factory.fake_generator import generate_test_data
     from app.support.item.schemas import ItemCreateRelations as schema
     import json
+
     # Генерируем 3 тестовых набора данных с помощью polyfactory
     print("Сгенерировано с помощью polyfactory:")
     test_number = 3
-    test_data = generate_test_data(schema,
-                                   test_number,
-                                   {'int_range': (1, test_number),
-                                    'decimal_range': (0.5, 1),
-                                    'float_range': (0.1, 1.0),
-                                    # 'field_overrides': {'name': 'Special Product'},
-                                    'faker_seed': 42}
-                                   )
+    test_data = generate_test_data(
+        schema,
+        test_number,
+        {
+            "int_range": (1, test_number),
+            "decimal_range": (0.5, 1),
+            "float_range": (0.1, 1.0),
+            # 'field_overrides': {'name': 'Special Product'},
+            "faker_seed": 42,
+        },
+    )
     for i, data in enumerate(test_data):
         # print(f"{i + 1}: {data}")
         print(json.dumps(data, indent=2, ensure_ascii=False))

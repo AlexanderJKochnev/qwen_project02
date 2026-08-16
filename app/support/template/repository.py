@@ -1,8 +1,8 @@
 # app/support/template/repository.py
 """
-    если есть поля с relationships manytoone заполни актуальной информацией процедуру get_query
-    для примера см. app/support/drink/repository.py
-    ЕСЛИ ТАКИХ ПОЛЕЙ НЕТ - УДАЛИ ЭТУ ПРОЦЕДУРУ ПОЛНОСТЬЮ
+если есть поля с relationships manytoone заполни актуальной информацией процедуру get_query
+для примера см. app/support/drink/repository.py
+ЕСЛИ ТАКИХ ПОЛЕЙ НЕТ - УДАЛИ ЭТУ ПРОЦЕДУРУ ПОЛНОСТЬЮ
 """
 
 from app.support.region.model import Template

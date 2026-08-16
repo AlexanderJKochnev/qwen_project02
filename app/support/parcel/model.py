@@ -20,12 +20,15 @@ if TYPE_CHECKING:
 @registers_search_update("drink.item")
 class Parcel(BaseFull):
     """
-        часть виноградника (верхняя, нижняя, возле леса - неуникальное имя)
+    часть виноградника (верхняя, нижняя, возле леса - неуникальное имя)
     """
+
     lazy = settings.LAZY
-    single_name = 'parcel'
-    table_description = ("Отдельный, четко разграниченный участок виноградника, "
-                         "который обладает своими уникальными природными характеристиками")
+    single_name = "parcel"
+    table_description = (
+        "Отдельный, четко разграниченный участок виноградника, "
+        "который обладает своими уникальными природными характеристиками"
+    )
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: many to one
@@ -39,16 +42,19 @@ class Site(BaseFullFree):
     """
     виноградник в subregion
     """
+
     table_description = "Официально признанный виноградник"
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'site'
+    single_name = "site"
     plural_name = plural(single_name)
-    subregion_id: Mapped[int] = mapped_column(ForeignKey("subregions.id"), nullable=False, index=True)
+    subregion_id: Mapped[int] = mapped_column(
+        ForeignKey("subregions.id"), nullable=False, index=True
+    )
     subregion: Mapped["Subregion"] = relationship(back_populates=plural_name, lazy=lazy)
-    drinks = relationship("Drink", back_populates=single_name,
-                          cascade=cascade,
-                          lazy=lazy)
+    drinks = relationship(
+        "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
+    )
 
     __composite_fk_field__ = "subregion_id"
     """
@@ -81,7 +87,7 @@ class Site(BaseFullFree):
         return geo_string or "Без названия"
 
     def __admin_select2_repr__(self, request: Request) -> str:
-        return f'<div>{escape(self.full_name)}</div>'
+        return f"<div>{escape(self.full_name)}</div>"
 
     async def __admin_repr__(self, request):
         """
@@ -92,26 +98,26 @@ class Site(BaseFullFree):
         """
         session: AsyncSession = request.state.session
         from app.support import Subregion, Region, Country
-        query = select(
-            Subregion.name,
-            Region.name,  # 1. Выбираем название региона
-            Country.name  # 2. Выбираем название страны с псевдонимом
-        ).join(
-            Subregion.region
-        ).join(
-            Region.country  # 3. JOIN с таблицей стран через связь
-        ).where(
-            Subregion.id == self.subregion_id  # 4. Фильтруем по ID региона
+
+        query = (
+            select(
+                Subregion.name,
+                Region.name,  # 1. Выбираем название региона
+                Country.name,  # 2. Выбираем название страны с псевдонимом
+            )
+            .join(Subregion.region)
+            .join(Region.country)  # 3. JOIN с таблицей стран через связь
+            .where(Subregion.id == self.subregion_id)  # 4. Фильтруем по ID региона
         )
         result = await session.execute(query)
         row = result.first()
-        row = (', ').join((f'{x}'.capitalize() for x in row if x and len(x) > 0))
+        row = (", ").join((f"{x}".capitalize() for x in row if x and len(x) > 0))
         return self.good_view(row, self.name)
 
     def good_view(self, name: str | None, subname: str | None):
         """
-            преобразование для вывода на экран
+        преобразование для вывода на экран
         """
         if not subname or len(subname) == 0:
             return name or "Без категории"
-        return f'{subname.capitalize()} ({name})'
+        return f"{subname.capitalize()} ({name})"

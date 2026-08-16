@@ -5,7 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config.database.db_config import settings_db
 
 # 0. url для подключения
-sync_database_url = settings_db.database_url.replace("postgresql+asyncpg://", "postgresql://")
+sync_database_url = settings_db.database_url.replace(
+    "postgresql+asyncpg://", "postgresql://"
+)
 
 #  1. Синхронный двигатель
 engine_sync = create_engine(

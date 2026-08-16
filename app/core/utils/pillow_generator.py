@@ -1,4 +1,5 @@
 import io
+
 # import os
 import string
 from dataclasses import dataclass
@@ -18,15 +19,16 @@ from app.core.utils.color_palette import auto_match_colors
 
 
 def hex_to_rgba_byte(hex_str, alpha=255):
-    num = int(hex_str.lstrip('#'), 16)
+    num = int(hex_str.lstrip("#"), 16)
     return (num >> 16) & 255, (num >> 8) & 255, num & 255, int(alpha)
 
 
 @dataclass
 class TextConfig:
     """Конфигурация параметров генерации текстового изображения."""
+
     text: str
-    font_path: str = 'glouchester.ttf'
+    font_path: str = "glouchester.ttf"
     background_color: str | Tuple[int, int, int, int] = (255, 255, 255, 0)
     background_opacity: int = 255
     fill_color: str | Tuple[int, int, int, int] = (0, 0, 0, 0)
@@ -36,10 +38,17 @@ class TextConfig:
     width: int = settings.TXT_WEIGHT
     height: int = settings.TXT_HEIGHT
     initial_font_size: int = settings.TXT_FONT_SIZE
-    shadow_offset: Optional[Tuple[int, int]] = (settings.TXT_SHADOW_X, settings.TXT_SHADOW_Y)
+    shadow_offset: Optional[Tuple[int, int]] = (
+        settings.TXT_SHADOW_X,
+        settings.TXT_SHADOW_Y,
+    )
     padding: int = settings.TXT_PADDING
-    fill_opacity: int = settings.TXT_FILL_OPACITY  # По умолчанию прозрачные буквы внутри
-    shadow_opacity: int = settings.TXT_SHADOW_OPACITY  # По умолчанию полупрозрачная тень
+    fill_opacity: int = (
+        settings.TXT_FILL_OPACITY
+    )  # По умолчанию прозрачные буквы внутри
+    shadow_opacity: int = (
+        settings.TXT_SHADOW_OPACITY
+    )  # По умолчанию полупрозрачная тень
     # Минимальная длина слова, которое может стоять ОДНО на строке.
     # Если слово меньше или РАВНО этой длине, оно не может быть одно.
     min_word_length: int = settings.TXT_MIN_WORD_LENGTH
@@ -51,33 +60,49 @@ class TextConfig:
         self.fill_color = tuple([*self.fill_color[:3], self.fill_opacity])
         if self.shadow_color:
             self.shadow_color = tuple([*self.shadow_color[:3], self.shadow_opacity])
-        txt = ' '.join(self.text.replace('«', '').replace('»', '').split())
-        self.text = __import__('functools').reduce(lambda t, x: t.replace(f'{x} ', '\n'), ',.;:', txt.rstrip('.'))
-        fonts_dir = get_dirpath('fonts')
-        self.font_path = f'{fonts_dir}/{self.font_path}'    # путь к шрифту
-        if isinstance(self.background_color, str) and self.background_color.startswith('#'):
-            self.background_color = hex_to_rgba_byte(self.background_color, self.background_opacity)
+        txt = " ".join(self.text.replace("«", "").replace("»", "").split())
+        self.text = __import__("functools").reduce(
+            lambda t, x: t.replace(f"{x} ", "\n"), ",.;:", txt.rstrip(".")
+        )
+        fonts_dir = get_dirpath("fonts")
+        self.font_path = f"{fonts_dir}/{self.font_path}"  # путь к шрифту
+        if isinstance(self.background_color, str) and self.background_color.startswith(
+            "#"
+        ):
+            self.background_color = hex_to_rgba_byte(
+                self.background_color, self.background_opacity
+            )
         else:
-            self.background_color = tuple([*self.background_color[:3], self.background_opacity])
+            self.background_color = tuple(
+                [*self.background_color[:3], self.background_opacity]
+            )
 
 
 @dataclass
 class TextConfigAdaptive:
-    """ Конфигурация параметров генерации текстового изображения.
-        с адаптивной настройкой палитры
+    """Конфигурация параметров генерации текстового изображения.
+    с адаптивной настройкой палитры
     """
+
     text: str
-    font_path: str = 'glouchester.ttf'
+    font_path: str = "glouchester.ttf"
     background_color: str | Tuple[int, int, int, int] = (255, 255, 255, 0)
 
     background_opacity: int = 0
     width: int = settings.TXT_WEIGHT
     height: int = settings.TXT_HEIGHT
     initial_font_size: int = settings.TXT_FONT_SIZE
-    shadow_offset: Optional[Tuple[int, int]] = (settings.TXT_SHADOW_X, settings.TXT_SHADOW_Y)
+    shadow_offset: Optional[Tuple[int, int]] = (
+        settings.TXT_SHADOW_X,
+        settings.TXT_SHADOW_Y,
+    )
     padding: int = settings.TXT_PADDING
-    fill_opacity: int = settings.TXT_FILL_OPACITY  # По умолчанию прозрачные буквы внутри
-    shadow_opacity: int = settings.TXT_SHADOW_OPACITY  # По умолчанию полупрозрачная тень
+    fill_opacity: int = (
+        settings.TXT_FILL_OPACITY
+    )  # По умолчанию прозрачные буквы внутри
+    shadow_opacity: int = (
+        settings.TXT_SHADOW_OPACITY
+    )  # По умолчанию полупрозрачная тень
     # Минимальная длина слова, которое может стоять ОДНО на строке.
     # Если слово меньше или РАВНО этой длине, оно не может быть одно.
     min_word_length: int = settings.TXT_MIN_WORD_LENGTH
@@ -89,19 +114,31 @@ class TextConfigAdaptive:
 
     def __post_init__(self):
         """Автоматически подмешивает прозрачность к цветам после создания объекта."""
-        if isinstance(self.background_color, str) and self.background_color.startswith('#'):
-            self.background_color = hex_to_rgba_byte(self.background_color, self.background_opacity)
+        if isinstance(self.background_color, str) and self.background_color.startswith(
+            "#"
+        ):
+            self.background_color = hex_to_rgba_byte(
+                self.background_color, self.background_opacity
+            )
         else:
-            self.background_color = tuple([*self.background_color[:3], self.background_opacity])
-        pallette: dict = auto_match_colors(self.background_color, self.fill_opacity, self.shadow_opacity)
+            self.background_color = tuple(
+                [*self.background_color[:3], self.background_opacity]
+            )
+        pallette: dict = auto_match_colors(
+            self.background_color, self.fill_opacity, self.shadow_opacity
+        )
         self.fill_color = tuple([*pallette.get("fill_color")[:3], self.fill_opacity])
-        self.shadow_color = tuple([*pallette.get("shadow_color")[:3], self.shadow_opacity])
+        self.shadow_color = tuple(
+            [*pallette.get("shadow_color")[:3], self.shadow_opacity]
+        )
         self.stroke_color = tuple([*pallette.get("stroke_color")[:3], 255])
-        txt = ' '.join(self.text.replace('«', '').replace('»', '').split())
-        self.text = __import__('functools').reduce(lambda t, x: t.replace(f'{x} ', '\n'), ',.;:', txt.rstrip('.'))
-        fonts_dir = get_dirpath('fonts')
-        self.font_path = f'{fonts_dir}/{self.font_path}'    # путь к шрифту
-        logger.warning(f'{self.background_opacity=}, {self.background_color=}')
+        txt = " ".join(self.text.replace("«", "").replace("»", "").split())
+        self.text = __import__("functools").reduce(
+            lambda t, x: t.replace(f"{x} ", "\n"), ",.;:", txt.rstrip(".")
+        )
+        fonts_dir = get_dirpath("fonts")
+        self.font_path = f"{fonts_dir}/{self.font_path}"  # путь к шрифту
+        logger.warning(f"{self.background_opacity=}, {self.background_color=}")
 
 
 def should_allow_single_word(word: str, min_length: int) -> bool:
@@ -132,7 +169,9 @@ def should_allow_single_word(word: str, min_length: int) -> bool:
     return False
 
 
-def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeTypeFont, int, int]:
+def wrap_and_fit_text(
+    config: TextConfig,
+) -> Tuple[List[str], ImageFont.FreeTypeFont, int, int]:
     """
     Разбивает текст по словам с учетом оригинальных \\n.
     Если получившиеся строки нарушают правило min_word_length,
@@ -157,7 +196,7 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
         all_final_lines = []
         is_step_valid = True  # Флаг валидности текущего размера шрифта
 
-        paragraphs = config.text.split('\n')
+        paragraphs = config.text.split("\n")
 
         for paragraph in paragraphs:
             words = paragraph.split()
@@ -177,7 +216,7 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
 
             current_line = []
             for word in words:
-                test_line = ' '.join(current_line + [word]) if current_line else word
+                test_line = " ".join(current_line + [word]) if current_line else word
                 bbox = font.getbbox(test_line)
                 line_w = bbox[2] - bbox[0]
 
@@ -190,14 +229,14 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
                         break
 
                     # Завершаем текущую строку
-                    all_final_lines.append(' '.join(current_line))
+                    all_final_lines.append(" ".join(current_line))
                     current_line = [word]
 
             if not is_step_valid:
                 break
 
             if current_line:
-                all_final_lines.append(' '.join(current_line))
+                all_final_lines.append(" ".join(current_line))
 
         # Если базовое разбиение по ширине прошло без критических ошибок,
         # запускаем ЖЕСТКУЮ проверку нашего правила для ВСЕХ получившихся строк.
@@ -219,7 +258,9 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
                             break
 
                     # Если слово осталось одно из-за переноса, и оно НЕ удовлетворяет правилу длины
-                    if not is_originally_alone and not should_allow_single_word(single_word, config.min_word_length):
+                    if not is_originally_alone and not should_allow_single_word(
+                        single_word, config.min_word_length
+                    ):
                         # logger.debug(f"Шрифт {font_size}px не подошел: слово '{single_word}' нарушает
                         # min_word_length")
                         is_step_valid = False
@@ -230,7 +271,7 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
             temp_img = Image.new("RGBA", (1, 1))
             temp_draw = ImageDraw.Draw(temp_img)
 
-            multiline_text = '\n'.join(all_final_lines)
+            multiline_text = "\n".join(all_final_lines)
             block_bbox = temp_draw.multiline_textbbox(
                 (0, 0), multiline_text, font=font, align=config.text_alignment
             )
@@ -246,16 +287,18 @@ def wrap_and_fit_text(config: TextConfig) -> Tuple[List[str], ImageFont.FreeType
         # Если шаг невалиден (из-за нарушения правила или габаритов), строго уменьшаем шрифт
         font_size -= 2
 
-    raise ValueError("Текст невозможно уместить с соблюдением всех правил даже минимальным шрифтом.")
+    raise ValueError(
+        "Текст невозможно уместить с соблюдением всех правил даже минимальным шрифтом."
+    )
 
 
-def generate_text_image(config, format: str = 'WEBP', quality: int = 100) -> bytes:
+def generate_text_image(config, format: str = "WEBP", quality: int = 100) -> bytes:
     """Генерирует изображение на основе переданного объекта TextConfig."""
     try:
         # logger.warning('-----generate_text_image------')
         # Шаг 1: Рассчитываем перенос строк и размер шрифта
         lines, font, block_w, block_h = wrap_and_fit_text(config)
-        full_text = '\n'.join(lines)
+        full_text = "\n".join(lines)
 
         # Шаг 2: Создаем холст ИЗНАЧАЛЬНО полностью прозрачным
         # logger.debug("Шаг 2: Создание прозрачного холста...")
@@ -272,14 +315,22 @@ def generate_text_image(config, format: str = 'WEBP', quality: int = 100) -> byt
             shadow_x = start_x + config.shadow_offset[0]
             shadow_y = start_y + config.shadow_offset[1]
             draw.multiline_text(
-                (shadow_x, shadow_y), full_text, font=font, fill=config.shadow_color,
-                align=config.text_alignment
+                (shadow_x, shadow_y),
+                full_text,
+                font=font,
+                fill=config.shadow_color,
+                align=config.text_alignment,
             )
 
         # Шаг 5: Отрисовка основного текста с контуром
         draw.multiline_text(
-            (start_x, start_y), full_text, font=font, fill=config.fill_color,
-            stroke_width=config.stroke_width, stroke_fill=config.stroke_color, align=config.text_alignment
+            (start_x, start_y),
+            full_text,
+            font=font,
+            fill=config.fill_color,
+            stroke_width=config.stroke_width,
+            stroke_fill=config.stroke_color,
+            align=config.text_alignment,
         )
 
         # Шаг 5.5: Обрезаем холст по ширине текстового блока + padding
@@ -289,8 +340,12 @@ def generate_text_image(config, format: str = 'WEBP', quality: int = 100) -> byt
         if config.shadow_offset and config.shadow_color:
             shadow_bbox = draw.textbbox((shadow_x, shadow_y), full_text, font=font)
             # Объединяем bounding box текста и тени
-            combined_bbox = (min(text_bbox[0], shadow_bbox[0]), min(text_bbox[1], shadow_bbox[1]),
-                             max(text_bbox[2], shadow_bbox[2]), max(text_bbox[3], shadow_bbox[3]))
+            combined_bbox = (
+                min(text_bbox[0], shadow_bbox[0]),
+                min(text_bbox[1], shadow_bbox[1]),
+                max(text_bbox[2], shadow_bbox[2]),
+                max(text_bbox[3], shadow_bbox[3]),
+            )
         else:
             combined_bbox = text_bbox
 
@@ -306,16 +361,17 @@ def generate_text_image(config, format: str = 'WEBP', quality: int = 100) -> byt
 
         # МЕТАДАННЫЕ: Сохраняем исходный текст в структуру WEBP/PNG/JPEG
         from PIL.PngImagePlugin import PngInfo
+
         metadata = PngInfo()
-        metadata.add_text('comment', f'{config.text}, text_generated')
-        metadata.add_text('custom:original_text', f'{config.text}, text_generated')
+        metadata.add_text("comment", f"{config.text}, text_generated")
+        metadata.add_text("custom:original_text", f"{config.text}, text_generated")
 
         # Шаг 6: Сохраняем прозрачный файл
         buffer = io.BytesIO()
-        save_kwargs = {'format': format}
-        if format in ('JPEG', 'WEBP'):
-            save_kwargs['quality'] = quality
-        logger.warning(f'{config.background_opacity=}')
+        save_kwargs = {"format": format}
+        if format in ("JPEG", "WEBP"):
+            save_kwargs["quality"] = quality
+        logger.warning(f"{config.background_opacity=}")
         if config.background_opacity == 0:
             img_trans.save(buffer, **save_kwargs)
             trans_bytes = buffer.getvalue()
@@ -327,7 +383,7 @@ def generate_text_image(config, format: str = 'WEBP', quality: int = 100) -> byt
         # 3. Сохраняем цветной файл
         img_res.save(buffer, **save_kwargs)
         solid_bytes = buffer.getvalue()
-        logger.warning(f'{config.background_opacity=} solid')
+        logger.warning(f"{config.background_opacity=} solid")
         return solid_bytes
     except Exception as e:
         logger.critical(f"ПРОИЗОШЕЛ СБОЙ ПРИ ГЕНЕРАЦИИ! {e}", exc_info=True)
@@ -337,19 +393,29 @@ if __name__ == "__main__":
     bg_surface = "#D69456"
     palette = auto_match_colors(bg_surface)
     print(type(palette.fill_color))
-    fill_color, stroke_color, shadow_color = palette.fill_color, palette.stroke_color, palette.shadow_color
+    fill_color, stroke_color, shadow_color = (
+        palette.fill_color,
+        palette.stroke_color,
+        palette.shadow_color,
+    )
     print(fill_color)
     config = TextConfig(
-        text="Berta\nTre Soli Tre\nGrappa del Piemonte", width=350, height=500, min_word_length=3,
-        text_alignment='center', fill_opacity=50, shadow_opacity=50,
-
+        text="Berta\nTre Soli Tre\nGrappa del Piemonte",
+        width=350,
+        height=500,
+        min_word_length=3,
+        text_alignment="center",
+        fill_opacity=50,
+        shadow_opacity=50,
         # Передаем цвета из палитры
-        background_color=bg_surface, fill_color=fill_color, stroke_color=palette.stroke_color,
+        background_color=bg_surface,
+        fill_color=fill_color,
+        stroke_color=palette.stroke_color,
         shadow_color=palette.shadow_color,
-
-        stroke_width=1, shadow_offset=(3, 3)
+        stroke_width=1,
+        shadow_offset=(3, 3),
     )
 
-    target_path = f'/Users/kochnev/PycharmProjects/wine/wand/media/{'_'.join(config.text.lower().split())}.png'
+    target_path = f"/Users/kochnev/PycharmProjects/wine/wand/media/{'_'.join(config.text.lower().split())}.png"
 
     generate_text_image(config, output_path=target_path)

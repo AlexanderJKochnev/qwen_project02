@@ -37,4 +37,4 @@ def redis_settings():
 
 
 # Queue name for this worker's tasks
-queue_name = 'parse_rawdata_queue'
+queue_name = "parse_rawdata_queue"

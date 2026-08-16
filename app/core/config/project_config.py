@@ -3,12 +3,13 @@ from pathlib import Path
 from typing import Dict, List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
+
 # from app.core.utils.path_utils import get_path_to_root, strtodict, strtolist
 
 
-def get_path_to_root(name: str = '.env'):
+def get_path_to_root(name: str = ".env"):
     """
-        get path to file or directory in root directory
+    get path to file or directory in root directory
     """
     try:
         for k in range(1, 10):
@@ -17,21 +18,21 @@ def get_path_to_root(name: str = '.env'):
                 break
         else:
             env_path = None
-            raise Exception('environment file is not found')
+            raise Exception("environment file is not found")
         return env_path
     except Exception:
         return None
 
 
-def strtolist(data: str, delim: str = ',') -> List[str]:
-    """ строка с разделителями в список"""
+def strtolist(data: str, delim: str = ",") -> List[str]:
+    """строка с разделителями в список"""
     if isinstance(data, str):
         return [a.strip() for a in data.split(delim)]
     else:
         return []
 
 
-def strtodict(data: str, delim1: str = ',', delim2: str = ':') -> Dict[str, str]:
+def strtodict(data: str, delim1: str = ",", delim2: str = ":") -> Dict[str, str]:
     tmp = strtolist(data, delim1)
     result: dict = {}
     for item in tmp:
@@ -41,7 +42,8 @@ def strtodict(data: str, delim1: str = ',', delim2: str = ':') -> Dict[str, str]
 
 
 class Settings(BaseSettings):
-    """ Project Settings """
+    """Project Settings"""
+
     # внешний адрес и порт
     BASE_URL: str = "http://83.167.126.4/"
     PORT: int = 18091
@@ -60,8 +62,8 @@ class Settings(BaseSettings):
     # язык по умолчанию
     DEFAULT_LANG: str = "en"
     # локализованные поля
-    LOCALIZED_FIELDS: str = 'name,title,subtitle,decription'
-    MACHINE_TRANSLATION_MARK: str = 'ai'
+    LOCALIZED_FIELDS: str = "name,title,subtitle,decription"
+    MACHINE_TRANSLATION_MARK: str = "ai"
     #  справочники
     HANDBOOKS_PREFIX: str = "handbooks"
     HANDBOOKS_FIELDS: str = "name,description"
@@ -160,24 +162,24 @@ class Settings(BaseSettings):
     LENGTH_RANDOM_NAME: int = 12
 
     # === настройки импорта json в базу данных
-    IGNORED_FLDS: str = 'index, isHidden, uid, imageTimestamp'
-    INTL_FLDS: str = 'vol, alc, count'
-    CASTED_FLDS: str = 'vol: float, count: int, alc: float'
-    FIRST_LEVEL_FLDS: str = 'vol, count, image_path, image_id'
-    API_ROOT_FIELDS: str = 'vol, count, image_path, image_id, uid, country, category'
-    COMPLEX_FLDS: str = 'country, category, region, pairing, varietal'
-    LANGUAGE_KEY: str = 'english: en, russian: ru'
-    RE_DELIMITER: str = '.,;:'
-    EXT_DELIMITER: str = 'and, or, или, и'
-    WINE_CATEGORY: str = 'red, white, rose, sparkling'
-    REDUNDANT_FIELDS: str = 'uid, imageTimestamp, index, isHidden'
+    IGNORED_FLDS: str = "index, isHidden, uid, imageTimestamp"
+    INTL_FLDS: str = "vol, alc, count"
+    CASTED_FLDS: str = "vol: float, count: int, alc: float"
+    FIRST_LEVEL_FLDS: str = "vol, count, image_path, image_id"
+    API_ROOT_FIELDS: str = "vol, count, image_path, image_id, uid, country, category"
+    COMPLEX_FLDS: str = "country, category, region, pairing, varietal"
+    LANGUAGE_KEY: str = "english: en, russian: ru"
+    RE_DELIMITER: str = ".,;:"
+    EXT_DELIMITER: str = "and, or, или, и"
+    WINE_CATEGORY: str = "red, white, rose, sparkling"
+    REDUNDANT_FIELDS: str = "uid, imageTimestamp, index, isHidden"
     # === настройки парсинга
     BATCH_SIZE: int = 20
     # === ARQ+REDIS
     # === настройки redis/arq
     REDIS_HOST: str = "redis"
     REDIS_PORT: int = 6379
-    REDIS_PWD: str = 'strong_search_password_2026'
+    REDIS_PWD: str = "strong_search_password_2026"
     ARQ_TASK_TIMEOUT: int = 300  # 5 минут на задачу по умолчанию
     ARQ_MAX_TRIES: int = 3  # максимум 3 попытки
     ARQ_MIN_DELAY: int = 3
@@ -190,7 +192,9 @@ class Settings(BaseSettings):
     EMAIL_USERNAME: str = ""
     EMAIL_PASSWORD: str = ""
     EMAIL_FROM: str = ""
-    EMAIL_ADMIN: str = "akochnev66@gmail.com"  # Email address to send error notifications to
+    EMAIL_ADMIN: str = (
+        "akochnev66@gmail.com"  # Email address to send error notifications to
+    )
     EMAIL_USE_TLS: bool = True
     EMAIL_USE_SSL: bool = False
 
@@ -198,13 +202,13 @@ class Settings(BaseSettings):
     MYMEMORY_API_EMAIL: str = "akochnev66@gmail.com"
     MYMEMORY_API_BASE_URL: str = "https://api.mymemory.translated.net/get"
     MYMEMORY_REQUESTS_PER_MINUTE: int = 10  # Rate limit for MyMemory API
-    MYMEMORY_REQUESTS_PER_DAY: int = 1000   # Daily limit for MyMemory API
+    MYMEMORY_REQUESTS_PER_DAY: int = 1000  # Daily limit for MyMemory API
 
     # === HUGGINGFACE TRANSLATION SERVICE === NOT USED
     HF_API_TOKEN: str = "test token"  # Default token
     HF_MODEL_NAME: str = "google/translategemma-4b-it"
     HF_REQUESTS_PER_MINUTE: int = 5  # Rate limit for HuggingFace API
-    HF_REQUESTS_PER_DAY: int = 100   # Daily limit for HuggingFace API
+    HF_REQUESTS_PER_DAY: int = 100  # Daily limit for HuggingFace API
     # === ПОИСКОВЫЙ СЕРВИС MINHASH_SERVICE
     SIMILARITY_THRESHOLD: float = 0.2  # толерантность поиска от 0 (мусор) до 1 (строго)
     # num_perm - размер сигнатуры (128 чисел на строку - стандарт для баланса точности и памяти)
@@ -214,9 +218,9 @@ class Settings(BaseSettings):
 
     # === DATA_DELTA YEARS количество лет назад
     DATA_DELTA: int = 10
-    OLLAMA_HOST: str = 'http://localhost:11434'
+    OLLAMA_HOST: str = "http://localhost:11434"
     OLLAMA_MODEL_LEVEL: int = 1
-    OLLAMA_INTERACTION_TYPE: str = 'chat'
+    OLLAMA_INTERACTION_TYPE: str = "chat"
     # Чем ниже, тем перевод точнее и строже (для перевода лучше 0.1-0.3)
     OLLAMA_TEMPERATURE: float = 0.3
     # Лимит длины ответа
@@ -232,30 +236,30 @@ class Settings(BaseSettings):
     # перевод и генерация текста
     # генерация
     TYPEII_FIELDS: str = "description, some_else"
-    MODEL_II: str = 'llama31:8b'
-    PROMPT_II: str = 'sommelier'
-    PRESET_II: str = 'balanced'
-    WRITER_II: str = 'novel'
+    MODEL_II: str = "llama31:8b"
+    PROMPT_II: str = "sommelier"
+    PRESET_II: str = "balanced"
+    WRITER_II: str = "novel"
     # === Type I точный перевод - все остальные локализованные поля
-    MODEL_I: str = 'translategemma:latest'
-    PROMPT_I: str = 'wine_translator'
-    PRESET_I: str = 'translation'
-    WRITER_I: str = 'translate'
+    MODEL_I: str = "translategemma:latest"
+    PROMPT_I: str = "wine_translator"
+    PRESET_I: str = "translation"
+    WRITER_I: str = "translate"
     VLLM_URL: str = "http://localhost:8000/v1"
 
     # === CLICKHOUSE ===
-    CH_HOST: str = 'localhost'
+    CH_HOST: str = "localhost"
     CH_PORT: int = 8123
-    CH_USER: str = 'secret_user'
-    CH_PASSWORD: str = 'top_secret'
+    CH_USER: str = "secret_user"
+    CH_PASSWORD: str = "top_secret"
     CH_LIMIT: int = 1000  # ограничение кол-ва записей - защита от перегрузки
 
     # === SEAWEEEDFS ===
-    SEAWEED_CONTAINER: str = 'seaweedfs_volume'
-    SEAWEED_PORT: str = '8080'
+    SEAWEED_CONTAINER: str = "seaweedfs_volume"
+    SEAWEED_PORT: str = "8080"
 
     # === IMAGE PROCESSING CONFIG ===
-    IMAGE_FIELD: str = 'seaweed_fids'
+    IMAGE_FIELD: str = "seaweed_fids"
     MAX_FULL_WIDTH: int = 1000
     MAX_FULL_HEIGHT: int = 1000
     MAX_THUMB_WIDTH: int = 200
@@ -277,18 +281,18 @@ class Settings(BaseSettings):
     TXT_PADDING: int = 10
     TXT_MIN_WORD_LENGTH: int = 3
     TXT_STROKE_WIDTH: int = 1
-    TXT_ALIGNMENT: str = 'center'
+    TXT_ALIGNMENT: str = "center"
     VITE_API_URL: str
 
-    model_config = SettingsConfigDict(env_file=get_path_to_root(),
-                                      env_file_encoding='utf-8',
-                                      extra='ignore')
+    model_config = SettingsConfigDict(
+        env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"
+    )
 
     @property
     def seaweed_url(self) -> str:
-        """ url для прямого доступа к файлам seaweed"""
+        """url для прямого доступа к файлам seaweed"""
         # http://seaweedfs_volume:8080/4,015843767ea3
-        return ''.join(('http://', self.SEAWEED_CONTAINER, ':', self.SEAWEED_PORT, '/'))
+        return "".join(("http://", self.SEAWEED_CONTAINER, ":", self.SEAWEED_PORT, "/"))
 
     @property
     def redundant(self) -> list:
@@ -296,12 +300,15 @@ class Settings(BaseSettings):
 
     @property
     def language_key(self) -> dict:
-        """ NOT USED IN REAL LIFE"""
+        """NOT USED IN REAL LIFE"""
         return strtodict(self.LANGUAGE_KEY)
 
     @property
     def lang_suffixes(self) -> tuple:
-        return tuple(f'_{lang}' if lang not in self.DEFAULT_LANG else '' for lang in self.LANGUAGES)
+        return tuple(
+            f"_{lang}" if lang not in self.DEFAULT_LANG else ""
+            for lang in self.LANGUAGES
+        )
 
     @property
     def ext_delimiter(self) -> list:
@@ -383,31 +390,35 @@ class Settings(BaseSettings):
 
     @property
     def mongo_url(self) -> str:
-        return (f"mongodb://{self.MONGO_INITDB_ROOT_USERNAME}:"
-                f"{self.MONGO_INITDB_ROOT_PASSWORD}@{self.MONGO_HOSTNAME}:"
-                f"{self.MONGO_INN_PORT}")  # {self.MONGO_INITDB_DATABASE}")
+        return (
+            f"mongodb://{self.MONGO_INITDB_ROOT_USERNAME}:"
+            f"{self.MONGO_INITDB_ROOT_PASSWORD}@{self.MONGO_HOSTNAME}:"
+            f"{self.MONGO_INN_PORT}"
+        )  # {self.MONGO_INITDB_DATABASE}")
 
     @property
     def imageprocessing_config(self) -> dict:
-        return {'max_full_width': self.MAX_FULL_WIDTH,
-                'max_full_height': self.MAX_FULL_HEIGHT,
-                'max_thumb_width': self.MAX_THUMB_WIDTH,
-                'max_thumb_height': self.MAX_THUMB_HEIGHT,
-                'webp_lossless': self.WEBP_LOSSLESS,  # Lossy для скорости и размера
-                'webp_quality': self.WEBP_QUALITY,
-                'deterministic_mode': self.DETERMINISTIC_MODE,  # Отключаем детерминизм
-                'rembg_num_threads_fast': self.REMBG_NUM_TREADS_FAST,
-                'rembg_model': self.REMBG_MODEL
-                }
+        return {
+            "max_full_width": self.MAX_FULL_WIDTH,
+            "max_full_height": self.MAX_FULL_HEIGHT,
+            "max_thumb_width": self.MAX_THUMB_WIDTH,
+            "max_thumb_height": self.MAX_THUMB_HEIGHT,
+            "webp_lossless": self.WEBP_LOSSLESS,  # Lossy для скорости и размера
+            "webp_quality": self.WEBP_QUALITY,
+            "deterministic_mode": self.DETERMINISTIC_MODE,  # Отключаем детерминизм
+            "rembg_num_threads_fast": self.REMBG_NUM_TREADS_FAST,
+            "rembg_model": self.REMBG_MODEL,
+        }
 
 
 settings = Settings()
 
 
-get_paging: dict = {'def': settings.PAGE_DEFAULT,
-                    'min': settings.PAGE_MIN,
-                    'max': settings.PAGE_MAX
-                    }
+get_paging: dict = {
+    "def": settings.PAGE_DEFAULT,
+    "min": settings.PAGE_MIN,
+    "max": settings.PAGE_MAX,
+}
 
 # Создаем директорию для загрузок при запуске
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

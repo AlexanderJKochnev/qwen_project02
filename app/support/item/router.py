@@ -1,7 +1,18 @@
 # app/support/item/router.py
 import json
 
-from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, Path, Query, Request, status, UploadFile
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    status,
+    UploadFile,
+)
 from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,109 +26,162 @@ from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
 from app.core.routers.search_router import SearchRouter
 from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import SeaweedsService
+
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
 from app.dependencies import get_ch_client
 from app.support.item.model import Item
 from app.support.item.repository import ItemRepository
-from app.support.item.schemas import (FileUpload, ItemCreate, ItemCreatePreact, ItemCreateRelation,
-                                      ItemCreateResponseSchema, ItemUpdate, ItemUpdatePreact)
+from app.support.item.schemas import (
+    FileUpload,
+    ItemCreate,
+    ItemCreatePreact,
+    ItemCreateRelation,
+    ItemCreateResponseSchema,
+    ItemUpdate,
+    ItemUpdatePreact,
+)
 
 paging = get_paging
 
 
 class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
-    def __init__(self, prefix: str = '/items',
-                 auth_dependency=get_active_user_or_internal,
-                 **kwargs):
+    def __init__(
+        self,
+        prefix: str = "/items",
+        auth_dependency=get_active_user_or_internal,
+        **kwargs,
+    ):
         super().__init__(
             model=Item,
             prefix=prefix,
             # repo=ItemRepository,
             auth_dependency=auth_dependency,
-            **kwargs
+            **kwargs,
         )
 
     def setup_routes(self):
         self.router.add_api_route(
-            "/clicksearch", self.clicksearch, status_code=status.HTTP_200_OK, methods=["GET"],
-            openapi_extra={'x-request-schema': None}
+            "/clicksearch",
+            self.clicksearch,
+            status_code=status.HTTP_200_OK,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
         )
         super().setup_routes()
         # Добавляем маршруты для ListView и DetailView
 
         self.router.add_api_route(
-            "/full", self.create_relation_image, status_code=status.HTTP_200_OK, methods=["POST"],
+            "/full",
+            self.create_relation_image,
+            status_code=status.HTTP_200_OK,
+            methods=["POST"],
             response_model=self.read_schema,
-            openapi_extra={'x-request-schema': None}
+            openapi_extra={"x-request-schema": None},
         )
         self.router.add_api_route(
-            "/create_item_drink", self.create_item_drink, status_code=status.HTTP_200_OK, methods=["POST"],
+            "/create_item_drink",
+            self.create_item_drink,
+            status_code=status.HTTP_200_OK,
+            methods=["POST"],
             response_model=ItemCreateResponseSchema,
-            openapi_extra={'x-request-schema': None}
+            openapi_extra={"x-request-schema": None},
         )
         self.router.add_api_route(
-            "/update_item_drink/{id}", self.update_item_drink, status_code=status.HTTP_200_OK, methods=["PATCH"],
+            "/update_item_drink/{id}",
+            self.update_item_drink,
+            status_code=status.HTTP_200_OK,
+            methods=["PATCH"],
             # response_model=ItemCreateResponseSchema,
-            openapi_extra={'x-request-schema': None}
+            openapi_extra={"x-request-schema": None},
         )
         """ import from upload directory """
         self.router.add_api_route(
-            "/direct", self.direct_import_data, status_code=status.HTTP_200_OK, methods=["POST"],
+            "/direct",
+            self.direct_import_data,
+            status_code=status.HTTP_200_OK,
+            methods=["POST"],
             response_model=dict,
-            openapi_extra={'x-request-schema': None})
-        self.router.add_api_route(
-            "/direct/{id}", self.direct_import_single_data, status_code=status.HTTP_200_OK, methods=["GET"],
-            response_model=dict,
-            openapi_extra={'x-request-schema': None}
+            openapi_extra={"x-request-schema": None},
         )
         self.router.add_api_route(
-            "/thumbnail/{id}", self.get_thumbnail_by_id, methods=["GET"],
-            openapi_extra={'x-request-schema': None}, )
+            "/direct/{id}",
+            self.direct_import_single_data,
+            status_code=status.HTTP_200_OK,
+            methods=["GET"],
+            response_model=dict,
+            openapi_extra={"x-request-schema": None},
+        )
         self.router.add_api_route(
-            "/image/{id}", self.get_image_by_id, methods=["GET"],
-            openapi_extra={'x-request-schema': None},
+            "/thumbnail/{id}",
+            self.get_thumbnail_by_id,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/image/{id}",
+            self.get_image_by_id,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
         )
 
-    async def get_list_view(self, request: Request, lang: str = Path(..., description="Язык локализации"),
-                            session: AsyncSession = Depends(get_db)):
+    async def get_list_view(
+        self,
+        request: Request,
+        lang: str = Path(..., description="Язык локализации"),
+        session: AsyncSession = Depends(get_db),
+    ):
         """Получить список элементов с локализацией"""
-        items = await self.service.get_list_view(request, lang, self.repo, self.model, session)
+        items = await self.service.get_list_view(
+            request, lang, self.repo, self.model, session
+        )
         # items = await self.service.get_list_view(lang, ItemRepository, Item, session)
         return items
 
-    async def get_list_view_paginated(self,
-                                      lang: str = Path(..., description="Язык локализации"),
-                                      page: int = Query(1, ge=1, description="Номер страницы"),
-                                      page_size: int = Query(20, ge=1, le=100, description="Размер страницы"),
-                                      session: AsyncSession = Depends(get_db)):
+    async def get_list_view_paginated(
+        self,
+        lang: str = Path(..., description="Язык локализации"),
+        page: int = Query(1, ge=1, description="Номер страницы"),
+        page_size: int = Query(20, ge=1, le=100, description="Размер страницы"),
+        session: AsyncSession = Depends(get_db),
+    ):
         """Получить список элементов с пагинацией и локализацией - нигде не вызывется"""
-        result = await self.service.get_list_view_page(lang, page, page_size, self.repo, self.model, session)
+        result = await self.service.get_list_view_page(
+            lang, page, page_size, self.repo, self.model, session
+        )
         # result = await self.service.get_list_view_page(lang, page, page_size, ItemRepository, Item, session)
         return result
 
-    async def get_detail_view(self, lang: str = Path(..., description="Язык локализации"),
-                              id: int = Path(..., description="ID элемента"),
-                              session: AsyncSession = Depends(get_db)):
+    async def get_detail_view(
+        self,
+        lang: str = Path(..., description="Язык локализации"),
+        id: int = Path(..., description="ID элемента"),
+        session: AsyncSession = Depends(get_db),
+    ):
         """Получить детальную информацию по элементу с локализацией"""
 
-        item = await self.service.get_detail_view(lang, id, ItemRepository, Item, session)
+        item = await self.service.get_detail_view(
+            lang, id, ItemRepository, Item, session
+        )
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
         return item
 
-    async def create(self, data: ItemCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(self, data: ItemCreate, session: AsyncSession = Depends(get_db)):
         return await super().create(data, session)
 
-    async def create_relation(self, data: ItemCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: ItemCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result
 
-    async def direct_import_data(self, data: FileUpload,
-                                 session: AsyncSession = Depends(get_db),
-                                 image_service: ArrayService = Depends()):   # DirectUploadSchema:
+    async def direct_import_data(
+        self,
+        data: FileUpload,
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):  # DirectUploadSchema:
         """
         артефакт от mongodb
         Импорт записей с зависимостями. Для того что бы выполнить импорт нужно
@@ -134,12 +198,13 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
         result = await self.service.direct_upload(file_name, session, image_service)
         return result
 
-    async def create_relation_image(self,
-                                    data: str = Form(..., description="JSON string of DrinkCreateRelation"),
-                                    file: UploadFile = File(...),
-                                    session: AsyncSession = Depends(get_db),
-                                    image_service: ArrayService = Depends()
-                                    ):
+    async def create_relation_image(
+        self,
+        data: str = Form(..., description="JSON string of DrinkCreateRelation"),
+        file: UploadFile = File(...),
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):
         """
         артефакт от mongodb
         Создание одной записи с зависимостями - если в таблице есть зависимости
@@ -152,9 +217,11 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
             data_dict = json.loads(data)
             item_data = ItemCreateRelation(**data_dict)
             # load image to database, get image_id & image_path
-            image_dict = await image_service.upload_image(file, description=item_data.drink.title)
-            item_data.image_path = image_dict.get('filename')
-            item_data.image_id = image_dict.get('id')
+            image_dict = await image_service.upload_image(
+                file, description=item_data.drink.title
+            )
+            item_data.image_path = image_dict.get("filename")
+            item_data.image_id = image_dict.get("id")
             result = await super().create_relation(item_data, session)
             return result
         except json.JSONDecodeError as e:
@@ -171,19 +238,22 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
             """
             raise HTTPException(status_code=501, detail=exc)
         except Exception as e:
-            detail = (f'ошибка создания записи {e}, model = {self.model}, '
-                      f'create_schema = {self.create_schema}, '
-                      f'service = {self.service} ,'
-                      f'repository = {self.repo}')
+            detail = (
+                f"ошибка создания записи {e}, model = {self.model}, "
+                f"create_schema = {self.create_schema}, "
+                f"service = {self.service} ,"
+                f"repository = {self.repo}"
+            )
             print(detail)
             raise HTTPException(status_code=500, detail=detail)
 
-    async def create_item_drink(self,
-                                data: str = Form(..., description="JSON string of ItemCreatePreact"),
-                                file: UploadFile = File(None),
-                                session: AsyncSession = Depends(get_db),
-                                image_service: ArrayService = Depends()
-                                ):
+    async def create_item_drink(
+        self,
+        data: str = Form(..., description="JSON string of ItemCreatePreact"),
+        file: UploadFile = File(None),
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):
         """
         Создание записи Item & Drink и всеми связями - endpoint for preact
         Принимает JSON строку и файл изображения
@@ -195,35 +265,42 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
             item_drink_data = ItemCreatePreact(**data_dict)
             # load image to database, get image_id & image_path
             if file:
-                image_dict = await image_service.upload_image(file, description=item_drink_data.title)
-                item_drink_data.image_path = image_dict.get('filename')
-                item_drink_data.image_id = image_dict.get('id')
-            result = await self.service.create_item_drink(item_drink_data, ItemRepository, Item, session)
+                image_dict = await image_service.upload_image(
+                    file, description=item_drink_data.title
+                )
+                item_drink_data.image_path = image_dict.get("filename")
+                item_drink_data.image_id = image_dict.get("id")
+            result = await self.service.create_item_drink(
+                item_drink_data, ItemRepository, Item, session
+            )
             return result
         except json.JSONDecodeError as e:
             raise HTTPException(status_code=422, detail=f"Invalid JSON: {e}")
         except ValidationError as exc:
-            detail = (f'ошибка создания записи {exc}, model = {self.model}, '
-                      f'create_schema = {self.create_schema}, '
-                      f'service = {self.service} ,'
-                      f'repository = {self.repo} ,'
-                      f'create_response_schema = {self.create_response_schema}, '
-                      f'{data=}')
+            detail = (
+                f"ошибка создания записи {exc}, model = {self.model}, "
+                f"create_schema = {self.create_schema}, "
+                f"service = {self.service} ,"
+                f"repository = {self.repo} ,"
+                f"create_response_schema = {self.create_response_schema}, "
+                f"{data=}"
+            )
             print(detail)
             raise HTTPException(status_code=501, detail=exc)
         except Exception as e:
-            detail = f'{str(e)}'
-            logger.error(f'create_item_drink. {e}')
+            detail = f"{str(e)}"
+            logger.error(f"create_item_drink. {e}")
             raise HTTPException(status_code=500, detail=detail)
 
-    async def update_item_drink(self,
-                                id: int,
-                                background_tasks: BackgroundTasks,
-                                data: str = Form(..., description="JSON string of ItemUpdatePreact"),
-                                file: UploadFile = File(None),
-                                session: AsyncSession = Depends(get_db),
-                                image_service: ArrayService = Depends()
-                                ):  # ItemCreateResponseSchema:
+    async def update_item_drink(
+        self,
+        id: int,
+        background_tasks: BackgroundTasks,
+        data: str = Form(..., description="JSON string of ItemUpdatePreact"),
+        file: UploadFile = File(None),
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):  # ItemCreateResponseSchema:
         """
         Обновление записи Item & Drink и всеми связями PREACT
         Принимает JSON строку и файл изображения
@@ -232,38 +309,45 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
         """
         try:
             data_dict = json.loads(data)
-            data_dict['drink_action'] = 'update'
+            data_dict["drink_action"] = "update"
 
             if file:
-                image_dict = await image_service.upload_image(file, description=data_dict.get('title'))
-                data_dict['image_id'] = image_dict.get('id')
-                data_dict['image_path'] = image_dict.get('filename')
+                image_dict = await image_service.upload_image(
+                    file, description=data_dict.get("title")
+                )
+                data_dict["image_id"] = image_dict.get("id")
+                data_dict["image_path"] = image_dict.get("filename")
             item_drink_data = ItemUpdatePreact(**data_dict)
-            result = await self.service.update_item_drink(id, item_drink_data,
-                                                          ItemRepository, Item, background_tasks,
-                                                          session)
-            if not result.get('success'):
-                print(result, 'ошибка обновления')
-                raise HTTPException(status_code=500, detail=result.get('message', 'ошибка обновления'))
-            return result.get('data')
+            result = await self.service.update_item_drink(
+                id, item_drink_data, ItemRepository, Item, background_tasks, session
+            )
+            if not result.get("success"):
+                print(result, "ошибка обновления")
+                raise HTTPException(
+                    status_code=500, detail=result.get("message", "ошибка обновления")
+                )
+            return result.get("data")
         except json.JSONDecodeError as e:
             if file and image_dict:
-                image_id = image_dict.get('id')
+                image_id = image_dict.get("id")
                 await image_service.delete_image(image_id)
             raise HTTPException(status_code=422, detail=f"Invalid JSON: {e}")
         except ValidationError as exc:
             raise HTTPException(status_code=501, detail=exc)
         except Exception as e:
             if file and image_dict:
-                image_id = image_dict.get('id')
+                image_id = image_dict.get("id")
                 await image_service.delete_image(image_id)
-            detail = f'{str(e)}, {data=}'
-            print('3rd error', detail)
+            detail = f"{str(e)}, {data=}"
+            print("3rd error", detail)
             raise HTTPException(status_code=500, detail=detail)
 
-    async def direct_import_single_data(self, id: str = Path(..., description="ID элемента"),
-                                        session: AsyncSession = Depends(get_db),
-                                        image_service: ArrayService = Depends()):
+    async def direct_import_single_data(
+        self,
+        id: str = Path(..., description="ID элемента"),
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):
         """
         Импорт записей с зависимостями. Для того что бы выполнить импорт нужно
         на сервере поместить файл data.json в директорию UPLOAD_DIR, в ту же директорию разместить файлы с
@@ -274,7 +358,7 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
         операция длительная - наберитесь терпения
         """
         try:
-            id = id.strop('.png')
+            id = id.strop(".png")
             result = await self.service.direct_single_upload(id, session)
             # if result.get('error_nmbr', 0) > 0:
             #     raise HTTPException(status_code=423, detail=result)
@@ -282,16 +366,29 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
         except Exception as e:
             raise HTTPException(status_code=422, detail=e)
 
-    async def clicksearch(self, q: str = Query(..., min_length=3),
-                          mode: CliSearchMode = Query(None, description="Типовые правила поиска"),
-                          page: int = Query(1, ge=1), page_size: int = Query(
-        paging.get('def', 20), ge=paging.get('min', 1), le=paging.get('max', 1000)),
+    async def clicksearch(
+        self,
+        q: str = Query(..., min_length=3),
+        mode: CliSearchMode = Query(None, description="Типовые правила поиска"),
+        page: int = Query(1, ge=1),
+        page_size: int = Query(
+            paging.get("def", 20), ge=paging.get("min", 1), le=paging.get("max", 1000)
+        ),
         ch_client=Depends(get_ch_client),
-        session=Depends(get_db)
+        session=Depends(get_db),
     ):
-        table_name = 'items_search'
+        table_name = "items_search"
         result = await self.service.clicksearch(
-            q, mode, page, page_size, ItemRepository, Item, session, ch_client, table_name)
+            q,
+            mode,
+            page,
+            page_size,
+            ItemRepository,
+            Item,
+            session,
+            ch_client,
+            table_name,
+        )
         return result
         """
         click_tier = await ch_client.query(
@@ -304,26 +401,34 @@ class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
 """
 
     async def get_thumbnail_by_id(
-            self, request: Request, id: int, session: AsyncSession = Depends(get_db),
-            image_service: SeaweedsService = Depends()
+        self,
+        request: Request,
+        id: int,
+        session: AsyncSession = Depends(get_db),
+        image_service: SeaweedsService = Depends(),
     ):
         """
-            получение thumbnail по id напитка. Версия 1 (StreamingResponse)
+        получение thumbnail по id напитка. Версия 1 (StreamingResponse)
         """
         image_data: bytes = await self.service.get_image_by_id_v2(
             request, id, self.repo, self.model, session, image_service, 1
         )
         return ResponseStreaming(image_data)
 
-    async def get_image_by_id(self, request: Request, id: int, session: AsyncSession = Depends(get_db),
-                              image_service: SeaweedsService = Depends()
-                              ):
+    async def get_image_by_id(
+        self,
+        request: Request,
+        id: int,
+        session: AsyncSession = Depends(get_db),
+        image_service: SeaweedsService = Depends(),
+    ):
         """
-            получение изображения по id напитка. Версия 1  (StreamingResponse - лучше для тяжелых условий)
-            ArrayService.get_image_by_id_v2 ->
+        получение изображения по id напитка. Версия 1  (StreamingResponse - лучше для тяжелых условий)
+        ArrayService.get_image_by_id_v2 ->
         """
         # mage_data: bytes = await self.service.get_image_by_id(id, self.repo, self.model, session, image_service)
-        image_data: bytes = await self.service.get_image_by_id_v2(request, id, self.repo, self.model, session,
-                                                                  image_service)
+        image_data: bytes = await self.service.get_image_by_id_v2(
+            request, id, self.repo, self.model, session, image_service
+        )
 
         return ResponseStreaming(image_data)

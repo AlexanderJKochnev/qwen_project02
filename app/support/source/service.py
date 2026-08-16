@@ -5,4 +5,4 @@ from app.support.source.repository import SourceRepository  # NOQA: F401
 
 
 class SourceService(Service):
-    default: list = ['name']
+    default: list = ["name"]

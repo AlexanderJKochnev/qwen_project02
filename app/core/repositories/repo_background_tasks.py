@@ -14,20 +14,22 @@ from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import content_type_magic, make_meta
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
-from app.core.utils.reindexation import extract_text_optimized  # , extract_text_ultra_fast
+from app.core.utils.reindexation import (
+    extract_text_optimized,
+)  # , extract_text_ultra_fast
 
 
 class Background:
     """
-        run_sync_background:            запуск фоновой синхронизации
-            _get_item_drink_pairs:      Получаем ID пар ITEM_ID, DRINK_ID для обработки (индекс hash)
-            _process_pairs:             Обработка пар ITEM_ID, DRINK_ID
-                _load_drinks_batch:     Получение данных для чанка (словарь {drink_id: drink_dict}
-                _process_chunk:         Обработка чанка
-                    extract_text_optimized:     Извлечение текста из словаря
-                    tokenized_string            Нормализация текста
-                _bulk_update_items:     Сохранение результата
-                _bulk_upsert_wordhash:  Сохранение word hash
+    run_sync_background:            запуск фоновой синхронизации
+        _get_item_drink_pairs:      Получаем ID пар ITEM_ID, DRINK_ID для обработки (индекс hash)
+        _process_pairs:             Обработка пар ITEM_ID, DRINK_ID
+            _load_drinks_batch:     Получение данных для чанка (словарь {drink_id: drink_dict}
+            _process_chunk:         Обработка чанка
+                extract_text_optimized:     Извлечение текста из словаря
+                tokenized_string            Нормализация текста
+            _bulk_update_items:     Сохранение результата
+            _bulk_upsert_wordhash:  Сохранение word hash
     """
 
     @classmethod
@@ -39,16 +41,16 @@ class Background:
     @classmethod
     @background_unique
     async def run_sync_background(
-            cls, start_model, start_id: int, path_str: str, session_factory, skip_keys: set
+        cls, start_model, start_id: int, path_str: str, session_factory, skip_keys: set
     ):
-        """ Точка входа для фоновой синхронизации поля search_content
-            если start_model = None: полная реиндексация
-            СЮДА ВРЕЗАТЬ ВСЕ ЧТО ЗАВИСИТ ОТ ПОЛЯ
+        """Точка входа для фоновой синхронизации поля search_content
+        если start_model = None: полная реиндексация
+        СЮДА ВРЕЗАТЬ ВСЕ ЧТО ЗАВИСИТ ОТ ПОЛЯ
         """
         if start_model:
             task_name = f"{start_model.__name__}_{start_id}"
         else:
-            task_name = 'full_reindexation'
+            task_name = "full_reindexation"
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
 
         async with session_factory() as session:
@@ -64,12 +66,12 @@ class Background:
 
                 logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
                 # Обрабатываем с прогресс-баром
-                updated_count = await cls._process_pairs(
-                    session, pairs, skip_keys
-                )
+                updated_count = await cls._process_pairs(session, pairs, skip_keys)
 
                 await session.commit()
-                logger.success(f"✅ Синхронизация завершена: {task_name}, обновлено {updated_count} записей")
+                logger.success(
+                    f"✅ Синхронизация завершена: {task_name}, обновлено {updated_count} записей"
+                )
 
             except Exception as e:
                 await session.rollback()
@@ -78,7 +80,7 @@ class Background:
 
     @classmethod
     async def _get_item_drink_pairs(
-            cls, session: AsyncSession, current_model, start_id: int, path_str: str
+        cls, session: AsyncSession, current_model, start_id: int, path_str: str
     ) -> list:
         """
         Возвращает список пар [(item_id, drink_id), ...]
@@ -89,12 +91,16 @@ class Background:
             # Строим запрос
             if current_model:
                 stmt = cls.get_item_drink(start_id)
-                logger.debug(f"🔍 Выполнение запроса для {current_model.__name__}.{start_id}")
+                logger.debug(
+                    f"🔍 Выполнение запроса для {current_model.__name__}.{start_id}"
+                )
             else:
-                logger.warning('full reindexation')
-                ItemModel = cls._get_model('Item')
+                logger.warning("full reindexation")
+                ItemModel = cls._get_model("Item")
                 # DrinkModel = cls._get_model('Drink')
-                stmt = select(ItemModel.id, ItemModel.drink_id).where(ItemModel.drink_id.isnot(None))
+                stmt = select(ItemModel.id, ItemModel.drink_id).where(
+                    ItemModel.drink_id.isnot(None)
+                )
             result = await session.execute(stmt)
             pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
             logger.debug(f"📋 Получено {len(pairs)} пар Item-Drink")
@@ -123,7 +129,7 @@ class Background:
 
     @classmethod
     async def _process_pairs(
-            cls, session: AsyncSession, pairs: list, skip_keys: set
+        cls, session: AsyncSession, pairs: list, skip_keys: set
     ) -> int:
         """
         _process_pairs
@@ -143,15 +149,13 @@ class Background:
         start_time = asyncio.get_event_loop().time()
 
         for i in range(0, total, chunk_size):
-            chunk = pairs[i:i + chunk_size]
+            chunk = pairs[i : i + chunk_size]
 
             # Получаем Drink данные для чанка
             drinks: Dict[Any, dict] = await cls._load_drinks_batch(session, chunk)
             # {drink_id: drink_dict}
             # Обрабатываем чанк
-            chunk_updates = await cls._process_chunk(
-                chunk, drinks, skip_keys
-            )
+            chunk_updates = await cls._process_chunk(chunk, drinks, skip_keys)
 
             # Сохраняем результаты
             if chunk_updates:
@@ -184,14 +188,15 @@ class Background:
 
     @classmethod
     async def _load_drinks_batch(
-            cls, session: AsyncSession, chunk: list
+        cls, session: AsyncSession, chunk: list
     ) -> Dict[Any, Dict]:
         """
         Загружает Drink данные для чанка пар
         Возвращает словарь {drink_id: drink_dict}
         """
         from app.support.drink.repository import DrinkRepository
-        DrinkModel = cls._get_model('Drink')
+
+        DrinkModel = cls._get_model("Drink")
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
         stmt = DrinkRepository.get_query(DrinkModel)
@@ -207,7 +212,7 @@ class Background:
 
     @classmethod
     async def _process_chunk(
-            cls, chunk: list, drinks: dict, skip_keys: set
+        cls, chunk: list, drinks: dict, skip_keys: set
     ) -> tuple[list, dict]:
         """
         Обрабатывает чанк пар
@@ -224,14 +229,14 @@ class Background:
             # Извлекаем текст
             try:
                 # content = extract_text_ultra_fast(drink_dict, skip_keys)
-                content: str = tokenized_string(extract_text_optimized(drink_dict, skip_keys))
+                content: str = tokenized_string(
+                    extract_text_optimized(drink_dict, skip_keys)
+                )
             except Exception as e:
                 logger.error(f"Ошибка извлечения текста для Drink {drink_id}: {e}")
                 content = ""
             # Готовим обновление
-            updates.append(
-                {'id': item_id, 'search_content': content}
-            )
+            updates.append({"id": item_id, "search_content": content})
         return updates
 
     @classmethod
@@ -240,10 +245,10 @@ class Background:
         if not updates:
             return
 
-        ItemModel = cls._get_model('Item')
+        ItemModel = cls._get_model("Item")
 
         # Получаем все Item одним запросом
-        item_ids = [u['id'] for u in updates]
+        item_ids = [u["id"] for u in updates]
         stmt = select(ItemModel).where(ItemModel.id.in_(item_ids))
         result = await session.execute(stmt)
         items = {item.id: item for item in result.scalars()}
@@ -251,9 +256,9 @@ class Background:
         # Обновляем поля
         updated = 0
         for upd in updates:
-            item = items.get(upd['id'])
+            item = items.get(upd["id"])
             if item:
-                item.search_content = upd['search_content']
+                item.search_content = upd["search_content"]
                 updated += 1
 
         await session.flush()
@@ -265,7 +270,14 @@ class Background:
         Без рекурсии, через стек
         """
         if skip_keys is None:
-            skip_keys = {'id', 'created_at', 'updated_at', 'deleted_at', 'version', 'is_deleted'}
+            skip_keys = {
+                "id",
+                "created_at",
+                "updated_at",
+                "deleted_at",
+                "version",
+                "is_deleted",
+            }
 
         parts = []
         stack = [data]
@@ -280,9 +292,13 @@ class Background:
                             stack.append(value)
                         elif isinstance(value, str) and value.strip():
                             # Быстрая очистка строки
-                            cleaned = value.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
-                            if '  ' in cleaned:
-                                cleaned = ' '.join(cleaned.split())
+                            cleaned = (
+                                value.replace("\n", " ")
+                                .replace("\r", " ")
+                                .replace("\t", " ")
+                            )
+                            if "  " in cleaned:
+                                cleaned = " ".join(cleaned.split())
                             parts.append(cleaned)
                         elif isinstance(value, (int, float, bool)):
                             parts.append(str(value))
@@ -290,20 +306,25 @@ class Background:
                 # Добавляем элементы в обратном порядке для сохранения порядка
                 stack.extend(reversed(current))
 
-        return ' '.join(parts)
+        return " ".join(parts)
 
     # another background task
     @classmethod
     @background_unique
     async def run_mongo_to_seaweed(
-            cls, repository, model, image_service,  # : ThumbnailImageService,
-            click_repo: ClickHouseRepository, fs,
-            session_factory):
+        cls,
+        repository,
+        model,
+        image_service,  # : ThumbnailImageService,
+        click_repo: ClickHouseRepository,
+        fs,
+        session_factory,
+    ):
         """
-            запуск переноса изображений из mongodb в seaweed)
-            одноразовое не используется оставлено для примера
+        запуск переноса изображений из mongodb в seaweed)
+        одноразовое не используется оставлено для примера
         """
-        task_name = 'import_mongo_to_seaweed'
+        task_name = "import_mongo_to_seaweed"
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
         contents: list = []
         ids: list = []
@@ -323,7 +344,8 @@ class Background:
             # nonlocal click_meta
             result = await processor_fast.process_batch(contents, remove_bg=True)
             for id, content, tag, shash, (full_data, thumb_data, _) in zip(
-                    ids, contents, tags, hashes, result):
+                ids, contents, tags, hashes, result
+            ):
                 if len(content) <= 150000:
                     full_data = content
                 # 1. load to seawweed
@@ -331,12 +353,21 @@ class Background:
                 fid_thumb = await fs.upload(thumb_data)
                 mime_type, _, _ = content_type_magic(full_data)
                 meta_data = make_meta(
-                    fid, fid_thumb, full_data, thumb_data, tag, shash, 'items', mime_type
+                    fid,
+                    fid_thumb,
+                    full_data,
+                    thumb_data,
+                    tag,
+                    shash,
+                    "items",
+                    mime_type,
                 )
                 click_meta.append(meta_data)
-                logger.warning(f'{id}, {meta_data.get('mime_type')}, {meta_data.get('size_bytes')},'
-                               f' {meta_data.get('thumb_size_bytes')}')
-                updates.append({'id': id, 'seaweed_fids': (fid, fid_thumb)})
+                logger.warning(
+                    f"{id}, {meta_data.get('mime_type')}, {meta_data.get('size_bytes')},"
+                    f" {meta_data.get('thumb_size_bytes')}"
+                )
+                updates.append({"id": id, "seaweed_fids": (fid, fid_thumb)})
 
             ids, tags, result, contents, hashes = [], [], [], [], []
 
@@ -352,7 +383,11 @@ class Background:
         async def update_item_drink():
             async with session_factory() as session:
                 for row in updates:
-                    stmt = (update(model).where(model.id == row.get('id')).values(seaweed_fids=row.get('seaweed_fids')))
+                    stmt = (
+                        update(model)
+                        .where(model.id == row.get("id"))
+                        .values(seaweed_fids=row.get("seaweed_fids"))
+                    )
                     await session.execute(stmt)
                 await session.commit()
                 logger.info(f"📊 Обновлено {len(response)} записей в postgesql")
@@ -370,8 +405,8 @@ class Background:
                 fid_thumb: tuple = await cls.hash_exists(source_hash, click_repo)
                 if fid_thumb:
                     # message is available (defined by orinal image hash) - добавляем в items
-                    updates.append({'id': id, 'seaweed_fids': fid_thumb})
-                    logger.warning(f'hash found! {id}: {fid_thumb}')
+                    updates.append({"id": id, "seaweed_fids": fid_thumb})
+                    logger.warning(f"hash found! {id}: {fid_thumb}")
                     continue
                 hashes.append(source_hash)
                 contents.append(content)
@@ -380,32 +415,39 @@ class Background:
                 if len(contents) >= 20:
                     await image_processing()
             if ids:
-                logger.warning(f'tail of cycle is {len(ids)}')
+                logger.warning(f"tail of cycle is {len(ids)}")
                 await image_processing()
             from app.core.utils.common_utils import jprint
+
             jprint(updates)
-            logger.warning('-----------------------------')
+            logger.warning("-----------------------------")
             # add to clickhouse
             if click_meta:
                 await click_repo.bulk_insert(click_meta)
             # update postgresql
             await update_item_drink()
             # await session.commit()
-            logger.success(f"✅ Синхронизация завершена: {task_name}, обновлено записей")
+            logger.success(
+                f"✅ Синхронизация завершена: {task_name}, обновлено записей"
+            )
         except Exception as e:
             logger.error(f"❌ Ошибка синхронизации {task_name}: {e}")
             # await session.rollback()
             raise
 
     @classmethod
-    async def hash_exists(cls, source_hash: int, click_repo: ClickHouseRepository) -> tuple:
+    async def hash_exists(
+        cls, source_hash: int, click_repo: ClickHouseRepository
+    ) -> tuple:
         """
-            проверка - существует ли уже изображение если до возвращает fis fid_thumb
+        проверка - существует ли уже изображение если до возвращает fis fid_thumb
         """
         res: dict = await click_repo.get_by_id(
-            'data_hash', source_hash, ['fid', 'fid_thumb', 'tags']
+            "data_hash", source_hash, ["fid", "fid_thumb", "tags"]
         )
-        if res:  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
+        if (
+            res
+        ):  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
             fid, fid_thumb, tags = res.values()
             return fid, fid_thumb
         return None

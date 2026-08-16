@@ -57,6 +57,7 @@ class TranslateRawDataUpdate(UpdateSchema, BaseModel):
 class TranslateRawDataRead(UpdateSchema, PkSchema):
     duration: Optional[float] = None
 
+
 # ------ TmpTranslate -----
 
 

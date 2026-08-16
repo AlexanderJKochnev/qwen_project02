@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field, computed_field
 from datetime import datetime
 from typing import Optional, List
 from app.core.config.project_config import settings
+
 # from bson import ObjectId
 
 
@@ -20,13 +21,13 @@ class ZeroBase(BaseModel):
         try:
             if not self.filename:
                 return None
-            base_url = settings.BASE_URL or 'http://localhost/'
-            prefix = settings.MONGODB_PREFIX or 'mongodb'
-            images = settings.FILES_PREFIX or 'images'
+            base_url = settings.BASE_URL or "http://localhost/"
+            prefix = settings.MONGODB_PREFIX or "mongodb"
+            images = settings.FILES_PREFIX or "images"
             url = f"{base_url.rstrip('/')}/{prefix.strip('/')}/{images.strip('/')}/{self.filename.strip('/')}"
             return url
         except Exception as e:
-            print(f'image_url.error: {e}')
+            print(f"image_url.error: {e}")
             return None
 
 
@@ -57,9 +58,11 @@ class JustListResponse(ZeroBase):
 
 class FileListResponse(BaseModel):
     """Модель ответа со списком изображений"""
+
     images: List[FileResponse]
     total: int
     has_more: bool
+
 
 # ---THUMBNAIL VERSION ---
 

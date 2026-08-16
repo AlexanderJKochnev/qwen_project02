@@ -3,10 +3,45 @@ import random
 from faker import Faker
 
 common_locales = [
-    'ar', 'bg', 'bs', 'cs', 'da', 'de', 'el', 'en', 'es', 'et',
-    'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'hu', 'hy', 'id', 'it',
-    'ja', 'ka', 'ko', 'lt', 'lv', 'mk', 'nl', 'no', 'pl', 'pt',
-    'ro', 'ru', 'sk', 'sl', 'sv', 'th', 'tr', 'uk', 'zh'
+    "ar",
+    "bg",
+    "bs",
+    "cs",
+    "da",
+    "de",
+    "el",
+    "en",
+    "es",
+    "et",
+    "fa",
+    "fi",
+    "fr",
+    "he",
+    "hi",
+    "hr",
+    "hu",
+    "hy",
+    "id",
+    "it",
+    "ja",
+    "ka",
+    "ko",
+    "lt",
+    "lv",
+    "mk",
+    "nl",
+    "no",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sk",
+    "sl",
+    "sv",
+    "th",
+    "tr",
+    "uk",
+    "zh",
 ]
 
 
@@ -28,7 +63,7 @@ def validate_and_fix_numeric_ranges(data, int_range=None, float_range=None):
     int_min, int_max = int_range
     float_min, float_max = float_range
 
-    def fix_value(value, key: str = '_en'):
+    def fix_value(value, key: str = "_en"):
         if isinstance(value, bool):
             return value
         elif isinstance(value, int):
@@ -38,11 +73,11 @@ def validate_and_fix_numeric_ranges(data, int_range=None, float_range=None):
             if not (float_min <= value <= float_max):
                 return random.uniform(float_min, float_max)
         elif isinstance(value, str):
-            tmp = key.rsplit('_', 1)
+            tmp = key.rsplit("_", 1)
             name = tmp[0]
             language = tmp[-1]
-            language = language if language in common_locales else 'en'
-            leng = 300 if name.startswith('description') else 25
+            language = language if language in common_locales else "en"
+            leng = 300 if name.startswith("description") else 25
             return generate_simple_phrase(language, leng)
         return value
 
@@ -68,7 +103,7 @@ def validate_and_fix_numeric_ranges(data, int_range=None, float_range=None):
     return data
 
 
-def generate_simple_phrase(language='ru', target_length=100):
+def generate_simple_phrase(language="ru", target_length=100):
     """
     Упрощенная версия генератора фраз
     """
@@ -87,27 +122,29 @@ def generate_simple_phrase(language='ru', target_length=100):
     # Если текст слишком длинный, обрезаем до последнего полного предложения
     if len(phrase) > max_length:
         # Ищем точку или другой знак конца предложения
-        cut_pos = max(phrase.rfind('.', 0, max_length),
-                      phrase.rfind('!', 0, max_length),
-                      phrase.rfind('?', 0, max_length))
+        cut_pos = max(
+            phrase.rfind(".", 0, max_length),
+            phrase.rfind("!", 0, max_length),
+            phrase.rfind("?", 0, max_length),
+        )
 
         if cut_pos != -1:
-            phrase = phrase[:cut_pos + 1]
+            phrase = phrase[: cut_pos + 1]
         else:
             # Если не нашли знак конца, обрезаем до последнего пробела
-            last_space = phrase.rfind(' ', 0, max_length - 3)
+            last_space = phrase.rfind(" ", 0, max_length - 3)
             if last_space != -1:
                 phrase = phrase[:last_space].strip() + "."
     return phrase.strip()
 
 
-ru_phrase = generate_simple_phrase('ru', 50)
+ru_phrase = generate_simple_phrase("ru", 50)
 #  print(f"Русская фраза ({len(ru_phrase)} символов): {ru_phrase}")
 
 # Английский язык
-en_phrase = generate_simple_phrase('en', 80)
+en_phrase = generate_simple_phrase("en", 80)
 # print(f"Английская фраза ({len(en_phrase)} символов): {en_phrase}")
 
 # Французский язык
-fr_phrase = generate_simple_phrase('fr', 120)
+fr_phrase = generate_simple_phrase("fr", 120)
 # print(f"Французская фраза ({len(fr_phrase)} символов): {fr_phrase}")

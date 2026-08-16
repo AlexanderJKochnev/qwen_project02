@@ -7,6 +7,7 @@ import time
 import csv
 from datetime import datetime
 from fastapi import HTTPException
+
 # from loguru import logger
 from typing import Dict, Optional, Any, List
 from app.core.config.project_config import settings
@@ -14,7 +15,13 @@ import re
 from rapidfuzz import fuzz
 from rich.console import Console
 from rich.table import Table
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
+from rich.progress import (
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    BarColumn,
+    TaskProgressColumn,
+)
 
 console = Console()
 
@@ -22,21 +29,27 @@ console = Console()
 INDUSTRY_PROMPTS = {
     "wine": "You are a professional sommelier. Use professional terminology (terroir, bouquet, tannins).",
     "trade": "You are an e-commerce expert. Focus on product specs and marketing appeal.",
-    "general": "You are a precise translator. Output ONLY the translated text without explanations."}
+    "general": "You are a precise translator. Output ONLY the translated text without explanations.",
+}
 
 
 class TranslationService:
     def __init__(self, repository):
         self.repository = repository
-        self.model_map = {1: "translategemma", 2: "gemma2:9b", 3: "gemma2:27b", 4: "qwen2.5:7b"}
+        self.model_map = {
+            1: "translategemma",
+            2: "gemma2:9b",
+            3: "gemma2:27b",
+            4: "qwen2.5:7b",
+        }
 
     # --- МЕТОДЫ ЛОГИКИ (Внутренние) ---
 
     def _clean(self, text: str) -> str:
         if not text:
             return ""
-        text = re.sub(r'<.*?>', '', text)
-        text = re.sub(r'[^\w\s]', '', text)
+        text = re.sub(r"<.*?>", "", text)
+        text = re.sub(r"[^\w\s]", "", text)
         return " ".join(text.lower().split())
 
     def get_similarity(self, t1: str, t2: str) -> float:
@@ -44,22 +57,34 @@ class TranslationService:
         return round(fuzz.token_sort_ratio(s1, s2), 1) if s1 and s2 else 0.0
 
     def _build_payload(self, p: dict, model_name: str) -> dict:
-        sys_content = INDUSTRY_PROMPTS.get(p.get('industry', 'general'), INDUSTRY_PROMPTS["general"])
-        return {"model": model_name,
-                "messages": [{"role": "system", "content": f"{sys_content} Target language: {p['target_lang']}."},
-                             {"role": "user", "content": p['text']},
-                             {"role": "assistant", "content": ""}], "stream": False,
-                "options": {"temperature": p.get('temperature', 0.1),
-                            "num_predict": p.get('num_predict', 1000),
-                            "top_p": p.get('top_p', 0.9),
-                            "stop": ["\nNote:", "\nExplanation:", "<end_of_turn>", "###"]},
-                "keep_alive": p.get('keep_alive', '5m')}
+        sys_content = INDUSTRY_PROMPTS.get(
+            p.get("industry", "general"), INDUSTRY_PROMPTS["general"]
+        )
+        return {
+            "model": model_name,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": f"{sys_content} Target language: {p['target_lang']}.",
+                },
+                {"role": "user", "content": p["text"]},
+                {"role": "assistant", "content": ""},
+            ],
+            "stream": False,
+            "options": {
+                "temperature": p.get("temperature", 0.1),
+                "num_predict": p.get("num_predict", 1000),
+                "top_p": p.get("top_p", 0.9),
+                "stop": ["\nNote:", "\nExplanation:", "<end_of_turn>", "###"],
+            },
+            "keep_alive": p.get("keep_alive", "5m"),
+        }
 
     # --- РАБОЧИЙ МЕТОД (Для FastAPI и Теста) ---
 
     async def translate(self, p: dict):
         start = time.perf_counter()
-        model_name = self.model_map.get(p.get('model_level', 1), "translategemma")
+        model_name = self.model_map.get(p.get("model_level", 1), "translategemma")
 
         payload = self._build_payload(p, model_name)
         result = await self.repository.call_api("chat", payload)
@@ -71,45 +96,84 @@ class TranslationService:
         eval_duration = result.get("eval_duration", 1) / 1e9
         tps = round(eval_count / eval_duration, 1) if eval_count > 0 else 0
 
-        return {"result": content, "tps": tps, "time": round(time.perf_counter() - start, 2)}
+        return {
+            "result": content,
+            "tps": tps,
+            "time": round(time.perf_counter() - start, 2),
+        }
 
     # --- ТЕСТОВЫЙ МЕТОД (Бенчмарк) ---
 
-    async def run_benchmark(self, text: str, levels: List[int], langs: List[str], temps: List[float], industry: str):
+    async def run_benchmark(
+        self,
+        text: str,
+        levels: List[int],
+        langs: List[str],
+        temps: List[float],
+        industry: str,
+    ):
         results = []
         total = len(levels) * len(langs) * len(temps)
 
         with Progress(
-                SpinnerColumn(), TextColumn("[cyan]{task.description}"), BarColumn(), TaskProgressColumn(),
-                console=console
+            SpinnerColumn(),
+            TextColumn("[cyan]{task.description}"),
+            BarColumn(),
+            TaskProgressColumn(),
+            console=console,
         ) as pr:
             task = pr.add_task("Тестирование параметров...", total=total)
 
             for lvl in levels:
                 for ln in langs:
                     for tp in temps:
-                        pr.update(task, description=f"Модель: {self.model_map[lvl]} | Lang: {ln} | T: {tp}")
+                        pr.update(
+                            task,
+                            description=f"Модель: {self.model_map[lvl]} | Lang: {ln} | T: {tp}",
+                        )
                         try:
                             # Прямой прогон
                             res_f = await self.translate(
-                                {"text": text, "target_lang": ln, "model_level": lvl, "industry": industry,
-                                 "temperature": tp}
+                                {
+                                    "text": text,
+                                    "target_lang": ln,
+                                    "model_level": lvl,
+                                    "industry": industry,
+                                    "temperature": tp,
+                                }
                             )
                             # Обратный прогон
                             res_b = await self.translate(
-                                {"text": res_f['result'], "target_lang": "english", "model_level": lvl,
-                                 "industry": industry, "temperature": tp}
+                                {
+                                    "text": res_f["result"],
+                                    "target_lang": "english",
+                                    "model_level": lvl,
+                                    "industry": industry,
+                                    "temperature": tp,
+                                }
                             )
 
-                            sim = self.get_similarity(text, res_b['result'])
+                            sim = self.get_similarity(text, res_b["result"])
                             results.append(
-                                {"Model": self.model_map[lvl], "Lang": ln, "Temp": tp, "Time": res_f['time'],
-                                 "TPS": round((res_f['tps'] + res_b['tps']) / 2, 1), "Sim": sim}
+                                {
+                                    "Model": self.model_map[lvl],
+                                    "Lang": ln,
+                                    "Temp": tp,
+                                    "Time": res_f["time"],
+                                    "TPS": round((res_f["tps"] + res_b["tps"]) / 2, 1),
+                                    "Sim": sim,
+                                }
                             )
                         except Exception as e:
                             results.append(
-                                {"Model": self.model_map[lvl], "Lang": ln, "Temp": tp, "Time": f"ERR {e}", "TPS": 0,
-                                 "Sim": 0}
+                                {
+                                    "Model": self.model_map[lvl],
+                                    "Lang": ln,
+                                    "Temp": tp,
+                                    "Time": f"ERR {e}",
+                                    "TPS": 0,
+                                    "Sim": 0,
+                                }
                             )
                         pr.advance(task)
 
@@ -124,15 +188,20 @@ class TranslationService:
         table.add_column("TPS")
         table.add_column("Similarity")
         for r in data:
-            color = "green" if r['Sim'] > 90 else "yellow" if r['Sim'] > 70 else "red"
+            color = "green" if r["Sim"] > 90 else "yellow" if r["Sim"] > 70 else "red"
             table.add_row(
-                r['Model'], r['Lang'], str(r['Temp']), f"{r['Time']}s", str(r['TPS']), f"[{color}]{r['Sim']}%[/]"
+                r["Model"],
+                r["Lang"],
+                str(r["Temp"]),
+                f"{r['Time']}s",
+                str(r["TPS"]),
+                f"[{color}]{r['Sim']}%[/]",
             )
         console.print(table)
 
         fname = f"bench_{datetime.now().strftime('%H%M%S')}.csv"
         keys = data[0].keys()
-        with open(fname, 'w', encoding='utf-8', newline='') as f:
+        with open(fname, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=keys)
             writer.writeheader()
             writer.writerows(data)
@@ -145,20 +214,24 @@ class OllamaRepository:
     async def call_api(self, endpoint: str, payload: dict):
         async with AsyncClient(timeout=120.0) as client:
             try:
-                resp = await client.post(f"{self.base_url}/api/{endpoint}", json=payload)
+                resp = await client.post(
+                    f"{self.base_url}/api/{endpoint}", json=payload
+                )
                 resp.raise_for_status()
                 return resp.json()
             except Exception as e:
                 # Прокидываем ошибку наверх в эндпоинт
-                detail = e.response.text if hasattr(e, 'response') else str(e)
+                detail = e.response.text if hasattr(e, "response") else str(e)
                 raise HTTPException(status_code=500, detail=f"Ollama Error: {detail}")
 
 
-async def translate_text(text: str,
-                         target_lang: str = "ru",
-                         mark: str = "ai",
-                         source_lang: str = "en",
-                         test: bool = False) -> Optional[str]:
+async def translate_text(
+    text: str,
+    target_lang: str = "ru",
+    mark: str = "ai",
+    source_lang: str = "en",
+    test: bool = False,
+) -> Optional[str]:
     """
     Translate text using MyMemory translation service
 
@@ -178,7 +251,7 @@ async def translate_text(text: str,
         params = {
             "q": text,
             "langpair": f"{source_lang}|{target_lang}",
-            "de": settings.MYMEMORY_API_EMAIL
+            "de": settings.MYMEMORY_API_EMAIL,
         }
         if test:
             print(f"translate_text.{params=}")
@@ -199,69 +272,79 @@ async def translate_text(text: str,
         return None
 
 
-async def gemma_translate(text: str,
-                          target_lang: str = "ru",
-                          source_lang: str = "en",
-                          mark: str = "gm", **kwargs) -> Optional[str]:
+async def gemma_translate(
+    text: str,
+    target_lang: str = "ru",
+    source_lang: str = "en",
+    mark: str = "gm",
+    **kwargs,
+) -> Optional[str]:
     """
     Translate text with gemma
     """
-    languages: dict = {'ru': 'russian',
-                       'en': 'english',
-                       'it': 'italian',
-                       'zh': 'chinese',
-                       'de': 'germany',
-                       'es': 'spanish',
-                       'fr': 'french'}
+    languages: dict = {
+        "ru": "russian",
+        "en": "english",
+        "it": "italian",
+        "zh": "chinese",
+        "de": "germany",
+        "es": "spanish",
+        "fr": "french",
+    }
     ollama = settings.OLLAMA_HOST
     prompt = f"Translate the following text to {languages.get(target_lang, target_lang)}: {text}"
     async with AsyncClient(timeout=60.0) as client:
         try:
-            response = await client.post(f"{ollama}/api/generate",
-                                         json={"model": "translategemma",
-                                               "prompt": prompt,
-                                               "stream": False})
+            response = await client.post(
+                f"{ollama}/api/generate",
+                json={"model": "translategemma", "prompt": prompt, "stream": False},
+            )
             response.raise_for_status()
             data = response.json()
             return data.get("response").strip()
         except Exception as e:
-            raise Exception(f'gemma_translate.error: {e}')
+            raise Exception(f"gemma_translate.error: {e}")
 
 
-async def llm_translate(text: str,
-                        target_lang: str = "ru",
-                        source_lang: str = "en",
-                        mark: str = "gm",
-
-                        **kwargs) -> Optional[str]:
+async def llm_translate(
+    text: str,
+    target_lang: str = "ru",
+    source_lang: str = "en",
+    mark: str = "gm",
+    **kwargs,
+) -> Optional[str]:
     repo = OllamaRepository()
     service = TranslationService(repo)
-    params = {"text": text, "target_lang": target_lang,
-              "model_level": settings.OLLAMA_MODEL_LEVEL,
-              "interaction_type": settings.OLLAMA_INTERACTION_TYPE,
-              "temperature": settings.OLLAMA_TEMPERATURE,
-              "num_predict": settings.OLLAMA_NUM_PREDICT,
-              "top_p": settings.OLLAMA_TOP_P,
-              "keep_alive": settings.OLLAMA_KEEP_ALIVE,
-              "stop": None,
-              "industry": "wine"
-              }
+    params = {
+        "text": text,
+        "target_lang": target_lang,
+        "model_level": settings.OLLAMA_MODEL_LEVEL,
+        "interaction_type": settings.OLLAMA_INTERACTION_TYPE,
+        "temperature": settings.OLLAMA_TEMPERATURE,
+        "num_predict": settings.OLLAMA_NUM_PREDICT,
+        "top_p": settings.OLLAMA_TOP_P,
+        "keep_alive": settings.OLLAMA_KEEP_ALIVE,
+        "stop": None,
+        "industry": "wine",
+    }
     translated_text, time_taken = await service.translate(params)
     return translated_text
 
 
-def get_group_localized_fields(langs: list, default_lang: str, localized_fields: list) -> Dict[str, List[str]]:
+def get_group_localized_fields(
+    langs: list, default_lang: str, localized_fields: list
+) -> Dict[str, List[str]]:
     """Get dict of localized field names that should be translated"""
-    languages = [f'_{lang}' if lang != default_lang else '' for lang in langs]
+    languages = [f"_{lang}" if lang != default_lang else "" for lang in langs]
     result: dict = {}
     for field in localized_fields:
-        result[field] = [f'{field}{lang}' for lang in languages]
+        result[field] = [f"{field}{lang}" for lang in languages]
     return result
 
 
 def get_field_language(field_name: str) -> Optional[str]:
     """Extract language code from field name"""
-    if len(field_name) < 3 or field_name[-3] != '_':
+    if len(field_name) < 3 or field_name[-3] != "_":
         return settings.DEFAULT_LANG
     lang_code = field_name[-2:]
     # Check if the extracted code is in the configured languages
@@ -270,7 +353,9 @@ def get_field_language(field_name: str) -> Optional[str]:
     return settings.DEFAULT_LANG
 
 
-async def fill_missing_translations(data: Dict[str, Any], test: bool = False) -> Dict[str, Any]:
+async def fill_missing_translations(
+    data: Dict[str, Any], test: bool = False
+) -> Dict[str, Any]:
     """
     Fill missing translations in data dictionary using available translations
 
@@ -318,8 +403,8 @@ async def fill_missing_translations(data: Dict[str, Any], test: bool = False) ->
             if source_field:
                 break
 
-        if not source_value:    # no source found
-            continue            # skip translation
+        if not source_value:  # no source found
+            continue  # skip translation
 
         # Fill missing translations
         for field in fields:
@@ -339,7 +424,9 @@ async def fill_missing_translations(data: Dict[str, Any], test: bool = False) ->
     return updated_data
 
 
-async def fill_missing_translations2(data: Dict[str, Any], only_empty: bool = True, **kwargs) -> Dict[str, Any]:
+async def fill_missing_translations2(
+    data: Dict[str, Any], only_empty: bool = True, **kwargs
+) -> Dict[str, Any]:
     """
     сервис перевода - на входе словарь с данными для перевода
     на выходе он же с переведенными данными
@@ -485,27 +572,37 @@ async def fill_missing_translations2(data: Dict[str, Any], only_empty: bool = Tr
     # копируем исходные данные
     updated_data = data.copy()
     # language
-    langs: List[str] = settings.LANGUAGES  # список языков в приложении, отсортированы по приоритету источника для
+    langs: List[str] = (
+        settings.LANGUAGES
+    )  # список языков в приложении, отсортированы по приоритету источника для
     # перевода - первое непустое поле будет использовано для перевода;
     default_lang: str = settings.DEFAULT_LANG  # язык по умолчанию;
-    localized_fields: List[str] = settings.FIELDS_LOCALIZED    # поля локализованные;
-    mark: str = settings.MACHINE_TRANSLATION_MARK        # маркировка машинного перевода;
-    fields_type_ii: List[str] = settings.type2_fields          # поля для генерации текста; генерация занимает от 4 до
+    localized_fields: List[str] = settings.FIELDS_LOCALIZED  # поля локализованные;
+    mark: str = settings.MACHINE_TRANSLATION_MARK  # маркировка машинного перевода;
+    fields_type_ii: List[str] = (
+        settings.type2_fields
+    )  # поля для генерации текста; генерация занимает от 4 до
     # 10 сек на язык
     tier1: dict = {}
-    tier1['model']: str = settings.MODEL_I                 # llm модель для перевода
-    tier1['prompt']: str = settings.PROMPT_I               # промпт для перевода
-    tier1['writer']: str = settings.WRITER_I               # размер текста для перевода
-    tier1['preset']: str = settings.PRESET_I               # предустановки для перевода
+    tier1["model"]: str = settings.MODEL_I  # llm модель для перевода
+    tier1["prompt"]: str = settings.PROMPT_I  # промпт для перевода
+    tier1["writer"]: str = settings.WRITER_I  # размер текста для перевода
+    tier1["preset"]: str = settings.PRESET_I  # предустановки для перевода
     tier2: dict = {}
-    tier2['model']: str = settings.MODEL_II               # модель для генерации
-    tier2['prompt']: str = settings.PROMPT_II             # промпт для генерации
-    tier2['writer']: str = settings.WRITER_II             # размер текста для генерации
-    tier2['preset']: str = settings.PRESET_II             # предустановки для генерации
+    tier2["model"]: str = settings.MODEL_II  # модель для генерации
+    tier2["prompt"]: str = settings.PROMPT_II  # промпт для генерации
+    tier2["writer"]: str = settings.WRITER_II  # размер текста для генерации
+    tier2["preset"]: str = settings.PRESET_II  # предустановки для генерации
     # словарь с обрабатываемыми полями
-    main_dict = {key: val for key, val in updated_data.items() if key.startswith(tuple(localized_fields))}
+    main_dict = {
+        key: val
+        for key, val in updated_data.items()
+        if key.startswith(tuple(localized_fields))
+    }
     # словарь для передачи в перевод {field: (phrase, (en, ru, fr))...}
-    translate_dict: dict = get_translate_source2(main_dict, langs, default_lang, only_empty)
+    translate_dict: dict = get_translate_source2(
+        main_dict, langs, default_lang, only_empty
+    )
     # словарь для генерации текста
     generate_dict: dict = {}
     keys = translate_dict.keys()
@@ -513,39 +610,51 @@ async def fill_missing_translations2(data: Dict[str, Any], only_empty: bool = Tr
         if key in fields_type_ii:
             generate_dict[key] = translate_dict.pop(key, None)
     if translate_dict:
-        tier1['data'] = generate_dict
+        tier1["data"] = generate_dict
 
     if generate_dict:
-        tier2['date'] = translate_dict
+        tier2["date"] = translate_dict
 
 
 def get_translate_source(source: dict, langs: List[str]) -> dict:
     """
-        data_dict см в fill_missing_translations2
-        langs ('en', ru', ...)
-        result: dict {field: (phrase, (langs...)), ...}
-        не учитывет уже переведенные поля
+    data_dict см в fill_missing_translations2
+    langs ('en', ru', ...)
+    result: dict {field: (phrase, (langs...)), ...}
+    не учитывет уже переведенные поля
     """
-    result = dict((key.split('_')[0], (val, [la for la in langs if la != lang]))
-                  for n, lang in enumerate(langs[::-1]) for key, val in source.items()
-                  if val and ((lang == "en" and '_' not in key) or (key.endswith(f'_{lang}'))))
+    result = dict(
+        (key.split("_")[0], (val, [la for la in langs if la != lang]))
+        for n, lang in enumerate(langs[::-1])
+        for key, val in source.items()
+        if val and ((lang == "en" and "_" not in key) or (key.endswith(f"_{lang}")))
+    )
     return result
 
 
-def get_translate_source2(source: dict, langs: List[str], default_lang: str, only_empty: bool) -> dict:
+def get_translate_source2(
+    source: dict, langs: List[str], default_lang: str, only_empty: bool
+) -> dict:
     """
-        data_dict см в fill_missing_translations2
-        langs ('en', ru', ...)
-        result: dict {field: (phrase, (langs...)), ...}
-        учитывет уже переведенные поля
+    data_dict см в fill_missing_translations2
+    langs ('en', ru', ...)
+    result: dict {field: (phrase, (langs...)), ...}
+    учитывет уже переведенные поля
     """
-    result = dict((key.split('_')[0], (val, lang))
-                  for n, lang in enumerate(langs[::-1]) for key, val in source.items()
-                  if val and ((lang == default_lang and '_' not in key) or (key.endswith(f'_{lang}'))))
+    result = dict(
+        (key.split("_")[0], (val, lang))
+        for n, lang in enumerate(langs[::-1])
+        for key, val in source.items()
+        if val
+        and ((lang == default_lang and "_" not in key) or (key.endswith(f"_{lang}")))
+    )
     # переводим только пустые поля
     if only_empty:
-        tmp = [(key.split('_')[0], y[1] if len(y := key.split('_')) == 2 else default_lang)
-               for key, val in source.items() if val]
+        tmp = [
+            (key.split("_")[0], y[1] if len(y := key.split("_")) == 2 else default_lang)
+            for key, val in source.items()
+            if val
+        ]
         filled_lang = defaultdict(list)
         for key, value in tmp:
             filled_lang[key].append(value)
@@ -562,12 +671,15 @@ def get_translate_source2(source: dict, langs: List[str], default_lang: str, onl
 # --- ТОЧКА ВХОДА ДЛЯ ЗАПУСКА ИЗ ТЕРМИНАЛА ---
 # docker exec -it app python3 -m app.core.utils.translation_utils
 if __name__ == "__main__":
+
     async def main():
         repo = OllamaRepository()
         service = TranslationService(repo)
 
         # Запрашиваем параметры интерактивно
-        text = input("Введите текст для перевода (Enter для значения по умолчанию): ").strip()
+        text = input(
+            "Введите текст для перевода (Enter для значения по умолчанию): "
+        ).strip()
         if not text:
             text = "Elegant Pinot Noir with silky tannins and aromas of forest floor."
 
@@ -576,8 +688,11 @@ if __name__ == "__main__":
         # Можно добавить запрос и для других параметров
 
         await service.run_benchmark(
-            text=text, levels=[1, 2, 4], langs=["russian", "spanish", "english", "chinese"],
-            temps=[0.0, 0.3, 0.9], industry=industry
+            text=text,
+            levels=[1, 2, 4],
+            langs=["russian", "spanish", "english", "chinese"],
+            temps=[0.0, 0.3, 0.9],
+            industry=industry,
         )
 
     asyncio.run(main())

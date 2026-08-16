@@ -33,7 +33,10 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.admin.config import setup_starlette_admin
 from app.auth.routers import auth_router, user_router
-from app.core.config.database.click_async import ClickHouseManager, get_dump  # , get_ch_client
+from app.core.config.database.click_async import (
+    ClickHouseManager,
+    get_dump,
+)  # , get_ch_client
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
@@ -52,9 +55,11 @@ from app.support.api.router import ApiRouter
 from app.support.category.router import CategoryRouter
 from app.support.clickhouse.router import ClickImportRouter
 from app.support.country.router import CountryRouter
+
 # from app.support.customer.router import CustomerRouter
 from app.support.drink.router import DrinkRouter
 from app.support.food.router import FoodRouter
+
 # -------ИМПОРТ РОУТЕРОВ----------
 from app.support.gemma.router import GemmaRouter
 from app.support.item.router import ItemRouter
@@ -62,12 +67,22 @@ from app.support.item.router_item_image import ItemImageRouter
 from app.support.item.router_item_view import ItemViewRouter
 from app.support.lwin.router import LwinRouter
 from app.support.merging.router import MergingRouter
-from app.support.ollama.router import ISOLanguageRouter, PromptRouter, ProptionRouter, WriterRuleRouter
+from app.support.ollama.router import (
+    ISOLanguageRouter,
+    PromptRouter,
+    ProptionRouter,
+    WriterRuleRouter,
+)
 from app.support.parcel.router import ParcelRouter, SiteRouter
-from app.support.parser.router import (CodeRouter,
-                                       # ImageRouter,
-                                       NameRouter, OrchestratorRouter, RawdataRouter,
-                                       RegistryRouter, StatusRouter)
+from app.support.parser.router import (
+    CodeRouter,
+    # ImageRouter,
+    NameRouter,
+    OrchestratorRouter,
+    RawdataRouter,
+    RegistryRouter,
+    StatusRouter,
+)
 from app.support.producer.router import ProducerRouter, ProducerTitleRouter
 from app.support.region.router import RegionRouter
 from app.support.seaweeds.router import SeaweedDirectRouter, SeaweedsRouter
@@ -75,14 +90,29 @@ from app.support.source.router import SourceRouter
 from app.support.subcategory.router import SubcategoryRouter
 from app.support.subregion.router import SubregionRouter
 from app.support.superfood.router import SuperfoodRouter
+
 # from app.support.color.router import ColorRouter
 from app.support.sweetness.router import SweetnessRouter
-from app.support.tasting.router import BaseIngredientRouter, BodyRouter, GlasswareRouter, ScaleRouter, TastingNoteRouter
+from app.support.tasting.router import (
+    BaseIngredientRouter,
+    BodyRouter,
+    GlasswareRouter,
+    ScaleRouter,
+    TastingNoteRouter,
+)
 from app.support.varietal.router import VarietalRouter
-from app.support.vintage.router import ClassificationRouter, DesignationRouter, VintageConfigRouter
-from app.support.vllm.router import TranslateHelperRouter, TranslateRawDataRouter, VllmRouter
+from app.support.vintage.router import (
+    ClassificationRouter,
+    DesignationRouter,
+    VintageConfigRouter,
+)
+from app.support.vllm.router import (
+    TranslateHelperRouter,
+    TranslateRawDataRouter,
+    VllmRouter,
+)
 
-logger.info('start initialisation')
+logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
 
@@ -92,23 +122,33 @@ db_manager = DatabaseManager()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
-        открытие асинхронных соединений с сервисами
+    открытие асинхронных соединений с сервисами
     """
     logger.remove()  # Удаляем стандартный обработчик
     std_id = logger.add(
-        sys.stdout, colorize=True,
+        sys.stdout,
+        colorize=True,
         format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | "
         "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
-        level="DEBUG", enqueue=True  # ВАЖНО: делает логирование неблокирующим (использует очередь)
+        level="DEBUG",
+        enqueue=True,  # ВАЖНО: делает логирование неблокирующим (использует очередь)
     )
-    log_id = logger.add("logs/app.log", rotation="100 MB", retention="10 days", compression="zip", enqueue=True)
-    logger.success('logger инициализирован')
+    log_id = logger.add(
+        "logs/app.log",
+        rotation="100 MB",
+        retention="10 days",
+        compression="zip",
+        enqueue=True,
+    )
+    logger.success("logger инициализирован")
     # db_manager = DatabaseManager()
     logger.info("Lifespan: Инициализация ресурсов...")
 
     try:
         await db_manager.check_connection()
-        logger.success(f"Lifespan: PostgreSQL соединение установлено (OK) {db_manager.connection_string}")
+        logger.success(
+            f"Lifespan: PostgreSQL соединение установлено (OK) {db_manager.connection_string}"
+        )
     except Exception as e:
         logger.critical(
             f"Lifespan: ОШИБКА ПОДКЛЮЧЕНИЯ К БД: {e}, {db_manager.connection_string=}"
@@ -130,7 +170,9 @@ async def lifespan(app: FastAPI):
     app.state.ch_client = ch_manager.client
     app.state.ch_repo_factory = ClickHouseRepositoryFactory(ch_manager.client)
     app.state.seaweed_fids_default = await get_dump(app.state.ch_client)
-    logger.success(f'заглушка для изображний инициализирована {app.state.seaweed_fids_default}')
+    logger.success(
+        f"заглушка для изображний инициализирована {app.state.seaweed_fids_default}"
+    )
     logger.success("✅ ClickHouse connected")
 
     # SEAWEED
@@ -163,28 +205,30 @@ async def lifespan(app: FastAPI):
     # except asyncio.CancelledError:
     #     pass
     await DatabaseManager.engine.dispose()
-    logger.success('DatabaseManager stopped')
+    logger.success("DatabaseManager stopped")
     await ch_manager.close()
-    logger.success('ChManager stopped')
+    logger.success("ChManager stopped")
     await sw_manager.stop()
-    logger.success('Seaweed stopped')
+    logger.success("Seaweed stopped")
     await service_manager.stop()
-    logger.success('ServiceManager stopped')
+    logger.success("ServiceManager stopped")
     # await redis_manager.disconnect()
     # logger.success('RedisManager stopped')
     logger.remove(std_id)
     logger.remove(log_id)
     await logger.complete()
-    print('logger closed')
+    print("logger closed")
 
-app = FastAPI(title="Hybrid PostgreSQL-Seaweed API",
-              lifespan=lifespan,
-              swagger_ui_parameters={
-                  "docExpansion": "none",  # Сворачивает всё: и теги, и операции
-                  "deepLinking": True,  # Позволяет копировать ссылки на конкретные методы
-                  "filter": True  # Полезный бонус: добавляет строку поиска в Swagger
-              }
-              )
+
+app = FastAPI(
+    title="Hybrid PostgreSQL-Seaweed API",
+    lifespan=lifespan,
+    swagger_ui_parameters={
+        "docExpansion": "none",  # Сворачивает всё: и теги, и операции
+        "deepLinking": True,  # Позволяет копировать ссылки на конкретные методы
+        "filter": True,  # Полезный бонус: добавляет строку поиска в Swagger
+    },
+)
 # middleware убирает префикс bearer из ответа если он попал туба по ощибке
 # app.add_middleware(FixAmisCookieMiddleware)
 
@@ -223,7 +267,8 @@ app.add_middleware(
     allow_origins=[
         "https://abc8888.ru",
         "http://localhost:5173",
-        "https://test.abc8888.ru"],
+        "https://test.abc8888.ru",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -231,10 +276,7 @@ app.add_middleware(
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # минимальный размер для сжатия
 
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=settings.SECRET_KEY
-)
+app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
 
 setup_starlette_admin(app, db_manager.engine)
 # log_all_admin_routes(app)
@@ -306,6 +348,7 @@ app.include_router(user_router)
 @app.get("/")
 async def read_root():
     return {"message": "Hybrid PostgreSQL (auth) + MongoDB (files) API"}
+
 
 # auth_site.mount_app(app)
 

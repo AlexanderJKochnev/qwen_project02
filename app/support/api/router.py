@@ -8,16 +8,20 @@ from fastapi import Depends, Query
 from app.auth.dependencies import get_current_api_user
 from app.core.config.project_config import settings, get_paging
 from app.core.schemas.base import PaginatedResponse
+
 # from app.core.utils.io_utils import ResponseStreaming
 # from app.core.services.seaweed_service import SeaweedsService
 # from app.core.utils.io_utils import ResponseStreaming
 from app.core.utils.pydantic_utils import orresponse
+
 # from app.mongodb import router as mongorouter
 from app.core.config.database.db_async import get_db
 from app.core.utils.common_utils import back_to_the_future, delta_data
+
 # from app.mongodb.models import FileListResponse
 # from app.mongodb.service import ThumbnailImageService
 from app.support.item.router import ItemRouter
+
 # from app.support.item.schemas import ItemApi
 from app.support.api.service import ApiService
 from app.support.item.repository import ItemRepository
@@ -32,7 +36,7 @@ class ApiRouter(ItemRouter):
     """
 
     def __init__(self):
-        super().__init__(prefix='/api', auth_dependency=get_current_api_user)
+        super().__init__(prefix="/api", auth_dependency=get_current_api_user)
         self.paginated_response = PaginatedResponse[dict]
         self.nonpaginated_response = List[self.read_schema]
         self.repo = ItemRepository
@@ -40,38 +44,60 @@ class ApiRouter(ItemRouter):
 
     def setup_routes(self):
         # вывод записей постранично
-        self.router.add_api_route("", self.get, methods=["GET"],
-                                  openapi_extra={'x-request-schema': None})
+        self.router.add_api_route(
+            "", self.get, methods=["GET"], openapi_extra={"x-request-schema": None}
+        )
         # вывод всех записей CONTRACT
-        self.router.add_api_route("/all", self.get_all, methods=["GET"],
-                                  response_model=List[dict],
-                                  openapi_extra={'x-request-schema': None})
+        self.router.add_api_route(
+            "/all",
+            self.get_all,
+            methods=["GET"],
+            response_model=List[dict],
+            openapi_extra={"x-request-schema": None},
+        )
         # поиск CONTRACT
-        self.router.add_api_route("/search_all", self.smart_search_all,
-                                  methods=["GET"],
-                                  openapi_extra={'x-request-schema': None}
-                                  )
+        self.router.add_api_route(
+            "/search_all",
+            self.smart_search_all,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
         # CONTRACT
-        self.router.add_api_route("/get_by_ids", self.search_by_ids,
-                                  methods=["GET"],
-                                  # response_model=List[dict],
-                                  openapi_extra={'x-request-schema': None}
-                                  )
+        self.router.add_api_route(
+            "/get_by_ids",
+            self.search_by_ids,
+            methods=["GET"],
+            # response_model=List[dict],
+            openapi_extra={"x-request-schema": None},
+        )
         # CONTRACT
-        self.router.add_api_route("/{id}", self.get_api, methods=["GET"],
-                                  # response_model=dict,
-                                  openapi_extra={'x-request-schema': None})
+        self.router.add_api_route(
+            "/{id}",
+            self.get_api,
+            methods=["GET"],
+            # response_model=dict,
+            openapi_extra={"x-request-schema": None},
+        )
         # CONTRACT
-        self.router.add_api_route("/image/{id}", self.get_image_by_id, methods=["GET"],
-                                  openapi_extra={'x-request-schema': None},
-                                  )
+        self.router.add_api_route(
+            "/image/{id}",
+            self.get_image_by_id,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
         # NOT CONTRACT BUT JUST IN CASE
-        self.router.add_api_route("/thumbnail/{id}", self.get_thumbnail_by_id, methods=["GET"],
-                                  openapi_extra={'x-request-schema': None}, )
+        self.router.add_api_route(
+            "/thumbnail/{id}",
+            self.get_thumbnail_by_id,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
 
-    async def get_api(self, request: Request, id: int, session: AsyncSession = Depends(get_db)) -> dict:
+    async def get_api(
+        self, request: Request, id: int, session: AsyncSession = Depends(get_db)
+    ) -> dict:
         """
-             Получение одной записи по id.
+        Получение одной записи по id.
         """
         service = ApiService
         result = await service.get_item_api_view(request, id, session)
@@ -81,76 +107,100 @@ class ApiRouter(ItemRouter):
         return orresponse(result)
         # return result
 
-    async def get_all(self, request: Request,
-                      after_date: datetime = Query((datetime.now(timezone.utc) - relativedelta(years=2)).isoformat(),
-                                                   description="Дата в формате ISO 8601 (например, 2024-01-01T00:00:00Z)"),
-                      session: AsyncSession = Depends(get_db),
-                      limit: int = 20):
+    async def get_all(
+        self,
+        request: Request,
+        after_date: datetime = Query(
+            (datetime.now(timezone.utc) - relativedelta(years=2)).isoformat(),
+            description="Дата в формате ISO 8601 (например, 2024-01-01T00:00:00Z)",
+        ),
+        session: AsyncSession = Depends(get_db),
+        limit: int = 20,
+    ):
         """
-            Получение всех записей одним списком после указанной даты.
-            Может быть очень тяжелым запросом
+        Получение всех записей одним списком после указанной даты.
+        Может быть очень тяжелым запросом
         """
         try:
             after_date = back_to_the_future(after_date)
             service = ApiService
             repository = ItemRepository
-            result = await service.get_list_api_view(request, after_date, repository, self.model, session)
+            result = await service.get_list_api_view(
+                request, after_date, repository, self.model, session
+            )
             return orresponse(result)
             # return result
 
         except Exception as e:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                                detail=f"Internal server error. {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Internal server error. {e}",
+            )
 
-    async def get(self, request: Request,
-                  after_date: datetime = Query(delta,
-                                               description="Дата в формате ISO 8601 (например, 2024-01-01T00:00:00Z)"),
-                  page: int = Query(1, ge=1),
-                  page_size: int = Query(paging.get('def', 20),
-                                         ge=paging.get('min', 1),
-                                         le=paging.get('max', 1000)),
-                  session: AsyncSession = Depends(get_db)
-                  ):
+    async def get(
+        self,
+        request: Request,
+        after_date: datetime = Query(
+            delta,
+            description="Дата в формате ISO 8601 (например, 2024-01-01T00:00:00Z)",
+        ),
+        page: int = Query(1, ge=1),
+        page_size: int = Query(
+            paging.get("def", 20), ge=paging.get("min", 1), le=paging.get("max", 1000)
+        ),
+        session: AsyncSession = Depends(get_db),
+    ):
         """
-            Получение постранично всех записей после заданной даты.
+        Получение постранично всех записей после заданной даты.
         """
         # print(f"📥 GET request for {self.model.__name__} from")
         after_date = back_to_the_future(after_date)
         service = ApiService
-        response = await service.get_list_api_view_page(request, after_date, page, page_size, self.repo, self.model,
-                                                        session)
+        response = await service.get_list_api_view_page(
+            request, after_date, page, page_size, self.repo, self.model, session
+        )
         # result = self.paginated_response(**response)
         return orresponse(response)
 
-    async def search_by_ids(self, request: Request, search: str = Query(
-            None, description="Поисковый запрос. В случае пустого запроса будут выведены все данные "
-    ),
-            session: AsyncSession = Depends(get_db)):
+    async def search_by_ids(
+        self,
+        request: Request,
+        search: str = Query(
+            None,
+            description="Поисковый запрос. В случае пустого запроса будут выведены все данные ",
+        ),
+        session: AsyncSession = Depends(get_db),
+    ):
         """
-            Получение записей по ids.
-            Может быть очень тяжелым запросом
+        Получение записей по ids.
+        Может быть очень тяжелым запросом
         """
         try:
             service = ApiService
             repository = ItemRepository
-            result = await service.get_list_api_view_ids(request, search, repository, self.model, session)
+            result = await service.get_list_api_view_ids(
+                request, search, repository, self.model, session
+            )
             return orresponse(result)
         except Exception as e:
             raise HTTPException(status_code=500, detail=e)
 
-    async def smart_search_all(self, request: Request,
-                               search: str = Query(None, description="Поисковый запрос"
-                                                   ),
-                               session: AsyncSession = Depends(get_db),
-                               ):
+    async def smart_search_all(
+        self,
+        request: Request,
+        search: str = Query(None, description="Поисковый запрос"),
+        session: AsyncSession = Depends(get_db),
+    ):
         """
-            поисковый запрос по хэш индексу
+        поисковый запрос по хэш индексу
         """
         try:
             limit = 20
             service = ApiService
             # repository = ItemRepository
-            response = await service.execute_smart_search(request, search, session, limit)
+            response = await service.execute_smart_search(
+                request, search, session, limit
+            )
             return orresponse(response)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f'{e}')
+            raise HTTPException(status_code=500, detail=f"{e}")

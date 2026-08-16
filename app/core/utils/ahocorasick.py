@@ -1,6 +1,6 @@
 # app.core.utils.ahocorassick.py
 """
-     алгоритм поиска aho corasick
+алгоритм поиска aho corasick
 """
 import asyncio
 import ahocorasick
@@ -13,14 +13,14 @@ _extractors = {}
 _lock = asyncio.Lock()
 
 
-async def get_extractor(task_type: str,
-                        session: AsyncSession,
-                        db_filter: dict) -> ahocorasick.Automaton:
+async def get_extractor(
+    task_type: str, session: AsyncSession, db_filter: dict
+) -> ahocorasick.Automaton:
     """
     Ленивая инициализация нужного бора. При первом вызове загружает данные из БД.
     """
     global _extractors
-    translatehelpservice = get_service('TranslateHelper')
+    translatehelpservice = get_service("TranslateHelper")
     if task_type not in _extractors:
         async with _lock:
             # Double-check под блокировкой для безопасного асинхронного доступа
@@ -94,7 +94,7 @@ def get_translations_with_aho_old(text: str, auto: ahocorasick.Automaton) -> dic
     for end_idx, (word_len, translation_data) in auto.iter(lower_text):
         start_idx = end_idx - word_len + 1
         # Извлекаем оригинальное написание слова из исходного текста
-        original_word = text[start_idx: end_idx + 1]
+        original_word = text[start_idx : end_idx + 1]
 
         # Гарантируем, что на выходе будет set, даже если в БД лежит одиночная строка
         if isinstance(translation_data, (set, list)):
@@ -120,11 +120,16 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
     for end_idx, (word_len, translation_data) in auto.iter(lower_text):
         start_idx = end_idx - word_len + 1
         all_matches.append(
-            {'start': start_idx, 'end': end_idx, 'len': word_len, 'data': translation_data}
+            {
+                "start": start_idx,
+                "end": end_idx,
+                "len": word_len,
+                "data": translation_data,
+            }
         )
 
     # Шаг 2: Сортируем от самых длинных к коротким
-    all_matches.sort(key=lambda x: (-x['len'], x['start']))
+    all_matches.sort(key=lambda x: (-x["len"], x["start"]))
 
     # Шаг 3: Массив флагов для отслеживания занятых символов текста
     # Длина равна длине текста, изначально все символы свободны (False)
@@ -133,13 +138,13 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
     hints = {}
 
     for match in all_matches:
-        start, end = match['start'], match['end']
+        start, end = match["start"], match["end"]
 
         # Проверяем, свободен ли ХОТЯ БЫ ОДИН символ для этого слова.
         # Если слово ПОЛНОСТЬЮ внутри уже занятого отрезка, any() вернет True,
         # и мы инвертируем это в False (пропускаем).
         # Если это пересечение краями (что редко для токенов слов), мы его тоже не берем.
-        if any(occupied[start:end + 1]):
+        if any(occupied[start : end + 1]):
             continue
 
         # Отмечаем символы этого совпадения как занятые
@@ -147,8 +152,8 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
             occupied[i] = True
 
         # Шаг 4: Формируем финальный словарь подсказок
-        original_word = text[start: end + 1]
-        translation_data = match['data']
+        original_word = text[start : end + 1]
+        translation_data = match["data"]
 
         if isinstance(translation_data, (set, list)):
             current_set = set(translation_data)
@@ -163,13 +168,15 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
     return hints
 
 
-async def refresh_extractor(task_type: str, session: AsyncSession, db_filter: dict) -> None:
+async def refresh_extractor(
+    task_type: str, session: AsyncSession, db_filter: dict
+) -> None:
     """
     Принудительное обновление конкретного бора.
     Загружает актуальные данные из БД и атомарно заменяет старый бор в памяти.
     """
     global _extractors
-    translatehelpservice = get_service('TranslateHelper')
+    translatehelpservice = get_service("TranslateHelper")
     async with _lock:
         # 1. Загружаем свежие данные из базы данных
         term_to_data = await translatehelpservice.get_dict(session, db_filter)
@@ -179,7 +186,7 @@ async def refresh_extractor(task_type: str, session: AsyncSession, db_filter: di
         new_auto = ahocorasick.Automaton()
         if term_to_data:
             for term, val in term_to_data.items():
-                if task_type == 'cleaner':
+                if task_type == "cleaner":
                     if isinstance(val, (list, set, tuple)):
                         val = str(next(iter(val))) if val else ""
                     else:

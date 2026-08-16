@@ -1,19 +1,26 @@
 # app.core.utils.rembg_import.py
 """
-    переделываем
+переделываем
 """
 from loguru import logger
 import os
 from typing import Optional, Type
-logger.info('before import onnxruntime modules')
+
+logger.info("before import onnxruntime modules")
 import onnxruntime as ort  # NOQA: F401, E402
-logger.info('before import rembg modules')
+
+logger.info("before import rembg modules")
 # строка ниже - продублировать в DockerFile - прогрев кэша на этапе сборки контейнера
-from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1  # NOQA: F401, E402
-logger.info('after import rembg modules')
+from rembg.sessions import (
+    BaseSession,
+    SiluetaSession as SiluetaSession1,
+    U2netSession as U2netSession1,
+)  # NOQA: F401, E402
+
+logger.info("after import rembg modules")
 
 
-class RembgSession():
+class RembgSession:
     @classmethod
     def download_models(cls, *args, **kwargs):
         """
@@ -104,6 +111,7 @@ def get_remove():
     global _rembg_remove
     if _rembg_remove is None:
         from rembg import remove  # NOQA: F401
+
         _rembg_remove = remove
     return _rembg_remove
 
@@ -112,5 +120,6 @@ def get_new_session():
     global _rembg_new_session
     if _rembg_new_session is None:
         from rembg import new_session  # noqa: F401
+
         _rembg_new_session = new_session
     return _rembg_new_session

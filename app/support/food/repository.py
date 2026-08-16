@@ -17,10 +17,12 @@ class FoodRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id,
             Drink.id == DrinkFood.drink_id,
-            DrinkFood.food_id == id
+            DrinkFood.food_id == id,
         )
 
     @classmethod
     def get_query(cls, model: ModelType):
         # Добавляем загрузку связи с relationships
-        return select(Food).options(selectinload(Food.drink_associations).joinedload(DrinkFood.drink))
+        return select(Food).options(
+            selectinload(Food.drink_associations).joinedload(DrinkFood.drink)
+        )

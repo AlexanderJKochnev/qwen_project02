@@ -9,12 +9,29 @@ T = TypeVar("T", bound=BaseModel)
 fake = Faker()
 
 # Маппинг полей на функции Faker
-FAKER_MAPPING = {'name': fake.name, 'email': fake.email, 'first_name': fake.first_name, 'last_name': fake.last_name,
-                 'address': fake.address, 'city': fake.city, 'country': fake.country, 'zip_code': fake.zipcode,
-                 'phone': fake.phone_number, 'title': fake.sentence, 'description': fake.text, 'text': fake.text,
-                 'username': fake.user_name, 'password': fake.password, 'url': fake.url, 'company': fake.company,
-                 'job': fake.job, 'date': fake.date, 'time': fake.time, 'datetime': fake.date_time,
-                 'timestamp': lambda: fake.unix_time(), }
+FAKER_MAPPING = {
+    "name": fake.name,
+    "email": fake.email,
+    "first_name": fake.first_name,
+    "last_name": fake.last_name,
+    "address": fake.address,
+    "city": fake.city,
+    "country": fake.country,
+    "zip_code": fake.zipcode,
+    "phone": fake.phone_number,
+    "title": fake.sentence,
+    "description": fake.text,
+    "text": fake.text,
+    "username": fake.user_name,
+    "password": fake.password,
+    "url": fake.url,
+    "company": fake.company,
+    "job": fake.job,
+    "date": fake.date,
+    "time": fake.time,
+    "datetime": fake.date_time,
+    "timestamp": lambda: fake.unix_time(),
+}
 
 
 def generate_test_data(model: Type[T], n: int) -> List[Dict[str, Any]]:
@@ -38,7 +55,9 @@ def generate_test_data(model: Type[T], n: int) -> List[Dict[str, Any]]:
         for field_name in model.model_fields:
             if field_name in FAKER_MAPPING:
                 setattr(
-                    RealisticFactory, field_name, classmethod(lambda cls, f=FAKER_MAPPING[field_name]: f())
+                    RealisticFactory,
+                    field_name,
+                    classmethod(lambda cls, f=FAKER_MAPPING[field_name]: f()),
                 )
 
     # Генерируем данные
@@ -46,7 +65,7 @@ def generate_test_data(model: Type[T], n: int) -> List[Dict[str, Any]]:
 
 
 def generate_custom_test_data(
-        model: Type[T], n: int, field_overrides: Optional[Dict[str, Any]] = None
+    model: Type[T], n: int, field_overrides: Optional[Dict[str, Any]] = None
 ) -> List[Dict[str, Any]]:
     """
     Генерирует тестовые данные с кастомными значениями для определенных полей.
@@ -69,7 +88,9 @@ def generate_custom_test_data(
         for field_name, value in field_overrides.items():
             if callable(value):
                 # Если значение - callable, создаем свойство
-                setattr(CustomFactory, field_name, classmethod(lambda cls, v=value: v()))
+                setattr(
+                    CustomFactory, field_name, classmethod(lambda cls, v=value: v())
+                )
             else:
                 # Иначе используем фиксированное значение
                 setattr(CustomFactory, field_name, value)
@@ -80,6 +101,7 @@ def generate_custom_test_data(
 
 # Пример использования
 if __name__ == "__main__":
+
     class Address(BaseModel):
         street: str
         city: str

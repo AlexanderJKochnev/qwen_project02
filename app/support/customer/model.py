@@ -1,9 +1,15 @@
 # app/support/customer/model.py
 from __future__ import annotations
 
-from sqlalchemy.orm import (Mapped, relationship)
+from sqlalchemy.orm import Mapped, relationship
 
-from app.core.models.base_model import (Base, BaseAt, str_null_index, str_null_true, str_uniq)
+from app.core.models.base_model import (
+    Base,
+    BaseAt,
+    str_null_index,
+    str_null_true,
+    str_uniq,
+)
 
 
 class Customer(Base, BaseAt):

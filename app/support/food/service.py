@@ -14,13 +14,20 @@ class FoodService(Service):
 
     @classmethod
     async def create_relation(
-            cls, data: FoodCreateRelation, repository: Type[FoodRepository], model: Type[Food],
-            session: AsyncSession, **kwargs) -> FoodRead:
+        cls,
+        data: FoodCreateRelation,
+        repository: Type[FoodRepository],
+        model: Type[Food],
+        session: AsyncSession,
+        **kwargs
+    ) -> FoodRead:
         # pydantic model -> dict
-        food_data: dict = data.model_dump(exclude={'superfood'}, exclude_unset=True)
+        food_data: dict = data.model_dump(exclude={"superfood"}, exclude_unset=True)
         if data.superfood:
-            result, _ = await SuperfoodService.get_or_create(data.superfood, SuperfoodRepository, Superfood, session)
-            food_data['superfood_id'] = result.id
+            result, _ = await SuperfoodService.get_or_create(
+                data.superfood, SuperfoodRepository, Superfood, session
+            )
+            food_data["superfood_id"] = result.id
         food = FoodCreate(**food_data)
         result, _ = await cls.get_or_create(food, FoodRepository, Food, session)
         return result

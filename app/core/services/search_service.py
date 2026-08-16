@@ -1,6 +1,6 @@
 # app.core.service.search_service.py
 """
-    базовый класс для полнотекстового поиска
+базовый класс для полнотекстового поиска
 """
 from fastapi import Request
 from typing import NamedTuple, Optional
@@ -12,20 +12,24 @@ from app.core.utils.fts_tokenizer import tokenized_string
 
 class CleanedSearchQuery(NamedTuple):
     """
-        сценарии для поиска
+    сценарии для поиска
     """
+
     scenario: int
     fts_query: Optional[str] = None
     like_term: Optional[str] = None
-    cursor: Optional[int] = None    # курсор для пагинации
+    cursor: Optional[int] = None  # курсор для пагинации
 
 
 class SearchService:
     """
-        класс для полнотекстового поиска
+    класс для полнотекстового поиска
     """
+
     @staticmethod
-    def prepare_query(user_input: str, cursor: Optional[int] = None) -> Optional[CleanedSearchQuery]:
+    def prepare_query(
+        user_input: str, cursor: Optional[int] = None
+    ) -> Optional[CleanedSearchQuery]:
         """
         Анализирует строку ввода, очищает ее и определяет сценарий поиска.
         """
@@ -46,7 +50,9 @@ class SearchService:
         # Сценарий 1: Введено ровно одно слово (пробела на конце нет)
         if len(words) == 1 and not has_trailing_space:
             # Превращаем в префиксный FTS-запрос: 'слово':*
-            return CleanedSearchQuery(scenario=1, fts_query=f"{words[0]}:*", cursor=cursor)
+            return CleanedSearchQuery(
+                scenario=1, fts_query=f"{words[0]}:*", cursor=cursor
+            )
 
         # Сценарий 2: Несколько слов (или одно) с пробелом на конце
         if has_trailing_space:
@@ -59,14 +65,22 @@ class SearchService:
         fts_part = " & ".join(f"{w}" for w in words[:-1])
         like_part = words[-1]
 
-        return CleanedSearchQuery(scenario=3, fts_query=fts_part, like_term=like_part, cursor=cursor)
+        return CleanedSearchQuery(
+            scenario=3, fts_query=fts_part, like_term=like_part, cursor=cursor
+        )
 
     @classmethod
-    async def search_items(cls, request: Request, search_str: str, limit: int,
-                           repository: SearchRepository, model,
-                           session: AsyncSession):
+    async def search_items(
+        cls,
+        request: Request,
+        search_str: str,
+        limit: int,
+        repository: SearchRepository,
+        model,
+        session: AsyncSession,
+    ):
         """
-            main method of search by fts index
+        main method of search by fts index
         """
         query_data: CleanedSearchQuery | None = cls.prepare_query(search_str)
         result = await repository.search_all(query_data, model, session, limit)
@@ -74,10 +88,15 @@ class SearchService:
 
     @classmethod
     async def search_items_keyset(
-        cls, search_str: str, limit: int, cursor: Optional[int],  # Принимаем last_id от фронтенда
-        repository: SearchRepository, model, session: AsyncSession
+        cls,
+        search_str: str,
+        limit: int,
+        cursor: Optional[int],  # Принимаем last_id от фронтенда
+        repository: SearchRepository,
+        model,
+        session: AsyncSession,
     ) -> dict:
-        """ поиск со смещенимем по keyset"""
+        """поиск со смещенимем по keyset"""
 
         query_data = cls.prepare_query(search_str, cursor=cursor)
 

@@ -8,25 +8,25 @@ from app.core.config.project_config import settings
 async def test_send_email_success():
     """Тест успешной отправки электронного письма"""
     email_sender = EmailSender()
-    
+
     # Проверяем, что настройки загружаются корректно
     assert email_sender.smtp_host == settings.EMAIL_HOST
     assert email_sender.smtp_port == settings.EMAIL_PORT
     assert email_sender.username == settings.EMAIL_USERNAME
     assert email_sender.password == settings.EMAIL_PASSWORD
     assert email_sender.from_email == settings.EMAIL_FROM
-    
+
     # Mock the SMTP connection to avoid actual email sending
-    with patch('aiosmtplib.send') as mock_send:
+    with patch("aiosmtplib.send") as mock_send:
         mock_send.return_value = AsyncMock()
-        
+
         # Test sending an email
         await email_sender.send_email(
             to_email="test@example.com",
             subject="Тестовое уведомление",
-            body="Тестовое сообщение для проверки работы email-уведомлений"
+            body="Тестовое сообщение для проверки работы email-уведомлений",
         )
-        
+
         # Verify that aiosmtplib.send was called
         assert mock_send.called
 
@@ -35,7 +35,7 @@ async def test_send_email_success():
 async def test_email_sender_configuration():
     """Тест конфигурации EmailSender с реальными настройками"""
     email_sender = EmailSender()
-    
+
     # Проверяем, что настройки загружаются из конфигурации
     assert email_sender.smtp_host == settings.EMAIL_HOST
     assert email_sender.smtp_port == settings.EMAIL_PORT

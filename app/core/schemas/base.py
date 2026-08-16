@@ -22,22 +22,27 @@ from pydantic import BaseModel as BaseOrigin, ConfigDict, model_serializer
 
 class BaseModel(BaseOrigin):
     """
-         вводим метод для получения только обязательных полей и регистрацию моделей
+    вводим метод для получения только обязательных полей и регистрацию моделей
     """
-    model_config = ConfigDict(from_attributes=True, arbitrary_types_allowed=True, extra='ignore')
+
+    model_config = ConfigDict(
+        from_attributes=True, arbitrary_types_allowed=True, extra="ignore"
+    )
 
     def __init_subclass__(cls, **kwargs):
         # Автоматическая регистрация всех не-абстрактных классов
-        if not getattr(cls, '__abstract__', False):
+        if not getattr(cls, "__abstract__", False):
             key = cls.__name__.lower()
-            register_pyschema(key, cls)  # print(f"✅ Зарегистрирована схема: {cls.__name__} -> ключ: '{key}'")
+            register_pyschema(
+                key, cls
+            )  # print(f"✅ Зарегистрирована схема: {cls.__name__} -> ключ: '{key}'")
 
     def get_required_structure(self, deep: bool = False) -> dict:
-        """ Рекурсивно получает структуру только с обязательными полями
-            deep = true - поиск во вложенных моделях
+        """Рекурсивно получает структуру только с обязательными полями
+        deep = true - поиск во вложенных моделях
         """
         result = {}
-        EXCLUDE_LIST = ['id', 'pk', 'uuid', 'uid']  # исключает счетчики
+        EXCLUDE_LIST = ["id", "pk", "uuid", "uid"]  # исключает счетчики
         for field_name, field_info in self.model_fields.items():
             if field_name in EXCLUDE_LIST:
                 continue
@@ -57,7 +62,8 @@ T = TypeVar("T")
 
 
 class PkSchema(BaseModel):
-    """ только счетчик """
+    """только счетчик"""
+
     id: int
 
 
@@ -74,12 +80,14 @@ class DateSchema(BaseModel):
 
 
 class UniqueSchema(BaseModel):
-    """ только уникальные поля """
+    """только уникальные поля"""
+
     name: str
 
 
 class DescriptionSchema(BaseModel):
-    """ добавлять поля описаний на других языках """
+    """добавлять поля описаний на других языках"""
+
     description: Optional[str] = None
     description_ru: Optional[str] = None
     description_fr: Optional[str] = None
@@ -100,7 +108,8 @@ class DescriptionExcludeSchema(BaseModel):
 
 
 class NameSchema(BaseModel):
-    """ добавлять поля на других языках """
+    """добавлять поля на других языках"""
+
     name: Optional[str] = None
     name_ru: Optional[str] = None
     name_fr: Optional[str] = None
@@ -128,6 +137,7 @@ class CreateSchema(LangSchema):
     """
     остальные поля добавить через CustomCreateSchema
     """
+
     name: str
 
 
@@ -147,6 +157,7 @@ class UpdateSchema(LangSchema):
     """
     остальные поля добавить через CustomUpdateSchema
     """
+
     name: Optional[str] = None
 
 
@@ -180,6 +191,7 @@ class FullSchema(ReadSchema, DateSchema):
     """
     образец - неиспользовать делать DrinkFullSchema(DrinkRead, LangSchema)
     """
+
     pass
 
 
@@ -188,6 +200,7 @@ class ListResponse(BaseModel, Generic[T]):
     просто список instances без пагнинации
     использовать в endpoints - вместо Generic[T] подствлять <model>Read
     """
+
     items: List[T]
 
 
@@ -199,6 +212,7 @@ class PaginatedResponse(BaseOrigin, Generic[T]):
     """
     использовать в endpoints - вместо Generic[T] подствлять <model>Read
     """
+
     items: List[T]
     total: Optional[int] = None
     page: Optional[int] = None
@@ -225,26 +239,30 @@ class IndexFillResponse(BaseModel):
     index: Optional[bool] = False
     number_of_records: Optional[int] = 0
     message: Optional[str] = None
+
+
 # ---------------------NEW VIEWS--------------------------
 
 
 class ListView(PkSchema):
     """
-        id, name
-        может быть еще что-то добавить из общих полей?
+    id, name
+    может быть еще что-то добавить из общих полей?
     """
+
     name: str
 
 
 class DetailView(PkSchema):
-    """
-    """
+    """ """
+
     name: str
     description: Optional[str] = None
 
 
 class ColorMixin(BaseModel):
     """
-        color field in hex
+    color field in hex
     """
+
     color: Optional[str] = None

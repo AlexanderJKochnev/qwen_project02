@@ -10,10 +10,11 @@ from app.core.config.project_config import get_path_to_root
 
 
 class ConfigDataBase(BaseSettings):
-    """ Postgresql Database Setting """
-    model_config = SettingsConfigDict(env_file=get_path_to_root(),
-                                      env_file_encoding='utf-8',
-                                      extra='ignore')
+    """Postgresql Database Setting"""
+
+    model_config = SettingsConfigDict(
+        env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"
+    )
 
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
@@ -29,10 +30,10 @@ class ConfigDataBase(BaseSettings):
     # НАСТРОЙКИ СОЕДИНЕНИЯ
     POOL_SIZE: int = 5
     MAX_OVERFLOW: int = 10
-    DRIVER: str = 'psycopg_async'  # asyncpg
+    DRIVER: str = "psycopg_async"  # asyncpg
     # закрывает зависшие соединения
     POOL_RECYCLE: int = 3600
-    OLLAMA_HOST: str = 'http://localhost:11434'
+    OLLAMA_HOST: str = "http://localhost:11434"
     OLLAMA_TIMEOUT: float = 60.0
 
     @property
@@ -42,9 +43,11 @@ class ConfigDataBase(BaseSettings):
         :return:
         :rtype:
         """
-        return (f"postgresql+{self.DRIVER}://{self.POSTGRES_USER}:"
-                f"{self.POSTGRES_PASSWORD}@{self.PGBOUNCER_CONTAINER_NAME}:"
-                f"{self.PGBOUNCER_PORT}/{self.POSTGRES_DB}")
+        return (
+            f"postgresql+{self.DRIVER}://{self.POSTGRES_USER}:"
+            f"{self.POSTGRES_PASSWORD}@{self.PGBOUNCER_CONTAINER_NAME}:"
+            f"{self.PGBOUNCER_PORT}/{self.POSTGRES_DB}"
+        )
         """
         return (
             f"postgresql+{self.DRIVER}://{self.POSTGRES_USER}:"
@@ -71,5 +74,4 @@ settings_db = ConfigDataBase()
 
 
 def get_auth_data():
-    return {"secret_key": settings_db.SECRET_KEY,
-            "algorithm": settings_db.ALGORITHM}
+    return {"secret_key": settings_db.SECRET_KEY, "algorithm": settings_db.ALGORITHM}

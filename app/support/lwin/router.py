@@ -15,15 +15,24 @@ class LwinRouter(BaseRouter):
         # self.service = LwinService
         # self.repo = LwinRepository
 
-    async def create(self, data: LwinCreate, session: AsyncSession = Depends(get_db)) -> LwinRead:
+    async def create(
+        self, data: LwinCreate, session: AsyncSession = Depends(get_db)
+    ) -> LwinRead:
         return await super().create(data, session)
 
-    async def patch(self, id: int, data: LwinUpdate,
-                    background_tasks: BackgroundTasks,
-                    session: AsyncSession = Depends(get_db)):
+    async def patch(
+        self,
+        id: int,
+        data: LwinUpdate,
+        background_tasks: BackgroundTasks,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().patch(id, data, background_tasks, session)
 
-    async def update_or_create(self, data: LwinCreate,
-                               background_tasks: BackgroundTasks,
-                               session: AsyncSession = Depends(get_db)):
+    async def update_or_create(
+        self,
+        data: LwinCreate,
+        background_tasks: BackgroundTasks,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().update_or_create(data, background_tasks, session)

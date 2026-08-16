@@ -1,8 +1,8 @@
 # app/core/repositories/sqlalchemy_repository.py
 """
-    переделать на ._mapping (.mappings().all()) (в результате словарь вместо объекта)
-    get_all     result.mappings().all()
-    get_by_id   result.scalar_one_or_none()
+переделать на ._mapping (.mappings().all()) (в результате словарь вместо объекта)
+get_all     result.mappings().all()
+get_by_id   result.scalar_one_or_none()
 """
 from abc import ABCMeta
 from datetime import datetime
@@ -10,8 +10,20 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
-from sqlalchemy import (and_, delete, desc, func, insert, inspect, or_, Row, RowMapping, select,
-                        Select, update)
+from sqlalchemy import (
+    and_,
+    delete,
+    desc,
+    func,
+    insert,
+    inspect,
+    or_,
+    Row,
+    RowMapping,
+    select,
+    Select,
+    update,
+)
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,8 +35,9 @@ from app.core.models.base_model import get_model_by_name
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
+
 # from sqlalchemy.sql.elements import ColumnElement
-from app.core.utils.alchemy_utils import (get_field_list, get_sql_search)
+from app.core.utils.alchemy_utils import get_field_list, get_sql_search
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
@@ -38,8 +51,8 @@ class RepositoryMeta(ABCMeta):
     def __new__(cls, name, bases, attrs):
         new_class = super().__new__(cls, name, bases, attrs)
         # Регистрируем сам класс, а не его экземпляр
-        if not attrs.get('__abstract__', False):
-            key = name.lower().replace('repository', '')
+        if not attrs.get("__abstract__", False):
+            key = name.lower().replace("repository", "")
             register_repo(key, new_class)
             # cls._registry[key] = new_class  # ← Сохраняем класс!
         return new_class
@@ -52,7 +65,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     @staticmethod
     def get_related_model(model: ModelType):
         """
-            получение связанной модели
+        получение связанной модели
         """
         related_model_name = get_child(model)
         if not related_model_name:
@@ -63,31 +76,35 @@ class Repository(Background, metaclass=RepositoryMeta):
         return get_model_by_name(child_model_name.capitalize())
 
     @classmethod
-    async def get_related_model_instances(cls, id: int, model: ModelType,
-                                          session: AsyncSession,
-                                          add: bool = True) -> List[ModelType] | None:
+    async def get_related_model_instances(
+        cls, id: int, model: ModelType, session: AsyncSession, add: bool = True
+    ) -> List[ModelType] | None:
         """
-            получение связанных завписей из related model
-            РАЗОБРАТЬСЯ ЧТО ЭТО И ЗАЧЕМ
+        получение связанных завписей из related model
+        РАЗОБРАТЬСЯ ЧТО ЭТО И ЗАЧЕМ
         """
         related_model = cls.get_related_model(model)
         if not related_model:
-            logger.warning(f'{model.__name__} no more related model')
+            logger.warning(f"{model.__name__} no more related model")
             return None
         related_repo: Type[Repository] = get_repo(related_model)
-        foreign_key = f'{model.__name__.lower()}_id'
-        if add:     # если вызов из метода create - пытаемся добавить:
+        foreign_key = f"{model.__name__.lower()}_id"
+        if add:  # если вызов из метода create - пытаемся добавить:
             try:
-                new_data_dict = {foreign_key: id, 'name': None}
+                new_data_dict = {foreign_key: id, "name": None}
                 new_data = related_model(**new_data_dict)
                 result = await related_repo.create(new_data, related_model, session)
                 if result:
-                    logger.success(f'запись {result.id} успешно добавлена в {related_model.__name__}')
+                    logger.success(
+                        f"запись {result.id} успешно добавлена в {related_model.__name__}"
+                    )
                 return result
             except Exception as e:
-                logger.error(f'запись {new_data_dict} не добалена в таблицу {related_model.__name__}. Это не ошибка, '
-                             f'{e}')
-        else:   # если вызов из метода delete - пытаемся удалить записи из связанных таблиц (а те в свою очередь из)
+                logger.error(
+                    f"запись {new_data_dict} не добалена в таблицу {related_model.__name__}. Это не ошибка, "
+                    f"{e}"
+                )
+        else:  # если вызов из метода delete - пытаемся удалить записи из связанных таблиц (а те в свою очередь из)
             filter = {foreign_key: id}
             stmt = select(related_model).filter_by(**filter)
             result = await cls.nonpagination(stmt, session)
@@ -96,31 +113,33 @@ class Repository(Background, metaclass=RepositoryMeta):
                     try:
                         await related_repo.delete(instance, session)
                     except Exception as e:
-                        logger.error(f'ошибка удаления записи {related_model.__name__} {instance.id}, {e}')
+                        logger.error(
+                            f"ошибка удаления записи {related_model.__name__} {instance.id}, {e}"
+                        )
         return result
 
     @classmethod
     async def get_count(cls, query: Select, session: AsyncSession):
-        """ ПОДСЧЕТ ОБЩЕГО КОЛ-ВА ЗАПИСЕЙ В СЛОЖНЫХ ЗАПРОСАХ (С ФИЛЬТРАМИ)"""
-        return (await session.execute(
-                select(func.count()).select_from(query.subquery())
-                )).scalar()
+        """ПОДСЧЕТ ОБЩЕГО КОЛ-ВА ЗАПИСЕЙ В СЛОЖНЫХ ЗАПРОСАХ (С ФИЛЬТРАМИ)"""
+        return (
+            await session.execute(select(func.count()).select_from(query.subquery()))
+        ).scalar()
 
     @classmethod
     def get_query(cls, model: ModelType) -> Select:
         """
-            Переопределяемый метод.
-            Возвращает select() с полными selectinload.
-            По умолчанию — без связей.
+        Переопределяемый метод.
+        Возвращает select() с полными selectinload.
+        По умолчанию — без связей.
         """
         return select(model)
 
     @classmethod
-    def get_short_query(cls, model: ModelType, fields: tuple = ('id', 'name')):
+    def get_short_query(cls, model: ModelType, fields: tuple = ("id", "name")):
         """
-            Возвращает список модели только с нужными полями остальные None
-            - использовать для list_view и вообще где только можно.
-            для моделей с зависимостями - переопределить
+        Возвращает список модели только с нужными полями остальные None
+        - использовать для list_view и вообще где только можно.
+        для моделей с зависимостями - переопределить
         """
         fields = get_field_list(model, starts=fields)
         return select(model).options(load_only(*fields))
@@ -128,17 +147,19 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     def get_repr_query(cls, model: ModelType):
         """
-            запроc для загрузки relationships полей испольуемых в query
-            по умолчанию без них
-            select(model).options(selectinload(model.drinks))
+        запроc для загрузки relationships полей испольуемых в query
+        по умолчанию без них
+        select(model).options(selectinload(model.drinks))
         """
         return select(model)
 
     @classmethod
-    async def pagination(cls, stmt: Select, skip: int, limit: int, session: AsyncSession):
+    async def pagination(
+        cls, stmt: Select, skip: int, limit: int, session: AsyncSession
+    ):
         """
-            получает запрос, сдвиг и размер страницы, сессию
-            возвращает список instances и кол-во записей
+        получает запрос, сдвиг и размер страницы, сессию
+        возвращает список instances и кол-во записей
         """
         # count_stmt = select(func.count()).select_from(stmt)
         # total = await session.scalar(count_stmt) or 0
@@ -152,17 +173,21 @@ class Repository(Background, metaclass=RepositoryMeta):
         return items, total
 
     @classmethod
-    async def nonpagination(cls, stmt: Select, session: AsyncSession) -> List[ModelType]:
+    async def nonpagination(
+        cls, stmt: Select, session: AsyncSession
+    ) -> List[ModelType]:
         """
-            получает запрос
-            возвращает список instances
+        получает запрос
+        возвращает список instances
         """
         result = await session.scalars(stmt)
         return result.all()
 
     @classmethod
-    async def create(cls, obj: ModelType, model: ModelType, session: AsyncSession) -> ModelType:
-        """ создание записи """
+    async def create(
+        cls, obj: ModelType, model: ModelType, session: AsyncSession
+    ) -> ModelType:
+        """создание записи"""
         session.add(obj)
         await session.flush()
         await session.refresh(obj)
@@ -171,16 +196,17 @@ class Repository(Background, metaclass=RepositoryMeta):
         return obj
 
     @classmethod
-    async def bulk_create(cls, data: List[Dict], model: ModelType,
-                          session: AsyncSession) -> List[ModelType] | None:
-        """ быстрое массовое добавление записей из словаря
-            обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
-            поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
-            data = [
-                {"email": "user1@example.com", "username": "user1", "status": "active"},
-                {"email": "user2@example.com", "username": "user2", "status": "pending"},
-                {"email": "user3@example.com", "username": "user3", "status": "active"},
-            ]
+    async def bulk_create(
+        cls, data: List[Dict], model: ModelType, session: AsyncSession
+    ) -> List[ModelType] | None:
+        """быстрое массовое добавление записей из словаря
+        обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
+        поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
+        data = [
+            {"email": "user1@example.com", "username": "user1", "status": "active"},
+            {"email": "user2@example.com", "username": "user2", "status": "pending"},
+            {"email": "user3@example.com", "username": "user3", "status": "active"},
+        ]
         """
         if not data:
             return
@@ -194,15 +220,15 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def bulk_create_no_return(
         cls, data: List[Dict], model: ModelType, session: AsyncSession
     ) -> int:
-        """ быстрое массовое добавление записей из словаря
-            обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
-            поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
-            data = [
-                {"email": "user1@example.com", "username": "user1", "status": "active"},
-                {"email": "user2@example.com", "username": "user2", "status": "pending"},
-                {"email": "user3@example.com", "username": "user3", "status": "active"},
-            ]
-            ВОЗВРАЩАЕТ  true or false ДЛЯ БОЛЬШОГО КОЛИЧЕСТВА ДАННЫХ
+        """быстрое массовое добавление записей из словаря
+        обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
+        поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
+        data = [
+            {"email": "user1@example.com", "username": "user1", "status": "active"},
+            {"email": "user2@example.com", "username": "user2", "status": "pending"},
+            {"email": "user3@example.com", "username": "user3", "status": "active"},
+        ]
+        ВОЗВРАЩАЕТ  true or false ДЛЯ БОЛЬШОГО КОЛИЧЕСТВА ДАННЫХ
         """
         if not data or len(data) == 0:
             return 0
@@ -214,8 +240,11 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def bulk_create_no_return_orm(
-            cls, data: List[Dict[str, Any]], unique_fields: List[str], model: ModelType,
-            session: AsyncSession
+        cls,
+        data: List[Dict[str, Any]],
+        unique_fields: List[str],
+        model: ModelType,
+        session: AsyncSession,
     ) -> int:
         """
         Массовое добавление записей на чистом SQLAlchemy ORM.
@@ -235,7 +264,10 @@ class Repository(Background, metaclass=RepositoryMeta):
         # Конструкция values() автоматически мапит типы данных (включая многомерные массивы drow)
         # на основе колонок реальной таблицы.
         data_subquery = (
-            select(*[table.c[col] for col in data[0].keys()]).values(*data).subquery(name="incoming_data"))
+            select(*[table.c[col] for col in data[0].keys()])
+            .values(*data)
+            .subquery(name="incoming_data")
+        )
 
         # 2. Формируем условия для LEFT OUTER JOIN по уникальным полям
         # Итоговый вид: and_(table.c.word == data_subquery.c.word, table.c.origin == data_subquery.c.origin, ...)
@@ -248,7 +280,10 @@ class Repository(Background, metaclass=RepositoryMeta):
 
         # 4. Собираем SELECT-запрос, который выберет из входящих данных только те, которых еще нет в БД
         select_new_records_stmt = (
-            select(data_subquery).outerjoin(table, join_conditions).where(table.c[check_field].is_(None)))
+            select(data_subquery)
+            .outerjoin(table, join_conditions)
+            .where(table.c[check_field].is_(None))
+        )
 
         # 5. Передаем отфильтрованный результат в INSERT INTO ... SELECT
         insert_stmt = insert(table).from_select(
@@ -262,18 +297,19 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.rowcount
 
     @classmethod
-    async def bulk_update(cls, data: List[Dict], model: ModelType,
-                          session: AsyncSession) -> bool:
-        """ быстрое массовое обновление записей из словарей
-            data должны содержать id
-            data = [
-                    {'id': 104, 'seaweed_fids': ('20,cf5fefa821', '16,d0e133a318')},
-                    {'id': 105, 'seaweed_fids': ('17,d1a8908ae6', '20,d2ad06361d')},
-                    {'id': 106, 'seaweed_fids': ('21,d3f0b578f7', '20,d4cbc210a8')},
-                    ]
+    async def bulk_update(
+        cls, data: List[Dict], model: ModelType, session: AsyncSession
+    ) -> bool:
+        """быстрое массовое обновление записей из словарей
+        data должны содержать id
+        data = [
+                {'id': 104, 'seaweed_fids': ('20,cf5fefa821', '16,d0e133a318')},
+                {'id': 105, 'seaweed_fids': ('17,d1a8908ae6', '20,d2ad06361d')},
+                {'id': 106, 'seaweed_fids': ('21,d3f0b578f7', '20,d4cbc210a8')},
+                ]
         """
         # 1. получить редактируемые записи одним запросом
-        data_dict: dict = {item.pop('id'): item for item in data}
+        data_dict: dict = {item.pop("id"): item for item in data}
         ids = list(data_dict.keys())
         instances = await cls.get_by_ids(ids, model, session)
         for instance in instances:
@@ -285,24 +321,28 @@ class Repository(Background, metaclass=RepositoryMeta):
         await session.flush()
 
     @classmethod
-    async def patch(cls, obj: ModelType,
-                    data: Dict[str, Any], session: AsyncSession) -> Union[ModelType, dict, None]:
+    async def patch(
+        cls, obj: ModelType, data: Dict[str, Any], session: AsyncSession
+    ) -> Union[ModelType, dict, None]:
         """
-            редактирование записи - частичное обновление - только измененные поля
-            (для many-to-many добавить проверку изменений в промежуточной таблице)
-            :param obj: редактируемая запись
-            :param data: изменения в редактируемую запись (могут быть как словарем с полным набором полей
-            так и частичным - только с измененными записями
+        редактирование записи - частичное обновление - только измененные поля
+        (для many-to-many добавить проверку изменений в промежуточной таблице)
+        :param obj: редактируемая запись
+        :param data: изменения в редактируемую запись (могут быть как словарем с полным набором полей
+        так и частичным - только с измененными записями
         """
         try:
             # 0. obj -> dict
             id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения
-            updated_data: dict = {key: val for key, val in data.items()
-                                  if key in obj_dict.keys() and val != obj_dict.get(key)}
+            updated_data: dict = {
+                key: val
+                for key, val in data.items()
+                if key in obj_dict.keys() and val != obj_dict.get(key)
+            }
             if not updated_data:
-                raise HTTPException(status_code=500, detail='No change found')
+                raise HTTPException(status_code=500, detail="No change found")
             query = update(cls.model).where(cls.model.id == id).values(**updated_data)
             await session.execute(query)
             await session.commit()
@@ -328,7 +368,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         return True
 
     @classmethod
-    async def bulk_delete(cls, session: AsyncSession, model: ModelType, *conditions: Any) -> int:
+    async def bulk_delete(
+        cls, session: AsyncSession, model: ModelType, *conditions: Any
+    ) -> int:
         """
         массовое удаление записей по условию
         Универсальный метод для массового удаления по любым условиям.
@@ -345,9 +387,11 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.rowcount
 
     @classmethod
-    async def get_by_id(cls, id: int, model: ModelType, session: AsyncSession) -> Optional[ModelType]:
+    async def get_by_id(
+        cls, id: int, model: ModelType, session: AsyncSession
+    ) -> Optional[ModelType]:
         """
-            get one record by id
+        get one record by id
         """
         # mtmfileds = cls.get_many_to_many_fields(cls.model)
         # logger.warning(f'{mtmfileds=}')
@@ -357,33 +401,41 @@ class Repository(Background, metaclass=RepositoryMeta):
         return obj
 
     @classmethod
-    async def get_field_by_id(cls, id: int, field_name: str, model: ModelType, session: AsyncSession) -> Optional[ModelType]:
+    async def get_field_by_id(
+        cls, id: int, field_name: str, model: ModelType, session: AsyncSession
+    ) -> Optional[ModelType]:
         """
-            получает значение заданного поля по id
+        получает значение заданного поля по id
         """
         column = getattr(model, field_name, None)
         if column is None:
-            raise ValueError(f"Поле '{field_name}' не найдено в модели {model.__name__}")
+            raise ValueError(
+                f"Поле '{field_name}' не найдено в модели {model.__name__}"
+            )
         stmt = select(column).where(model.id == id)
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
 
     @classmethod
-    async def get_repr_by_id(cls, id: int, model: ModelType, session: AsyncSession) -> str | None:
+    async def get_repr_by_id(
+        cls, id: int, model: ModelType, session: AsyncSession
+    ) -> str | None:
         """
-            получает строковое представление __repr__
+        получает строковое представление __repr__
         """
         try:
             stmt = cls.get_repr_query(model).where(model.id == id)
             result = await session.scalar(stmt)
             return repr(result)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f'Ошибка получения записи: {e}')
+            raise HTTPException(status_code=500, detail=f"Ошибка получения записи: {e}")
 
     @classmethod
-    async def get_by_ids(cls, ids: Tuple[int], model: ModelType, session: AsyncSession) -> Optional[ModelType]:
+    async def get_by_ids(
+        cls, ids: Tuple[int], model: ModelType, session: AsyncSession
+    ) -> Optional[ModelType]:
         """
-            get records by ids tuple
+        get records by ids tuple
         """
         stmt = cls.get_query(model).where(model.id.in_(ids)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
@@ -393,7 +445,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_by_obj(cls, data: dict, model: Type[ModelType], session: AsyncSession) -> Optional[ModelType]:
+    async def get_by_obj(
+        cls, data: dict, model: Type[ModelType], session: AsyncSession
+    ) -> Optional[ModelType]:
         """
         получение instance ло совпадению данных данным
         :param data:
@@ -405,8 +459,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         :return:
         :rtype:
         """
-        valid_fields = {key: value for key, value in data.items()
-                        if hasattr(model, key)}
+        valid_fields = {
+            key: value for key, value in data.items() if hasattr(model, key)
+        }
         if not valid_fields:
             return None
         stmt = select(model).filter_by(**valid_fields)
@@ -415,15 +470,20 @@ class Repository(Background, metaclass=RepositoryMeta):
         return item
 
     @classmethod
-    async def get(cls, after_date: datetime, skip: int,
-                  limit: int, model: ModelType, session: AsyncSession,
-                  ) -> tuple:
+    async def get(
+        cls,
+        after_date: datetime,
+        skip: int,
+        limit: int,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> tuple:
         """
-            Запрос с загрузкой связей и пагинацией
-            return Tuple[List[instances], int]
+        Запрос с загрузкой связей и пагинацией
+        return Tuple[List[instances], int]
         """
         stmt = cls.get_query(model)
-        if hasattr(model, 'updated_at'):
+        if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
         stmt = stmt.order_by(model.id.asc())
         # stmt = (cls.get_query(model).where(model.updated_at > after_date)
@@ -432,15 +492,20 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_all(cls, after_date: datetime, model: ModelType, session: AsyncSession,
-                      limit: int = 20) -> list:
+    async def get_all(
+        cls,
+        after_date: datetime,
+        model: ModelType,
+        session: AsyncSession,
+        limit: int = 20,
+    ) -> list:
         """
-            Запрос с загрузкой связей NO PAGINATION
-            return List[instance]
+        Запрос с загрузкой связей NO PAGINATION
+        return List[instance]
         """
         # stmt = cls.get_query(model).where(model.updated_at > after_date).order_by(model.id.asc())
         stmt = cls.get_query(model)
-        if hasattr(model, 'updated_at'):
+        if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
         stmt = stmt.order_by(model.id.asc())
         if limit:
@@ -449,20 +514,26 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_by_field(cls, field_name: str, field_value: Any, model: ModelType,
-                           session: AsyncSession, **kwargs):
+    async def get_by_field(
+        cls,
+        field_name: str,
+        field_value: Any,
+        model: ModelType,
+        session: AsyncSession,
+        **kwargs,
+    ):
         """
-            поиск по одному полю. поисковый запрос входит в значение поля
-            get_by_fields
+        поиск по одному полю. поисковый запрос входит в значение поля
+        get_by_fields
         """
         try:
             column = getattr(model, field_name)
-            if kwargs.get('equa') == 'icontains':
+            if kwargs.get("equa") == "icontains":
                 stmt = select(model).where(column.icontains(field_value))
             else:
                 stmt = select(model).where(column == field_value)
-            if orderby := kwargs.get('order_by'):
-                if kwargs.get('asc', False):
+            if orderby := kwargs.get("order_by"):
+                if kwargs.get("asc", False):
                     stmt = stmt.order_by(orderby)
                 else:
                     stmt = stmt.order_by(desc(orderby))
@@ -474,22 +545,26 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_by_field_v2(cls, filter: dict, model: ModelType, session: AsyncSession) -> ModelType:
+    async def get_by_field_v2(
+        cls, filter: dict, model: ModelType, session: AsyncSession
+    ) -> ModelType:
         """
-            поиск единственного значения по уникальному полю/полям
-            на входе {'field_name': value, ...}
-            session.scalar(stmtp) -> ModelType
+        поиск единственного значения по уникальному полю/полям
+        на входе {'field_name': value, ...}
+        session.scalar(stmtp) -> ModelType
         """
         stmt = cls.get_query(model).filter_by(**filter)
         result: ModelType = await session.scalar(stmt)
         return result
 
     @classmethod
-    async def get_list_by_field_v2(cls, filter: dict, model: ModelType, session: AsyncSession) -> Sequence[ModelType]:
+    async def get_list_by_field_v2(
+        cls, filter: dict, model: ModelType, session: AsyncSession
+    ) -> Sequence[ModelType]:
         """
-             возвращает список без пагинации instances по фильтру НЕ УНИКАЛЬНЫХ ЗНАЧЕНИЙ
-             на входе {'field_name': value, ...}
-             session.scalars(stmtp) -> result.all() -> List[ModelType]
+        возвращает список без пагинации instances по фильтру НЕ УНИКАЛЬНЫХ ЗНАЧЕНИЙ
+        на входе {'field_name': value, ...}
+        session.scalars(stmtp) -> result.all() -> List[ModelType]
         """
         stmt = cls.get_query(model).filter_by(**filter)
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
@@ -500,9 +575,9 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_by_fields(cls, filter: dict, model: ModelType, session: AsyncSession):
         """
-            фильтр по нескольким полям
-            filter = {<имя поля>: <искомое значение>, ...},
-            AND
+        фильтр по нескольким полям
+        filter = {<имя поля>: <искомое значение>, ...},
+        AND
         """
         try:
             conditions = []
@@ -520,8 +595,13 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_by_field_values(cls, model: Type[ModelType], session: AsyncSession, field_name: str, values: List[Any]
-                                  ) -> Sequence[ModelType]:
+    async def get_by_field_values(
+        cls,
+        model: Type[ModelType],
+        session: AsyncSession,
+        field_name: str,
+        values: List[Any],
+    ) -> Sequence[ModelType]:
         """
         фильтр по нескольким значениям поля (IN)
         """
@@ -530,34 +610,39 @@ class Repository(Background, metaclass=RepositoryMeta):
 
         # Защита от передачи несуществующего поля
         if model_field is None:
-            raise ValueError(
-                f"Модель {model.__name__} не имеет поля '{field_name}'"
-            )
+            raise ValueError(f"Модель {model.__name__} не имеет поля '{field_name}'")
         stmt = cls.get_query(model).where(model_field.in_(values))
         return await cls.nonpagination(stmt, session)
 
     @classmethod
     async def get_all_count(cls, model: ModelType, session: AsyncSession) -> int:
-        """ колитчество всех записей в таблице DELETE """
+        """колитчество всех записей в таблице DELETE"""
         # count_stmt = select(func.count()).select_from(model)
         count_stmt = cls.get_count(select(model), session)
         result = await session.execute(count_stmt).scalar()
         return result
 
     @classmethod
-    async def search(cls, search: str,
-                     skip: int, limit: int,
-                     model: ModelType, session: AsyncSession, ) -> tuple:
+    async def search(
+        cls,
+        search: str,
+        skip: int,
+        limit: int,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> tuple:
         """
-            НЕ УДАЛЯТЬ !!! ИСПОЛЬЗУЕТСЯ В PREACT
-            Поиск по всем заданным текстовым полям основной таблицы
-            через raw sql и limit
+        НЕ УДАЛЯТЬ !!! ИСПОЛЬЗУЕТСЯ В PREACT
+        Поиск по всем заданным текстовым полям основной таблицы
+        через raw sql и limit
         """
-        logger.critical('this is normal Repository')
+        logger.critical("this is normal Repository")
         try:
             # query = cls.get_query(model)
             query = cls.get_short_query(model)
-            id_query, count_query = get_sql_search(query, search, limit=limit, offset=skip)
+            id_query, count_query = get_sql_search(
+                query, search, limit=limit, offset=skip
+            )
             # 1. Получаем список ID:
             response = await session.execute(id_query)
             ids = response.scalars().all()
@@ -567,16 +652,21 @@ class Repository(Background, metaclass=RepositoryMeta):
             result = await cls.get_by_ids(ids, model, session)
             return result if result else [], total
         except Exception as e:
-            raise AppBaseException(message=f'core.repository.error: {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"core.repository.error: {str(e)}", status_code=404
+            )
 
     @classmethod
     async def search_all(
-        cls, search: str, model: Type[ModelType], session: AsyncSession,
-        limit: int = 20  # длина списка поисковой выдачи - что бы не уложить сервер
+        cls,
+        search: str,
+        model: Type[ModelType],
+        session: AsyncSession,
+        limit: int = 20,  # длина списка поисковой выдачи - что бы не уложить сервер
     ) -> Sequence[Row[Any] | RowMapping | Any]:
         """
-            НЕ УДАЛЯТЬ !!!
-            ТОЖЕ ЧТО И search above but no pagination with limit
+        НЕ УДАЛЯТЬ !!!
+        ТОЖЕ ЧТО И search above but no pagination with limit
         """
         try:
             query = cls.get_query(model)
@@ -590,8 +680,13 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_list_paging(cls, skip: int, limit: int,
-                              model: ModelType, session: AsyncSession, ) -> Tuple[List[Dict], int]:
+    async def get_list_paging(
+        cls,
+        skip: int,
+        limit: int,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> Tuple[List[Dict], int]:
         """Запрос с загрузкой связей и пагинацией - ListView плиткой ? используется?"""
         stmt = cls.get_short_query(model).offset(skip).limit(limit)
         # fields = get_sqlalchemy_fields(stmt, exclude_list=['description*',])
@@ -609,8 +704,12 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_list(cls, model: ModelType, session: AsyncSession, ) -> List[Dict]:
-        """ Запрос с загрузкой связей без пагинации (для справочников)"""
+    async def get_list(
+        cls,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> List[Dict]:
+        """Запрос с загрузкой связей без пагинации (для справочников)"""
         stmt = cls.get_short_query(model)
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         result = await session.execute(stmt)
@@ -628,14 +727,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         если search_content: False - только пустые поля search_content (initial filing)
         """
         # 1. собираем фильтр из kwargs
-        valid_fields = {key: value for key, value in kwargs.items() if hasattr(model, key)}
+        valid_fields = {
+            key: value for key, value in kwargs.items() if hasattr(model, key)
+        }
         stmt = cls.get_query(model).filter_by(**valid_fields)
         result = await session.execute(stmt)
         items = result.scalars().all()
         return items
 
     @classmethod
-    async def my_bulk_updates(cls, data: List[Dict[str, Any]], model: ModelType, session: AsyncSession):
+    async def my_bulk_updates(
+        cls, data: List[Dict[str, Any]], model: ModelType, session: AsyncSession
+    ):
         """
         массовове обновление данных. каждый словарь должен содержать 'id': int
         запускается через роутер
@@ -646,10 +749,12 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_image_id(cls, id: int, model: ModelType, session: AsyncSession) -> str:
+    async def get_image_id(
+        cls, id: int, model: ModelType, session: AsyncSession
+    ) -> str:
         """
-            получение image_id по id: для моделей основанных на
-            app.core.models.image_mixin.ImageMixin
+        получение image_id по id: для моделей основанных на
+        app.core.models.image_mixin.ImageMixin
         """
         # проверка наличия поля image_id
         stmt = select(model.image_id).where(model.id == id)
@@ -657,24 +762,33 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.scalar_one_or_none()
 
     @classmethod
-    async def get_full_with_pagination(cls, skip: int, limit: int,
-                                       model: ModelType, session: AsyncSession, ) -> tuple:
+    async def get_full_with_pagination(
+        cls,
+        skip: int,
+        limit: int,
+        model: ModelType,
+        session: AsyncSession,
+    ) -> tuple:
         """
-            Запрос полного списка с загрузкой связей и пагинацией
-            return Tuple[List[instances], int]
+        Запрос полного списка с загрузкой связей и пагинацией
+        return Tuple[List[instances], int]
         """
         try:
-            stmt = (cls.get_query(model).order_by(model.id.asc()))
+            stmt = cls.get_query(model).order_by(model.id.asc())
             result = await cls.pagination(stmt, skip, limit, session)
             return result
         except Exception as e:
-            raise AppBaseException(message=f'get_full_with_pagination.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"get_full_with_pagination.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def get_full(cls, model: ModelType, session: AsyncSession, limit: int = 20) -> list:
+    async def get_full(
+        cls, model: ModelType, session: AsyncSession, limit: int = 20
+    ) -> list:
         """
-            Запрос полного списка с загрузкой связей NO PAGINATION - ОСТОРОЖНО МОЖЕТ БЫТЬ ОЧЕНЬ БОЛЬШИМ
-            return List[instance]
+        Запрос полного списка с загрузкой связей NO PAGINATION - ОСТОРОЖНО МОЖЕТ БЫТЬ ОЧЕНЬ БОЛЬШИМ
+        return List[instance]
         """
         try:
             stmt = cls.get_query(model).order_by(model.id.asc())
@@ -683,13 +797,15 @@ class Repository(Background, metaclass=RepositoryMeta):
             result = await cls.nonpagination(stmt, session)
             return result
         except Exception as e:
-            raise AppBaseException(message=f'get_full.error; {str(e)}', status_code=404)
+            raise AppBaseException(message=f"get_full.error; {str(e)}", status_code=404)
 
     @classmethod
-    async def search_by_conditions(cls, filter: dict, model: ModelType, session: AsyncSession, **kwargs):
+    async def search_by_conditions(
+        cls, filter: dict, model: ModelType, session: AsyncSession, **kwargs
+    ):
         """
-            фильтр по нескольким полям, несколько значений для каждого поля
-            filter = {<имя поля>: [<искомое значение>,...], ...},
+        фильтр по нескольким полям, несколько значений для каждого поля
+        filter = {<имя поля>: [<искомое значение>,...], ...},
         """
         try:
             stmt = select(model)
@@ -707,13 +823,21 @@ class Repository(Background, metaclass=RepositoryMeta):
             result = await session.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise AppBaseException(message=f'search_by_conditions.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"search_by_conditions.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def search_by_list_value_exact(cls, filter: List[Any], field: str, model: ModelType, session: AsyncSession,
-                                         **kwargs):
+    async def search_by_list_value_exact(
+        cls,
+        filter: List[Any],
+        field: str,
+        model: ModelType,
+        session: AsyncSession,
+        **kwargs,
+    ):
         """
-             фильтр по нескольким значениям поля (полное совпадение)
+        фильтр по нескольким значениям поля (полное совпадение)
         """
         try:
             column = getattr(model, field)
@@ -721,20 +845,26 @@ class Repository(Background, metaclass=RepositoryMeta):
             result = await session.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise AppBaseException(message=f'search_by_list_value_exact.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"search_by_list_value_exact.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def sync_items_by_path(cls,
-                                 session: AsyncSession, current_model,  # Например, модель Category
-                                 start_id: int, path_str: str, skip_keys: set
-                                 ) -> int:
+    async def sync_items_by_path(
+        cls,
+        session: AsyncSession,
+        current_model,  # Например, модель Category
+        start_id: int,
+        path_str: str,
+        skip_keys: set,
+    ) -> int:
         """
-            Синхронизирует search_content у всех Item, связанных с измененной записью.
-            Решает проблему DuplicateAliasError через алиасы.
+        Синхронизирует search_content у всех Item, связанных с измененной записью.
+        Решает проблему DuplicateAliasError через алиасы.
         """
-        try:            # 1. Получаем классы моделей
-            ItemModel = get_model_by_name('Item')
-            DrinkModel = get_model_by_name('Drink')
+        try:  # 1. Получаем классы моделей
+            ItemModel = get_model_by_name("Item")
+            DrinkModel = get_model_by_name("Drink")
             # Используем алиасы, чтобы SQLAlchemy не путалась при джоинах
             target_drink = aliased(DrinkModel)
             target_item = aliased(ItemModel)
@@ -744,20 +874,29 @@ class Repository(Background, metaclass=RepositoryMeta):
 
             # 3. Динамическая цепочка JOIN по метаданным
             active_model_class = current_model
-            path_parts = path_str.split('.')
+            path_parts = path_str.split(".")
 
             for part in path_parts:
                 mapper = inspect(active_model_class)
                 # Находим имя relationship
                 rel_key = next(
-                    (r.key for r in mapper.relationships if r.mapper.class_.__name__.lower() == part.lower()), None
+                    (
+                        r.key
+                        for r in mapper.relationships
+                        if r.mapper.class_.__name__.lower() == part.lower()
+                    ),
+                    None,
                 )
 
                 if not rel_key:
-                    raise AttributeError(f"Связь '{part}' не найдена в модели {active_model_class.__name__}")
+                    raise AttributeError(
+                        f"Связь '{part}' не найдена в модели {active_model_class.__name__}"
+                    )
 
                 # Определяем, к какому классу прыгаем
-                next_model_class = getattr(active_model_class, rel_key).property.mapper.class_
+                next_model_class = getattr(
+                    active_model_class, rel_key
+                ).property.mapper.class_
 
                 # Подменяем на алиас, если дошли до Drink или Item
                 if next_model_class == DrinkModel:
@@ -777,34 +916,40 @@ class Repository(Background, metaclass=RepositoryMeta):
             rows = result.all()
 
             if not rows:
-                logger.info('sync_items_by_path. no records for update')
+                logger.info("sync_items_by_path. no records for update")
                 return 0
-            logger.info('sync_items_by_path 1')
+            logger.info("sync_items_by_path 1")
             # 5. Обработка и обновление
             processed_drinks: list = []
             for item_obj, drink_obj in rows:
                 if drink_obj.id not in processed_drinks:
                     drink_dict = drink_obj.to_dict_fast()
                     content = extract_text_ultra_fast(drink_dict, skip_keys).lower()
-                    logger.info('sync_items_by_path 2')
+                    logger.info("sync_items_by_path 2")
                     processed_drinks.append(drink_obj.id)
-                    logger.info('sync_items_by_path 3')
+                    logger.info("sync_items_by_path 3")
                     item_obj.search_content = content
 
             # 6. Принудительная синхронизация с БД
             await session.flush()
-            logger.success(f'updated {len(rows)} records')
+            logger.success(f"updated {len(rows)} records")
             return len(rows)
         except Exception as e:
-            raise AppBaseException(message=f'sync_items_by_path.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"sync_items_by_path.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def get_keyset(cls, model: ModelType, session: AsyncSession,
-                         last_id: int = None,
-                         limit: int = 15) -> dict:
+    async def get_keyset(
+        cls,
+        model: ModelType,
+        session: AsyncSession,
+        last_id: int = None,
+        limit: int = 15,
+    ) -> dict:
         """
-            постраничный вывод по keyset
-            не знает сколько страниц всего, но быстрый доступ для страниц > 10
+        постраничный вывод по keyset
+        не знает сколько страниц всего, но быстрый доступ для страниц > 10
         """
         # Условие Keyset: (score < last_score) ИЛИ (score == last_score И id < last_id)
         stmt = cls.get_query(model)
@@ -816,20 +961,23 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.all()
 
     @classmethod
-    async def get_with_filter_simple(cls,
-                                     session: AsyncSession,
-                                     model: ModelType,  # основная модель
-                                     related_model: ModelType,  # Модель, по которой фильтруем
-                                     filters: Dict[str, Any],  # {field_name: value, ...}
-                                     skip: int, limit: int,
-                                     query_type: int = 0):
+    async def get_with_filter_simple(
+        cls,
+        session: AsyncSession,
+        model: ModelType,  # основная модель
+        related_model: ModelType,  # Модель, по которой фильтруем
+        filters: Dict[str, Any],  # {field_name: value, ...}
+        skip: int,
+        limit: int,
+        query_type: int = 0,
+    ):
         """
-            фильтрация по relationships model fields
-            если связи model - related_model не существует - будет ошибка
-            query_type типа запроса
-            0 - голый
-            1 - short
-            2 - full
+        фильтрация по relationships model fields
+        если связи model - related_model не существует - будет ошибка
+        query_type типа запроса
+        0 - голый
+        1 - short
+        2 - full
         """
         match query_type:
             case 0:
@@ -847,20 +995,24 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_with_filter_complex(
-            cls, session: AsyncSession, model: ModelType,  # основная модель
-            related_model: ModelType,  # Модель, по которой фильтруем
-            filters: Dict[str, Any],  # {field_name: value, ...}
-            root_filter: Dict[str, Any],
-            skip: int, limit: int, query_type: int = 0
+        cls,
+        session: AsyncSession,
+        model: ModelType,  # основная модель
+        related_model: ModelType,  # Модель, по которой фильтруем
+        filters: Dict[str, Any],  # {field_name: value, ...}
+        root_filter: Dict[str, Any],
+        skip: int,
+        limit: int,
+        query_type: int = 0,
     ):
         """
-            фильтрация по relationships model fields
-            если связи model - related_model не существует - будет ошибка
-            +root_filter by root level
-            query_type типа запроса
-            0 - голый
-            1 - short
-            2 - full
+        фильтрация по relationships model fields
+        если связи model - related_model не существует - будет ошибка
+        +root_filter by root level
+        query_type типа запроса
+        0 - голый
+        1 - short
+        2 - full
         """
         match query_type:
             case 0:
@@ -900,7 +1052,7 @@ class Repository(Background, metaclass=RepositoryMeta):
 
         for rel in mapper.relationships:
             # Проверяем, что это many-to-many (есть промежуточная таблица)
-            if hasattr(rel, 'secondary') and rel.secondary is not None:
+            if hasattr(rel, "secondary") and rel.secondary is not None:
                 many_to_many.append(rel.key)
         return many_to_many
 
@@ -910,4 +1062,5 @@ class HandbookRepository(SearchRepositoryMixin, Repository):
     repository для справочников:
     стандратный репо + поиск  unaccent (включает диакретические символы)
     """
+
     pass

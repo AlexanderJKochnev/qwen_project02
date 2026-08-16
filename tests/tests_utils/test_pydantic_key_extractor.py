@@ -9,6 +9,7 @@ def test_extract_keys_with_blacklist():
     создание списка ключей точечной нотации для Pydatnic модели
     """
     from app.support.item.schemas import ItemReadRelation
-    blacklist = ['vol', 'alc', 'price', 'id', 'updated_at', 'created_at', 'count']
+
+    blacklist = ["vol", "alc", "price", "id", "updated_at", "created_at", "count"]
     result = extract_keys_with_blacklist(ItemReadRelation, blacklist)
     jprint(result)

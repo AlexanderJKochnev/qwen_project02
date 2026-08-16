@@ -1,8 +1,13 @@
 # app/support/warehouse/schemas.py
 from typing import Optional
 
-from app.core.schemas.base import (CreateSchema, FullSchema, ReadSchema,
-                                   UpdateSchema, CreateResponse)
+from app.core.schemas.base import (
+    CreateSchema,
+    FullSchema,
+    ReadSchema,
+    UpdateSchema,
+    CreateResponse,
+)
 from app.support.customer.schemas import CustomerCreate
 
 

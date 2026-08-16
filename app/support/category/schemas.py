@@ -1,6 +1,13 @@
 # app/support/category/schemas.py
 
-from app.core.schemas.base import CreateSchema, ReadSchema, UpdateSchema, CreateResponse, DetailView, ColorMixin
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    CreateResponse,
+    DetailView,
+    ColorMixin,
+)
 
 
 class CustomReadSchema(ColorMixin):

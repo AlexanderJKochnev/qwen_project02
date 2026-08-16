@@ -1,6 +1,6 @@
 # app.core.utils.hashes.py
 """
-    разные виды хэшей
+разные виды хэшей
 """
 
 import xxhash  # pip install xxhash

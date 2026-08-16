@@ -11,13 +11,14 @@ from app.service_registry import registers_search_update
 @registers_search_update("drink.item")
 class VintageConfig(BaseFull):
     """
-        конфигурация vintage:
-        последовтельно год за годом
-        не последжовательно:  год через два-три
-        одноразовый выпуск
+    конфигурация vintage:
+    последовтельно год за годом
+    не последжовательно:  год через два-три
+    одноразовый выпуск
     """
+
     lazy = settings.LAZY
-    single_name = 'vintageconfig'
+    single_name = "vintageconfig"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: many to one
@@ -29,11 +30,12 @@ class VintageConfig(BaseFull):
 @registers_search_update("drink.item")
 class Classification(BaseFull):
     """
-        классификация:
-        Grand Cru, и т.п.
+    классификация:
+    Grand Cru, и т.п.
     """
+
     lazy = settings.LAZY
-    single_name = 'classification'
+    single_name = "classification"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: many to one
@@ -45,10 +47,11 @@ class Classification(BaseFull):
 @registers_search_update("producer.drink.item")
 class Designation(BaseFull):
     """
-        AOG AOC ...
+    AOG AOC ...
     """
+
     lazy = settings.LAZY
-    single_name = 'designation'
+    single_name = "designation"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: many to one

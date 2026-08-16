@@ -1,7 +1,14 @@
 # app/support/producer/schemas.py
 from typing import Optional
-from app.core.schemas.base import (CreateSchema, ReadSchema, UpdateSchema,
-                                   DetailView, ListView, CreateSchemaSub)
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    DetailView,
+    ListView,
+    CreateSchemaSub,
+)
+
 """
 1. Create
 2. Update

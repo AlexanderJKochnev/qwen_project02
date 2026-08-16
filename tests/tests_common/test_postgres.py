@@ -10,8 +10,10 @@ pytestmark = pytest.mark.asyncio
 # Ваша строка подключения
 DB_URL = "postgresql+asyncpg://wine:wine1@wine_host:5432/wine_db"
 st = settings_db
-se = (f"postgresql+psycopg_async://{st.POSTGRES_USER}:"
-      f"{st.POSTGRES_PASSWORD}@{st.POSTGRES_HOST}:{st.PG_PORT}/{st.POSTGRES_DB}")
+se = (
+    f"postgresql+psycopg_async://{st.POSTGRES_USER}:"
+    f"{st.POSTGRES_PASSWORD}@{st.POSTGRES_HOST}:{st.PG_PORT}/{st.POSTGRES_DB}"
+)
 
 # Преобразуем URL в формат, понятный asyncpg (удаляем +asyncpg)
 ASYNC_PG_URL = DB_URL.replace("postgresql+asyncpg://", "postgres://")

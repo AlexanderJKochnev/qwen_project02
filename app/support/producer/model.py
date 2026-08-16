@@ -10,9 +10,9 @@ from app.service_registry import registers_search_update
 
 @registers_search_update("producer.drink.item")
 class ProducerTitle(BaseFull):
-    table_description = 'категория производителя алкогольных напитков'
+    table_description = "категория производителя алкогольных напитков"
     lazy = settings.LAZY
-    single_name = 'producertitle'
+    single_name = "producertitle"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: один ко многим
@@ -25,12 +25,16 @@ class ProducerTitle(BaseFull):
 class Producer(BaseFull):
     table_description = "наименование производителя алкогольных напитков"
     lazy = settings.LAZY
-    single_name = 'producer'
+    single_name = "producer"
     plural_name = plural(single_name)
     cascade = settings.CASCADE
     # Обратная связь: many to one
-    producertitle_id: Mapped[int] = mapped_column(ForeignKey("producertitles.id"), nullable=True, index=True)
-    producertitle: Mapped["ProducerTitle"] = relationship(back_populates=plural_name, lazy=lazy)
+    producertitle_id: Mapped[int] = mapped_column(
+        ForeignKey("producertitles.id"), nullable=True, index=True
+    )
+    producertitle: Mapped["ProducerTitle"] = relationship(
+        back_populates=plural_name, lazy=lazy
+    )
     drinks = relationship(
         "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
     )

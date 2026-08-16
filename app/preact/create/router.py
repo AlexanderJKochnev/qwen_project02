@@ -10,35 +10,49 @@ from app.preact.core.router import PreactRouter
 
 class CreateRouter(PreactRouter):
     def __init__(self):
-        super().__init__(prefix='create', method='POST', tier=3)
+        super().__init__(prefix="create", method="POST", tier=3)
 
     def __set_schema__(self, model: Type[DeclarativeBase]):
-        """ по имени модели находит для response_model соотвествующую Create схему,
-            а если ее нет то создает
+        """по имени модели находит для response_model соотвествующую Create схему,
+        а если ее нет то создает
         """
-        schema = get_pyschema(model, 'Create') or sqlalchemy_to_pydantic_post(model)
-        setattr(self, f'{model.__name__}Create', schema)
-        schema_response = get_pyschema(model, 'CreateResponse') or sqlalchemy_to_pydantic_post(model)
-        setattr(self, f'{model.__name__}CreateResponse', schema_response)
+        schema = get_pyschema(model, "Create") or sqlalchemy_to_pydantic_post(model)
+        setattr(self, f"{model.__name__}Create", schema)
+        schema_response = get_pyschema(
+            model, "CreateResponse"
+        ) or sqlalchemy_to_pydantic_post(model)
+        setattr(self, f"{model.__name__}CreateResponse", schema_response)
 
-    def __get_schemas__(self, model: Type[DeclarativeBase], typo: str = 'Create'):
-        """ получает ранее созданную Create схему """
-        return getattr(self, f'{model.__name__}{typo}', )
+    def __get_schemas__(self, model: Type[DeclarativeBase], typo: str = "Create"):
+        """получает ранее созданную Create схему"""
+        return getattr(
+            self,
+            f"{model.__name__}{typo}",
+        )
 
     def schemas_generator(self, source: dict):
-        """ генератор pydantic схем """
+        """генератор pydantic схем"""
         for model in self.source.values():
             self.__set_schema__(model)
 
     def __source_generator__(self, source: dict):
-        return ((f'/{key}',
-                 get_pyschema(val, 'CreateResponse'),
-                 get_pyschema(val, 'Create'),) for key, val in source.items())
+        return (
+            (
+                f"/{key}",
+                get_pyschema(val, "CreateResponse"),
+                get_pyschema(val, "Create"),
+            )
+            for key, val in source.items()
+        )
         # return ((f'/{key}', self.__get_schemas__(val)) for key, val in source.items())
         # get_pyschema(val, 'DetailView'),
 
-    async def endpoint(self, request: Request, data: Dict[str, Any] = Body(...),
-                       session: AsyncSession = Depends(get_db)):
+    async def endpoint(
+        self,
+        request: Request,
+        data: Dict[str, Any] = Body(...),
+        session: AsyncSession = Depends(get_db),
+    ):
         try:
             current_path = request.url.path
             #  print(f'{current_path=}')
@@ -52,7 +66,4 @@ class CreateRouter(PreactRouter):
             # print(f'{result=}')
             return obj
         except Exception as e:
-            raise HTTPException(
-                status_code=500,
-                detail=f'Create Fault, {e}'
-            )
+            raise HTTPException(status_code=500, detail=f"Create Fault, {e}")

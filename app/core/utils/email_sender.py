@@ -33,11 +33,11 @@ class EmailSender:
         :param body: Текст письма
         """
         msg = MIMEMultipart()
-        msg['From'] = self.from_email
-        msg['To'] = to_email
-        msg['Subject'] = subject
+        msg["From"] = self.from_email
+        msg["To"] = to_email
+        msg["Subject"] = subject
 
-        msg.attach(MIMEText(body, 'plain'))
+        msg.attach(MIMEText(body, "plain"))
 
         try:
             if self.use_ssl:
@@ -61,7 +61,7 @@ async def send_notification(
     message: str,
     notification_type: NotificationType = NotificationType.ERROR,
     additional_info: str = "",
-    worker_name: str = "ARQ Worker"
+    worker_name: str = "ARQ Worker",
 ):
     """
     Sends email notifications for different types of events in the workers.
@@ -80,10 +80,12 @@ async def send_notification(
         NotificationType.ERROR: f"Ошибка воркера {worker_name}",
         NotificationType.WARNING: f"Предупреждение от воркера {worker_name}",
         NotificationType.SUCCESS: f"Уведомление от воркера {worker_name}",
-        NotificationType.SHUTDOWN: f"Остановка воркера {worker_name}"
+        NotificationType.SHUTDOWN: f"Остановка воркера {worker_name}",
     }
 
-    subject = type_to_subject.get(notification_type, f"Уведомление от воркера {worker_name}")
+    subject = type_to_subject.get(
+        notification_type, f"Уведомление от воркера {worker_name}"
+    )
 
     # Create body with appropriate formatting based on notification type
     type_to_body_prefix = {
@@ -91,10 +93,12 @@ async def send_notification(
         NotificationType.WARNING: f"Обнаружена некритичная ошибка при выполнении задачи воркера {worker_name}, "
         f"воркер продолжает работу:\n\n",
         NotificationType.SUCCESS: f"Нормальное завершение или уведомление от воркера {worker_name}:\n\n",
-        NotificationType.SHUTDOWN: f"Воркер {worker_name} завершает работу:\n\n"
+        NotificationType.SHUTDOWN: f"Воркер {worker_name} завершает работу:\n\n",
     }
 
-    body_prefix = type_to_body_prefix.get(notification_type, f"Уведомление от воркера {worker_name}:\n\n")
+    body_prefix = type_to_body_prefix.get(
+        notification_type, f"Уведомление от воркера {worker_name}:\n\n"
+    )
 
     body = body_prefix + message
 

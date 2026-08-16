@@ -1,8 +1,8 @@
 # app/support/parser/schemas.py
 from typing import Optional, Any, Dict
 from pydantic import Json, Field
-from app.core.schemas.base import (CreateResponse, DateSchema,
-                                   BaseModel, PkSchema)
+from app.core.schemas.base import CreateResponse, DateSchema, BaseModel, PkSchema
+
 # from app.core.schemas.image_mixin import ImageUrlMixin
 
 

@@ -12,7 +12,7 @@ from app.core.services.service import Service
 
 @event.listens_for(Base, "after_update", propagate=True)
 def trigger_reindex(mapper, connection, target):
-    """  DELETE ! """
+    """DELETE !"""
     logger.debug(f"SQLAlchemy поймал UPDATE модели: {target.__class__.__name__}")
     model_cls = target.__class__
 
@@ -28,7 +28,7 @@ def trigger_reindex(mapper, connection, target):
         for owner in owners:
             owner_cls = owner.__class__
             # Проверяем, есть ли у модели наше поле (через Mixin или inspect)
-            if hasattr(owner_cls, 'search_content'):
+            if hasattr(owner_cls, "search_content"):
                 updates.setdefault(owner_cls, set()).add(owner.id)
 
         # Выполняем UPDATE для каждого типа модели
@@ -49,21 +49,27 @@ async def pg_listen_worker():
     # Формируем строку подключения (psycopg3 использует стандартный формат)
     print("\n\nHELLO FROM WORKER\n\n", flush=True)
     try:
-        conn_str = str(settings_db.database_url).replace("postgresql+psycopg://", "postgresql://")
+        conn_str = str(settings_db.database_url).replace(
+            "postgresql+psycopg://", "postgresql://"
+        )
         print(conn_str)
     except Exception as e:
         print("\n\n", e)
     while True:
         try:
             # Открываем асинхронное соединение
-            async with await psycopg.AsyncConnection.connect(conn_str, autocommit=True) as conn:
+            async with await psycopg.AsyncConnection.connect(
+                conn_str, autocommit=True
+            ) as conn:
                 async with conn.cursor() as cur:
                     await cur.execute("LISTEN search_reindex;")
                     print("[INFO] Psycopg слушатель запущен (канал: search_reindex)...")
 
                     # Итерируемся по уведомлениям (этот цикл ждет сигналов без нагрузки на CPU)
                     async for notify in conn.notifies():
-                        print(f"[NOTIFY] Сигнал получен: {notify.channel}. Запуск переиндексации...")
+                        print(
+                            f"[NOTIFY] Сигнал получен: {notify.channel}. Запуск переиндексации..."
+                        )
                         # Запускаем задачу переиндексации
                         asyncio.create_task(Service.reindex_all_searchable_models(500))
 

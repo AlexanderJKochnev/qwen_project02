@@ -1,6 +1,12 @@
 # app.support.migration.schemas
 
-from app.core.schemas.base import CreateSchema, ReadSchema, UpdateSchema, CreateResponse, DetailView
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    CreateResponse,
+    DetailView,
+)
 
 
 class CustomReadSchema:

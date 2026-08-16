@@ -4,9 +4,18 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 
-def extract_keys_with_blacklist(schema: type,
-                                blacklist: List[str] = ['vol', 'alc', 'price', 'id', 'updated_at', 'created_at', 'count']
-                                ) -> List[str]:
+def extract_keys_with_blacklist(
+    schema: type,
+    blacklist: List[str] = [
+        "vol",
+        "alc",
+        "price",
+        "id",
+        "updated_at",
+        "created_at",
+        "count",
+    ],
+) -> List[str]:
     """
     Extracts all key paths from a Pydantic schema with dot notation for full depth of nesting,
     excluding keys that have values in the blacklist at any level of nesting.
@@ -29,17 +38,23 @@ def extract_keys_with_blacklist(schema: type,
         visited_types.add(type_repr)
 
         # Check if the model_type is a Pydantic model (Pydantic v2 style)
-        if hasattr(model_type, 'model_fields'):
+        if hasattr(model_type, "model_fields"):
             fields = model_type.model_fields
             for field_name, field_info in fields.items():
                 # Skip if field name is in blacklist
                 if field_name in blacklist:
                     continue
 
-                field_path = f"{current_path}.{field_name}" if current_path else field_name
+                field_path = (
+                    f"{current_path}.{field_name}" if current_path else field_name
+                )
 
                 # Get the annotation/field type
-                field_type = field_info.annotation if isinstance(field_info, FieldInfo) else field_info
+                field_type = (
+                    field_info.annotation
+                    if isinstance(field_info, FieldInfo)
+                    else field_info
+                )
 
                 # Handle list types
                 if get_origin(field_type) is list or get_origin(field_type) is List:
@@ -50,8 +65,10 @@ def extract_keys_with_blacklist(schema: type,
                         result.append(field_path)
                         # Process the item type recursively (avoiding circular refs)
                         _extract_keys_recursive(item_type, f"{field_path}[]")
-                elif hasattr(field_type, 'model_fields') or (
-                        hasattr(field_type, '__annotations__') and issubclass(field_type, BaseModel)):
+                elif hasattr(field_type, "model_fields") or (
+                    hasattr(field_type, "__annotations__")
+                    and issubclass(field_type, BaseModel)
+                ):
                     # Add the current field path
                     result.append(field_path)
                     # Recursively process nested models
@@ -61,14 +78,16 @@ def extract_keys_with_blacklist(schema: type,
                     result.append(field_path)
 
         # Handle regular Python classes/types that might have attributes
-        elif hasattr(model_type, '__annotations__'):
+        elif hasattr(model_type, "__annotations__"):
             annotations = model_type.__annotations__
             for field_name, field_type in annotations.items():
                 # Skip if field name is in blacklist
                 if field_name in blacklist:
                     continue
 
-                field_path = f"{current_path}.{field_name}" if current_path else field_name
+                field_path = (
+                    f"{current_path}.{field_name}" if current_path else field_name
+                )
 
                 # Handle list types
                 if get_origin(field_type) is list or get_origin(field_type) is List:
@@ -79,8 +98,10 @@ def extract_keys_with_blacklist(schema: type,
                         result.append(field_path)
                         # Process the item type recursively (avoiding circular refs)
                         _extract_keys_recursive(item_type, f"{field_path}[]")
-                elif hasattr(field_type, 'model_fields') or (
-                        hasattr(field_type, '__annotations__') and issubclass(type(field_type), BaseModel)):
+                elif hasattr(field_type, "model_fields") or (
+                    hasattr(field_type, "__annotations__")
+                    and issubclass(type(field_type), BaseModel)
+                ):
                     # Add the current field path
                     result.append(field_path)
                     # Recursively process nested models
@@ -118,7 +139,7 @@ if __name__ == "__main__":
         tags: List[str]
 
     # Define blacklist
-    blacklist = ['email', 'country']
+    blacklist = ["email", "country"]
 
     # Extract keys
     keys = extract_keys_with_blacklist(User, blacklist)

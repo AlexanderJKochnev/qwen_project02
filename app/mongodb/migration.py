@@ -3,9 +3,11 @@ import asyncio
 from fastapi import Depends
 import motor.motor_asyncio
 from motor.motor_asyncio import AsyncIOMotorDatabase, AsyncIOMotorClient
+
 # from app.core.config.project_config import settings
 from app.mongodb.repository import ThumbnailImageRepository
 from app.core.config.database.db_mongo import get_mongodb
+
 # from app.mongodb.config import settings
 from app.core.config.project_config import settings
 
@@ -17,7 +19,7 @@ async def get_migration_database():
 
     try:
         client = AsyncIOMotorClient(settings.mongo_url, serverSelectionTimeoutMS=5000)
-        await client.admin.command('ping')
+        await client.admin.command("ping")
         print("MongoDB connection good")
         return client[settings.MONGO_DATABASE]
         # client.close()
@@ -75,7 +77,7 @@ async def migrate_existing_images():  # database: AsyncIOMotorDatabase = get_dat
         print(f"Migration failed: {e}")
     finally:
         # Закрываем подключение
-        if 'client' in locals():
+        if "client" in locals():
             client.close()
 
 

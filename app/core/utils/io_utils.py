@@ -16,32 +16,32 @@ from app.core.utils.headers import generate_image_headers
 
 
 def read_file_lines_stripped(filename: Path):
-    """ читает файл построчно и возвращает список
-        filename имя файла
-        dirname директория в которой находится файл (если файл глде-то в боковой ветке)
-        для получения filename используй from app.core.utils.common_utils import get_path_to_root
+    """читает файл построчно и возвращает список
+    filename имя файла
+    dirname директория в которой находится файл (если файл глде-то в боковой ветке)
+    для получения filename используй from app.core.utils.common_utils import get_path_to_root
     """
-    with open(filename, 'r', encoding='utf-8') as file:
-        return [line.rstrip('\n').rstrip(';').strip() for line in file]
+    with open(filename, "r", encoding="utf-8") as file:
+        return [line.rstrip("\n").rstrip(";").strip() for line in file]
 
 
-def read_enum_to_camel(filename: str = 'country.json') -> dict:
+def read_enum_to_camel(filename: str = "country.json") -> dict:
     """
-        берет файл в директории загрузки считывает и возвращает словарь
-        :param filename:  имя файла
-        :type filename:   str
-        :return:          {'исходная_строка': 'Исходная Строка'}
-        :rtype:           dict
+    берет файл в директории загрузки считывает и возвращает словарь
+    :param filename:  имя файла
+    :type filename:   str
+    :return:          {'исходная_строка': 'Исходная Строка'}
+    :rtype:           dict
     """
     try:
         upload_dir = settings.UPLOAD_DIR
-        file = 'country.json'
-        dirname = get_path_to_root(f'{upload_dir}')
+        file = "country.json"
+        dirname = get_path_to_root(f"{upload_dir}")
         filepath = dirname / file
         result = read_file_lines_stripped(filepath)
         result = {a: enum_to_camel(a) for a in result}
     except Exception as e:
-        print(f'read_enum_to_camel.error: {e}')
+        print(f"read_enum_to_camel.error: {e}")
         result = None
     finally:
         return result
@@ -57,14 +57,14 @@ def readJson(filename: Path):
 
 def get_dirpath(dirname: str) -> Path:
     """
-        получает директорию по имени
+    получает директорию по имени
     """
     return get_path_to_root(dirname)
 
 
 def get_file_list(directory: Path) -> List:
     """
-        получает список файлов в директории
+    получает список файлов в директории
     """
     if not directory.exists():
         return []
@@ -77,17 +77,18 @@ def get_font_list(dir_name: str = "fonts") -> list:
     return get_file_list(get_dirpath(dir_name))
 
 
-
-def get_filepath_from_dir(dirname: str = None,
-                          ext_allowed: set = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'}) -> List[Path]:
+def get_filepath_from_dir(
+    dirname: str = None,
+    ext_allowed: set = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"},
+) -> List[Path]:
     """
-        выводит список файлов (Path) имеющих расширения из ext_allowed
-        если ничего не передавно в качестве первого аргумента то ищет здесь upload_dir = settings.UPLOAD_DIR
+    выводит список файлов (Path) имеющих расширения из ext_allowed
+    если ничего не передавно в качестве первого аргумента то ищет здесь upload_dir = settings.UPLOAD_DIR
     """
     if not dirname:
         dir_name = settings.UPLOAD_DIR
     image_dir = get_path_to_root(dir_name)
-    image_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'}
+    image_extensions = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
     image_paths = []  # cписок файлов изображений с путями
     for n, file_path in enumerate(image_dir.iterdir()):
         if file_path.is_file() and file_path.suffix.lower() in image_extensions:
@@ -115,16 +116,14 @@ def get_filepath_from_dir_by_name(filename: str = None, upload_dir: str = None) 
         filepath = dirpath / filename
         return filepath
     except Exception:
-        raise Exception(f'file {filename} is not exists in {upload_dir}')
+        raise Exception(f"file {filename} is not exists in {upload_dir}")
 
 
 def ResponseStreaming(content: bytes, **kwargs):
     # media_type, content_type, mime_type
     headers = generate_image_headers(content, **kwargs)
     return StreamingResponse(
-        BytesIO(content),
-        media_type=headers.get("Content-Type"),
-        headers=headers
+        BytesIO(content), media_type=headers.get("Content-Type"), headers=headers
     )
 
 
@@ -132,6 +131,6 @@ def ResponseJust(content: bytes):
     # media_type, content_type, mime_type
     headers = generate_image_headers(content)
     # logger.info(f'{len(content)=}')
-    return Response(content=content,
-                    media_type=headers.get("Content-Type"),
-                    headers=headers)
+    return Response(
+        content=content, media_type=headers.get("Content-Type"), headers=headers
+    )

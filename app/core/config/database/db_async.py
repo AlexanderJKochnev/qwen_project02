@@ -1,9 +1,11 @@
 # app/core/config/database/db_async.py
 # асинхронный драйвер
-from sqlalchemy.ext.asyncio import (create_async_engine,
-                                    async_sessionmaker,
-                                    # AsyncEngine,
-                                    AsyncSession)
+from sqlalchemy.ext.asyncio import (
+    create_async_engine,
+    async_sessionmaker,
+    # AsyncEngine,
+    AsyncSession,
+)
 from sqlalchemy.pool import NullPool
 from sqlalchemy import text
 from loguru import logger
@@ -19,30 +21,31 @@ class DatabaseManager:
     def __init__(cls):
         cls.connection_string = settings_db.database_url
         # Создаем Engine (Singleton)
-        cls.engine = create_async_engine(settings_db.database_url,
-                                         echo=settings_db.DB_ECHO_LOG,
-                                         poolclass=NullPool,
-                                         connect_args={"prepared_statement_cache_size": 0,
-                                                       "statement_cache_size": 0, },
-
-                                         # ВАЖНО: отключаем встроенный пул SQLAlchemy
-                                         # connect_args={"server_settings": {"extra_float_digits": "3",
-                                         #                                   "statement_timeout": "30000"}},
-
-                                         # Опционально: таймаут 30 сек
-                                         # все что ниже только для прямого соединения
-                                         # pool_pre_ping=True,
-                                         # pool_size=settings_db.POOL_SIZE,
-                                         # max_overflow=settings_db.MAX_OVERFLOW,
-                                         # pool_recycle=settings_db.POOL_RECYCLE
-                                         )
+        cls.engine = create_async_engine(
+            settings_db.database_url,
+            echo=settings_db.DB_ECHO_LOG,
+            poolclass=NullPool,
+            connect_args={
+                "prepared_statement_cache_size": 0,
+                "statement_cache_size": 0,
+            },
+            # ВАЖНО: отключаем встроенный пул SQLAlchemy
+            # connect_args={"server_settings": {"extra_float_digits": "3",
+            #                                   "statement_timeout": "30000"}},
+            # Опционально: таймаут 30 сек
+            # все что ниже только для прямого соединения
+            # pool_pre_ping=True,
+            # pool_size=settings_db.POOL_SIZE,
+            # max_overflow=settings_db.MAX_OVERFLOW,
+            # pool_recycle=settings_db.POOL_RECYCLE
+        )
 
         # Создаем фабрику сессий
         cls.session_maker = async_sessionmaker(
             bind=cls.engine,
             expire_on_commit=False,
             class_=AsyncSession,
-            autoflush=False
+            autoflush=False,
         )
 
     @classmethod
@@ -54,7 +57,9 @@ class DatabaseManager:
     async def check_connection(cls):
         """Проверка физического соединения с БД"""
         if cls.session_maker is None:
-            raise RuntimeError("DatabaseManager не инициализирован! Вызовите init() сначала.")
+            raise RuntimeError(
+                "DatabaseManager не инициализирован! Вызовите init() сначала."
+            )
 
         async with cls.session_maker() as session:
             try:

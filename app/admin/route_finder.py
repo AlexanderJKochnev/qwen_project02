@@ -15,13 +15,19 @@ def log_all_admin_routes(app):
             admin_mount_name = route.name  # Имя маунта (например, 'admin')
             admin_base_path = route.path  # Базовый путь (например, '/panel')
 
-            logger.info(f"➡ Найден маунт админки: '{admin_mount_name}' на пути '{admin_base_path}'")
+            logger.info(
+                f"➡ Найден маунт админки: '{admin_mount_name}' на пути '{admin_base_path}'"
+            )
             logger.info(f"--- Внутренние роуты starlette-admin ---")
 
             # 3. Вытаскиваем все скрытые внутренние роуты админки
             for admin_route in route.app.routes:
                 # Формируем полное имя, которое нужно передавать в request.url_for
-                full_route_name = f"{admin_mount_name}:{admin_route.name}" if admin_route.name else "БЕЗ ИМЕНИ"
+                full_route_name = (
+                    f"{admin_mount_name}:{admin_route.name}"
+                    if admin_route.name
+                    else "БЕЗ ИМЕНИ"
+                )
 
                 # Полный путь на сервере
                 full_path = f"{admin_base_path.rstrip('/')}{admin_route.path}"

@@ -1,6 +1,13 @@
 # app/support/superfood/schemas.py
 
-from app.core.schemas.base import CreateSchema, ReadSchema, UpdateSchema, CreateResponse, DetailView, ListView
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    CreateResponse,
+    DetailView,
+    ListView,
+)
 
 
 class CustomReadSchema:

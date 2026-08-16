@@ -1,6 +1,6 @@
 # app.support.source.model.py
 """
-    источник записей
+источник записей
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from app.service_registry import registers_search_update
 class Source(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'source'
+    single_name = "source"
     plural_name = plural(single_name)
-    drinks = relationship("Drink", back_populates=single_name,
-                          cascade=cascade,
-                          lazy=lazy)
+    drinks = relationship(
+        "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
+    )

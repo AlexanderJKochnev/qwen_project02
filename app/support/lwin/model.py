@@ -8,8 +8,9 @@ from app.core.models.base_model import Base, BaseAt
 
 class Lwin(Base):
     """
-         lwin
+    lwin
     """
+
     # Первичный ключ
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     lwin: Mapped[str] = mapped_column(String(255), index=True)
@@ -32,7 +33,9 @@ class Lwin(Base):
     first_vintage: Mapped[str] = mapped_column(String(255), index=True, nullable=True)
     final_vintage: Mapped[str] = mapped_column(String(255), index=True, nullable=True)
     date_added: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
-    date_updated: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    date_updated: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # REFERENCE: Mapped[str] = mapped_column(String(255), index=True, nullable=True)
 
     def __str__(self):

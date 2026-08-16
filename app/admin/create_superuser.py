@@ -50,8 +50,14 @@ async def create_superuser_interactive():
         if existing_user:
             print(f"Пользователь '{username}' уже существует!")
             # Спрашиваем, хочет ли пользователь обновить существующего
-            update = input("Хотите обновить существующего пользователя до суперпользователя? (y/N): ").strip().lower()
-            if update in ['y', 'yes', 'да']:
+            update = (
+                input(
+                    "Хотите обновить существующего пользователя до суперпользователя? (y/N): "
+                )
+                .strip()
+                .lower()
+            )
+            if update in ["y", "yes", "да"]:
                 existing_user.is_superuser = True
                 existing_user.is_active = True
                 if email:
@@ -67,11 +73,13 @@ async def create_superuser_interactive():
 
         # Создаем суперпользователя
         user_repo = UserRepository()
-        user_data = {"username": username,
-                     "email": email,
-                     "password": password,
-                     "is_active": True,
-                     "is_superuser": True}
+        user_data = {
+            "username": username,
+            "email": email,
+            "password": password,
+            "is_active": True,
+            "is_superuser": True,
+        }
 
         try:
             user = await user_repo.create(user_data, session)
@@ -80,9 +88,9 @@ async def create_superuser_interactive():
             print(f"❌ Ошибка при создании пользователя: {e}")
 
 
-async def create_superuser(login: str = 'admin',
-                           email: str = 'admin@example.com',
-                           password: str = 'admin'):
+async def create_superuser(
+    login: str = "admin", email: str = "admin@example.com", password: str = "admin"
+):
     """Создание суперпользователя с заданными параметрами"""
     async with AsyncSessionLocal() as session:
         # Проверяем, существует ли уже пользователь с таким именем
@@ -96,12 +104,14 @@ async def create_superuser(login: str = 'admin',
 
         # Создаем суперпользователя
         user_repo = UserRepository()
-        user_data = {"username": login,
-                     "email": email,
-                     "password": password,
-                     "is_active": True,
-                     "is_superuser": True,
-                     "disabled": False}
+        user_data = {
+            "username": login,
+            "email": email,
+            "password": password,
+            "is_active": True,
+            "is_superuser": True,
+            "disabled": False,
+        }
 
         try:
             user = await user_repo.create(user_data, session)
@@ -113,7 +123,7 @@ async def create_superuser(login: str = 'admin',
 def main():
     import sys
 
-    if len(sys.argv) > 1 and sys.argv[1] == '--interactive':
+    if len(sys.argv) > 1 and sys.argv[1] == "--interactive":
         # Интерактивный режим
         asyncio.run(create_superuser_interactive())
     elif len(sys.argv) == 4:

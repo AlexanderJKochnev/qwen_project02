@@ -4,6 +4,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.status import HTTP_401_UNAUTHORIZED
+
 # import re
 
 
@@ -16,7 +17,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             "/docs",
             "/openapi.json",
             "/redoc",
-            "/admin"]
+            "/admin",
+        ]
 
     async def dispatch(self, request: Request, call_next):
         # Проверяем, нужно ли исключить путь
@@ -29,11 +31,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if not auth_header or not auth_header.startswith("Bearer "):
             return JSONResponse(
                 status_code=HTTP_401_UNAUTHORIZED,
-                content={"detail": "Not authenticated"}
+                content={"detail": "Not authenticated"},
             )
 
         response = await call_next(request)
         return response
+
 
 # В app/main.py добавить:
 # from app.middleware.auth_middleware import AuthMiddleware

@@ -5,8 +5,12 @@ from datetime import datetime
 from pydantic import Field, model_serializer
 from app.core.schemas.image_mixin import ImageUrlMixin
 from app.core.schemas.base import BaseModel, CreateResponse, ModelSerializer
-from app.support.drink.schemas import (DrinkCreateRelation,
-                                       DrinkReadRelation, DrinkCreate, LangMixin)
+from app.support.drink.schemas import (
+    DrinkCreateRelation,
+    DrinkReadRelation,
+    DrinkCreate,
+    LangMixin,
+)
 
 
 class CustomCreateSchema:
@@ -49,7 +53,7 @@ class DirectUploadSchema(BaseModel):
 
 
 class FileUpload(BaseModel):
-    filename: Optional[str] = 'data.json'
+    filename: Optional[str] = "data.json"
 
 
 class CustomUpdSchema:
@@ -81,7 +85,8 @@ class Varietals:
 
 
 class ItemReadPreactForUpdate(ItemCreatePreact):
-    """ схема для получения данных для обновления в Preact"""
+    """схема для получения данных для обновления в Preact"""
+
     id: int
     drink_id: int
     foods: Optional[List[Foods]]
@@ -93,7 +98,8 @@ class ItemUpdate(BaseModel, CustomUpdSchema, ImageUrlMixin):
 
 
 class ItemUpdatePreact(ItemCreatePreact):
-    """ схема для обновления данных для Preact """
+    """схема для обновления данных для Preact"""
+
     drink_action: str  # 'update' or 'create'
     drink_id: Optional[int] = None
     id: Optional[int] = None
@@ -117,7 +123,9 @@ class ItemListView(BaseModel):
     image_id: Optional[str] = None  # Item.image_id
 
     title: str  # Item.drinks.title or Item.drinks.title_ru or Item.drinks.title_fr зависит от параметра lang в роуте
-    category: str  # Item.drink.subcategoory.category.name + Item.drink.subcategoory.name
+    category: (
+        str  # Item.drink.subcategoory.category.name + Item.drink.subcategoory.name
+    )
     country: str  # Country.name or country.name_ru, or country.name_fr зависит от параметра lang в роуте
 
     @model_serializer
@@ -159,7 +167,7 @@ class ItemDetailLocalized(BaseModel):
     # поля зависящие от параметра lang в роуте
     title: str  # Item.drink.title or Item.drinks.title_ru or Item.drinks.title_fr
     subtitle: Optional[str] = None
-    recommendation: Optional[str] = None   # Drink.recommendation (_ru, _fr)
+    recommendation: Optional[str] = None  # Drink.recommendation (_ru, _fr)
     madeof: Optional[str] = None  # Drink.madeof (_ru, _fr)
     description: Optional[str] = None  # Drink.description (_ru, _fr)
 
@@ -188,13 +196,15 @@ class NewItemDetailView:
     last_vintage: Optional[int] = None
 
 
-class ItemDetailView(ItemDetailManyToManyLocalized, ItemDetailForeignLocalized,
-                     ItemDetailNonLocalized,
-                     ItemDetailLocalized,
-                     NewItemDetailView
-                     ):
+class ItemDetailView(
+    ItemDetailManyToManyLocalized,
+    ItemDetailForeignLocalized,
+    ItemDetailNonLocalized,
+    ItemDetailLocalized,
+    NewItemDetailView,
+):
 
-    model_config = {'populate_by_name': True, 'str_strip_whitespace': True}
+    model_config = {"populate_by_name": True, "str_strip_whitespace": True}
 
 
 class ItemDrinkPreactSchema(LangMixin, ImageUrlMixin, BaseModel):
@@ -229,13 +239,16 @@ class ItemApiLangLocalized(ItemDetailLocalized):
 
 
 class ItemApiLangLocalizedInterim(ItemDetailLocalized):
-    """ эта модель для обработки """
+    """эта модель для обработки"""
+
     site: Optional[str] = None  # Region. Subregion. Site
     # region: Optional[str] = None  # Region. Subregion
     type: Optional[str] = None  # subcategory for category other
 
 
-class ItemApiLang(ItemDetailManyToManyLocalized, ItemApiLangLocalized, ItemApiLangNonLocalized):
+class ItemApiLang(
+    ItemDetailManyToManyLocalized, ItemApiLangLocalized, ItemApiLangNonLocalized
+):
     pass
 
     @model_serializer
@@ -246,9 +259,10 @@ class ItemApiLang(ItemDetailManyToManyLocalized, ItemApiLangLocalized, ItemApiLa
 
 class ItemApiRoot(BaseModel):
     """
-      fields for root levele of api_items
-      SHALL be equal .env API_ROOT_FIELDS
+    fields for root levele of api_items
+    SHALL be equal .env API_ROOT_FIELDS
     """
+
     id: int
     country: str
     category: str
@@ -282,46 +296,47 @@ class ItemReadRelation(BaseModel, CustomReadRelation, ImageUrlMixin):
 
 class ItemReadPreact(ItemRead):
     """
+    {
+      "title_ru": "string",
+      "title_fr": "string",
+      "subtitle": "string",
+      "subtitle_ru": "string",
+      "subtitle_fr": "string",
+      "description": "string",
+      "description_ru": "string",
+      "description_fr": "string",
+      "recommendation": "string",
+      "recommendation_ru": "string",
+      "recommendation_fr": "string",
+      "madeof": "string",
+      "madeof_ru": "string",
+      "madeof_fr": "string",
+      "title": "string",
+      "subcategory_id": 0,
+      "sweetness_id": 0,
+      "subregion_id": 0,
+      "alc": 0,
+      "sugar": 0,
+      "age": "string",
+      "image_id": "string",
+      "image_path": "string",
+      "foods": [
         {
-          "title_ru": "string",
-          "title_fr": "string",
-          "subtitle": "string",
-          "subtitle_ru": "string",
-          "subtitle_fr": "string",
-          "description": "string",
-          "description_ru": "string",
-          "description_fr": "string",
-          "recommendation": "string",
-          "recommendation_ru": "string",
-          "recommendation_fr": "string",
-          "madeof": "string",
-          "madeof_ru": "string",
-          "madeof_fr": "string",
-          "title": "string",
-          "subcategory_id": 0,
-          "sweetness_id": 0,
-          "subregion_id": 0,
-          "alc": 0,
-          "sugar": 0,
-          "age": "string",
-          "image_id": "string",
-          "image_path": "string",
-          "foods": [
-            {
-              "id": 0
-            }
-          ],
-          "varietals": [
-            {
-              "id": 0,
-              "percentage": 0
-            }
-          ],
-          "vol": 0,
-          "price": 0,
-          "count": 0,
-          "id": 0,
-          "drink_id": 0
+          "id": 0
         }
+      ],
+      "varietals": [
+        {
+          "id": 0,
+          "percentage": 0
+        }
+      ],
+      "vol": 0,
+      "price": 0,
+      "count": 0,
+      "id": 0,
+      "drink_id": 0
+    }
     """
+
     pass

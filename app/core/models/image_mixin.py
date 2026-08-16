@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 class ImageMixin:
     """Mixin для добавления функционала изображений к моделям"""
+
     # image file name (оставлено для обратной совместимости - потом удалить
     image_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # image id - ИМЯ НЕ МЕНЯТЬ
@@ -31,9 +32,9 @@ class ImageMixin:
     @hybrid_property
     def admin_image_00(self) -> dict | None:
         """
-                ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
-                коробочный ImageField из starlette-admin понимает без кастомизации.
-                суффик - индекс fid в seaweed_fids (0, 2, 4, ...)
+        ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
+        коробочный ImageField из starlette-admin понимает без кастомизации.
+        суффик - индекс fid в seaweed_fids (0, 2, 4, ...)
         """
         IMAGE_BASE_URL = settings.VITE_API_URL
         if not self.seaweed_fids or len(self.seaweed_fids) < 1:
@@ -41,21 +42,27 @@ class ImageMixin:
         full_id = self.seaweed_fids[0]
         thumb_id = self.seaweed_fids[1] if len(self.seaweed_fids) > 1 else full_id
 
-        return {"filename": f"image_{full_id}.jpeg", "content_type": "image/jpeg",
-                "url": f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}",
-                "thumbnail_url": f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}"}
+        return {
+            "filename": f"image_{full_id}.jpeg",
+            "content_type": "image/jpeg",
+            "url": f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}",
+            "thumbnail_url": f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}",
+        }
 
     @hybrid_property
     def admin_image_02(self) -> dict | None:
         """
-                ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
-                коробочный ImageField из starlette-admin понимает без кастомизации.
+        ЧТЕНИЕ: Это свойство возвращает ГОТОВУЮ структуру, которую
+        коробочный ImageField из starlette-admin понимает без кастомизации.
         """
         IMAGE_BASE_URL = settings.VITE_API_URL
         if not self.seaweed_fids or len(self.seaweed_fids) < 3:
             return None
         full_id = self.seaweed_fids[2]
         thumb_id = self.seaweed_fids[3] if len(self.seaweed_fids) > 3 else full_id
-        return {"filename": f"image_{full_id}.jpeg", "content_type": "image/jpeg",
-                "url": f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}",
-                "thumbnail_url": f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}"}
+        return {
+            "filename": f"image_{full_id}.jpeg",
+            "content_type": "image/jpeg",
+            "url": f"{IMAGE_BASE_URL}/seaweeds/direct/{full_id}",
+            "thumbnail_url": f"{IMAGE_BASE_URL}/seaweeds/direct/{thumb_id}",
+        }

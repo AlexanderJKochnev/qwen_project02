@@ -1,6 +1,12 @@
 # app.support.vintage.schemas.py
-from app.core.schemas.base import (CreateSchema, ReadSchema, UpdateSchema,
-                                   DetailView, ListView)
+from app.core.schemas.base import (
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    DetailView,
+    ListView,
+)
+
 """
 1. Create
 2. Update
@@ -37,6 +43,7 @@ class VintageConfigListView(ListView):
 
 class VintageConfigCreateRelation(VintageConfigCreate):
     pass
+
 
 class ClassificationCreate(CreateSchema):
     pass

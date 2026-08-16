@@ -1,6 +1,7 @@
 # app/support/drink/drink_food_schema.py
 from typing import List
 from app.core.schemas.base import BaseModel
+
 # from app.core.schemas.api_mixin import LangMixin
 from app.support.food.schemas import FoodReadRelation
 

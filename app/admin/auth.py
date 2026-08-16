@@ -11,8 +11,12 @@ from app.core.config.database.db_async import get_db
 
 class AdminAuthProvider(AuthProvider):
     async def login(
-        self, username: str, password: str,
-        remember_me: bool, request: Request, response: Response,
+        self,
+        username: str,
+        password: str,
+        remember_me: bool,
+        request: Request,
+        response: Response,
     ) -> Response:
         # Получаем данные из стандартной HTML-формы админки
         form = await request.form()

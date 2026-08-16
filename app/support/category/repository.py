@@ -6,6 +6,7 @@ from app.support.item.model import Item
 from app.support.drink.model import Drink
 from app.support.subcategory.model import Subcategory
 from app.support.category.model import Category
+
 # CategoryRepository = RepositoryFactory.get_repository(Category)
 # class CategoryRepository(Repository):
 #    model = Category
@@ -19,4 +20,5 @@ class CategoryRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id,
             Subcategory.id == Drink.subcategory_id,
-            Subcategory.category_id == id)
+            Subcategory.category_id == id,
+        )

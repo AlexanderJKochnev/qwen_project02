@@ -9,4 +9,4 @@ class MigrationService(Service):
 
     async def tier_one(self, session: AsyncSession) -> dict:
         pass
-        return {'result': True}
+        return {"result": True}

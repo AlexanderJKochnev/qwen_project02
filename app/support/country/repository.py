@@ -14,5 +14,5 @@ class CountryRepository(HandbookRepository):
             Site.id == Drink.site_id,
             Subregion.id == Site.subregion_id,
             Region.id == Subregion.region_id,
-            Region.country_id == id
+            Region.country_id == id,
         )

@@ -17,7 +17,14 @@ def extract_text_optimized(data: dict, skip_keys: set = None) -> str:
     Работает напрямую со словарем без рекурсии
     """
     if skip_keys is None:
-        skip_keys = {'id', 'created_at', 'updated_at', 'deleted_at', 'version', 'is_deleted'}
+        skip_keys = {
+            "id",
+            "created_at",
+            "updated_at",
+            "deleted_at",
+            "version",
+            "is_deleted",
+        }
 
     result_parts = []
     stack = [data]
@@ -34,21 +41,30 @@ def extract_text_optimized(data: dict, skip_keys: set = None) -> str:
         elif isinstance(current, str):
             if current and current.strip():
                 # Быстрая замена символов
-                if '\n' in current or '\r' in current or '\t' in current:
-                    current = current.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
-                if '  ' in current:
-                    current = ' '.join(current.split())
+                if "\n" in current or "\r" in current or "\t" in current:
+                    current = (
+                        current.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+                    )
+                if "  " in current:
+                    current = " ".join(current.split())
                 result_parts.append(current)
         elif isinstance(current, (int, float, bool)):
             result_parts.append(str(current))
 
-    return ' '.join(result_parts)
+    return " ".join(result_parts)
 
 
 def extract_text_fastest(data: dict, skip_keys: set = None) -> str:
     """Максимально быстрая версия с минимальными проверками"""
     if skip_keys is None:
-        skip_keys = {'id', 'created_at', 'updated_at', 'deleted_at', 'version', 'is_deleted'}
+        skip_keys = {
+            "id",
+            "created_at",
+            "updated_at",
+            "deleted_at",
+            "version",
+            "is_deleted",
+        }
 
     result = []
     stack = [data]
@@ -64,16 +80,18 @@ def extract_text_fastest(data: dict, skip_keys: set = None) -> str:
                         stack.append(v)
                     elif isinstance(v, str) and v:
                         # Убираем лишние пробелы и переносы
-                        result.append(v.replace('\n', ' ').replace('\r', ' ').replace('\t', ' '))
+                        result.append(
+                            v.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+                        )
                     elif isinstance(v, (int, float, bool)):
                         result.append(str(v))
         elif isinstance(current, list):
             stack.extend(current)
 
     # Финальная обработка
-    text = ' '.join(result)
-    if '  ' in text:
-        text = ' '.join(text.split())
+    text = " ".join(result)
+    if "  " in text:
+        text = " ".join(text.split())
     return text
 
 
@@ -84,7 +102,14 @@ def extract_text_ultra_fast(data: Any, skip_keys: set = None) -> str:
     Использует генератор и быструю конкатенацию
     """
     if skip_keys is None:
-        skip_keys = {'id', 'created_at', 'updated_at', 'deleted_at', 'version', 'is_deleted'}
+        skip_keys = {
+            "id",
+            "created_at",
+            "updated_at",
+            "deleted_at",
+            "version",
+            "is_deleted",
+        }
 
     result = []
 
@@ -99,24 +124,27 @@ def extract_text_ultra_fast(data: Any, skip_keys: set = None) -> str:
         elif isinstance(value, str):
             if value and value.strip():
                 # Замена переносов и табуляций
-                v = value.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
+                v = value.replace("\n", " ").replace("\r", " ").replace("\t", " ")
                 # Схлопывание пробелов
-                if '  ' in v:
-                    v = ' '.join(v.split())
+                if "  " in v:
+                    v = " ".join(v.split())
                 result.append(v)
         elif isinstance(value, (int, float, bool)):
             result.append(str(value))
 
     process(data)
-    return ' '.join(result)
+    return " ".join(result)
 
 
-async def reindex_items(instance: Item,
-                        model: Type[Drink],
-                        repository: DrinkRepository,
-                        skip_keys: set, session: AsyncSession):
+async def reindex_items(
+    instance: Item,
+    model: Type[Drink],
+    repository: DrinkRepository,
+    skip_keys: set,
+    session: AsyncSession,
+):
     """
-        заполняет поле search_content текстовыми данными
+    заполняет поле search_content текстовыми данными
     """
     drink_id: int = instance.drink_id
     # 0. получение drink

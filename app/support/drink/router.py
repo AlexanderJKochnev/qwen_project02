@@ -7,33 +7,38 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import get_db
 from app.core.services.array_service import ArrayService
+
 # from app.core.config.project_config import settings
 from app.core.utils.exception_handler import ValidationError_handler
 from app.core.routers.base import BaseRouter
 from app.support.drink.drink_food_repo import DrinkFoodRepository
 from app.support.drink.drink_food_service import DrinkFoodService
 from app.support.drink.model import Drink
-from app.support.drink.schemas import (DrinkCreate, DrinkCreateRelation,
-                                       DrinkFoodLinkUpdate, DrinkUpdate
-                                       )
+from app.support.drink.schemas import (
+    DrinkCreate,
+    DrinkCreateRelation,
+    DrinkFoodLinkUpdate,
+    DrinkUpdate,
+)
+
 # from app.support.drink.service import DrinkService
 # from app.support.drink.repository import DrinkRepository
 
 
 class DrinkRouter(BaseRouter):
-    def __init__(self, prefix: str = '/drinks'):
+    def __init__(self, prefix: str = "/drinks"):
         # self.read_api_schema = DrinkReadApi
-        super().__init__(
-            model=Drink,
-            prefix=prefix,
-            include_in_schema=True)
+        super().__init__(model=Drink, prefix=prefix, include_in_schema=True)
 
     def setup_routes(self):
         super().setup_routes()
         # то что ниже удалить - было нужно до relation
-        self.router.add_api_route("/{id}/foods", self.update_drink_foods,
-                                  methods=["PATCH"],
-                                  openapi_extra={'x-request-schema': DrinkFoodLinkUpdate.__name__})
+        self.router.add_api_route(
+            "/{id}/foods",
+            self.update_drink_foods,
+            methods=["PATCH"],
+            openapi_extra={"x-request-schema": DrinkFoodLinkUpdate.__name__},
+        )
         # self.router.add_api_route("/{id}/api", self.get_one_api, methods=['GET'],
         #                           # response_model=self.read_api_schema,
         #                           response_model=self.read_schema,
@@ -44,11 +49,14 @@ class DrinkRouter(BaseRouter):
         repo = DrinkFoodRepository(session)
         return DrinkFoodService(repo)
 
-    async def update_drink_foods(self, id: int,
-                                 data: DrinkFoodLinkUpdate,
-                                 background_tasks: BackgroundTasks,
-                                 session: AsyncSession = Depends(get_db)):
-        """ обновление many to many """
+    async def update_drink_foods(
+        self,
+        id: int,
+        data: DrinkFoodLinkUpdate,
+        background_tasks: BackgroundTasks,
+        session: AsyncSession = Depends(get_db),
+    ):
+        """обновление many to many"""
         service = self.get_drink_food_service(session)
         await service.set_drink_foods(id, data.food_ids)
         return {"status": "success"}
@@ -58,39 +66,46 @@ class DrinkRouter(BaseRouter):
         Создание одной записи
         """
         try:
-            obj, created = await self.service.create(data, self.repo, self.model, session)
+            obj, created = await self.service.create(
+                data, self.repo, self.model, session
+            )
             # result = await super().create(data, session)
             return obj
         except ValidationError as exc:
             ValidationError_handler(exc)
-            detail = (f'ошибка создания записи {exc}, model = {self.model}, '
-                      f'create_schema = {self.create_schema}, '
-                      f'service = {self.service} ,'
-                      f'repository = {self.repo} ,'
-                      f'create_response_schema = {self.create_response_schema}'
-                      )
+            detail = (
+                f"ошибка создания записи {exc}, model = {self.model}, "
+                f"create_schema = {self.create_schema}, "
+                f"service = {self.service} ,"
+                f"repository = {self.repo} ,"
+                f"create_response_schema = {self.create_response_schema}"
+            )
             print(detail)
         except Exception as e:
-            detail = (f'ошибка создания записи {e}, model = {self.model}, '
-                      f'create_schema = {self.create_schema}, '
-                      f'service = {self.service} ,'
-                      f'repository = {self.repo}')
+            detail = (
+                f"ошибка создания записи {e}, model = {self.model}, "
+                f"create_schema = {self.create_schema}, "
+                f"service = {self.service} ,"
+                f"repository = {self.repo}"
+            )
             print(detail)
             raise HTTPException(status_code=500, detail=detail)
 
     # DrinkCreateResponseSchema
 
-    async def create_relation(self, data: DrinkCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: DrinkCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result
 
-    async def create_relation_image(self,
-                                    data: str = Form(..., description="JSON string of DrinkCreateRelation"),
-                                    file: UploadFile = File(...),
-                                    session: AsyncSession = Depends(get_db),
-                                    image_service: ArrayService = Depends()
-                                    ):
+    async def create_relation_image(
+        self,
+        data: str = Form(..., description="JSON string of DrinkCreateRelation"),
+        file: UploadFile = File(...),
+        session: AsyncSession = Depends(get_db),
+        image_service: ArrayService = Depends(),
+    ):
         """
         Создание одной записи с зависимостями - если в таблице есть зависимости
         они будут рекурсивно найдены в связанных таблицах (или добавлены при отсутсвии),
@@ -104,14 +119,16 @@ class DrinkRouter(BaseRouter):
         except ValidationError as e:
             raise HTTPException(status_code=422, detail=e.errors())
         # content = await file.read()
-        image_id, image_path = await image_service.upload_image(file, description=drink_data.title)
+        image_id, image_path = await image_service.upload_image(
+            file, description=drink_data.title
+        )
         drink_data.image_path = image_path
         result = await super().create_relation(drink_data, session)
         return result
 
     async def get_one_api(self, id: int, session: AsyncSession = Depends(get_db)):
         """
-            Получение одной записи по ID
+        Получение одной записи по ID
         """
         obj = await self.service.get_by_id(id, self.repo, self.model, session)
         return obj  # self.read_schema.model_validate(obj)

@@ -23,13 +23,15 @@ class Subcategory(ColorMixin, BaseFullFree):
     lazy = settings.LAZY
     table_description = "Категории и виды алкогольных и безалкогольных напитков"
     cascade = settings.CASCADE
-    single_name = 'subcategory'
+    single_name = "subcategory"
     plural_name = plural(single_name)
-    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), nullable=False, index=True)
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("categories.id"), nullable=False, index=True
+    )
     category: Mapped["Category"] = relationship(back_populates=plural_name, lazy=lazy)
-    drinks = relationship("Drink", back_populates=single_name,
-                          cascade=cascade,
-                          lazy=lazy)
+    drinks = relationship(
+        "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
+    )
     # name: Mapped[str_null_true]
     # __table_args__ = (UniqueConstraint('name', 'category_id', name='uq_subcategory_name_category'),)
     __composite_fk_field__ = "category_id"
@@ -37,9 +39,11 @@ class Subcategory(ColorMixin, BaseFullFree):
     @property
     def full_name(self) -> str:
         """Полное имя с категорией"""
-        return f"{self.name} ({self.category.name})" \
-            if self.name and len(self.name) > 0 else \
-            f"{self.category.name}"
+        return (
+            f"{self.name} ({self.category.name})"
+            if self.name and len(self.name) > 0
+            else f"{self.category.name}"
+        )
 
     def __str__(self) -> str:
         """Строковое представление с включением данных из связанной модели"""
@@ -48,7 +52,7 @@ class Subcategory(ColorMixin, BaseFullFree):
         return self.full_name
 
     def __admin_select2_repr__(self, request: Request) -> str:
-        return f'<div>{escape(self.full_name)}</div>'
+        return f"<div>{escape(self.full_name)}</div>"
 
     async def __admin_repr__(self, request):
         """
@@ -59,6 +63,7 @@ class Subcategory(ColorMixin, BaseFullFree):
         """
         session: AsyncSession = request.state.session
         from app.support.category.model import Category
+
         query = select(Category.name).where(Category.id == self.category_id)
         result = await session.execute(query)
         category = result.scalar_one_or_none()
@@ -66,14 +71,14 @@ class Subcategory(ColorMixin, BaseFullFree):
 
     def good_view(self, category: str | None, subcategory: str | None):
         """
-            преобразование для вывода на экран
+        преобразование для вывода на экран
         """
         if not subcategory or len(subcategory) == 0:
             return category or "Без категории"
-        if category == 'Wine':
-            return f'{subcategory.capitalize()} {category.lower()}'
-        if category in ('Other', 'Brandy'):
-            return f'{subcategory.capitalize()}'
+        if category == "Wine":
+            return f"{subcategory.capitalize()} {category.lower()}"
+        if category in ("Other", "Brandy"):
+            return f"{subcategory.capitalize()}"
         if category.lower() in subcategory.lower():
-            return f'{subcategory.capitalize()}'
-        return f'{category}: {subcategory}'
+            return f"{subcategory.capitalize()}"
+        return f"{category}: {subcategory}"

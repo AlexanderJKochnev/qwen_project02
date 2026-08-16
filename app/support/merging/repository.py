@@ -14,14 +14,21 @@ class MergingRepository(DrinkRepository):
 
     @classmethod
     def get_drinks_by_ids(cls, ids: list, session: AsyncSession):
-        stmt = cls.get_distill_query().where(cls.model.id.in_(ids)).order_by(cls.model.id.asc())
+        stmt = (
+            cls.get_distill_query()
+            .where(cls.model.id.in_(ids))
+            .order_by(cls.model.id.asc())
+        )
         return cls.nonpagination(stmt, session)
 
     from sqlalchemy import select
 
     @classmethod
     async def get_and_merge_pairs_batched(
-            cls, pairs_ids: list[tuple[int, int]], session: AsyncSession, chunk_size: int = 500
+        cls,
+        pairs_ids: list[tuple[int, int]],
+        session: AsyncSession,
+        chunk_size: int = 500,
     ):
         """
         Объединение похожих записей с полседующим удалением одной из них
@@ -31,7 +38,7 @@ class MergingRepository(DrinkRepository):
 
         # Разбиваем весь список пар на чанки (например, по 500 пар за раз)
         for i in range(0, len(pairs_ids), chunk_size):
-            chunk = pairs_ids[i: i + chunk_size]
+            chunk = pairs_ids[i : i + chunk_size]
 
             # Собираем ID только для текущего чанка
             current_ids = set()
@@ -63,22 +70,30 @@ class MergingRepository(DrinkRepository):
         if all_source_ids:
             # Используем delete() вместо session.delete() для скорости и избежания проблем с объектами в памяти
             model = Item
-            await session.execute(delete(model).where(model.drink_id.in_(all_source_ids)))
-            await session.execute(delete(cls.model).where(cls.model.id.in_(all_source_ids)))
+            await session.execute(
+                delete(model).where(model.drink_id.in_(all_source_ids))
+            )
+            await session.execute(
+                delete(cls.model).where(cls.model.id.in_(all_source_ids))
+            )
             await session.flush()
 
-        return {"success": True, "total_processed": total_processed, "deleted_records": len(all_source_ids)}
+        return {
+            "success": True,
+            "total_processed": total_processed,
+            "deleted_records": len(all_source_ids),
+        }
 
     @staticmethod
     async def _execute_merge_logic(pairs: list[tuple], session: AsyncSession):
         for target, source in pairs:
             # Сравниваем только через __table__.columns, чтобы не дергать лишние методы
             for column in target.__table__.columns.keys():
-                if column == 'id':
+                if column == "id":
                     continue
                 t_val = getattr(target, column)
                 s_val = getattr(source, column)
 
-                if t_val in (None, 0, '') and s_val not in (None, 0, ''):
+                if t_val in (None, 0, "") and s_val not in (None, 0, ""):
                     setattr(target, column, s_val)
-                    logger.warning(f'{column}: {t_val}, {s_val}')
+                    logger.warning(f"{column}: {t_val}, {s_val}")

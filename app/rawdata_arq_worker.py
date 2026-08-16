@@ -19,9 +19,7 @@ from app.support.parser.repository import StatusRepository
 # Настройка БД
 engine = create_async_engine(settings_db.database_url, echo=False, pool_pre_ping=True)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
-metrics = {
-    'completed_tasks': 0
-}
+metrics = {"completed_tasks": 0}
 status_completed_id = None  # Cache the completed status ID
 
 
@@ -46,11 +44,15 @@ async def parse_all_rawdata_task(ctx, rawdata_id: int, status_completed_id: int)
                 print(f"Processing record with id {rawdata_record.id}")
 
                 # Parse the HTML content
-                parsed_dict, field_mapping = parse_html_to_dict(rawdata_record.body_html)
+                parsed_dict, field_mapping = parse_html_to_dict(
+                    rawdata_record.body_html
+                )
 
                 # Store the parsed data as JSON in the parsed_data field
                 if parsed_dict:
-                    rawdata_record.parsed_data = json.dumps(parsed_dict, ensure_ascii=False, indent=2)
+                    rawdata_record.parsed_data = json.dumps(
+                        parsed_dict, ensure_ascii=False, indent=2
+                    )
 
                 # Process field keys and update the field_keys table
                 for short_name, full_name in field_mapping.items():
@@ -61,8 +63,7 @@ async def parse_all_rawdata_task(ctx, rawdata_id: int, status_completed_id: int)
                     # Create or update field key
                     field_key_service = FieldKeyService(session)
                     await field_key_service.get_or_create_field_key(
-                        short_name=short_name,
-                        full_name=full_name
+                        short_name=short_name, full_name=full_name
                     )
 
                 # Update status to completed
@@ -71,7 +72,9 @@ async def parse_all_rawdata_task(ctx, rawdata_id: int, status_completed_id: int)
                 # Commit changes for this record
                 await session.commit()
 
-                print(f"Successfully processed Rawdata record with id {rawdata_record.id}")
+                print(
+                    f"Successfully processed Rawdata record with id {rawdata_record.id}"
+                )
 
                 return {"status": "success", "record_id": rawdata_record.id}
 
@@ -82,19 +85,21 @@ async def parse_all_rawdata_task(ctx, rawdata_id: int, status_completed_id: int)
         await send_notification(
             "Rawdata processing воркер (№2) столкнулся с ошибкой",
             notification_type=NotificationType.ERROR,
-            additional_info=f'Error processing Rawdata record: {str(e)}, job_id: {job_id}',
-            worker_name="Rawdata Processing Worker"
+            additional_info=f"Error processing Rawdata record: {str(e)}, job_id: {job_id}",
+            worker_name="Rawdata Processing Worker",
         )
         raise  # Re-raise the exception so ARQ can handle retries
 
 
 async def on_startup_handle(ctx):
     global status_completed_id
-    ctx['metrics'] = metrics
+    ctx["metrics"] = metrics
 
     # Initialize the completed status ID at startup
     async with AsyncSessionLocal() as session:
-        status_completed = await StatusRepository.get_by_fields({"status": "completed"}, Status, session)
+        status_completed = await StatusRepository.get_by_fields(
+            {"status": "completed"}, Status, session
+        )
         if status_completed:
             status_completed_id = status_completed.id
         else:
@@ -102,27 +107,30 @@ async def on_startup_handle(ctx):
 
     print(
         f"Rawdata processing воркер запущен. Начальное количество задач:"
-        f" {ctx['metrics']['completed_tasks']}, status_completed_id: {status_completed_id}")
+        f" {ctx['metrics']['completed_tasks']}, status_completed_id: {status_completed_id}"
+    )
 
 
 async def on_job_post_run_handle(ctx):
     # Увеличиваем счетчик
-    ctx['metrics']['completed_tasks'] += 1
+    ctx["metrics"]["completed_tasks"] += 1
     # Выводим текущее значение счетчика в консоль
-    count = ctx['metrics']['completed_tasks']
-    print(f"[{ctx['job_id']}] Задача завершена. Всего выполнено задач воркером Rawdata processing"
-          f" : {count}")
+    count = ctx["metrics"]["completed_tasks"]
+    print(
+        f"[{ctx['job_id']}] Задача завершена. Всего выполнено задач воркером Rawdata processing"
+        f" : {count}"
+    )
 
 
 # Хук вызывается при остановке процесса воркера
 async def on_shutdown_handle(ctx):
-    count = ctx['metrics']['completed_tasks']
+    count = ctx["metrics"]["completed_tasks"]
     print(f"Rawdata2 processing воркер остановлен. Всего выполнено задач: {count}")
     await send_notification(
         f"Rawdata2 processing воркер (№2) успешно завершил работу. обработано {count} записей",
         notification_type=NotificationType.SHUTDOWN,
         additional_info=f"Rawdata2 processing воркер остановлен. Всего выполнено задач: {count}",
-        worker_name="Rawdata Processing Worker"
+        worker_name="Rawdata Processing Worker",
     )
 
 
@@ -131,13 +139,13 @@ async def on_shutdown_handle(ctx):
 
 class RawdataWorkerSettings:
     functions = [parse_all_rawdata_task]
-    queue_name = 'parse_all_rawdata_queue'  # Separate queue for this worker
+    queue_name = "parse_all_rawdata_queue"  # Separate queue for this worker
     host = settings.REDIS_HOST
     port = settings.REDIS_PORT
     redis_settings = RedisSettings(host=host, port=port)
-    conn_timeout = 10,  # таймаут подключения
-    conn_retries = 5,  # попытки переподключения
-    conn_retry_delay = 1,  # задержка между попытками
+    conn_timeout = (10,)  # таймаут подключения
+    conn_retries = (5,)  # попытки переподключения
+    conn_retry_delay = (1,)  # задержка между попытками
     on_startup = on_startup_handle
     on_shutdown = on_shutdown_handle
     on_job_end = on_job_post_run_handle

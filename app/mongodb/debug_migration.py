@@ -1,6 +1,7 @@
 # app/mongodb/debug_migration.py
 import asyncio
 import motor.motor_asyncio
+
 # from app.mongodb.config import settings
 from app.core.config.project_config import settings
 from app.mongodb.repository import ThumbnailImageRepository
@@ -10,7 +11,9 @@ import io
 
 async def debug_migration():
     """Диагностика проблемы с thumbnail'ами"""
-    client = motor.motor_asyncio.AsyncIOMotorClient(settings.mongo_url, serverSelectionTimeoutMS=5000)
+    client = motor.motor_asyncio.AsyncIOMotorClient(
+        settings.mongo_url, serverSelectionTimeoutMS=5000
+    )
     db = client[settings.MONGO_DATABASE]
     repository = ThumbnailImageRepository(db)
 
@@ -39,21 +42,25 @@ async def debug_migration():
 
     # 2. Проверим данные в базе
     print("\n2. Checking database data...")
-    images_with_thumb = await repository.collection.count_documents({"has_thumbnail": True})
+    images_with_thumb = await repository.collection.count_documents(
+        {"has_thumbnail": True}
+    )
     images_total = await repository.collection.count_documents({})
     print(f"Images with thumbnails: {images_with_thumb}/{images_total}")
 
     # 3. Проверим конкретные документы
     print("\n3. Sample documents analysis:")
-    sample_docs = await repository.collection.find({"has_thumbnail": True}).limit(3).to_list(3)
+    sample_docs = (
+        await repository.collection.find({"has_thumbnail": True}).limit(3).to_list(3)
+    )
     for doc in sample_docs:
         print(f"Document {doc['_id']}:")
         print(f"  - filename: {doc['filename']}")
         print(f"  - size: {doc.get('size', 'N/A')}")
         print(f"  - thumbnail_size: {doc.get('thumbnail_size', 'N/A')}")
-        if 'content' in doc and 'thumbnail' in doc:
-            content_len = len(doc['content'])
-            thumb_len = len(doc['thumbnail'])
+        if "content" in doc and "thumbnail" in doc:
+            content_len = len(doc["content"])
+            thumb_len = len(doc["thumbnail"])
             print(f"  - content length: {content_len}")
             print(f"  - thumbnail length: {thumb_len}")
             print(f"  - ratio: {thumb_len / content_len * 100:.1f}%")

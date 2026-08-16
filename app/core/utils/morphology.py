@@ -3,10 +3,13 @@
 
 # Совместимость pymorphy2 с Python 3.11+
 import inspect
-if not hasattr(inspect, 'getargspec'):
+
+if not hasattr(inspect, "getargspec"):
+
     def getargspec(func):
         spec = inspect.getfullargspec(func)
         return spec.args, spec.varargs, spec.varkw, spec.defaults
+
     inspect.getargspec = getargspec
 
 
@@ -15,7 +18,21 @@ from pymorphy2 import MorphAnalyzer
 morph = MorphAnalyzer()
 
 # Список распространённых предлогов, после которых идёт косвенный падеж
-PREPOSITIONS = {'с', 'со', 'к', 'ко', 'для', 'от', 'из', 'у', 'на', 'в', 'о', 'об', 'про'}
+PREPOSITIONS = {
+    "с",
+    "со",
+    "к",
+    "ко",
+    "для",
+    "от",
+    "из",
+    "у",
+    "на",
+    "в",
+    "о",
+    "об",
+    "про",
+}
 
 
 def to_nominative(phrase: str) -> str:
@@ -35,7 +52,7 @@ def to_nominative(phrase: str) -> str:
     first_word = words[0].lower()
     if first_word in PREPOSITIONS:
         # Отбрасываем предлог
-        rest = ' '.join(words[1:])
+        rest = " ".join(words[1:])
     else:
         rest = phrase
 
@@ -51,10 +68,10 @@ def to_nominative(phrase: str) -> str:
     # Ищем разбор как существительного
     nominative_word = None
     for p in parsed:
-        if 'NOUN' in p.tag or 'nomn' in p.tag:
+        if "NOUN" in p.tag or "nomn" in p.tag:
             # Пробуем поставить в именительный падеж
             try:
-                nominative = p.inflect({'nomn'})
+                nominative = p.inflect({"nomn"})
                 if nominative:
                     nominative_word = nominative.word
                     break
@@ -67,4 +84,4 @@ def to_nominative(phrase: str) -> str:
 
     # Собираем фразу обратно: именительное существительное + остальное
     result = [nominative_word] + rest_words[1:]
-    return ' '.join(result)
+    return " ".join(result)

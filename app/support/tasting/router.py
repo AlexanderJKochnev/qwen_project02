@@ -6,9 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support import BaseIngredient, Body, Glassware, Scale, TastingNote
-from app.support.tasting.schema import BaseIngredientCreate, BaseIngredientCreateRelation, BodyCreate, \
-    BodyCreateRelation, GlasswareCreate, GlasswareCreateRelation, ScaleCreate, ScaleCreateRelation, TastingNoteCreate, \
-    TastingNoteCreateRelation
+from app.support.tasting.schema import (
+    BaseIngredientCreate,
+    BaseIngredientCreateRelation,
+    BodyCreate,
+    BodyCreateRelation,
+    GlasswareCreate,
+    GlasswareCreateRelation,
+    ScaleCreate,
+    ScaleCreateRelation,
+    TastingNoteCreate,
+    TastingNoteCreateRelation,
+)
 
 
 class BaseIngredientRouter(BaseRouter):
@@ -18,12 +27,16 @@ class BaseIngredientRouter(BaseRouter):
             prefix="/BaseIngredients".lower(),
         )
 
-    async def create(self, data: BaseIngredientCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(
+        self, data: BaseIngredientCreate, session: AsyncSession = Depends(get_db)
+    ):
         return await super().create(data, session)
 
-    async def create_relation(self, data: BaseIngredientCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self,
+        data: BaseIngredientCreateRelation,
+        session: AsyncSession = Depends(get_db),
+    ):
         result = await super().create_relation(data, session)
         return result
 
@@ -35,12 +48,12 @@ class BodyRouter(BaseRouter):
             prefix="/Bodies".lower(),
         )
 
-    async def create(self, data: BodyCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(self, data: BodyCreate, session: AsyncSession = Depends(get_db)):
         return await super().create(data, session)
 
-    async def create_relation(self, data: BodyCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: BodyCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result
 
@@ -52,12 +65,14 @@ class GlasswareRouter(BaseRouter):
             prefix="/Glasswares".lower(),
         )
 
-    async def create(self, data: GlasswareCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(
+        self, data: GlasswareCreate, session: AsyncSession = Depends(get_db)
+    ):
         return await super().create(data, session)
 
-    async def create_relation(self, data: GlasswareCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: GlasswareCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result
 
@@ -69,12 +84,12 @@ class ScaleRouter(BaseRouter):
             prefix="/Scales".lower(),
         )
 
-    async def create(self, data: ScaleCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(self, data: ScaleCreate, session: AsyncSession = Depends(get_db)):
         return await super().create(data, session)
 
-    async def create_relation(self, data: ScaleCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: ScaleCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result
 
@@ -86,11 +101,13 @@ class TastingNoteRouter(BaseRouter):
             prefix="/TastingNotes".lower(),
         )
 
-    async def create(self, data: TastingNoteCreate,
-                     session: AsyncSession = Depends(get_db)):
+    async def create(
+        self, data: TastingNoteCreate, session: AsyncSession = Depends(get_db)
+    ):
         return await super().create(data, session)
 
-    async def create_relation(self, data: TastingNoteCreateRelation,
-                              session: AsyncSession = Depends(get_db)):
+    async def create_relation(
+        self, data: TastingNoteCreateRelation, session: AsyncSession = Depends(get_db)
+    ):
         result = await super().create_relation(data, session)
         return result

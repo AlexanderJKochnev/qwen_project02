@@ -25,7 +25,9 @@ class UserRepository(Repository):
         return pwd_context.hash(password)
 
     @classmethod
-    async def authenticate(cls, username: str, password: str, session: AsyncSession) -> User | None:
+    async def authenticate(
+        cls, username: str, password: str, session: AsyncSession
+    ) -> User | None:
         stmt = select(User).where(User.username == username)
         result = await session.execute(stmt)
         user = result.scalar_one_or_none()
@@ -44,15 +46,20 @@ class UserRepository(Repository):
     @classmethod
     async def get_superuser_by_username(cls, username: str, session: AsyncSession):
         from sqlalchemy import select
-        stmt = select(User).where(User.username == username,
-                                  User.is_superuser == True,  # NOQA: E712
-                                  User.is_active == True)    # NOQA: E712
+
+        stmt = select(User).where(
+            User.username == username,
+            User.is_superuser == True,  # NOQA: E712
+            User.is_active == True,
+        )  # NOQA: E712
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
 
     @classmethod
-    async def get_by_username(cls, filter: dict, model: ModelType, session: AsyncSession):
-        """ поиск в базе данных совпадений по username или email """
+    async def get_by_username(
+        cls, filter: dict, model: ModelType, session: AsyncSession
+    ):
+        """поиск в базе данных совпадений по username или email"""
         try:
             conditions = []
             for key, value in filter.items():
@@ -65,4 +72,4 @@ class UserRepository(Repository):
             result = await session.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise Exception(f'get_by_username.error: {e}')
+            raise Exception(f"get_by_username.error: {e}")

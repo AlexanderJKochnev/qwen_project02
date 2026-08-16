@@ -3,6 +3,7 @@
 
 import pytest
 from motor.motor_asyncio import AsyncIOMotorClient
+
 # from app.mongodb.config import mongodb
 from fastapi import status
 from tests.config import settings_db
@@ -17,7 +18,9 @@ async def test_api_health_endpoint(test_client_with_mongo):
     response = await client.get("/health")
 
     # Проверяем статус код
-    assert response.status_code == status.HTTP_200_OK, f"Health endpoint returned {response.status_code}"
+    assert (
+        response.status_code == status.HTTP_200_OK
+    ), f"Health endpoint returned {response.status_code}"
 
     data = response.json()
 
@@ -29,4 +32,6 @@ async def test_api_health_endpoint(test_client_with_mongo):
     # Проверяем значения - ДОЛЖНЫ БЫТЬ True
     assert data["mongo_connected"] is True, "MongoDB should be connected"
     assert data["mongo_operational"] is True, "MongoDB should be operational"
-    assert data["status"] == "healthy", f"Status should be 'healthy', got '{data['status']}'"
+    assert (
+        data["status"] == "healthy"
+    ), f"Status should be 'healthy', got '{data['status']}'"

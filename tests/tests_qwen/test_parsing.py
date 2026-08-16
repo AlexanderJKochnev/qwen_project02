@@ -46,15 +46,15 @@ sample_html = """<div id="cont_txt">
 
 if __name__ == "__main__":
     print("Testing HTML parsing function...")
-    
+
     parsed_dict, field_mapping = parse_html_to_dict(sample_html)
-    
+
     print("\nParsed dictionary:")
     print(json.dumps(parsed_dict, ensure_ascii=False, indent=2))
-    
+
     print("\nField mapping:")
     print(json.dumps(field_mapping, ensure_ascii=False, indent=2))
-    
+
     print(f"\nTotal keys found: {len(parsed_dict)}")
     print("Sample key-value pairs:")
     for key, value in list(parsed_dict.items())[:5]:  # Show first 5 pairs

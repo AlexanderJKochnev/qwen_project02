@@ -1,6 +1,6 @@
 # app/support/sweetness/schemas.py
 
-from app.core.schemas.base import (CreateSchema, ReadSchema, UpdateSchema, CreateResponse)
+from app.core.schemas.base import CreateSchema, ReadSchema, UpdateSchema, CreateResponse
 
 
 class CustomReadSchema:

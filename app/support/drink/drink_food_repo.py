@@ -28,7 +28,9 @@ class DrinkFoodRepository:
         return result.scalar_one_or_none()
 
     @classmethod
-    async def add_food_to_drink(cls, drink_id: int, food_id: int, session: AsyncSession):
+    async def add_food_to_drink(
+        cls, drink_id: int, food_id: int, session: AsyncSession
+    ):
         association = DrinkFood(drink_id=drink_id, food_id=food_id)
         session.add(association)
         await session.commit()
@@ -36,9 +38,13 @@ class DrinkFoodRepository:
         return association
 
     @classmethod
-    async def remove_food_from_drink(cls, drink_id: int, food_id: int, session: AsyncSession) -> bool:
+    async def remove_food_from_drink(
+        cls, drink_id: int, food_id: int, session: AsyncSession
+    ) -> bool:
         try:
-            stmt = select(DrinkFood).where(DrinkFood.drink_id == drink_id, DrinkFood.food_id == food_id)
+            stmt = select(DrinkFood).where(
+                DrinkFood.drink_id == drink_id, DrinkFood.food_id == food_id
+            )
             result = await session.execute(stmt)
             association = result.scalar_one_or_none()
             if association:
@@ -49,7 +55,9 @@ class DrinkFoodRepository:
             return False
 
     @classmethod
-    async def set_drink_foods(cls, drink_id: int, food_ids: list[int], session: AsyncSession):
+    async def set_drink_foods(
+        cls, drink_id: int, food_ids: list[int], session: AsyncSession
+    ):
         """Полная замена связей (для update)"""
         # Удаляем старые - ORM Method
         # stmt = select(DrinkFood).where(DrinkFood.drink_id == drink_id).execution_options(yield_per=1000)
@@ -59,14 +67,17 @@ class DrinkFoodRepository:
         # await session.commit()
         # Non-orm method альтернативный способ удаления записей - быстрее но не поддердивает ORM-логику
         try:
-            await session.execute(delete(DrinkFood).where(DrinkFood.drink_id == drink_id))
+            await session.execute(
+                delete(DrinkFood).where(DrinkFood.drink_id == drink_id)
+            )
             # Добавляем новые
             associations = [
-                DrinkFood(drink_id=drink_id, food_id=food_id)
-                for food_id in food_ids
+                DrinkFood(drink_id=drink_id, food_id=food_id) for food_id in food_ids
             ]
             session.add_all(associations)
             await session.commit()
             return True
         except Exception as e:
-            raise Exception(f'ошибка при выполнении метода DrinkFoodRepository.set_drink_foods. {e}')
+            raise Exception(
+                f"ошибка при выполнении метода DrinkFoodRepository.set_drink_foods. {e}"
+            )

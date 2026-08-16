@@ -5,8 +5,13 @@ from fastapi import Depends
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.customer.model import Customer
-from app.support.customer.schemas import (CustomerRead, CustomerCreate, CustomerUpdate,
-                                          CustomerCreateRelation, CustomerCreateResponse)
+from app.support.customer.schemas import (
+    CustomerRead,
+    CustomerCreate,
+    CustomerUpdate,
+    CustomerCreateRelation,
+    CustomerCreateResponse,
+)
 
 
 class CustomerRouter(BaseRouter):
@@ -16,13 +21,17 @@ class CustomerRouter(BaseRouter):
             prefix="/customers",
         )
 
-    async def create(self, data: CustomerCreate, session: AsyncSession = Depends(get_db)) -> CustomerCreateResponse:
+    async def create(
+        self, data: CustomerCreate, session: AsyncSession = Depends(get_db)
+    ) -> CustomerCreateResponse:
         return await super().create(data, session)
 
-    async def create_relation(self, data: CustomerCreateRelation,
-                              session: AsyncSession = Depends(get_db)) -> CustomerCreateResponse:
+    async def create_relation(
+        self, data: CustomerCreateRelation, session: AsyncSession = Depends(get_db)
+    ) -> CustomerCreateResponse:
         return await super().create(data, session)
 
-    async def patch(self, id: int, data: CustomerUpdate,
-                    session: AsyncSession = Depends(get_db)) -> CustomerRead:
+    async def patch(
+        self, id: int, data: CustomerUpdate, session: AsyncSession = Depends(get_db)
+    ) -> CustomerRead:
         return await super().patch(id, data, session)

@@ -16,7 +16,7 @@ class RegionRepository(HandbookRepository):
             Drink.id == Item.drink_id,
             Site.id == Drink.site_id,
             Subregion.id == Site.subregion_id,
-            Subregion.region_id == id
+            Subregion.region_id == id,
         )
 
     @classmethod
@@ -25,11 +25,13 @@ class RegionRepository(HandbookRepository):
         return select(Region).options(joinedload(Region.country))
 
     @classmethod
-    def get_short_query(cls, model: Region, field1: tuple = ('id', 'name', 'country_id')):
+    def get_short_query(
+        cls, model: Region, field1: tuple = ("id", "name", "country_id")
+    ):
         """
-            Возвращает список модели только с нужными полями остальные None
-            - использовать для list_view и вообще где только можно.
-            для моделей с зависимостями - переопределить
+        Возвращает список модели только с нужными полями остальные None
+        - использовать для list_view и вообще где только можно.
+        для моделей с зависимостями - переопределить
         """
 
         fields = get_field_list(model, starts=field1)

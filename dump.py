@@ -8,14 +8,19 @@ from loguru import logger
 
 @classmethod
 async def sync_items_by_path(
-        cls, session: AsyncSession, current_model, start_id: int, path_str: str, skip_keys: set
+    cls,
+    session: AsyncSession,
+    current_model,
+    start_id: int,
+    path_str: str,
+    skip_keys: set,
 ) -> int:
     """Оптимизированная версия для 600к записей"""
 
     try:
-        ItemModel = get_model_by_name('Item')
-        DrinkModel = get_model_by_name('Drink')
-        WordHashModel = get_model_by_name('WordHash')
+        ItemModel = get_model_by_name("Item")
+        DrinkModel = get_model_by_name("Drink")
+        WordHashModel = get_model_by_name("WordHash")
 
         target_drink = aliased(DrinkModel)
         target_item = aliased(ItemModel)
@@ -24,17 +29,24 @@ async def sync_items_by_path(
         stmt = select(target_item.id, target_drink.id).select_from(current_model)
 
         active_model_class = current_model
-        path_parts = path_str.split('.')
+        path_parts = path_str.split(".")
 
         for part in path_parts:
             mapper = inspect(active_model_class)
             rel_key = next(
-                (r.key for r in mapper.relationships if r.mapper.class_.__name__.lower() == part.lower()), None
+                (
+                    r.key
+                    for r in mapper.relationships
+                    if r.mapper.class_.__name__.lower() == part.lower()
+                ),
+                None,
             )
             if not rel_key:
                 raise AttributeError(f"Связь '{part}' не найдена")
 
-            next_model_class = getattr(active_model_class, rel_key).property.mapper.class_
+            next_model_class = getattr(
+                active_model_class, rel_key
+            ).property.mapper.class_
 
             if next_model_class == DrinkModel:
                 step_target = target_drink
@@ -71,7 +83,7 @@ async def sync_items_by_path(
         all_word_hashes = []
 
         for i in range(0, len(items), chunk_size):
-            chunk_items = list(items.items())[i:i + chunk_size]
+            chunk_items = list(items.items())[i : i + chunk_size]
 
             # Собираем данные для этого чанка
             for item_id, item_obj in chunk_items:
@@ -90,9 +102,7 @@ async def sync_items_by_path(
 
                 # Готовим данные для WordHash
                 for word, hash_val in word_hashes_dict.items():
-                    all_word_hashes.append(
-                        {'word': word, 'hash': hash_val, 'freq': 1}
-                    )
+                    all_word_hashes.append({"word": word, "hash": hash_val, "freq": 1})
 
             # Обновляем Item чанком
             await session.flush()
@@ -108,22 +118,27 @@ async def sync_items_by_path(
             # Группируем по словам для суммирования частоты
             word_freq = {}
             for wh in all_word_hashes:
-                word_freq[wh['word']] = word_freq.get(wh['word'], 0) + 1
+                word_freq[wh["word"]] = word_freq.get(wh["word"], 0) + 1
 
             # Подготавливаем финальные данные
-            final_hashes = [{'word': word, 'hash': get_word_hash(word), 'freq': freq} for word, freq in
-                            word_freq.items()]
+            final_hashes = [
+                {"word": word, "hash": get_word_hash(word), "freq": freq}
+                for word, freq in word_freq.items()
+            ]
 
             # Один массовый upsert
             stmt = pg_insert(WordHashModel).values(final_hashes)
             stmt = stmt.on_conflict_do_update(
-                index_elements=['word'], set_={'freq': WordHashModel.freq + stmt.excluded.freq}
+                index_elements=["word"],
+                set_={"freq": WordHashModel.freq + stmt.excluded.freq},
             )
             await session.execute(stmt)
 
         await session.flush()
-        logger.success(f'Обновлено {len(items)} записей')
+        logger.success(f"Обновлено {len(items)} записей")
         return len(items)
 
     except Exception as e:
-        raise AppBaseException(message=f'sync_items_by_path.error; {str(e)}', status_code=404)
+        raise AppBaseException(
+            message=f"sync_items_by_path.error; {str(e)}", status_code=404
+        )

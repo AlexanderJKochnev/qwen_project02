@@ -2,9 +2,21 @@
 
 from typing import Optional
 
-from app.core.schemas.base import (CreateResponse, CreateSchemaSub, FullSchema,
-                                   ReadApiSchema, ReadSchema, UpdateSchema, DetailView, ListView)
-from app.support.region.schemas import RegionCreateRelation, RegionReadApiSchema, RegionRead
+from app.core.schemas.base import (
+    CreateResponse,
+    CreateSchemaSub,
+    FullSchema,
+    ReadApiSchema,
+    ReadSchema,
+    UpdateSchema,
+    DetailView,
+    ListView,
+)
+from app.support.region.schemas import (
+    RegionCreateRelation,
+    RegionReadApiSchema,
+    RegionRead,
+)
 
 
 class SubregionReadApiSchema(ReadApiSchema):

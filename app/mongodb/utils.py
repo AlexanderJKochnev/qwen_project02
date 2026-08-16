@@ -16,7 +16,7 @@ from app.core.config.project_config import settings
 
 
 def make_transparent_white_bg(content: bytes) -> bytes:
-    """ удаление белого (почти белого) фона"""
+    """удаление белого (почти белого) фона"""
     # Открываем изображение
     img = Image.open(io.BytesIO(content))
 
@@ -59,8 +59,11 @@ def remove_background(content: bytes, bg_color=(255, 255, 255), tolerance=20) ->
 
     for item in datas:
         # Проверяем, насколько цвет близок к фону
-        if (abs(item[0] - bg_color[0]) <= tolerance and abs(item[1] - bg_color[1]) <= tolerance and abs(
-                item[2] - bg_color[2]) <= tolerance):
+        if (
+            abs(item[0] - bg_color[0]) <= tolerance
+            and abs(item[1] - bg_color[1]) <= tolerance
+            and abs(item[2] - bg_color[2]) <= tolerance
+        ):
             # Делаем прозрачным
             new_data.append((255, 255, 255, 0))
         else:
@@ -81,16 +84,16 @@ def remove_background_with_mask(content: bytes) -> bytes:
     img = Image.open(io.BytesIO(content))
 
     # Создаем маску на основе альфа-канала или яркости
-    if img.mode == 'RGBA':
+    if img.mode == "RGBA":
         # Если уже есть альфа-канал, используем его как маску
         alpha = img.split()[-1]
     else:
         # Иначе создаем маску на основе яркости
-        img_gray = img.convert('L')
+        img_gray = img.convert("L")
         alpha = img_gray.point(lambda x: 0 if x > 240 else 255)
 
     # Создаем изображение с прозрачностью
-    img_rgba = img.convert('RGBA')
+    img_rgba = img.convert("RGBA")
     img_rgba.putalpha(alpha)
 
     img_bytes = io.BytesIO()
@@ -108,13 +111,13 @@ def file_name(origin: str, length: int = 10, ext: str = None) -> str:
     :return: имя файла с расширением
     """
     if not ext:
-        ext = f".{origin.rsplit('.', 1)}" if '.' in origin else ''
-    name = ''.join(random.choice(string.ascii_letters) for _ in range(length))
-    return f'{name}{ext}'
+        ext = f".{origin.rsplit('.', 1)}" if "." in origin else ""
+    name = "".join(random.choice(string.ascii_letters) for _ in range(length))
+    return f"{name}{ext}"
 
 
 def image_aligning(content):
-    """ подгон изображения под требуемый разимер"""
+    """подгон изображения под требуемый разимер"""
     width = settings.IMAGE_WIDTH
     height = settings.IMAGE_HEIGH
     # quality = settings.IMAGE_QUALITY
@@ -134,14 +137,16 @@ def image_aligning(content):
             new_height = int(original_height * (width / original_width))
         resized_image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
         img_byte_arr = io.BytesIO()
-        format = image.format if image.format else 'JPEG'
+        format = image.format if image.format else "JPEG"
         resized_image.save(img_byte_arr, format=format, optimize=True)
         # Получаем обработанное содержимое
         new_content = img_byte_arr.getvalue()
         return new_content
     except Exception as e:
         return content
-        raise HTTPException(status_code=400, detail=f"Ошибка обработки изображения: {str(e)}")
+        raise HTTPException(
+            status_code=400, detail=f"Ошибка обработки изображения: {str(e)}"
+        )
 
 
 class ContentTypeDetector:
@@ -157,7 +162,7 @@ class ContentTypeDetector:
 
         # 2. Пробуем определить по расширению
         extension_type = ContentTypeDetector._by_extension(file.filename)
-        if extension_type != 'application/octet-stream':
+        if extension_type != "application/octet-stream":
             return extension_type
 
         # 3. Определяем по содержимому
@@ -173,10 +178,21 @@ class ContentTypeDetector:
     def _by_extension(filename: str) -> str:
         """Определяет по расширению файла"""
         extension = os.path.splitext(filename)[1].lower()
-        types = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jpe': 'image/jpeg', '.png': 'image/png',
-                 '.gif': 'image/gif', '.bmp': 'image/bmp', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-                 '.tiff': 'image/tiff', '.tif': 'image/tiff', '.heic': 'image/heic', '.heif': 'image/heif', }
-        return types.get(extension, 'application/octet-stream')
+        types = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".jpe": "image/jpeg",
+            ".png": "image/png",
+            ".gif": "image/gif",
+            ".bmp": "image/bmp",
+            ".webp": "image/webp",
+            ".svg": "image/svg+xml",
+            ".tiff": "image/tiff",
+            ".tif": "image/tiff",
+            ".heic": "image/heic",
+            ".heif": "image/heif",
+        }
+        return types.get(extension, "application/octet-stream")
 
     @staticmethod
     def _by_content(content: bytes) -> str:
@@ -192,23 +208,24 @@ class ContentTypeDetector:
     def _by_content_manual(content: bytes) -> str:
         """Ручное определение по сигнатурам"""
         if len(content) < 8:
-            return 'application/octet-stream'
+            return "application/octet-stream"
 
-        signatures = {b'\xff\xd8\xff': 'image/jpeg',  # JPEG
-                      b'\x89PNG\r\n\x1a\n': 'image/png',  # PNG
-                      b'GIF87a': 'image/gif',  # GIF
-                      b'GIF89a': 'image/gif',  # GIF
-                      b'RIFF....WEBPVP': 'image/webp',  # WebP
-                      b'BM': 'image/bmp',  # BMP
-                      b'II*\x00': 'image/tiff',  # TIFF little-endian
-                      b'MM\x00*': 'image/tiff',  # TIFF big-endian
-                      }
+        signatures = {
+            b"\xff\xd8\xff": "image/jpeg",  # JPEG
+            b"\x89PNG\r\n\x1a\n": "image/png",  # PNG
+            b"GIF87a": "image/gif",  # GIF
+            b"GIF89a": "image/gif",  # GIF
+            b"RIFF....WEBPVP": "image/webp",  # WebP
+            b"BM": "image/bmp",  # BMP
+            b"II*\x00": "image/tiff",  # TIFF little-endian
+            b"MM\x00*": "image/tiff",  # TIFF big-endian
+        }
 
         for signature, mime_type in signatures.items():
             if content.startswith(signature):
                 return mime_type
 
-        return 'application/octet-stream'
+        return "application/octet-stream"
 
 
 class TestFileUtils:
@@ -217,13 +234,17 @@ class TestFileUtils:
     @staticmethod
     def get_test_images(directory: Path) -> List[Path]:
         """Возвращает список путей к тестовым изображениям"""
-        image_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.tiff'}
-        return [f for f in directory.iterdir() if f.is_file() and f.suffix.lower() in image_extensions]
+        image_extensions = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff"}
+        return [
+            f
+            for f in directory.iterdir()
+            if f.is_file() and f.suffix.lower() in image_extensions
+        ]
 
     @staticmethod
     def read_image_file(image_path: Path) -> Tuple[bytes, str, int]:
         """Читает файл изображения и возвращает (content, content_type, size)"""
-        with open(image_path, 'rb') as f:
+        with open(image_path, "rb") as f:
             content = f.read()
 
         content_type = TestFileUtils.get_content_type(image_path)
@@ -235,35 +256,46 @@ class TestFileUtils:
     def get_content_type(image_path: Path) -> str:
         """Определяет MIME-type по расширению файла"""
         extension = image_path.suffix.lower()
-        types = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif',
-                 '.webp': 'image/webp', '.bmp': 'image/bmp', '.tiff': 'image/tiff', '.tif': 'image/tiff',
-                 '.svg': 'image/svg+xml'}
-        return types.get(extension, 'application/octet-stream')
+        types = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".gif": "image/gif",
+            ".webp": "image/webp",
+            ".bmp": "image/bmp",
+            ".tiff": "image/tiff",
+            ".tif": "image/tiff",
+            ".svg": "image/svg+xml",
+        }
+        return types.get(extension, "application/octet-stream")
 
     @staticmethod
-    def create_test_image(format: str = 'JPEG', size: Tuple[int, int] = (100, 100)) -> Tuple[bytes, str]:
+    def create_test_image(
+        format: str = "JPEG", size: Tuple[int, int] = (100, 100)
+    ) -> Tuple[bytes, str]:
         """Создает тестовое изображение в памяти"""
-        image = Image.new('RGB', size, color='blue')
+        image = Image.new("RGB", size, color="blue")
         img_byte_arr = io.BytesIO()
         image.save(img_byte_arr, format=format)
 
-        mime_types = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'GIF': 'image/gif'}
-        return img_byte_arr.getvalue(), mime_types.get(format, 'image/jpeg')
+        mime_types = {"JPEG": "image/jpeg", "PNG": "image/png", "GIF": "image/gif"}
+        return img_byte_arr.getvalue(), mime_types.get(format, "image/jpeg")
 
 
 def read_image_generator(filepath_list: List[str]):
-    """ читает и преолбразует файлы изображений из списка в вид пригодный для загрузки """
+    """читает и преолбразует файлы изображений из списка в вид пригодный для загрузки"""
     for n, item in enumerate(filepath_list):
         with open(item, "rb") as f:
             try:
                 test_image_data = f.read()
                 content_type, _ = mimetypes.guess_type(str(item))
                 content_type = content_type or "application/octet-stream"
-                upload_file = UploadFile(file=io.BytesIO(test_image_data),
-                                         filename=item.name)
+                upload_file = UploadFile(
+                    file=io.BytesIO(test_image_data), filename=item.name
+                )
                 yield upload_file
             except Exception as e:
-                raise Exception(f'read_image_generator: {e}')
+                raise Exception(f"read_image_generator: {e}")
             """
             content = upload_file.read()
             # удаляем фон 3 способа доработать

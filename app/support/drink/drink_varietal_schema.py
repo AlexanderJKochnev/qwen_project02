@@ -2,31 +2,36 @@
 from pydantic import Field
 from typing import List, Optional
 from app.core.schemas.base import BaseModel, ConfigDict
+
 # from app.core.schemas.api_mixin import LangMixin
 from app.support.varietal.schemas import VarietalCreateRelation, VarietalRead
 
 
 class DrinkVarietalId(BaseModel):
-    id: int     # varietal id
+    id: int  # varietal id
     percentage: Optional[float] = None
 
 
 class DrinkVarietalRelation(BaseModel):
-    model_config = ConfigDict(from_attributes=True,
-                              arbitrary_types_allowed=True,
-                              extra='allow',
-                              populate_by_name=True,
-                              exclude_none=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        arbitrary_types_allowed=True,
+        extra="allow",
+        populate_by_name=True,
+        exclude_none=True,
+    )
     varietal: VarietalCreateRelation
     percentage: Optional[float] = None
 
 
 class DrinkVarietalRelationFlat(BaseModel):
-    model_config = ConfigDict(from_attributes=True,
-                              arbitrary_types_allowed=True,
-                              extra='allow',
-                              populate_by_name=True,
-                              exclude_none=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        arbitrary_types_allowed=True,
+        extra="allow",
+        populate_by_name=True,
+        exclude_none=True,
+    )
     varietal: VarietalRead
     percentage: Optional[float]
 

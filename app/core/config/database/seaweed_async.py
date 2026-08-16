@@ -6,7 +6,7 @@ from loguru import logger
 
 class SeaweedFSManager:
     def __init__(self, master_url: str):
-        self.master_url = master_url.rstrip('/')
+        self.master_url = master_url.rstrip("/")
         self._session: Optional[aiohttp.ClientSession] = None
         self._cache = {}
 
@@ -14,7 +14,7 @@ class SeaweedFSManager:
         if not self._session:
             self._session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=30),
-                raise_for_status=True  # Упрощает проверку статусов (бросает исключение сам)
+                raise_for_status=True,  # Упрощает проверку статусов (бросает исключение сам)
             )
 
     async def stop(self):
@@ -22,7 +22,7 @@ class SeaweedFSManager:
             await self._session.close()
 
     def _format_url(self, url: str) -> str:
-        return f"http://{url}" if not url.startswith('http') else url
+        return f"http://{url}" if not url.startswith("http") else url
 
     # @retry(stop=stop_after_attempt(3), wait=wait_exponential(0.5))
     async def assign(self) -> Tuple[str, str]:
@@ -36,7 +36,9 @@ class SeaweedFSManager:
                 return data["fid"], self._format_url(data["url"])
         except aiohttp.ClientResponseError as e:
             # ТУТ БУДЕТ ОТВЕТ: 404, 406 или 500
-            logger.error(f"Seaweed Error: Status={e.status}, Method={e.method}, URL={e.url}")
+            logger.error(
+                f"Seaweed Error: Status={e.status}, Method={e.method}, URL={e.url}"
+            )
             raise
         except Exception as e:
             logger.error(f"Unexpected error in assign: {type(e)} - {e}")
@@ -51,7 +53,9 @@ class SeaweedFSManager:
     async def get_url(self, fid: str) -> str:
         vid = fid.split(",")[0]
         if vid not in self._cache:
-            async with self._session.get(f"{self.master_url}/dir/lookup?volumeId={vid}") as r:
+            async with self._session.get(
+                f"{self.master_url}/dir/lookup?volumeId={vid}"
+            ) as r:
                 locs = (await r.json()).get("locations")
                 if not locs:
                     raise RuntimeError(f"Volume {vid} not found")
@@ -83,7 +87,9 @@ class SeaweedFSManager:
 
     async def _get_volume_base_url(self, vid: str) -> str:
         if vid not in self._cache:
-            async with self._session.get(f"{self.master_url}/dir/lookup?volumeId={vid}") as r:
+            async with self._session.get(
+                f"{self.master_url}/dir/lookup?volumeId={vid}"
+            ) as r:
                 locs = (await r.json()).get("locations")
                 if not locs:
                     raise RuntimeError(f"Volume {vid} not found")

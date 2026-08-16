@@ -21,15 +21,19 @@ class BaseIngredientRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id, Drink.id == DrinkBaseIngredient.drink_id,
-            DrinkBaseIngredient.baseingredient_id == id
+            Drink.id == Item.drink_id,
+            Drink.id == DrinkBaseIngredient.drink_id,
+            DrinkBaseIngredient.baseingredient_id == id,
         )
 
     @classmethod
     def get_query(cls, model: ModelType):
         # Добавляем загрузку связи с relationships
-        return select(BaseIngredient).options(selectinload(BaseIngredient.drink_associations)
-                                              .joinedload(DrinkBaseIngredient.drink))
+        return select(BaseIngredient).options(
+            selectinload(BaseIngredient.drink_associations).joinedload(
+                DrinkBaseIngredient.drink
+            )
+        )
 
 
 class TastingNoteRepository(HandbookRepository):
@@ -38,15 +42,19 @@ class TastingNoteRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id, Drink.id == DrinkTastingNote.drink_id,
-            DrinkTastingNote.tastingnote_id == id
+            Drink.id == Item.drink_id,
+            Drink.id == DrinkTastingNote.drink_id,
+            DrinkTastingNote.tastingnote_id == id,
         )
 
     @classmethod
     def get_query(cls, model: ModelType):
         # Добавляем загрузку связи с relationships
-        return select(TastingNote).options(selectinload(TastingNote.drink_associations)
-                                           .joinedload(DrinkTastingNote.drink))
+        return select(TastingNote).options(
+            selectinload(TastingNote.drink_associations).joinedload(
+                DrinkTastingNote.drink
+            )
+        )
 
 
 class BodyRepository(HandbookRepository):
@@ -55,8 +63,8 @@ class BodyRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.body_id == id)
+            Drink.id == Item.drink_id, Drink.body_id == id
+        )
 
 
 class GlasswareRepository(HandbookRepository):
@@ -65,8 +73,8 @@ class GlasswareRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.glassware_id == id)
+            Drink.id == Item.drink_id, Drink.glassware_id == id
+        )
 
 
 class ScaleRepository(HandbookRepository):
@@ -75,5 +83,5 @@ class ScaleRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.scale_id == id)
+            Drink.id == Item.drink_id, Drink.scale_id == id
+        )

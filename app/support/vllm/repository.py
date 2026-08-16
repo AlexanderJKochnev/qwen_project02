@@ -9,7 +9,12 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import get_loaded_extractor_tasks, refresh_extractor
 from app.support import Drink
-from app.support.vllm.model import DrinkTranslateScore, TmpTranslate, TranslateHelper, TranslateRawData
+from app.support.vllm.model import (
+    DrinkTranslateScore,
+    TmpTranslate,
+    TranslateHelper,
+    TranslateRawData,
+)
 
 
 class VllmRepository:
@@ -21,16 +26,18 @@ class TranslateRawDataRepository(Repository):
 
     @classmethod
     def get_selectin(cls):
-        return (selectinload(TranslateRawData.drink).selectinload(Drink.subcategory),
-                selectinload(TranslateRawData.prompt),
-                selectinload(TranslateRawData.writerrule),
-                selectinload(TranslateRawData.proption))
+        return (
+            selectinload(TranslateRawData.drink).selectinload(Drink.subcategory),
+            selectinload(TranslateRawData.prompt),
+            selectinload(TranslateRawData.writerrule),
+            selectinload(TranslateRawData.proption),
+        )
 
     @classmethod
     def get_query(cls, model: ModelType):
-        """ Добавляем загрузку связи с relationships
-            Обратить внимание! для последовательной загрузки использовать точку.
-            параллельно запятая
+        """Добавляем загрузку связи с relationships
+        Обратить внимание! для последовательной загрузки использовать точку.
+        параллельно запятая
         """
         return select(TranslateRawData).options(*cls.get_selectin())
 
@@ -55,25 +62,28 @@ class TranslateHelperRepository(Repository):
         # активные боры 'translator_{lang_origin}_{lang_destin}', 'cleaner'
         boras: list = get_loaded_extractor_tasks()
         for key in boras:
-            if key == 'cleaner':
-                db_filter = {'shit': True}
+            if key == "cleaner":
+                db_filter = {"shit": True}
             else:
-                s = key.split('_')
-                db_filter = {'shit': False, 'origin': s[-2], 'destin': s[-1]}
-            logger.warning(f'{key=}, {db_filter}=')
+                s = key.split("_")
+                db_filter = {"shit": False, "origin": s[-2], "destin": s[-1]}
+            logger.warning(f"{key=}, {db_filter}=")
             await refresh_extractor(task_type=key, session=session, db_filter=db_filter)
         # await refresh_extractor(task_type='cleaner', session=session, db_filter={'shit': True})
         # await refresh_extractor(task_type='translator', session=session, db_filter={'shit': False})
 
     @classmethod
-    async def create(cls, obj: ModelType, model: ModelType, session: AsyncSession) -> ModelType:
+    async def create(
+        cls, obj: ModelType, model: ModelType, session: AsyncSession
+    ) -> ModelType:
         result = await super().create(obj, model, session)
         await cls.refresh_corasick(session)
         return result
 
     @classmethod
-    async def patch(cls, obj: ModelType,
-                    data: Dict[str, Any], session: AsyncSession) -> Union[ModelType, dict, None]:
+    async def patch(
+        cls, obj: ModelType, data: Dict[str, Any], session: AsyncSession
+    ) -> Union[ModelType, dict, None]:
         result = await super().patch(obj, data, session)
         await cls.refresh_corasick(session)
         return result
@@ -93,9 +103,9 @@ class TranslateHelperRepository(Repository):
         return result
 
     @classmethod
-    async def search_all(cls, search: str,
-                         model: ModelType,
-                         session: AsyncSession, limit: int = 20) -> List:
+    async def search_all(
+        cls, search: str, model: ModelType, session: AsyncSession, limit: int = 20
+    ) -> List:
         stmt = select(model).where(TranslateHelper.word.icontains(search))
         """
         stmt = select(User).where(

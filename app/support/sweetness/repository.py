@@ -13,6 +13,5 @@ class SweetnessRepository(Repository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.sweetness_id == id
+            Drink.id == Item.drink_id, Drink.sweetness_id == id
         )

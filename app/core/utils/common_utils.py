@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from typing import Any, Dict, List, Optional, Set, Union
 from rich.pretty import pprint
 import re
+
 # from sqlalchemy.sql.sqltypes import String, Text, Boolean
 from sqlalchemy import Boolean, inspect, String, Text, Unicode, UnicodeText
 from sqlalchemy.dialects.postgresql import CITEXT  # если используешь PostgreSQL
@@ -36,7 +37,7 @@ def setter(obj: Any, item_name: str, value: Any | None) -> bool:
 
 
 def delta_data(shift: int = 2) -> str:
-    """ возвращает дату отстоящую от now() на shift лет (отрицательные числа - вперед)"""
+    """возвращает дату отстоящую от now() на shift лет (отрицательные числа - вперед)"""
     return (datetime.now(timezone.utc) - relativedelta(days=shift)).isoformat()
 
 
@@ -115,7 +116,13 @@ def get_model_fields_info(model, schema_type: int = 0, include_list: list = []) 
     Update (2): все поля кроме _id, pk, default_value, foreign | все поля optional
     include_list: имена полей которые должны быть включены обязательно
     """
-    defval, pk, _id, foreign, updatable = False, False, False, True, True,
+    defval, pk, _id, foreign, updatable = (
+        False,
+        False,
+        False,
+        True,
+        True,
+    )
     match schema_type:
         case 0:  # Read
             pk, _id, defval, foreign = True, True, True, False
@@ -153,14 +160,16 @@ def get_model_fields_info(model, schema_type: int = 0, include_list: list = []) 
                 continue
             if all((defval, has_default, col.name not in include_list)):
                 continue
-            if all((_id, col.name.endswith('_id'), col.name not in include_list)):
+            if all((_id, col.name.endswith("_id"), col.name not in include_list)):
                 continue
             xnullable = col.nullable if updatable else True
-            fields_info[col.name] = {'field_type': field_type,
-                                     'nullable': xnullable,
-                                     'primary_key': col.primary_key,
-                                     'foreign': False,  # Это не foreign key
-                                     'has_default': has_default}  # , default_value)
+            fields_info[col.name] = {
+                "field_type": field_type,
+                "nullable": xnullable,
+                "primary_key": col.primary_key,
+                "foreign": False,  # Это не foreign key
+                "has_default": has_default,
+            }  # , default_value)
     # 2. Relationships через маппер
     if all((hasattr(model, "__mapper__"), foreign)):
         for rel in model.__mapper__.relationships:
@@ -178,11 +187,13 @@ def get_model_fields_info(model, schema_type: int = 0, include_list: list = []) 
                         is_nullable = local_col.nullable
                         break
             xnullable = is_nullable if updatable else True
-            fields_info[rel.key] = {'field_type': field_type,
-                                    'nullable': xnullable,
-                                    'primary_key': False,
-                                    'foreign': True,  # Это foreign key
-                                    'has_default': False}  # , default_value)
+            fields_info[rel.key] = {
+                "field_type": field_type,
+                "nullable": xnullable,
+                "primary_key": False,
+                "foreign": True,  # Это foreign key
+                "has_default": False,
+            }  # , default_value)
 
     return fields_info
 
@@ -206,22 +217,25 @@ def print_model_schema(model, title=None):
         print(f"{field:20} : {type_str:12} | {null_str:8}{extra}")
 
 
-def get_model_fields(model: ModelType, exclude_columns: List[str] = [],
-                     list_view: bool = False,
-                     detail_view: bool = False) -> List[str]:
-    """ список полей модели отсортированный по типу и алфавиту"""
+def get_model_fields(
+    model: ModelType,
+    exclude_columns: List[str] = [],
+    list_view: bool = False,
+    detail_view: bool = False,
+) -> List[str]:
+    """список полей модели отсортированный по типу и алфавиту"""
     mapper = inspect(model)
     columns = []
 
     # Группируем поля по категориям
-    str_fields = []    # текстовые обязательные поля
-    str_null_fields = []    # текстовые необязательные поля
+    str_fields = []  # текстовые обязательные поля
+    str_null_fields = []  # текстовые необязательные поля
     bool_fields = []
-    rel_fields = []     # relation fields MANYTOONE (выпадающий список)
-    back_fields = []     # relation fields ONETOMANY (List[str]?)
-    many_fields = []     # relation fields MANYTOMANY (check boxes)
-    memo_fields = []    # memo fields
-    other_fields = []   # остальные поля
+    rel_fields = []  # relation fields MANYTOONE (выпадающий список)
+    back_fields = []  # relation fields ONETOMANY (List[str]?)
+    many_fields = []  # relation fields MANYTOMANY (check boxes)
+    memo_fields = []  # memo fields
+    other_fields = []  # остальные поля
     other_null_fields = []
 
     for attr in mapper.attrs:
@@ -244,7 +258,9 @@ def get_model_fields(model: ModelType, exclude_columns: List[str] = [],
             if col.default is not None:  # or col.autoincrement:
                 continue
             # Получаем тип поля
-            col_type = col.type.__class__ if hasattr(col.type, '__class__') else type(col.type)
+            col_type = (
+                col.type.__class__ if hasattr(col.type, "__class__") else type(col.type)
+            )
             if issubclass(col_type, Text):
                 memo_fields.append(attr.key)
                 continue
@@ -275,7 +291,9 @@ def get_model_fields(model: ModelType, exclude_columns: List[str] = [],
     columns.extend(sort_strings_by_alphabet_and_length(str_fields))
     columns.extend(sort_strings_by_alphabet_and_length(str_null_fields))
     if not list_view:
-        columns.extend(sort_strings_by_alphabet_and_length(other_fields))  # Добавляем другие типы после String
+        columns.extend(
+            sort_strings_by_alphabet_and_length(other_fields)
+        )  # Добавляем другие типы после String
         columns.extend(sort_strings_by_alphabet_and_length(other_null_fields))
         columns.extend(sort_strings_by_alphabet_and_length(bool_fields))
         columns.extend(sort_strings_by_alphabet_and_length(rel_fields))
@@ -283,7 +301,9 @@ def get_model_fields(model: ModelType, exclude_columns: List[str] = [],
         columns.extend(sort_strings_by_alphabet_and_length(back_fields))
         columns.extend(sort_strings_by_alphabet_and_length(memo_fields))
     if detail_view:
-        columns = [a for a in columns if all((not a.endswith('_id'), a != 'image_path'))]
+        columns = [
+            a for a in columns if all((not a.endswith("_id"), a != "image_path"))
+        ]
     return columns
 
 
@@ -297,7 +317,9 @@ def get_text_model_fields(model: ModelType) -> List[str]:
     """
     # Список типов, которые считаем "текстовыми"
     text_types = (String, Text, Unicode, UnicodeText, CITEXT)
-    return [col.name for col in model.__table__.columns if isinstance(col.type, text_types)]
+    return [
+        col.name for col in model.__table__.columns if isinstance(col.type, text_types)
+    ]
 
 
 def flatten_dict(
@@ -356,7 +378,9 @@ def flatten_dict(
         elif isinstance(value, list):
             for item in value:
                 if isinstance(item, dict):
-                    flatten_dict(item, priority_fields, seen, result, parent_key=current_key)
+                    flatten_dict(
+                        item, priority_fields, seen, result, parent_key=current_key
+                    )
 
         # Простые значения: оставляем в исходных ключах (но не перезаписываем, если уже есть)
         elif key not in result:  # чтобы не перебивать name-значения
@@ -366,15 +390,15 @@ def flatten_dict(
     return result
 
 
-def json_flattern(self, data: dict, parent: str = '') -> dict:
-    """ превращает словарь в плоский """
+def json_flattern(self, data: dict, parent: str = "") -> dict:
+    """превращает словарь в плоский"""
     result: dict = {}
     for key, val in data.items():
         if isinstance(val, dict):
-            parent = f'{parent}.{key}'
+            parent = f"{parent}.{key}"
             result.update(self.json_flattern(val, parent))
         else:
-            result[f'{parent}.{key}'] = ', '.join(val) if isinstance(val, str) else val
+            result[f"{parent}.{key}"] = ", ".join(val) if isinstance(val, str) else val
     return result
 
 
@@ -388,7 +412,7 @@ def get_nested(d: dict, path: str) -> Any:
 
     Если ключ не найден — возвращает None.
     """
-    keys = path.split('.')
+    keys = path.split(".")
     current: Any = d
 
     for key in keys:
@@ -399,8 +423,13 @@ def get_nested(d: dict, path: str) -> Any:
     return current
 
 
-def set_nested(d: dict, path: str, value: Any,
-               create_missing: bool = True, replace_primitive: bool = True) -> None:
+def set_nested(
+    d: dict,
+    path: str,
+    value: Any,
+    create_missing: bool = True,
+    replace_primitive: bool = True,
+) -> None:
     """
     Установить значение вложенного словаря по вложенному пути с точками.
     Поддерживает:
@@ -411,7 +440,7 @@ def set_nested(d: dict, path: str, value: Any,
         set_nested(d, 'a.b.c', 42, create_missing=True, replace_primitive=True)
         → d == {'a': {'b': {'c': 42}}}
     """
-    keys = path.split('.')
+    keys = path.split(".")
     current = d
     parent = None
     parent_key = None
@@ -429,7 +458,9 @@ def set_nested(d: dict, path: str, value: Any,
                     pass
                 raise TypeError(f"Parent is not a dict: {repr(parent)}")
             else:
-                raise TypeError(f"Cannot access '{key}' — parent is not a dict: {repr(parent)}")
+                raise TypeError(
+                    f"Cannot access '{key}' — parent is not a dict: {repr(parent)}"
+                )
 
         if key in parent:
             current = parent[key]
@@ -441,9 +472,13 @@ def set_nested(d: dict, path: str, value: Any,
                 parent[key] = {}
                 current = parent[key]
             elif create_missing:
-                raise TypeError(f"Cannot descend into '{key}' — value is {type(current).__name__}, not dict")
+                raise TypeError(
+                    f"Cannot descend into '{key}' — value is {type(current).__name__}, not dict"
+                )
             else:
-                raise KeyError(f"Key '{key}' exists but is not dict and create_missing=False")
+                raise KeyError(
+                    f"Key '{key}' exists but is not dict and create_missing=False"
+                )
         else:
             if create_missing:
                 parent[key] = {}
@@ -468,15 +503,19 @@ def set_nested(d: dict, path: str, value: Any,
                         "Cannot replace root object if it's not a dict. Pass a dict as root."
                     )
                 else:
-                    raise TypeError(f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}")
+                    raise TypeError(
+                        f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}"
+                    )
         else:
-            raise TypeError(f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}")
+            raise TypeError(
+                f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}"
+            )
 
     current[final_key] = value
 
 
 def get_all_dict_paths(data: Any, parent_path: str = "") -> dict:
-    """ получает список сложных ключей словаря отсортированный по глубине вложенности по убыванию
+    """получает список сложных ключей словаря отсортированный по глубине вложенности по убыванию
     {
       "subregion_id.region.country": "country",
       "subregion_id.region", "region"},
@@ -515,13 +554,13 @@ def get_all_dict_paths(data: Any, parent_path: str = "") -> dict:
                 # Исключаем сам list_path из подпутей
                 paths.extend(p for p in sub_paths if p != list_path)
 
-    result = sorted(paths, key=lambda p: p.count('.') + p.count('['), reverse=True)
+    result = sorted(paths, key=lambda p: p.count(".") + p.count("["), reverse=True)
     return result
-    return {x: x.split('.')[-1].replace('_id', '').split('[', 1)[0] for x in result}
+    return {x: x.split(".")[-1].replace("_id", "").split("[", 1)[0] for x in result}
 
 
 def pop_nested(d: dict, path: str, default=None):
-    keys = path.split('.')
+    keys = path.split(".")
     current = d
     for key in keys[:-1]:
         if isinstance(current, dict) and key in current:
@@ -534,15 +573,16 @@ def pop_nested(d: dict, path: str, default=None):
     return default
 
 
-def jprint(data: Union[dict, list, tuple],
-           expand_all: bool = False, indent_guides: bool = True):
-    """ красивая печать словарей, списков """
+def jprint(
+    data: Union[dict, list, tuple], expand_all: bool = False, indent_guides: bool = True
+):
+    """красивая печать словарей, списков"""
     # print(json.dumps(data, indent=2, ensure_ascii=False))
     pprint(data, indent_guides=indent_guides, expand_all=expand_all)
 
 
 def back_to_the_future(after_date: datetime) -> datetime:
-    """ преобразует дату naive to time zone aware и проверяет не будущее ли это"""
+    """преобразует дату naive to time zone aware и проверяет не будущее ли это"""
     if after_date.tzinfo is None:
         after_date = after_date.replace(tzinfo=timezone.utc)
     if after_date > datetime.now(timezone.utc):  # datetime.utcnow():
@@ -552,22 +592,22 @@ def back_to_the_future(after_date: datetime) -> datetime:
 
 def enum_to_camel(input: str) -> str:
     if input:
-        input = input.replace('_', ' ')
-        return ' '.join((a.title() for a in input.split(' ')))
+        input = input.replace("_", " ")
+        return " ".join((a.title() for a in input.split(" ")))
     else:
         return input
 
 
 def camel_to_enum(input: str) -> str:
     if input:
-        return input.lower().replace(' ', '_')
+        return input.lower().replace(" ", "_")
     else:
         return None
 
 
 def clean_string_old(s: str) -> str:
     """
-         очистка строки от битых экранированных скобок, служебных символов
+    очистка строки от битых экранированных скобок, служебных символов
     """
     if not isinstance(s, str):
         return s  # или raise ValueError, если нужно
@@ -575,13 +615,13 @@ def clean_string_old(s: str) -> str:
     # Удаляем: скобки, кавычки, слэши, обратные слэши
     # Также заменяем управляющие символы на пробел или удаляем
     # Шаг 1: заменяем управляющие символы (\n, \r, \t и т.д.) на пробел
-    s = re.sub(r'[\n\r\t\x00-\x1f\x7f]', ' ', s)
+    s = re.sub(r"[\n\r\t\x00-\x1f\x7f]", " ", s)
 
     # Шаг 2: удаляем нежелательные символы
-    s = re.sub(r'[()\'"/\\»]', '', s)
+    s = re.sub(r'[()\'"/\\»]', "", s)
 
     # Шаг 3 (опционально): сжать множественные пробелы в один и убрать по краям
-    s = re.sub(r'\s+', ' ', s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
 
     return s
 
@@ -596,20 +636,35 @@ def clean_string(s: str) -> str:
         {  # Кавычки разных видов -> обычные двойные кавычки
             '"': '"',  # оставляем как есть
             "'": '"',  # одинарная -> двойная
-            '«': '"',  # левая французская
-            '»': '"',  # правая французская
-            '“': '"',  # левая двойная
-            '”': '"',  # правая двойная
-            '„': '"',  # нижняя двойная
-            '‛': '"',  # одинарная перевернутая
-            '’': '"',  # правая одинарная
-            '‘': '"',  # левая одинарная
-            '′': '"',  # штрих
-            '″': '"',  # двойной штрих
-
+            "«": '"',  # левая французская
+            "»": '"',  # правая французская
+            "“": '"',  # левая двойная
+            "”": '"',  # правая двойная
+            "„": '"',  # нижняя двойная
+            "‛": '"',  # одинарная перевернутая
+            "’": '"',  # правая одинарная
+            "‘": '"',  # левая одинарная
+            "′": '"',  # штрих
+            "″": '"',  # двойной штрих
             # Мусорные символы -> удаляем (заменяем на None)
-            '(': None, ')': None, '/': None, '\\': None, '[': None, ']': None, '{': None, '}': None, '<': None,
-            '>': None, '`': None, '´': None, '^': None, '|': None, '*': None, '#': None, '~': None, }
+            "(": None,
+            ")": None,
+            "/": None,
+            "\\": None,
+            "[": None,
+            "]": None,
+            "{": None,
+            "}": None,
+            "<": None,
+            ">": None,
+            "`": None,
+            "´": None,
+            "^": None,
+            "|": None,
+            "*": None,
+            "#": None,
+            "~": None,
+        }
     )
 
     # Шаг 1: заменяем управляющие символы на пробел
@@ -619,7 +674,7 @@ def clean_string(s: str) -> str:
         code = ord(ch)
         # Управляющие символы и DEL -> пробел
         if code < 0x20 or code == 0x7F:
-            result_chars.append(' ')
+            result_chars.append(" ")
         # Нормальные символы -> через таблицу перевода
         else:
             translated = translation_table.get(ch)
@@ -629,11 +684,11 @@ def clean_string(s: str) -> str:
                 result_chars.append(translated)
 
     # Шаг 2: соединяем и сжимаем пробелы
-    result = ''.join(result_chars)
+    result = "".join(result_chars)
 
     # Шаг 3: схлопываем множественные пробелы и обрезаем края
     # Это быстрее всего сделать через split/join
-    return ' '.join(result.split())
+    return " ".join(result.split())
 
 
 def get_value(source: list, search: str) -> Union[list, str]:
@@ -728,7 +783,12 @@ def compare_dicts(dict1, dict2, path="", differences=None):
         type2 = type(value2)
 
         if type1 != type2:
-            differences.append((current_path, f"Несовпадение типов: {type1.__name__} - {type2.__name__}"))
+            differences.append(
+                (
+                    current_path,
+                    f"Несовпадение типов: {type1.__name__} - {type2.__name__}",
+                )
+            )
             continue
 
         # Рекурсивное сравнение для вложенных словарей
@@ -762,7 +822,12 @@ def compare_lists(list1, list2, path="", differences=None):
         type2 = type(item2)
 
         if type1 != type2:
-            differences.append((item_path, f"Несовпадение типов в списке: {type1.__name__} - {type2.__name__}"))
+            differences.append(
+                (
+                    item_path,
+                    f"Несовпадение типов в списке: {type1.__name__} - {type2.__name__}",
+                )
+            )
         elif isinstance(item1, dict) and isinstance(item2, dict):
             compare_dicts(item1, item2, item_path, differences)
 
@@ -790,7 +855,7 @@ def print_comparison_results(dict1, dict2):
         print("-" * 40)
 
 
-def joiner(joint: str = '. ', *args) -> str:
+def joiner(joint: str = ". ", *args) -> str:
     """
     объединяет элементы в строку убирая пустые (None) через разделитель
     :param args: List[Any]
@@ -805,10 +870,9 @@ def dict_sorter(source: dict) -> dict:
     return dict(sorted(source.items(), key=lambda item: item[1]))
 
 
-def flatten_dict_with_localized_fields(data: Dict[str, Any],
-                                       fields: List[str],
-                                       lang: str = 'en',
-                                       reverse: bool = False) -> Dict[str, Any]:
+def flatten_dict_with_localized_fields(
+    data: Dict[str, Any], fields: List[str], lang: str = "en", reverse: bool = False
+) -> Dict[str, Any]:
     """
     принимает словарь с данными (schema.dump_to_dict()...
     списое полей
@@ -826,7 +890,7 @@ def flatten_dict_with_localized_fields(data: Dict[str, Any],
     :rtype:
     """
     if not fields:
-        result = {'id': data['id']} if 'id' in data else {}
+        result = {"id": data["id"]} if "id" in data else {}
         return result
 
     # === 1. Извлекаем цепочку узлов от корня к самому глубокому уровню ===
@@ -842,19 +906,19 @@ def flatten_dict_with_localized_fields(data: Dict[str, Any],
     ordered_nodes = list(reversed(all_nodes)) if not reverse else all_nodes
 
     result = {}
-    if 'id' in data:
-        result['id'] = data['id']
+    if "id" in data:
+        result["id"] = data["id"]
 
     main_field = fields[0]
 
     # === 2. Обработка ПЕРВОГО поля (рекурсивно, с объединением) ===
     def get_main_value(node: Dict[str, Any]) -> str | None:
-        if lang != 'en':
+        if lang != "en":
             val = node.get(f"{main_field}_{lang}")
-            if isinstance(val, str) and val != '':
+            if isinstance(val, str) and val != "":
                 return val
         val = node.get(main_field)
-        if isinstance(val, str) and val != '':
+        if isinstance(val, str) and val != "":
             return val
         return None
 
@@ -864,22 +928,22 @@ def flatten_dict_with_localized_fields(data: Dict[str, Any],
         if val is not None:
             main_parts.append(val)
     if main_parts:
-        result[main_field] = '. '.join(main_parts)
+        result[main_field] = ". ".join(main_parts)
 
     # === 3. Обработка ОСТАЛЬНЫХ полей (только корень, без рекурсии) ===
     root = data
     for field in fields[1:]:
         # coalesce: field_lang → field
-        if lang != 'en':
+        if lang != "en":
             val = root.get(f"{field}_{lang}")
-            if isinstance(val, str) and val != '':
+            if isinstance(val, str) and val != "":
                 result[field] = val
                 continue
         val = root.get(field)
         # Даже если None или пусто — сохраняем как есть (в примере: 'description test')
         # Но по ТЗ: если coalesce дал непустое — берём, иначе?
         # В примере: 'description' = 'description test' → сохраняем
-        if isinstance(val, str) and val != '':
+        if isinstance(val, str) and val != "":
             result[field] = val
         else:
             # Если хотим сохранять даже None/пустое — раскомментируйте:
@@ -898,30 +962,31 @@ def coalesce(*args):
 
 def search_local(query_string: str) -> int:
     """
-        определение языка текста
-        1 -  русский (кириллица)
-        2 - латиница
+    определение языка текста
+    1 -  русский (кириллица)
+    2 - латиница
     """
 
-    if re.search('[а-яА-Я]', query_string):
+    if re.search("[а-яА-Я]", query_string):
         return 1
     else:
         return 2
 
 
-def localized_field_with_replacement(source: Dict[str, Any], key: str,
-                                     langs: Union[list, tuple], target_key: str = None) -> Dict[str, Any]:
+def localized_field_with_replacement(
+    source: Dict[str, Any], key: str, langs: Union[list, tuple], target_key: str = None
+) -> Dict[str, Any]:
     """
-        source - словарь
-        key: ключ
-        langs: список языков
-        target_key: имя поля (если None то key)
-        1. Извлекает из словаря source значения key на всех языках
-        2. Выбирает первое не пустое (langs - список suffixes языков отсортированных по приоритету)
-        3. Возвращает словарь из одной пары target_key: val
+    source - словарь
+    key: ключ
+    langs: список языков
+    target_key: имя поля (если None то key)
+    1. Извлекает из словаря source значения key на всех языках
+    2. Выбирает первое не пустое (langs - список suffixes языков отсортированных по приоритету)
+    3. Возвращает словарь из одной пары target_key: val
     """
     for lang in langs:
-        res = source.get(f'{key}{lang}')
+        res = source.get(f"{key}{lang}")
         if res:
             return {target_key or key: res}
     else:
@@ -951,15 +1016,20 @@ def get_owners_by_path(obj, path: str):
     return current_targets  # Вернет список объектов (например, [Item, Item...])
 
 
-def compare_lists_compact(old_list: List[Dict], new_list: List[Dict], key: str = "id") -> Dict:
+def compare_lists_compact(
+    old_list: List[Dict], new_list: List[Dict], key: str = "id"
+) -> Dict:
     """
-         сравнение двух списков словарей
-         key: ключевое поле которое однозначно определяет словарь
+    сравнение двух списков словарей
+    key: ключевое поле которое однозначно определяет словарь
     """
     old = {item[key]: item for item in old_list}
     new = {item[key]: item for item in new_list}
 
-    result = {"added": [new[k] for k in new.keys() - old.keys()], "removed": [old[k] for k in old.keys() - new.keys()]}
+    result = {
+        "added": [new[k] for k in new.keys() - old.keys()],
+        "removed": [old[k] for k in old.keys() - new.keys()],
+    }
     return {} if all(not v for v in result.values()) else result
     # разобраться с changed - теряет подтянутые значения из details
     # return {"added": [new[k] for k in new.keys() - old.keys()], "removed": [old[k] for k in old.keys() - new.keys()],
@@ -968,27 +1038,30 @@ def compare_lists_compact(old_list: List[Dict], new_list: List[Dict], key: str =
 
 def clean_list_of_dict(data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-        очистка списка плоских словарей от пустых значений
+    очистка списка плоских словарей от пустых значений
     """
     return [{k: v for k, v in d.items() if v not in (None, [], "")} for d in data]
 
 
 def clean_dict(data: Dict[str, Any]) -> Dict[str, Any]:
     """
-        очистка плоских словарей от пустых значений
+    очистка плоских словарей от пустых значений
     """
     return {k: v for k, v in data.items() if v not in (None, [], "")}
 
 
-def make_paging_dict(source: list | tuple, page: int, page_size: int, total: int) -> dict:
+def make_paging_dict(
+    source: list | tuple, page: int, page_size: int, total: int
+) -> dict:
     items = []
-    return {"items": source[(page - 1) * page_size: page * page_size],
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_next": (page - 1) * page_size + len(items) < total if total > 0 else False,
-            "has_prev": page > 1
-            }
+    return {
+        "items": source[(page - 1) * page_size : page * page_size],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "has_next": (page - 1) * page_size + len(items) < total if total > 0 else False,
+        "has_prev": page > 1,
+    }
 
 
 def get_random_string(length) -> str:
@@ -997,7 +1070,7 @@ def get_random_string(length) -> str:
     """
     letters_and_digits = string.ascii_letters + string.digits
     # Генерируем список символов и склеиваем в строку
-    return ''.join(random.choices(letters_and_digits, k=length)).lower()
+    return "".join(random.choices(letters_and_digits, k=length)).lower()
 
 
 def rich_print(data: List[Dict], title: str):
@@ -1012,12 +1085,14 @@ def rich_print(data: List[Dict], title: str):
     console = Console(width=140)
     table = Table(title=title, expand=True)
     for key in data[0].keys():
-        table.add_column(key.capitalize(),
-                         style="cyan",
-                         justify="left",
-                         no_wrap=False,
-                         min_width=10,
-                         overflow="fold")
+        table.add_column(
+            key.capitalize(),
+            style="cyan",
+            justify="left",
+            no_wrap=False,
+            min_width=10,
+            overflow="fold",
+        )
     for val in data:
         v = tuple(str(v) for v in val.values())
         table.add_row(*v)
@@ -1032,16 +1107,18 @@ def distinct_glue(*args, blacklist: tuple | list = None) -> str:
     blacklist - stricktly lower case
     """
     blacklist = set(blacklist or [])
-    words: list = tokenize(' '.join((a for a in args if a and a.lower() not in blacklist)).lower())
-    return ' '.join(word.capitalize() for word in dict.fromkeys(words))
+    words: list = tokenize(
+        " ".join((a for a in args if a and a.lower() not in blacklist)).lower()
+    )
+    return " ".join(word.capitalize() for word in dict.fromkeys(words))
 
 
 def aho_replace(text: str, replacements: dict) -> str:
     """
-        быстрая замена по словарю replacement любой величины
-        replacements = {"Красный": "Зеленый", "синюю": "чистую"}
-        text = "Красный мяч упал в синюю реку."
-        print(aho_replace(text, replacements))
+    быстрая замена по словарю replacement любой величины
+    replacements = {"Красный": "Зеленый", "синюю": "чистую"}
+    text = "Красный мяч упал в синюю реку."
+    print(aho_replace(text, replacements))
     """
     # 1. Создаем автомат Ахо-Корасик
     A = ahocorasick.Automaton()
@@ -1058,17 +1135,17 @@ def aho_replace(text: str, replacements: dict) -> str:
     # 3. Собираем строку обратно (с конца, чтобы индексы не поехали)
     text_list = list(text)
     for start, end, new in sorted(matches, key=lambda x: x[0], reverse=True):
-        text_list[start:end + 1] = list(new)
+        text_list[start : end + 1] = list(new)
 
     return "".join(text_list)
 
 
 def replaceX(text: str, replacement: Union[dict, tuple, list, set]) -> str:
     """
-        замена по словарю. если словаря нет замена по спсиску на ''
+    замена по словарю. если словаря нет замена по спсиску на ''
     """
     if not isinstance(replacement, dict):
-        replacement = dict.fromkeys(replacement, '')
+        replacement = dict.fromkeys(replacement, "")
     for key, val in replacement.items():
         text = text.replace(key, val)
     return text

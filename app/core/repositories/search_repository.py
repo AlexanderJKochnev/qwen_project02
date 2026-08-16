@@ -1,6 +1,7 @@
 # app.core.repository.search_repository.py
 from typing import List
 from sqlalchemy import and_, desc, or_, select, func
+
 # from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.types import ModelType
@@ -10,12 +11,15 @@ class SearchRepository:
     """
     не используется
     """
+
     @classmethod
-    async def search_all(cls, query_data,
-                         model: ModelType,
-                         session: AsyncSession,
-                         limit: int = 10,
-                         ) -> List[ModelType]:
+    async def search_all(
+        cls,
+        query_data,
+        model: ModelType,
+        session: AsyncSession,
+        limit: int = 10,
+    ) -> List[ModelType]:
         """
         Выполняет высокопроизводительный поиск по одному из трех сценариев.
         """
@@ -42,14 +46,18 @@ class SearchRepository:
                 ),
                 # Шаг 2: Фильтруем этот мизерный набор в памяти (Seq Scan по LIKE)
                 # Переводим в нижний регистр для независимости от регистра (ILIKE аналог через lower)
-                func.lower(model.search_content).like(f"%{query_data.like_term.lower()}%")
+                func.lower(model.search_content).like(
+                    f"%{query_data.like_term.lower()}%"
+                ),
             ).limit(limit)
 
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
     @staticmethod
-    async def search_keyset(query_data, model, session: AsyncSession, limit: int) -> List[int]:
+    async def search_keyset(
+        query_data, model, session: AsyncSession, limit: int
+    ) -> List[int]:
         """Выполняет атомарный высокопроизводительный поиск ID."""
 
         # Запрашиваем только ID, используя переданную модель динамически
@@ -80,7 +88,9 @@ class SearchRepository:
             stmt = stmt.where(model.search_vector.bool_op("@@")(ts_query))
 
             if query_data.cursor is not None:
-                stmt = await SearchRepository._apply_rank_keyset(stmt, model, query_data.cursor, rank_expr, session)
+                stmt = await SearchRepository._apply_rank_keyset(
+                    stmt, model, query_data.cursor, rank_expr, session
+                )
 
             # Важно: сортировка должна строго соответствовать логике сравнения в keyset
             stmt = stmt.order_by(desc(rank_expr), model.id).limit(limit)
@@ -93,11 +103,15 @@ class SearchRepository:
 
             stmt = stmt.where(
                 model.search_vector.bool_op("@@")(ts_query),
-                func.lower(model.search_content).like(f"%{query_data.like_term.lower()}%")
+                func.lower(model.search_content).like(
+                    f"%{query_data.like_term.lower()}%"
+                ),
             )
 
             if query_data.cursor is not None:
-                stmt = await SearchRepository._apply_rank_keyset(stmt, model, query_data.cursor, rank_expr, session)
+                stmt = await SearchRepository._apply_rank_keyset(
+                    stmt, model, query_data.cursor, rank_expr, session
+                )
 
             stmt = stmt.order_by(desc(rank_expr), model.id).limit(limit)
         """ compiled_pg = stmt.compile(dialect=postgresql.dialect())
@@ -109,7 +123,9 @@ class SearchRepository:
         return list(response.scalars().all())
 
     @staticmethod
-    async def _apply_rank_keyset(stmt, model, cursor_id: int, rank_expr, session: AsyncSession):
+    async def _apply_rank_keyset(
+        stmt, model, cursor_id: int, rank_expr, session: AsyncSession
+    ):
         """
         Применяет фильтр составного Keyset-курсора (Rank, ID).
         Сначала находит ранг элемента-курсора, а затем отсекает всё, что было до него.
@@ -127,9 +143,8 @@ class SearchRepository:
         return stmt.where(
             or_(
                 # Условие А: Ранг строго меньше, чем у курсора (записи менее релевантны)
-                rank_expr < cursor_rank,  # Условие Б: Ранг точно такой же, но физический ID больше
-                and_(
-                    rank_expr == cursor_rank, model.id > cursor_id
-                )
+                rank_expr
+                < cursor_rank,  # Условие Б: Ранг точно такой же, но физический ID больше
+                and_(rank_expr == cursor_rank, model.id > cursor_id),
             )
         )

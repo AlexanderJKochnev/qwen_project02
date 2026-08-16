@@ -28,50 +28,58 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
 
     @classmethod
     def get_query(cls, model: ModelType):
-        """ создание запроса со связанными полями """
-        excl = exclude_field_list(Item, ('search_vector', 'drink', 'search_content'))
+        """создание запроса со связанными полями"""
+        excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
         subquery = DrinkRepository.get_selectin()
-        query = select(Item).options(load_only(*excl), selectinload(Item.drink).options(*subquery))
+        query = select(Item).options(
+            load_only(*excl), selectinload(Item.drink).options(*subquery)
+        )
         return query
 
     @classmethod
     def get_repr_query(cls, model: ModelType):
         """
-            запроc для загрузки relationships полей испольуемых в query
-            по умолчанию без них
-            select(model).options(selectinload(model.drinks))
+        запроc для загрузки relationships полей испольуемых в query
+        по умолчанию без них
+        select(model).options(selectinload(model.drinks))
         """
-        return select(model).options(selectinload(Item.drink).options(load_only(Drink.display_name,
-                                                                                Drink.title,
-                                                                                Drink.subtitle)))
+        return select(model).options(
+            selectinload(Item.drink).options(
+                load_only(Drink.display_name, Drink.title, Drink.subtitle)
+            )
+        )
 
     @classmethod
     def get_query_for_list_view(cls, model: ModelType):
         """
-            get_query для запроса list_view - без varietals & foods
+        get_query для запроса list_view - без varietals & foods
         """
         query = select(Item).options(
             selectinload(Item.drink).options(
-                selectinload(Drink.site).selectinload(Site.subregion).selectinload(
-                    Subregion.region
-                ).selectinload(
-                    Region.country
-                ), selectinload(Drink.subcategory).selectinload(Subcategory.category),
+                selectinload(Drink.site)
+                .selectinload(Site.subregion)
+                .selectinload(Subregion.region)
+                .selectinload(Region.country),
+                selectinload(Drink.subcategory).selectinload(Subcategory.category),
                 selectinload(Drink.sweetness),
                 # selectinload(Drink.food_associations),
                 # selectinload(Drink.varietal_associations), selectinload(Drink.source),
-                selectinload(Drink.producer).selectinload(Producer.producertitle), selectinload(Drink.parcel),
-                selectinload(Drink.designation), selectinload(Drink.classification),
-                selectinload(Drink.vintageconfig)
+                selectinload(Drink.producer).selectinload(Producer.producertitle),
+                selectinload(Drink.parcel),
+                selectinload(Drink.designation),
+                selectinload(Drink.classification),
+                selectinload(Drink.vintageconfig),
             )
         )
         return query
 
     @classmethod
-    async def get_list_view(cls, model: ModelType, session: AsyncSession, limit: int = 20) -> List[ModelType]:
+    async def get_list_view(
+        cls, model: ModelType, session: AsyncSession, limit: int = 20
+    ) -> List[ModelType]:
         """
-            Получение списка элементов с плоскими полями для ListView
-            почему не подходит core get_list?
+        Получение списка элементов с плоскими полями для ListView
+        почему не подходит core get_list?
         """
         try:
             query = cls.get_query_for_list_view(model).order_by(model.id.asc())
@@ -81,10 +89,14 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
             items = result.scalars().all()
             return items
         except Exception as e:
-            raise AppBaseException(message=f'get_list_view.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"get_list_view.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def get_detail_view(cls, id: int, model: ModelType, session: AsyncSession) -> ModelType:
+    async def get_detail_view(
+        cls, id: int, model: ModelType, session: AsyncSession
+    ) -> ModelType:
         """Получение детального представления элемента для DetailView"""
         try:
             query = cls.get_query(model).where(model.id == id)
@@ -97,10 +109,14 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                 return None
             return item
         except Exception as e:
-            raise AppBaseException(message=f'get_detail_view.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"get_detail_view.error; {str(e)}", status_code=404
+            )
 
     @classmethod
-    async def get_list_view_page(cls, skip: int, limit: int, model: ModelType, session: AsyncSession):
+    async def get_list_view_page(
+        cls, skip: int, limit: int, model: ModelType, session: AsyncSession
+    ):
         """Получение списка элементов с плоскими полями для ListView с пагинацией"""
         try:
             query = cls.get_query_for_list_view(Item).order_by(Item.id.asc())
@@ -113,14 +129,20 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
             items = result.scalars().all()
             return items, total
         except Exception as e:
-            raise AppBaseException(message=f'get_list_view_page.error; {str(e)}', status_code=404)
+            raise AppBaseException(
+                message=f"get_list_view_page.error; {str(e)}", status_code=404
+            )
 
     @classmethod
     async def find_items_smart_page(
-            cls, session: AsyncSession, query_data=None,
-            # Передаем наш query_data вместо hashes
-            last_score: Optional[Union[Decimal, str, float]] = None, last_id: Optional[int] = None, limit: int = 20,
-            jump_pages: int = 5
+        cls,
+        session: AsyncSession,
+        query_data=None,
+        # Передаем наш query_data вместо hashes
+        last_score: Optional[Union[Decimal, str, float]] = None,
+        last_id: Optional[int] = None,
+        limit: int = 20,
+        jump_pages: int = 5,
     ) -> Tuple[List[dict], List[dict]]:
         """
         Универсальный высокопроизводительный FTS поиск с умной пагинацией:
@@ -161,7 +183,12 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                         ORDER BY score DESC, id
                     """
             )
-            params = {"limit": limit, "total_needed": total_needed, "ls": ls_param, "li": last_id}
+            params = {
+                "limit": limit,
+                "total_needed": total_needed,
+                "ls": ls_param,
+                "li": last_id,
+            }
 
         else:
             # Не пустой запрос. В зависимости от Сценария (1, 2, 3) подставляем логику в CTE
@@ -210,17 +237,35 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                     """
             )
 
-            params = {"fts_query": query_data.fts_query,
-                      "like_term": f"%{query_data.like_term.lower()}%" if query_data.like_term else None, "limit": limit,
-                      "total_needed": total_needed, "ls": ls_param, "li": last_id}
+            params = {
+                "fts_query": query_data.fts_query,
+                "like_term": (
+                    f"%{query_data.like_term.lower()}%"
+                    if query_data.like_term
+                    else None
+                ),
+                "limit": limit,
+                "total_needed": total_needed,
+                "ls": ls_param,
+                "li": last_id,
+            }
 
         # Выполнение SQL
         result = await session.execute(query_sql, params)
         rows = result.mappings().all()
         # Формируем ID для второго этапа и якоря (БЕЗ ИЗМЕНЕНИЙ — контракт сохранен)
-        current_page_data = [(r['id'], float(r['score'])) for r in rows if r['rn'] <= limit]
-        anchors = [{"page_offset": r['rn'] // limit, "last_score": str(r['score']), "last_id": r['id']} for r in rows if
-                   r['rn'] > limit]
+        current_page_data = [
+            (r["id"], float(r["score"])) for r in rows if r["rn"] <= limit
+        ]
+        anchors = [
+            {
+                "page_offset": r["rn"] // limit,
+                "last_score": str(r["score"]),
+                "last_id": r["id"],
+            }
+            for r in rows
+            if r["rn"] > limit
+        ]
         items = await cls.get_full_items(session, current_page_data)
         return items, anchors
 
@@ -232,8 +277,9 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         # Создаем временную таблицу в памяти запроса из пар (id, score)
         # Это позволит нам заджойниться на них и сохранить сортировку
         v = values(
-            column("id", Integer), column("score", Float),  # или Numeric
-            name="target_data"
+            column("id", Integer),
+            column("score", Float),  # или Numeric
+            name="target_data",
         ).data(id_score_pairs)
 
         # Берем ваш базовый запрос со всеми связями
@@ -251,12 +297,18 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         # return list_dict(res.unique().scalars().all())
 
     @classmethod
-    async def get_list_view_by_ids(cls, ids: list, model: ModelType, session: AsyncSession):
+    async def get_list_view_by_ids(
+        cls, ids: list, model: ModelType, session: AsyncSession
+    ):
         """
-            получение списка элементов с плоскими полями для ListView
-            по списку ids
+        получение списка элементов с плоскими полями для ListView
+        по списку ids
         """
-        query = cls.get_query_for_list_view(model).where(model.id.in_(ids)).order_by(model.id.asc())
+        query = (
+            cls.get_query_for_list_view(model)
+            .where(model.id.in_(ids))
+            .order_by(model.id.asc())
+        )
         result = await session.execute(query)
         items = result.scalars().all()
         return items
@@ -265,18 +317,20 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
     @classmethod
     async def get_item_drink(cls, session: AsyncSession):
         """
-            получение items with drink only для переноса картинок из mongo в seaweed
-            УДАЛИТЬ после импорта
+        получение items with drink only для переноса картинок из mongo в seaweed
+        УДАЛИТЬ после импорта
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
-        stmt = text("""  SELECT i.id, i.image_id, concat(d.title, ', ', d.subtitle)
+        stmt = text(
+            """  SELECT i.id, i.image_id, concat(d.title, ', ', d.subtitle)
                     FROM items AS i
                     JOIN drinks AS d ON i.drink_id = d.id
                     WHERE i.image_id != '69be8dcf9d1415cddd3420d8'
                     AND (i.seaweed_fids IS NULL OR array_length(i.seaweed_fids, 1)
                     IS NULL OR array_length(i.seaweed_fids, 1) = 0)
                     ORDER BY id;
-                """)
+                """
+        )
         result = await session.execute(stmt)
         items_list = result.mappings().all()
         return items_list
@@ -284,16 +338,18 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
     @classmethod
     async def get_item_drink2(cls, session: AsyncSession):
         """
-            получение items with drink only для переноса картинок из mongo в seaweed
-            УДАЛИТЬ после импорта
+        получение items with drink only для переноса картинок из mongo в seaweed
+        УДАЛИТЬ после импорта
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
-        stmt = text("""  SELECT i.id, i.seaweed_fids[1]
+        stmt = text(
+            """  SELECT i.id, i.seaweed_fids[1]
                          FROM items AS i
                          JOIN drinks AS d ON i.drink_id = d.id
                          WHERE array_length(i.seaweed_fids, 1) IS NOT NULL
                          ORDER BY id;
-                    """)
+                    """
+        )
         result = await session.execute(stmt)
         items_list = result.mappings().all()
         # id, fid
@@ -302,8 +358,8 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
     @classmethod
     async def get_item_drink3(cls, session: AsyncSession):
         """
-            получение items with drink only для переноса картинок из mongo в seaweed
-            для записи webp (seaweed_fids[1][2] заполнен
+        получение items with drink only для переноса картинок из mongo в seaweed
+        для записи webp (seaweed_fids[1][2] заполнен
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
         stmt = text(

@@ -17,7 +17,7 @@ class ProducerTitleRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id,
             Drink.producer_id == Producer.id,
-            Producer.producertitle_id == id
+            Producer.producertitle_id == id,
         )
 
 
@@ -27,8 +27,7 @@ class ProducerRepository(HandbookRepository):
     @classmethod
     def get_item_drink(cls, id: int):
         return select(Item.id, Item.drink_id).where(
-            Drink.id == Item.drink_id,
-            Drink.producer_id == id
+            Drink.id == Item.drink_id, Drink.producer_id == id
         )
 
     @classmethod
@@ -37,11 +36,13 @@ class ProducerRepository(HandbookRepository):
         return select(Producer).options(joinedload(Producer.producertitle))
 
     @classmethod
-    def get_short_query(cls, model: Producer, field1: tuple = ('id', 'name', 'producertitle_id')):
+    def get_short_query(
+        cls, model: Producer, field1: tuple = ("id", "name", "producertitle_id")
+    ):
         """
-            Возвращает список модели только с нужными полями остальные None
-            - использовать для list_view и вообще где только можно.
-            для моделей с зависимостями - переопределить
+        Возвращает список модели только с нужными полями остальные None
+        - использовать для list_view и вообще где только можно.
+        для моделей с зависимостями - переопределить
         """
 
         fields = get_field_list(model, starts=field1)

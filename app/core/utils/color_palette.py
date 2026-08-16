@@ -8,13 +8,16 @@ from loguru import logger
 @dataclass
 class GeneratedPaletteSHIT:
     """Результат автоматического подбора цветов. ГОВНО КОД ДЛЯ СОВМЕСТИМОСТИ"""
+
     fill_color: Tuple[int, int, int, int]
     stroke_color: Tuple[int, int, int, int]
     shadow_color: Tuple[int, int, int, int]
 
 
 def auto_match_colors(
-        background_color: Tuple[int, int, int, int], fill_opacity: int = 0, shadow_opacity: int = 128
+    background_color: Tuple[int, int, int, int],
+    fill_opacity: int = 0,
+    shadow_opacity: int = 128,
 ) -> dict:
     """
     Профессиональный подбор гармоничной палитры (Аналоговый сплит + Триада).
@@ -30,15 +33,34 @@ def auto_match_colors(
         # Обработка чистых монохромных фонов (серый, белый, черный), где нет цветового тона (s == 0)
         if s < 0.05:
             if is_dark_bg:  # Почти черный фон
-                logger.warning('Почти черный фон')
-                return {"fill_color": (255, 255, 255, fill_opacity),  # Белая основа (высветляет при прозрачности)
-                        "stroke_color": (220, 160, 40, 255),  # Благородное золото / охра
-                        "shadow_color": (0, 0, 0, shadow_opacity)}
+                logger.warning("Почти черный фон")
+                return {
+                    "fill_color": (
+                        255,
+                        255,
+                        255,
+                        fill_opacity,
+                    ),  # Белая основа (высветляет при прозрачности)
+                    "stroke_color": (220, 160, 40, 255),  # Благородное золото / охра
+                    "shadow_color": (0, 0, 0, shadow_opacity),
+                }
             else:  # Почти белый/светло-серый фон
-                logger.warning('Почти белый/светло-серый фон')
-                return {"fill_color": (20, 20, 20, fill_opacity),  # Темная основа (затемняет при прозрачности)
-                        "stroke_color": (40, 70, 120, 255),  # Глубокий сапфировый/чернильный синий
-                        "shadow_color": (150, 150, 150, shadow_opacity)}
+                logger.warning("Почти белый/светло-серый фон")
+                return {
+                    "fill_color": (
+                        20,
+                        20,
+                        20,
+                        fill_opacity,
+                    ),  # Темная основа (затемняет при прозрачности)
+                    "stroke_color": (
+                        40,
+                        70,
+                        120,
+                        255,
+                    ),  # Глубокий сапфировый/чернильный синий
+                    "shadow_color": (150, 150, 150, shadow_opacity),
+                }
 
         if is_dark_bg:
             # --- ЛОГИКА ДЛЯ ТЕМНОГО ФОНА ---
@@ -51,12 +73,16 @@ def auto_match_colors(
             stroke_h = (h + 0.08) % 1.0
             stroke_s = min(s * 0.5 + 0.4, 0.8)  # Не даем уйти в кислоту
             stroke_v = max(v * 2.0, 0.95)  # Делаем контур сочно светящимся
-            s_r, s_g, s_b = tuple(int(x * 255) for x in colorsys.hsv_to_rgb(stroke_h, stroke_s, stroke_v))
+            s_r, s_g, s_b = tuple(
+                int(x * 255) for x in colorsys.hsv_to_rgb(stroke_h, stroke_s, stroke_v)
+            )
             stroke_color = (s_r, s_g, s_b, 255)
 
             # 3. Тень: Глубокий, почти черный оттенок цвета самого фона (богатый контражур)
             shadow_v = max(v * 0.2, 0.05)
-            sh_r, sh_g, sh_b = tuple(int(x * 255) for x in colorsys.hsv_to_rgb(h, s, shadow_v))
+            sh_r, sh_g, sh_b = tuple(
+                int(x * 255) for x in colorsys.hsv_to_rgb(h, s, shadow_v)
+            )
             shadow_color = (sh_r, sh_g, sh_b, shadow_opacity)
 
         else:
@@ -71,18 +97,26 @@ def auto_match_colors(
             stroke_h = (h + 0.12) % 1.0
             stroke_s = min(s * 1.5, 0.95)
             stroke_v = max(v * 0.3, 0.25)  # Плотный, темный, дорогой оттенок
-            s_r, s_g, s_b = tuple(int(x * 255) for x in colorsys.hsv_to_rgb(stroke_h, stroke_s, stroke_v))
+            s_r, s_g, s_b = tuple(
+                int(x * 255) for x in colorsys.hsv_to_rgb(stroke_h, stroke_s, stroke_v)
+            )
             stroke_color = (s_r, s_g, s_b, 255)
 
             # 3. Тень: Собственная глубокая тень фона (насыщенность выкручиваем, яркость убавляем)
             shadow_s = min(s * 1.8, 1.0)
             shadow_v = max(v * 0.4, 0.3)
-            sh_r, sh_g, sh_b = tuple(int(x * 255) for x in colorsys.hsv_to_rgb(h, shadow_s, shadow_v))
+            sh_r, sh_g, sh_b = tuple(
+                int(x * 255) for x in colorsys.hsv_to_rgb(h, shadow_s, shadow_v)
+            )
             shadow_color = (sh_r, sh_g, sh_b, shadow_opacity)
-        result = {"fill_color": fill_color, "stroke_color": stroke_color, "shadow_color": shadow_color}
+        result = {
+            "fill_color": fill_color,
+            "stroke_color": stroke_color,
+            "shadow_color": shadow_color,
+        }
         return result
     except Exception as e:
-        logger.error(f'auto_match_colors: {e}')
+        logger.error(f"auto_match_colors: {e}")
         return None
 
 
@@ -114,13 +148,23 @@ def auto_match_colors_old(background_color_str: str) -> dict:
         # --- НА ТЕМНОМ ФОНЕ ---
         # Тело букв: делаем максимально светлым (белым или очень легким оттенком фона)
         fill_rgb = colorsys.hsv_to_rgb(h, s * 0.1, 0.98)
-        fill_color = (int(fill_rgb[0] * 255), int(fill_rgb[1] * 255), int(fill_rgb[2] * 255), 255)
+        fill_color = (
+            int(fill_rgb[0] * 255),
+            int(fill_rgb[1] * 255),
+            int(fill_rgb[2] * 255),
+            255,
+        )
 
         # Контур: комплементарный (противоположный) цвет на цветовом круге (+180 градусов / +0.5 к Hue)
         # Делаем его насыщенным и достаточно ярким
         stroke_h = (h + 0.5) % 1.0
         stroke_rgb = colorsys.hsv_to_rgb(stroke_h, max(s, 0.7), 0.9)
-        stroke_color = (int(stroke_rgb[0] * 255), int(stroke_rgb[1] * 255), int(stroke_rgb[2] * 255), 255)
+        stroke_color = (
+            int(stroke_rgb[0] * 255),
+            int(stroke_rgb[1] * 255),
+            int(stroke_rgb[2] * 255),
+            255,
+        )
 
         # Тень на темном фоне: глубокий черный с мягкой прозрачностью (альфа = 160 из 255)
         shadow_color = (0, 0, 0, 160)
@@ -129,25 +173,47 @@ def auto_match_colors_old(background_color_str: str) -> dict:
         # --- НА СВЕТЛОМ ФОНЕ ---
         # Тело букв: очень темный оттенок, близкий к черному или глубокому монохрому фона
         fill_rgb = colorsys.hsv_to_rgb(h, s * 0.2, 0.15)
-        fill_color = (int(fill_rgb[0] * 255), int(fill_rgb[1] * 255), int(fill_rgb[2] * 255), 255)
+        fill_color = (
+            int(fill_rgb[0] * 255),
+            int(fill_rgb[1] * 255),
+            int(fill_rgb[2] * 255),
+            255,
+        )
 
         # Контур: комплементарный цвет, но уплавненный по яркости вниз, чтобы не резал глаза
         stroke_h = (h + 0.5) % 1.0
         stroke_rgb = colorsys.hsv_to_rgb(stroke_h, max(s, 0.8), 0.4)
-        stroke_color = (int(stroke_rgb[0] * 255), int(stroke_rgb[1] * 255), int(stroke_rgb[2] * 255), 255)
+        stroke_color = (
+            int(stroke_rgb[0] * 255),
+            int(stroke_rgb[1] * 255),
+            int(stroke_rgb[2] * 255),
+            255,
+        )
 
         # Тень на светлом фоне: сильно затененная версия самого фона (собственная тень) + прозрачность
         shadow_rgb = colorsys.hsv_to_rgb(h, min(s * 1.5, 1.0), max(v * 0.3, 0.05))
-        shadow_color = (int(shadow_rgb[0] * 255), int(shadow_rgb[1] * 255), int(shadow_rgb[2] * 255), 130)
+        shadow_color = (
+            int(shadow_rgb[0] * 255),
+            int(shadow_rgb[1] * 255),
+            int(shadow_rgb[2] * 255),
+            130,
+        )
 
     # Если фон изначально серый/белый/черный (нет насыщенности), комплементарный цвет вернет тот же серый.
     # Сделаем явную страховку для монохромных фонов:
     if s < 0.05:
         if is_dark_bg:
-            stroke_color = (255, 0, 0, 255)  # На черном фоне контур будет классическим красным
+            stroke_color = (
+                255,
+                0,
+                0,
+                255,
+            )  # На черном фоне контур будет классическим красным
         else:
             stroke_color = (0, 0, 128, 255)  # На белом фоне контур будет глубоким синим
 
-    return {"fill_color": fill_color,
-            "stroke_color": stroke_color,
-            "shadow_color": shadow_color}
+    return {
+        "fill_color": fill_color,
+        "stroke_color": stroke_color,
+        "shadow_color": shadow_color,
+    }

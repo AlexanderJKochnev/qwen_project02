@@ -12,10 +12,10 @@ async def test_direct_mongo_connection():
     """Прямое тестирование подключения к MongoDB"""
     try:
         # mongo_url = settings_db.mongo_url
-        mongo_url = 'mongodb://admin:admin@localhost:27017'
+        mongo_url = "mongodb://admin:admin@localhost:27017"
         client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=500)
         # Проверяем подключение
-        await client.admin.command('ping')
+        await client.admin.command("ping")
         client.close()
         assert True, "MongoDB connection unsuccessful"
     except Exception as e:
@@ -28,7 +28,7 @@ async def test_mongo_health_check(test_mongodb):
     """Тестирует health check MongoDB подключения - ДОЛЖЕН ПАДАТЬ при проблемах"""
     # Проверяем что можем выполнять команды
     try:
-        result = await test_mongodb.client.admin.command('ping')
+        result = await test_mongodb.client.admin.command("ping")
         assert result["ok"] == 1.0, "MongoDB ping command failed"
     except Exception as e:
         pytest.fail(f"MongoDB health check failed: {e}")

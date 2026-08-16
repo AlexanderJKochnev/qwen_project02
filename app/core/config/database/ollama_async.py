@@ -1,6 +1,7 @@
 # app.core.config.database.ollama_async.py
 
 from typing import Optional, Any, Dict, List
+
 # from fastapi import HTTPException
 from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
@@ -38,14 +39,14 @@ class OllamaClientManager:
         """Возвращает существующего или создает нового клиента."""
         # Если клиент уже есть и работает, возвращаем его
         if self._client and await self._check_health(mute=True):
-            logger.info('ollama client is already run')
+            logger.info("ollama client is already run")
             return self._client
 
         # Если клиента нет или он не работает, создаем нового под блокировкой
         async with self._lock:
             # Двойная проверка: пока ждали блокировку, другой запрос мог уже создать клиента
             if self._client and await self._check_health(mute=True):
-                logger.info('another ollama client is already run')
+                logger.info("another ollama client is already run")
                 return self._client
 
             logger.info("Creating new Ollama client...")
@@ -95,7 +96,7 @@ class OllamaClientManager:
         Обертка для chat с автоматическими ретраями и обработкой ошибок.
         Принимает те же параметры, что и оригинальный client.chat()
         """
-        max_retries = kwargs.pop('_max_retries', 2)
+        max_retries = kwargs.pop("_max_retries", 2)
         last_error = None
 
         for attempt in range(max_retries + 1):
@@ -112,7 +113,7 @@ class OllamaClientManager:
                     self._client = None
 
                 if attempt < max_retries:
-                    await asyncio.sleep(2 ** attempt)  # exponential backoff
+                    await asyncio.sleep(2**attempt)  # exponential backoff
 
             except OllamaResponseError as e:
                 # Специфичные ошибки Ollama (модель не найдена и т.д.)
@@ -123,7 +124,9 @@ class OllamaClientManager:
                 logger.error(f"Unexpected error in chat: {e}")
                 raise
 
-        raise ConnectionError(f"Failed after {max_retries + 1} attempts") from last_error
+        raise ConnectionError(
+            f"Failed after {max_retries + 1} attempts"
+        ) from last_error
 
     async def generate(self, **kwargs) -> Any:
         """
@@ -131,7 +134,7 @@ class OllamaClientManager:
         Принимает те же параметры, что и оригинальный client.generate()
         """
         # logger.debug(f"generate called with kwargs: {kwargs}")
-        max_retries = kwargs.pop('_max_retries', 2)
+        max_retries = kwargs.pop("_max_retries", 2)
         last_error = None
 
         for attempt in range(max_retries + 1):
@@ -147,7 +150,7 @@ class OllamaClientManager:
                     self._client = None
 
                 if attempt < max_retries:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
 
             except OllamaResponseError as e:
                 logger.error(f"Ollama API error: {e}")
@@ -157,7 +160,9 @@ class OllamaClientManager:
                 logger.error(f"Unexpected error in generate: {e}")
                 raise
 
-        raise ConnectionError(f"Failed after {max_retries + 1} attempts") from last_error
+        raise ConnectionError(
+            f"Failed after {max_retries + 1} attempts"
+        ) from last_error
 
     # === Прямой доступ к остальным методам ===
 
@@ -171,7 +176,7 @@ class OllamaClientManager:
         """Информация о модели."""
         client = await self.get_client()
         response = await client.show(model=model)
-        return response.dict() if hasattr(response, 'dict') else dict(response)
+        return response.dict() if hasattr(response, "dict") else dict(response)
 
     async def pull_model(self, model: str, **kwargs):
         """Скачать модель (может быть долгим)."""
@@ -208,18 +213,20 @@ class OllamaClientManager:
 _ollama_manager_instance = None
 
 
-def get_ollama_manager(host: str = OLLAMA_HOST, timeout: float = OLLAMA_TIMEOUT) -> OllamaClientManager:
+def get_ollama_manager(
+    host: str = OLLAMA_HOST, timeout: float = OLLAMA_TIMEOUT
+) -> OllamaClientManager:
     """
     Функция для получения singleton экземпляра менеджера.
     """
-    logger.warning('ollama_manager is deactivated')
+    logger.warning("ollama_manager is deactivated")
     return
     global _ollama_manager_instance
     if _ollama_manager_instance is None:
         _ollama_manager_instance = OllamaClientManager(host=host, timeout=timeout)
-        logger.success('first ollama_manager instance created')
+        logger.success("first ollama_manager instance created")
     else:
-        logger.info('ollama_manager instance is available now')
+        logger.info("ollama_manager instance is available now")
     return _ollama_manager_instance
 
 

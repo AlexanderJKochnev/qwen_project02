@@ -14,18 +14,25 @@ if TYPE_CHECKING:
 
 @registers_search_update("drink_associations.drink.items")
 class Varietal(BaseFull):
-    table_description = 'сорта винограда применемые в виноделии'
+    table_description = "сорта винограда применемые в виноделии"
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'varietal'
+    single_name = "varietal"
     plural_name = plural(single_name)
     # Связь с промежуточной таблицей
-    drink_associations: Mapped[List["DrinkVarietal"]] = relationship("DrinkVarietal",
-                                                                     back_populates="varietal",
-                                                                     cascade="all, delete-orphan",
-                                                                     overlaps="drinks,varietals")
-    drinks = relationship("Drink", secondary="drink_varietal_associations", back_populates="varietals",
-                          lazy="selectin", overlaps="drink_associations,varietal,drink,varietal_associations")
+    drink_associations: Mapped[List["DrinkVarietal"]] = relationship(
+        "DrinkVarietal",
+        back_populates="varietal",
+        cascade="all, delete-orphan",
+        overlaps="drinks,varietals",
+    )
+    drinks = relationship(
+        "Drink",
+        secondary="drink_varietal_associations",
+        back_populates="varietals",
+        lazy="selectin",
+        overlaps="drink_associations,varietal,drink,varietal_associations",
+    )
 
     """ alternative version
     @property

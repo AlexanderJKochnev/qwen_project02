@@ -1,5 +1,6 @@
 import os
 import uuid
+
 # from pathlib import Path
 from typing import Tuple
 from fastapi import UploadFile
@@ -12,11 +13,13 @@ from loguru import logger
 _REMBG_SESSION = None
 
 
-def coalesce_default_image(request, image_id: tuple, image_type: int = 0, pos: int = 0) -> str:
+def coalesce_default_image(
+    request, image_id: tuple, image_type: int = 0, pos: int = 0
+) -> str:
     """
-        получение fid дефолтного изображения (заглушка)
-        image_type: int = 0 полное, 1 - thumbnail
-        когда будет много картинок - дополнить
+    получение fid дефолтного изображения (заглушка)
+    image_type: int = 0 полное, 1 - thumbnail
+    когда будет много картинок - дополнить
     """
     default_image: tuple = request.app.state.seaweed_fids_default
     try:
@@ -25,15 +28,15 @@ def coalesce_default_image(request, image_id: tuple, image_type: int = 0, pos: i
         else:
             return default_image[image_type]
     except Exception as e:
-        logger.error(f'coalesce_default_image.{e}')
+        logger.error(f"coalesce_default_image.{e}")
         return default_image[image_type]
 
 
 def get_default_image(request, image_type: int = 0) -> str:
     """
-        получение fid дефолтного изображения (заглушка)
-        image_type: int = 0 полное, 1 - thumbnail
-        когда будет много картинок - дополнить
+    получение fid дефолтного изображения (заглушка)
+    image_type: int = 0 полное, 1 - thumbnail
+    когда будет много картинок - дополнить
     """
     return request.app.state.seaweed_fids_default[image_type]
 
@@ -43,6 +46,7 @@ def get_rembg_session():
     global _REMBG_SESSION
     if _REMBG_SESSION is None:
         from rembg import remove, new_session  # это встает только на debian
+
         try:
             # rembg сам найдет файл в /root/.u2net/u2net.onnx
             _REMBG_SESSION = new_session("u2net")
@@ -52,8 +56,13 @@ def get_rembg_session():
     return _REMBG_SESSION
 
 
-def image_aligning(content: bytes, remove_bg: bool = True,
-                   dim: int = None, size: int = None, quality: int = None) -> tuple:
+def image_aligning(
+    content: bytes,
+    remove_bg: bool = True,
+    dim: int = None,
+    size: int = None,
+    quality: int = None,
+) -> tuple:
     """
     Полный цикл: Метаданные -> Удаление фона -> Автокроп -> Ресайз -> Оптимизация
     старый метод - удалить?
@@ -87,8 +96,12 @@ def image_aligning(content: bytes, remove_bg: bool = True,
                 obj_w, obj_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
                 margin = int(max(obj_w, obj_h) * MARGIN_PCT)
                 image = image.crop(
-                    (max(0, bbox[0] - margin), max(0, bbox[1] - margin), min(image.width, bbox[2] + margin),
-                     min(image.height, bbox[3] + margin))
+                    (
+                        max(0, bbox[0] - margin),
+                        max(0, bbox[1] - margin),
+                        min(image.width, bbox[2] + margin),
+                        min(image.height, bbox[3] + margin),
+                    )
                 )
 
         # 3. ОПТИМИЗАЦИЯ РАЗМЕРА ИЗОБРАЖЕНИЯ
@@ -101,10 +114,10 @@ def image_aligning(content: bytes, remove_bg: bool = True,
         thumb_image = image.copy()
         thumb_image.thumbnail((thumb_w, thumb_h), Image.Resampling.LANCZOS)
         thumb_io = io.BytesIO()
-        thumb_image.save(thumb_io, format='PNG', optimize=True)
+        thumb_image.save(thumb_io, format="PNG", optimize=True)
         thumb_data = thumb_io.getvalue()
-        metadata['mime_type'], metadata['size_bytes'] = get_file_info(full_data)
-        _, metadata['thumbnail_size_bytes'] = get_file_info(thumb_data)
+        metadata["mime_type"], metadata["size_bytes"] = get_file_info(full_data)
+        _, metadata["thumbnail_size_bytes"] = get_file_info(thumb_data)
         # from app.core.utils.common_utils import jprint
         # jprint(metadata)
         return full_data, thumb_data, metadata
@@ -124,7 +137,7 @@ def extract_metadata(image: Image.Image) -> dict:
         "exif": {},
         "gps": {},
         "iptc": {},
-        "xmp": {}
+        "xmp": {},
     }
 
     # 1. Извлекаем EXIF и GPS
@@ -147,9 +160,9 @@ def extract_metadata(image: Image.Image) -> dict:
         iptc = IptcImagePlugin.getiptcinfo(image)
         if iptc:
             for tag, value in iptc.items():
-                full_meta["iptc"][str(tag)] = value.decode(errors='ignore')
+                full_meta["iptc"][str(tag)] = value.decode(errors="ignore")
     except Exception as e:
-        logger.error(f'Извлекаем IPTC. {e}')
+        logger.error(f"Извлекаем IPTC. {e}")
 
     # 3. Извлекаем XMP (если есть)
     # if hasattr(image, "getxmp"):
@@ -169,10 +182,10 @@ def _optimize_to_size(img, max_size):
     temp_img = img.copy()
     for _ in range(7):
         buf = io.BytesIO()
-        temp_img.save(buf, format='PNG', optimize=True, compress_level=9)
+        temp_img.save(buf, format="PNG", optimize=True, compress_level=9)
         data = buf.getvalue()
         if len(data) <= max_size:
-            logger.warning(f'{len(data)=} {max_size=}')
+            logger.warning(f"{len(data)=} {max_size=}")
             return data
         new_size = tuple(int(dim * 0.8) for dim in temp_img.size)
         temp_img = temp_img.resize(new_size, Image.Resampling.LANCZOS)
@@ -187,7 +200,7 @@ class ImageService:
         """Проверить допустимое расширение файла"""
         if not filename:
             return False
-        ext = filename.rsplit('.', 1)[-1].lower()
+        ext = filename.rsplit(".", 1)[-1].lower()
         return ext in settings.allowed_extensions
 
     @staticmethod
@@ -198,7 +211,7 @@ class ImageService:
     @staticmethod
     def generate_unique_filename(original_filename: str) -> str:
         """Сгенерировать уникальное имя файла"""
-        ext = original_filename.rsplit('.', 1)[-1].lower()
+        ext = original_filename.rsplit(".", 1)[-1].lower()
         unique_name = f"{uuid.uuid4().hex}.{ext}"
         return unique_name
 
@@ -230,7 +243,9 @@ class ImageService:
         return relative_path, full_path
 
     @staticmethod
-    async def process_and_save_image(file: UploadFile, max_width: int = 1920, max_height: int = 1080) -> str:
+    async def process_and_save_image(
+        file: UploadFile, max_width: int = 1920, max_height: int = 1080
+    ) -> str:
         """
         Обработать и сохранить изображение с оптимизацией размера
         Возвращает относительный путь к файлу
@@ -248,23 +263,27 @@ class ImageService:
                 image.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
 
             # Генерируем уникальное имя
-            filename = ImageService.generate_unique_filename(file.filename or "image.jpg")
+            filename = ImageService.generate_unique_filename(
+                file.filename or "image.jpg"
+            )
             full_path = os.path.join(settings.UPLOAD_DIR, filename)
 
             # Сохраняем изображение
-            if image.mode in ('RGBA', 'LA', 'P'):
+            if image.mode in ("RGBA", "LA", "P"):
                 # Если есть прозрачность, сохраняем как PNG
-                image = image.convert('RGB')
-                filename = filename.rsplit('.', 1)[0] + '.jpg'
+                image = image.convert("RGB")
+                filename = filename.rsplit(".", 1)[0] + ".jpg"
                 full_path = os.path.join(settings.UPLOAD_DIR, filename)
 
-            image.save(full_path, 'JPEG', quality=85, optimize=True)
+            image.save(full_path, "JPEG", quality=85, optimize=True)
 
             return filename
 
         except Exception:
             # Если не удалось обработать как изображение, сохраняем как есть
-            filename = ImageService.generate_unique_filename(file.filename or "image.jpg")
+            filename = ImageService.generate_unique_filename(
+                file.filename or "image.jpg"
+            )
             full_path = os.path.join(settings.UPLOAD_DIR, filename)
             with open(full_path, "wb") as f:
                 f.write(contents)

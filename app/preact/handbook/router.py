@@ -1,8 +1,8 @@
 # app/preact/handbook/router.py
 """
-    роутер для справочников
-    выводит только словари  id: name
-    по языкам
+роутер для справочников
+выводит только словари  id: name
+по языкам
 """
 import orjson
 from fastapi import Request, Depends, Response
@@ -15,17 +15,20 @@ from app.core.utils.pydantic_utils import get_pyschema
 
 class HandbookRouter(PreactRouter):
     def __init__(self):
-        super().__init__(prefix='handbooks', method='GET', tier=2)
+        super().__init__(prefix="handbooks", method="GET", tier=2)
 
     def __source_generator__(self, source: dict):
         """
         генератор для создания роутов
         """
-        return ((f'/{key}' + '/{lang}',
-                 List[get_pyschema(val, 'ListView')],
-                 None) for key, val in source.items())
+        return (
+            (f"/{key}" + "/{lang}", List[get_pyschema(val, "ListView")], None)
+            for key, val in source.items()
+        )
 
-    async def endpoint(self, request: Request, lang: str, session: AsyncSession = Depends(get_db)):
+    async def endpoint(
+        self, request: Request, lang: str, session: AsyncSession = Depends(get_db)
+    ):
         current_path = request.url.path
         pref, lang = self.__path_decoder__(current_path)
         model = self.source.get(pref)

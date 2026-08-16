@@ -17,10 +17,14 @@ def find_sqlalchemy_bases():
     bases = []
     for module in list(sys.modules.values()):
         for name, obj in inspect.getmembers(module):
-            if all((inspect.isclass(obj),
+            if all(
+                (
+                    inspect.isclass(obj),
                     issubclass(obj, DeclarativeBase),
                     obj != DeclarativeBase,
-                    hasattr(obj, "registry"))):  # у Base есть registry
+                    hasattr(obj, "registry"),
+                )
+            ):  # у Base есть registry
                 bases.append(obj)
     return bases
 
@@ -43,25 +47,25 @@ def discover_schemas():
 
     # Ищем схемы в модулях app.schemas
     try:
-        schemas_module = importlib.import_module('app.schemas')
+        schemas_module = importlib.import_module("app.schemas")
         for name, obj in inspect.getmembers(schemas_module):
             if inspect.isclass(obj) and issubclass(obj, BaseModel):
                 # Определяем тип схемы по имени
-                if name.endswith('Create'):
+                if name.endswith("Create"):
                     model_name = name[:-6]
                     if model_name not in schemas:
                         schemas[model_name] = {}
-                    schemas[model_name]['create'] = obj
-                elif name.endswith('Update'):
+                    schemas[model_name]["create"] = obj
+                elif name.endswith("Update"):
                     model_name = name[:-6]
                     if model_name not in schemas:
                         schemas[model_name] = {}
-                    schemas[model_name]['update'] = obj
-                elif name.endswith('Read'):
+                    schemas[model_name]["update"] = obj
+                elif name.endswith("Read"):
                     model_name = name[:-4]
                     if model_name not in schemas:
                         schemas[model_name] = {}
-                    schemas[model_name]['read'] = obj
+                    schemas[model_name]["read"] = obj
     except ImportError:
         pass
     return schemas
@@ -90,7 +94,9 @@ def discover_schemas2(app: FastAPI = app) -> dict[str, type[BaseModel]]:
             # FastAPI хранит зависимости и аннотации, но тело (Body) — в зависимости от параметров
             for param in route.dependant.body_params:
                 # param — это объект ModelField, его тип — Pydantic-модель
-                if hasattr(param, "annotation") and issubclass(param.annotation, BaseModel):
+                if hasattr(param, "annotation") and issubclass(
+                    param.annotation, BaseModel
+                ):
                     model = param.annotation
                     if model.__name__ not in models:
                         models[model.__name__] = model

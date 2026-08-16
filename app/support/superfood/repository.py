@@ -8,5 +8,6 @@ from app.core.repositories.sqlalchemy_repository import HandbookRepository
 # class SuperfoodRepository(Repository):
 #    model = Superfood
 
+
 class SuperfoodRepository(HandbookRepository):
     model = Superfood

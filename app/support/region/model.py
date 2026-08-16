@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import (Mapped, mapped_column, relationship)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from starlette.requests import Request
 
 from app.core.config.project_config import settings
@@ -19,20 +19,24 @@ if TYPE_CHECKING:
 
 @registers_search_update("subregion.site.drink.item")
 class Region(BaseFullFree):
-    table_description = ('географические указания, аппелласьоны и регионы происхождения '
-                         'в рамках международных классификаторов алкогольной и безалкогольной индустрии')
+    table_description = (
+        "географические указания, аппелласьоны и регионы происхождения "
+        "в рамках международных классификаторов алкогольной и безалкогольной индустрии"
+    )
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single = 'region'
+    single = "region"
     plural_name = plural(single)
     name: Mapped[str_null_false]
-    country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"), nullable=False, index=True)
+    country_id: Mapped[int] = mapped_column(
+        ForeignKey("countries.id"), nullable=False, index=True
+    )
     country: Mapped["Country"] = relationship(back_populates=plural_name, lazy=lazy)
 
-    subregions = relationship("Subregion", back_populates=single,
-                              cascade=cascade,
-                              lazy=lazy)
-    __composite_fk_field__ = 'country_id'
+    subregions = relationship(
+        "Subregion", back_populates=single, cascade=cascade, lazy=lazy
+    )
+    __composite_fk_field__ = "country_id"
     """
     __table_args__ = (
         Index("uq_  name_country_unique", "name", "country_id", unique=True,
@@ -60,7 +64,7 @@ class Region(BaseFullFree):
         return geo_string or "Без названия"
 
     def __admin_select2_repr__(self, request: Request) -> str:
-        return f'<div>{escape(self.full_name)}</div>'
+        return f"<div>{escape(self.full_name)}</div>"
 
     async def __admin_repr__(self, request):
         """
@@ -71,6 +75,7 @@ class Region(BaseFullFree):
         """
         session: AsyncSession = request.state.session
         from app.support.country.model import Country
+
         query = select(Country.name).where(Country.id == self.country_id)
         result = await session.execute(query)
         country = result.scalar_one_or_none()
@@ -78,8 +83,8 @@ class Region(BaseFullFree):
 
     def good_view(self, name: str | None, subname: str | None):
         """
-            преобразование для вывода на экран
+        преобразование для вывода на экран
         """
         if not subname or len(subname) == 0:
             return name.capitalize() or "Без категории"
-        return f'{subname.capitalize()} ({name.capitalize()})'
+        return f"{subname.capitalize()} ({name.capitalize()})"

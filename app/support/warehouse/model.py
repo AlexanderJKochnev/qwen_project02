@@ -11,18 +11,21 @@ from app.core.models.base_model import BaseFull, plural, str_null_true
 
 if TYPE_CHECKING:
     from app.support.customer.model import Customer
+
     # from app.support.item.model import Item
 
 
 class Warehouse(BaseFull):
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'warehouse'
+    single_name = "warehouse"
     plural_name = plural(single_name)
     address: Mapped[str_null_true]
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False)
 
-    customer: Mapped["Customer"] = relationship(back_populates="warehouses", lazy="selectin")
+    customer: Mapped["Customer"] = relationship(
+        back_populates="warehouses", lazy="selectin"
+    )
 
     # items: Mapped[List["Item"]] = relationship("Item", back_populates=single_name,
     #                                            cascade=cascade,

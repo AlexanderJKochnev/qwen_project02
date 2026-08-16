@@ -2,6 +2,7 @@
 
 import pytest
 from rich.pretty import pprint
+
 # from rich.progress import track
 # from rich.console import Console
 # from rich.table import Table
@@ -22,10 +23,10 @@ input_data: dict = {
         "subtitle_ru": "Tenuta San Guido",
         "subtitle_fr": None,
         "description": "Intense, concentrated and deep ruby-colored, "
-                       "this wine offers elegant, complex aromas of red fruits. "
-                       "In the mouth it is rich and dense, but harmonious, with sweet, balanced tannins.",
+        "this wine offers elegant, complex aromas of red fruits. "
+        "In the mouth it is rich and dense, but harmonious, with sweet, balanced tannins.",
         "description_ru": "Насыщенное, полнотелое вино, глубокого рубинового оттенка предлагает элегантные, "
-                          "сложные ароматы красных фруктов.",
+        "сложные ароматы красных фруктов.",
         "description_fr": None,
         "recommendation": None,
         "recommendation_ru": None,
@@ -42,7 +43,7 @@ input_data: dict = {
                 "name": "Wine",
                 "name_ru": "Вино",
                 "name_fr": "Vin",
-                "id": 1
+                "id": 1,
             },
             "description": "very very very red",
             "description_ru": "самое красное вино из всех",
@@ -50,7 +51,7 @@ input_data: dict = {
             "name": "Red",
             "name_ru": "Красное",
             "name_fr": "Rouge",
-            "id": 1
+            "id": 1,
         },
         "sweetness": {
             "description": None,
@@ -59,7 +60,7 @@ input_data: dict = {
             "name": "Brut",
             "name_ru": "Брют",
             "name_fr": None,
-            "id": 1
+            "id": 1,
         },
         "subregion": {
             "region": {
@@ -70,7 +71,7 @@ input_data: dict = {
                     "name": "Italy",
                     "name_ru": "Италия",
                     "name_fr": "Italie",
-                    "id": 1
+                    "id": 1,
                 },
                 "description": "",
                 "description_ru": None,
@@ -78,7 +79,7 @@ input_data: dict = {
                 "name": "Tuscany",
                 "name_ru": "Тоскана",
                 "name_fr": None,
-                "id": 1
+                "id": 1,
             },
             "description": None,
             "description_ru": None,
@@ -86,7 +87,7 @@ input_data: dict = {
             "name": "Bolgheri",
             "name_ru": "Болгери",
             "name_fr": None,
-            "id": 1
+            "id": 1,
         },
         "alc": "14%",
         "sugar": None,
@@ -100,7 +101,7 @@ input_data: dict = {
                     "name": "Meat",
                     "name_ru": "Мясо",
                     "name_fr": "Viande",
-                    "id": 1
+                    "id": 1,
                 },
                 "description": None,
                 "description_ru": None,
@@ -108,7 +109,7 @@ input_data: dict = {
                 "name": "Game (venison)",
                 "name_ru": "С дичью",
                 "name_fr": None,
-                "id": 1
+                "id": 1,
             },
             {
                 "superfood": None,
@@ -118,8 +119,8 @@ input_data: dict = {
                 "name": "Lamb",
                 "name_ru": "Бараниной",
                 "name_fr": "",
-                "id": 2
-            }
+                "id": 2,
+            },
         ],
         "varietals": [
             {
@@ -129,7 +130,7 @@ input_data: dict = {
                 "name": "Cabernet Sauvignon",
                 "name_ru": "Каберне Совиньон",
                 "name_fr": None,
-                "id": 1
+                "id": 1,
             },
             {
                 "description": None,
@@ -138,8 +139,8 @@ input_data: dict = {
                 "name": "Cabernet Franc",
                 "name_ru": "Каберне Фран",
                 "name_fr": None,
-                "id": 2
-            }
+                "id": 2,
+            },
         ],
         "varietal_associations": [
             {
@@ -149,9 +150,9 @@ input_data: dict = {
                     "description_fr": None,
                     "name": "Cabernet Sauvignon",
                     "name_ru": "Каберне Совиньон",
-                    "name_fr": None
+                    "name_fr": None,
                 },
-                "percentage": 85
+                "percentage": 85,
             },
             {
                 "varietal": {
@@ -160,10 +161,10 @@ input_data: dict = {
                     "description_fr": None,
                     "name": "Cabernet Franc",
                     "name_ru": "Каберне Фран",
-                    "name_fr": None
+                    "name_fr": None,
                 },
-                "percentage": 15
-            }
+                "percentage": 15,
+            },
         ],
         "food_associations": [
             {
@@ -175,7 +176,7 @@ input_data: dict = {
                         "name": "Meat",
                         "name_ru": "Мясо",
                         "name_fr": "Viande",
-                        "id": 1
+                        "id": 1,
                     },
                     "description": None,
                     "description_ru": None,
@@ -183,7 +184,7 @@ input_data: dict = {
                     "name": "Game (venison)",
                     "name_ru": "С дичью",
                     "name_fr": None,
-                    "id": 1
+                    "id": 1,
                 }
             },
             {
@@ -195,16 +196,16 @@ input_data: dict = {
                     "name": "Lamb",
                     "name_ru": "Бараниной",
                     "name_fr": "",
-                    "id": 2
+                    "id": 2,
                 }
-            }
+            },
         ],
         "updated_at": "2025-10-16T11:28:37.562289Z",
-        "id": 1
+        "id": 1,
     },
     "vol": 0.75,
     "price": None,
-    "count": 0
+    "count": 0,
 }
 
 
@@ -216,57 +217,43 @@ output_data: dict = {
     "changed_at": "2025-10-16T11:28:37.562289Z",
     "country": "italy",
     "category": "red",
-    "en": {"description": "Intense, concentrated and deep ruby-colored, "
-                          "this wine offers elegant, complex aromas of red fruits. "
-                          "In the mouth it is rich and dense, but harmonious, with sweet, balanced tannins.",
-           "subtitle": "Tenuta San Guido",
-           "title": "Bolgheri Sassicaia 2014 DOC",
-           "alc": "13.5%",
-           "pairing": [
-                "Game (venison)",
-                "Lamb"
-           ],
-           "varietal": ["Cabernet Sauvignon 85%",
-                        "Cabernet Franc 15%"]
-           },
-    "ru": {
-        "description": "Насыщенное, полнотелое вино, глубокого рубинового оттенка предлагает элегантные, "
-                       "сложные ароматы красных фруктов.",
+    "en": {
+        "description": "Intense, concentrated and deep ruby-colored, "
+        "this wine offers elegant, complex aromas of red fruits. "
+        "In the mouth it is rich and dense, but harmonious, with sweet, balanced tannins.",
         "subtitle": "Tenuta San Guido",
         "title": "Bolgheri Sassicaia 2014 DOC",
         "alc": "13.5%",
-        "pairing": [
-            "С дичью",
-            "Бараниной"
-        ],
-        "varietal": [
-            "Каберне Совиньон 85%",
-            "Каберне Фран 15%"
-        ]
+        "pairing": ["Game (venison)", "Lamb"],
+        "varietal": ["Cabernet Sauvignon 85%", "Cabernet Franc 15%"],
+    },
+    "ru": {
+        "description": "Насыщенное, полнотелое вино, глубокого рубинового оттенка предлагает элегантные, "
+        "сложные ароматы красных фруктов.",
+        "subtitle": "Tenuta San Guido",
+        "title": "Bolgheri Sassicaia 2014 DOC",
+        "alc": "13.5%",
+        "pairing": ["С дичью", "Бараниной"],
+        "varietal": ["Каберне Совиньон 85%", "Каберне Фран 15%"],
     },
     "fr": {
         "description": "Intense, concentrated and deep ruby-colored, this wine offers elegant, "
-                       "complex aromas of red fruits.",
+        "complex aromas of red fruits.",
         "subtitle": "Tenuta San Guido",
         "title": "Bolgheri Sassicaia 2014 DOC",
         "alc": "13.5%",
-        "pairing": [
-            "Game (venison)",
-            "Lamb"
-        ],
-        "varietal": [
-            "Cabernet Sauvignon 85%",
-            "Cabernet Franc 15%"
-        ]
-    }
+        "pairing": ["Game (venison)", "Lamb"],
+        "varietal": ["Cabernet Sauvignon 85%", "Cabernet Franc 15%"],
+    },
 }
 
 
 def test_get_api_view():
     """
-         get_api_view
+    get_api_view
     """
     from app.support.item.service import ItemService as service, lang_suffix_list
+
     language = settings.LANGUAGES
     lang_prefixes: list = lang_suffix_list(language)
     # print(language)
@@ -284,6 +271,7 @@ def test_item_read_vs_api():
     from deepdiff import DeepDiff
     from app.support.item.schemas import ItemApi, ItemRead
     from app.core.utils.pydantic_utils import get_field_name
+
     api = get_field_name(ItemApi)
     rea = get_field_name(ItemRead)
     diff = DeepDiff(api, rea, ignore_order=True)

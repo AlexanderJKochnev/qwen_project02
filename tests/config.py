@@ -9,14 +9,15 @@ from app.core.config.project_config import get_path_to_root
 # from app.mongodb.config import Settings
 # load_dotenv() - не использовать - путает
 
-env_file = Path(__file__).resolve().parent.joinpath('.env.tests')
+env_file = Path(__file__).resolve().parent.joinpath(".env.tests")
 
 
 class ConfigDataBase(BaseSettings):
-    """ Postgresql Database Setting """
-    model_config = SettingsConfigDict(env_file=get_path_to_root(env_file),
-                                      env_file_encoding='utf-8',
-                                      extra='ignore')
+    """Postgresql Database Setting"""
+
+    model_config = SettingsConfigDict(
+        env_file=get_path_to_root(env_file), env_file_encoding="utf-8", extra="ignore"
+    )
 
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
@@ -45,7 +46,7 @@ class ConfigDataBase(BaseSettings):
     ME_INN_PORT: int
     MEILISEARCH_URL: str
     MEILISEARCH_MASTER_KEY: str = "your_strong_master_key_here"
-    MEILISEARCH_MODELS: str = 'item,drink,rawdata'
+    MEILISEARCH_MODELS: str = "item,drink,rawdata"
     TOLERANCE_TIME: int = 2
 
     @property
@@ -81,15 +82,17 @@ class ConfigDataBase(BaseSettings):
         :return:
         :rtype:
         """
-        return (f"mongodb://{self.MONGO_INITDB_ROOT_USERNAME}:"
-                f"{self.MONGO_INITDB_ROOT_PASSWORD}@{self.MONGO_HOSTNAME}:"
-                f"{self.MONGO_OUT_PORT}")  # {self.MONGO_INITDB_DATABASE}")
+        return (
+            f"mongodb://{self.MONGO_INITDB_ROOT_USERNAME}:"
+            f"{self.MONGO_INITDB_ROOT_PASSWORD}@{self.MONGO_HOSTNAME}:"
+            f"{self.MONGO_OUT_PORT}"
+        )  # {self.MONGO_INITDB_DATABASE}")
 
 
 settings_db = ConfigDataBase()
 
 # внешний url
-base_url_out: str = 'http://83.167.126.4:18091/'
+base_url_out: str = "http://83.167.126.4:18091/"
 
 # локальный url в docker
-base_url_doc: str = 'http://localhost:8091/'
+base_url_doc: str = "http://localhost:8091/"

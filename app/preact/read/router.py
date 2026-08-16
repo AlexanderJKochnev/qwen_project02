@@ -1,8 +1,8 @@
 # app/support/read/router.py
 """
-    роутер для UpdateView (заполнение) для всех кроме Drink & Items
-    Items_Drinks заполняются из ItemViewRouter.get_one
-    сюда же внедряем перевод
+роутер для UpdateView (заполнение) для всех кроме Drink & Items
+Items_Drinks заполняются из ItemViewRouter.get_one
+сюда же внедряем перевод
 """
 from typing import Callable, Annotated
 from fastapi import Request, Depends, HTTPException
@@ -20,19 +20,24 @@ class ReadRouter(PreactRouter):
     translation: Annotated[Callable, Depends(get_translator_func)]
 
     def __init__(self):
-        super().__init__(prefix='read', method='GET', tier=2)
+        super().__init__(prefix="read", method="GET", tier=2)
 
     def __source_generator__(self, source: dict):
         """
         генератор для создания роутов
         """
-        return ((f'/{key}' + '/{id}',
-                 get_pyschema(val, 'Create'),
-                 None) for key, val in source.items())
+        return (
+            (f"/{key}" + "/{id}", get_pyschema(val, "Create"), None)
+            for key, val in source.items()
+        )
 
-    async def endpoint(self, request: Request, id: int,
-                       translation: Annotated[Callable, Depends(get_translator_func)],
-                       session: AsyncSession = Depends(get_db)):
+    async def endpoint(
+        self,
+        request: Request,
+        id: int,
+        translation: Annotated[Callable, Depends(get_translator_func)],
+        session: AsyncSession = Depends(get_db),
+    ):
         try:
             current_path = request.url.path
             # route = request.scope["route"]
@@ -48,4 +53,4 @@ class ReadRouter(PreactRouter):
         except ValidationError as exc:
             ValidationError_handler(exc)
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f'ReadRouter, {pref}: {exc}')
+            raise HTTPException(status_code=500, detail=f"ReadRouter, {pref}: {exc}")

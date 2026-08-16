@@ -5,21 +5,33 @@ from fastapi import Depends, BackgroundTasks
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.country.model import Country
+
 # from app.support.country.repository import CountryRepository
-from app.support.country.schemas import (CountryRead, CountryCreate, CountryUpdate,
-                                         CountryCreateRelation, CountryCreateResponseSchema)
+from app.support.country.schemas import (
+    CountryRead,
+    CountryCreate,
+    CountryUpdate,
+    CountryCreateRelation,
+    CountryCreateResponseSchema,
+)
+
 # from app.support.country.service import CountryService
 
 
 class CountryRouter(BaseRouter):
     def __init__(self):
-        super().__init__(
-            model=Country,
-            prefix="/countries")
+        super().__init__(model=Country, prefix="/countries")
 
-    async def create(self, data: CountryCreate, session: AsyncSession = Depends(get_db)):
+    async def create(
+        self, data: CountryCreate, session: AsyncSession = Depends(get_db)
+    ):
         return await super().create(data, session)
 
-    async def patch(self, id: int, data: dict, background_tasks: BackgroundTasks,
-                    session: AsyncSession = Depends(get_db)):
+    async def patch(
+        self,
+        id: int,
+        data: dict,
+        background_tasks: BackgroundTasks,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().patch(id, data, background_tasks, session)

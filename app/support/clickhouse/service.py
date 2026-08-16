@@ -13,12 +13,17 @@ from app.support import Food, Region, Subregion, Varietal
 
 
 class ClickhouseImportService:
-    def __init__(self,
-                 click_repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory),
-                 ):
-        self.click_repo = click_repo_factory.for_table('raw_sql')
+    def __init__(
+        self,
+        click_repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+    ):
+        self.click_repo = click_repo_factory.for_table("raw_sql")
 
-    async def bulk_create(self, data: List[dict], model: ModelType, session: AsyncSession):
+    async def bulk_create(
+        self, data: List[dict], model: ModelType, session: AsyncSession
+    ):
         service: Service = get_service(model)
         repository = get_repo(model)
         result = []
@@ -47,7 +52,7 @@ class ClickhouseImportService:
         if data:
             result: List[dict] = await self.bulk_create(data, model, session)
         else:
-            result: List[dict] = [{'result': 'no data for import'}]
+            result: List[dict] = [{"result": "no data for import"}]
         return result
 
     async def get_foods(self, session: AsyncSession) -> List[dict]:
@@ -78,7 +83,7 @@ class ClickhouseImportService:
         if data:
             result: List[dict] = await self.bulk_create(data, model, session)
         else:
-            result: List[dict] = [{'result': 'no data for import'}]
+            result: List[dict] = [{"result": "no data for import"}]
         return result
 
     async def get_regions(self, session: AsyncSession) -> List[dict]:
@@ -102,5 +107,5 @@ class ClickhouseImportService:
         if data:
             result: List[dict] = await self.bulk_create(data, model, session)
         else:
-            result: List[dict] = [{'result': 'no data for import'}]
+            result: List[dict] = [{"result": "no data for import"}]
         return result

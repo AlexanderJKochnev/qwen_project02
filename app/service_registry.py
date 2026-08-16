@@ -1,10 +1,10 @@
 # app/service_registry.py
 """
-    здесь явно регистрируются все
-    сервисы
-    репозитории
-    схемы
-    и даны методы их регистрации и получения списком и по имени файла / типу схемы
+здесь явно регистрируются все
+сервисы
+репозитории
+схемы
+и даны методы их регистрации и получения списком и по имени файла / типу схемы
 
 """
 
@@ -41,16 +41,16 @@ def get_all_repo():
 def register_service(name: str, cls):
     _SERVICE_REGISTRY[name.lower()] = cls
     # Register the global search service
-    if name.lower() == 'search':
-        _SERVICE_REGISTRY['search_service'] = cls
+    if name.lower() == "search":
+        _SERVICE_REGISTRY["search_service"] = cls
 
 
 def get_service(name: str):
     # Lazy load search service if not already loaded
     """if name.lower() == 'search_service' and 'search_service' not in _SERVICE_REGISTRY:
-        # Import here to avoid circular imports
-        from app.core.services.search_service import search_service
-        _SERVICE_REGISTRY['search_service'] = search_service"""
+    # Import here to avoid circular imports
+    from app.core.services.search_service import search_service
+    _SERVICE_REGISTRY['search_service'] = search_service"""
     return _SERVICE_REGISTRY.get(name.lower())
 
 
@@ -68,9 +68,11 @@ def registers_search_update(owner_path: str):
     drinks.items: путь к основной таблие через точечную нотацию
     ЭТО НУЖНО ДЛЯ ОБЕСПЕЧЕНИЯ ПОИСКА ПО trgm ИНДЕКСУ
     """
+
     def wrapper(cls):
         _SEARCH_DEPENDENCIES[cls] = owner_path
         return cls
+
     return wrapper
 
 
@@ -78,15 +80,15 @@ def get_search_dependencies(model):
     return _SEARCH_DEPENDENCIES.get(model)
 
 
-def get_child(model, excl: tuple = ('drink', 'item')):
+def get_child(model, excl: tuple = ("drink", "item")):
     """
-        по имени модели получает ближайшую (child) зависимую модель (модели)
-        нужно для добавления заглушек: id, parent_id, name=None
+    по имени модели получает ближайшую (child) зависимую модель (модели)
+    нужно для добавления заглушек: id, parent_id, name=None
     """
     res = _SEARCH_DEPENDENCIES.get(model)
     if not res:
         return None
-    child = res.split('.')[0]
+    child = res.split(".")[0]
     if child not in excl:
         return child
     else:

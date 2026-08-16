@@ -10,13 +10,19 @@ from app.support.subcategory.schemas import SubcategoryCreateRelation, Subcatego
 
 
 class SubcategoryService(Service):
-    default: list = ['name', 'category_id']
+    default: list = ["name", "category_id"]
 
     @classmethod
-    async def create_relation(cls, data: SubcategoryCreateRelation, repository: SubcategoryRepository,
-                              model: Subcategory, session: AsyncSession, **kwargs) -> SubcategoryRead:
-        kwargs['parent'] = 'category'
-        kwargs['parent_repo'] = CategoryRepository
-        kwargs['parent_model'] = Category
-        kwargs['parent_service'] = CategoryService
+    async def create_relation(
+        cls,
+        data: SubcategoryCreateRelation,
+        repository: SubcategoryRepository,
+        model: Subcategory,
+        session: AsyncSession,
+        **kwargs
+    ) -> SubcategoryRead:
+        kwargs["parent"] = "category"
+        kwargs["parent_repo"] = CategoryRepository
+        kwargs["parent_model"] = Category
+        kwargs["parent_service"] = CategoryService
         return super().create_relation(data, repository, model, session, **kwargs)

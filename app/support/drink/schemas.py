@@ -4,20 +4,45 @@ from typing import List, Optional
 
 from pydantic import Field, field_serializer
 
-from app.core.schemas.base import (BaseModel, CreateNoNameSchema, CreateResponse, ReadNoNameSchema, UpdateNoNameSchema)
+from app.core.schemas.base import (
+    BaseModel,
+    CreateNoNameSchema,
+    CreateResponse,
+    ReadNoNameSchema,
+    UpdateNoNameSchema,
+)
 from app.support.drink.drink_food_schema import DrinkFoodRelation
-from app.support.drink.drink_varietal_schema import (DrinkVarietalId, DrinkVarietalRelation, DrinkVarietalRelationFlat)
+from app.support.drink.drink_varietal_schema import (
+    DrinkVarietalId,
+    DrinkVarietalRelation,
+    DrinkVarietalRelationFlat,
+)
 from app.support.food.schemas import FoodCreateRelation
 from app.support.parcel.schemas import SiteCreateRelation, SiteRead
 from app.support.producer.schemas import ProducerCreateRelation, ProducerRead
 from app.support.source.schemas import SourceCreateRelation, SourceRead
-from app.support.subcategory.schemas import SubcategoryCreateRelation, SubcategoryRead, SubcategoryReadRelation
+from app.support.subcategory.schemas import (
+    SubcategoryCreateRelation,
+    SubcategoryRead,
+    SubcategoryReadRelation,
+)
+
 # from app.support.subregion.schemas import SubregionCreateRelation, SubregionRead, SubregionReadRelation
-from app.support.sweetness.schemas import SweetnessCreateRelation, SweetnessRead, SweetnessReadRelation
+from app.support.sweetness.schemas import (
+    SweetnessCreateRelation,
+    SweetnessRead,
+    SweetnessReadRelation,
+)
 from app.support.tasting.schema import BodyRead, GlasswareRead, ScaleRead
 from app.support.varietal.schemas import VarietalRead
-from app.support.vintage.schemas import (ClassificationCreateRelation, ClassificationRead, DesignationCreateRelation,
-                                         DesignationRead, VintageConfigCreateRelation, VintageConfigRead)
+from app.support.vintage.schemas import (
+    ClassificationCreateRelation,
+    ClassificationRead,
+    DesignationCreateRelation,
+    DesignationRead,
+    VintageConfigCreateRelation,
+    VintageConfigRead,
+)
 
 
 class LangMixin:
@@ -203,8 +228,9 @@ class DrinkFoodVarietalSchema:
 
 class CustomCreateDrinkItem(LangMixin, NewCreateSchema):
     """
-         для  схемы ItemDrinkCreate
+    для  схемы ItemDrinkCreate
     """
+
     title: str
     subcategory_id: Optional[int] = Field(exclude=True)
     sweetness_id: Optional[int] = Field(exclude=True)
@@ -242,8 +268,10 @@ class CustomReadRelation(LangMixin, NewReadSchema):
 
     @property
     def varietals(self):
-        return [{"varietal": assoc.varietal, "percentage": assoc.percentage}
-                for assoc in self.varietal_associations]
+        return [
+            {"varietal": assoc.varietal, "percentage": assoc.percentage}
+            for assoc in self.varietal_associations
+        ]
 
     @property
     def foods(self):
@@ -264,13 +292,13 @@ class CustomReadSchema(LangMixin, NewReadSchema):
     food_associations: List[DrinkFoodRelation] = []
     updated_at: Optional[datetime] = None
 
-    @field_serializer('alc', when_used='unless-none')
+    @field_serializer("alc", when_used="unless-none")
     def serialize_alc(self, value: Optional[float]) -> Optional[str]:
         if value is None:
             return None
         return f"{int(round(value))}"
 
-    @field_serializer('sugar', when_used='unless-none')
+    @field_serializer("sugar", when_used="unless-none")
     def serialize_sugar(self, value: Optional[float]) -> Optional[str]:
         if value is None:
             return None
@@ -285,6 +313,7 @@ class DrinkRead(ReadNoNameSchema, CustomReadSchema):
                               populate_by_name=True,
                               exclude_none=True)
     """
+
     pass
 
 
@@ -294,9 +323,10 @@ class DrinkReadRelation(ReadNoNameSchema, CustomReadSchema):
 
 class DrinkCreate1(CreateNoNameSchema, CustomCreateSchema, DrinkFoodVarietalSchema):
     """
-        drink
-        костыль: # app.support.drink.service.py разобраться должен полдойти просто DrinkCreate
+    drink
+    костыль: # app.support.drink.service.py разобраться должен полдойти просто DrinkCreate
     """
+
     pass
 
 

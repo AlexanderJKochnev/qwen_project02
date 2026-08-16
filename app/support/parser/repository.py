@@ -23,9 +23,10 @@ class CodeRepository(Repository):
 
     @classmethod
     def get_query(cls, model: ModelType):
-        return select(model).options(selectinload(model.registry)
-                                     .selectinload(Registry.status),
-                                     selectinload(model.status))
+        return select(model).options(
+            selectinload(model.registry).selectinload(Registry.status),
+            selectinload(model.status),
+        )
 
 
 class NameRepository(Repository):
@@ -34,9 +35,10 @@ class NameRepository(Repository):
     @classmethod
     def get_query(cls, model: ModelType):
         # Добавляем загрузку связи с relationships
-        return select(model).options(selectinload(model.code)
-                                     .selectinload(Code.status),
-                                     selectinload(model.status))
+        return select(model).options(
+            selectinload(model.code).selectinload(Code.status),
+            selectinload(model.status),
+        )
 
 
 class ImageRepository(Repository):
@@ -45,10 +47,12 @@ class ImageRepository(Repository):
     @classmethod
     def get_query(cls, model: ModelType):
         # Добавляем загрузку связи с relationships
-        return select(model).options(selectinload(model.name)
-                                     .options(selectinload(Name.status),
-                                              selectinload(Name.code)
-                                              .selectinload(Code.status)))
+        return select(model).options(
+            selectinload(model.name).options(
+                selectinload(Name.status),
+                selectinload(Name.code).selectinload(Code.status),
+            )
+        )
 
 
 class RawdataRepository(Repository):
@@ -66,12 +70,18 @@ class RawdataRepository(Repository):
     """
 
     @classmethod
-    async def search_fts(cls, search_str: str, model: ModelType, session: AsyncSession,
-                         skip: int = None, limit: int = None):
+    async def search_fts(
+        cls,
+        search_str: str,
+        model: ModelType,
+        session: AsyncSession,
+        skip: int = None,
+        limit: int = None,
+    ):
         """
-             полнотекстовый поиск с постарничным выводом
+        полнотекстовый поиск с постарничным выводом
         """
-        if search_str is None or search_str.strip() == '':
+        if search_str is None or search_str.strip() == "":
             # Если search_str пустой, возвращаем все записи с пагинацией
             items, total = await cls.get_all(delta, skip, limit, model, session)
             return items, total
@@ -80,26 +90,33 @@ class RawdataRepository(Repository):
         # строим поискковую строку
         match lang:
             case 1:
-                language = 'russian'
+                language = "russian"
                 fts_column = model.fts_russian
             case 2:
-                language = 'english'
+                language = "english"
                 fts_column = model.fts_english
             case _:
-                language = 'english'
+                language = "english"
                 fts_column = model.fts_english
         ts_query = func.to_tsquery(language, search_str)
-        search_condition = fts_column.op('@@')(ts_query)
+        search_condition = fts_column.op("@@")(ts_query)
 
         # Optimized query - only apply relationship loading for Rawdata model
         if model == Rawdata:
-            stmt = select(model).where(search_condition).options(
-                selectinload(Rawdata.name)
-                .options(selectinload(Name.status),
-                         selectinload(Name.code)
-                         .selectinload(Code.status)),
-                joinedload(Rawdata.status)  # Свой статус - как в закомментированном get_query
-            ).order_by(model.id)
+            stmt = (
+                select(model)
+                .where(search_condition)
+                .options(
+                    selectinload(Rawdata.name).options(
+                        selectinload(Name.status),
+                        selectinload(Name.code).selectinload(Code.status),
+                    ),
+                    joinedload(
+                        Rawdata.status
+                    ),  # Свой статус - как в закомментированном get_query
+                )
+                .order_by(model.id)
+            )
         else:
             stmt = select(model).where(search_condition).order_by(model.id)
 

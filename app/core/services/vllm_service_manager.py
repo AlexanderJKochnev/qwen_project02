@@ -8,9 +8,9 @@ from app.core.services.translate_service import BaseService
 
 
 class ServiceManager:
-    """ Менеджер сервисов с ленивой загрузкой и автовыгрузкой
-        корректно закрывает семафоры
-        по умолчанию настроен на vllm сервисы
+    """Менеджер сервисов с ленивой загрузкой и автовыгрузкой
+    корректно закрывает семафоры
+    по умолчанию настроен на vllm сервисы
     """
 
     def __init__(self, idle_timeout_minutes: int = 10):
@@ -50,7 +50,7 @@ class ServiceManager:
 
     async def unload_all(self):
         for name in list(self._services.keys()):
-            logger.success(f'unloaded {name}')
+            logger.success(f"unloaded {name}")
             await self.unload(name)
 
     async def start(self):

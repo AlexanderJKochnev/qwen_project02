@@ -1,8 +1,15 @@
 # app/support/food/schemas.py
 
 from typing import Optional
-from app.core.schemas.base import (CreateResponse, CreateSchema, ReadSchema,
-                                   UpdateSchema, DetailView, ListView, PkSchema)
+from app.core.schemas.base import (
+    CreateResponse,
+    CreateSchema,
+    ReadSchema,
+    UpdateSchema,
+    DetailView,
+    ListView,
+    PkSchema,
+)
 from app.support.superfood.schemas import SuperfoodCreateRelation, SuperfoodRead
 
 
@@ -26,8 +33,9 @@ class CustomUpdSchema:
 
 class FoodId(PkSchema):
     """
-        для использования в CustomCreateDrinkItem
+    для использования в CustomCreateDrinkItem
     """
+
     pass
 
 

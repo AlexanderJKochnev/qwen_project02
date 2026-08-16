@@ -56,12 +56,18 @@ class ProptionCustom(BaseModel):
     min_p: Optional[float] = Field(
         0.05, ge=0.0, le=1.0, description="Минимальная вероятность относительно лидера"
     )
-    typical_p: Optional[float] = Field(0.9, ge=0.0, le=1.0, description="Типичная вероятность (Typical sampling)")
-    frequency_penalty: Optional[float] = Field(0.3, ge=0.0, le=2.0, description="Штраф за частоту слов")
-    presence_penalty: Optional[float] = Field(0.2, ge=0.0, le=2.0, description="Штраф за само наличие слов")
+    typical_p: Optional[float] = Field(
+        0.9, ge=0.0, le=1.0, description="Типичная вероятность (Typical sampling)"
+    )
+    frequency_penalty: Optional[float] = Field(
+        0.3, ge=0.0, le=2.0, description="Штраф за частоту слов"
+    )
+    presence_penalty: Optional[float] = Field(
+        0.2, ge=0.0, le=2.0, description="Штраф за само наличие слов"
+    )
     thinking: Optional[bool] = False
 
-    @field_validator('stop')
+    @field_validator("stop")
     @classmethod
     def validate_stop_sequences(cls, v: Optional[List[str]]) -> Optional[List[str]]:
         if v is not None and len(v) > 10:
@@ -70,11 +76,15 @@ class ProptionCustom(BaseModel):
 
 
 class ProptionCreate(ProptionCustom, CustomCreate):
-    preset: str = Field(..., min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$")
+    preset: str = Field(
+        ..., min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$"
+    )
 
 
 class ProptionUpdate(ProptionCustom, CustomUpdate):
-    preset: Optional[str] = Field(None, min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$")
+    preset: Optional[str] = Field(
+        None, min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$"
+    )
 
 
 class ProptionRead(PkSchema, ProptionCreate, CustomRead):
@@ -83,12 +93,16 @@ class ProptionRead(PkSchema, ProptionCreate, CustomRead):
 
 class PromptCreate(BaseModel, SubcategoriesArray, CustomCreate):
     """Модель для POST запроса: role и system_prompt обязательны"""
-    role: str = Field(..., min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$")
+
+    role: str = Field(
+        ..., min_length=2, max_length=50, pattern=r"^[A-ZА-Яa-zа-я0-9_-]+$"
+    )
     system_prompt: str = Field(..., min_length=10)
 
 
 class PromptUpdate(BaseModel, SubcategoriesArray, CustomUpdate):
     """Модель для PATCH запроса: все поля необязательны"""
+
     # Мы наследуем всё от Base, где поля уже Optional.
     # Поле role обычно не меняют через PATCH, но если нужно — добавим:
     role: Optional[str] = Field(None, min_length=2, max_length=50)
@@ -102,7 +116,8 @@ class PromptRead(PkSchema, PromptCreate, CustomRead):
 
 
 class LlmResponseSchema(BaseModel):
-    """ получает на входе вложенный словарь LLM response и возвращает плоский словарь Ollama """
+    """получает на входе вложенный словарь LLM response и возвращает плоский словарь Ollama"""
+
     model: str
     modified_at: datetime
     digest: Optional[str] = None
@@ -123,11 +138,11 @@ class LlmResponseSchema(BaseModel):
     #         return None
     #     return round(self.size / (1024 ** 3), 2)
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def flatten_details(cls, data: dict) -> dict:
         # Извлекаем словарь details
-        details = data.pop('details', {})
+        details = data.pop("details", {})
         # Объединяем основной словарь с содержимым details
         return {**data, **details}
 
@@ -167,7 +182,7 @@ class OllamaRead(PkSchema, OllamaCreate):
         """Возвращает размер модели в гигабайтах с округлением до 2 знаков."""
         if self.size is None:
             return None
-        return round(self.size / (1024 ** 3), 2)
+        return round(self.size / (1024**3), 2)
 
 
 class ISOLanguageCreate(BaseModel):

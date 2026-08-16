@@ -56,4 +56,10 @@ print(field_mapping)
 # Check if the function returns proper dict[str, Any] structure
 print("\nType of parsed_dict:", type(parsed_dict))
 print("All keys are strings:", all(isinstance(k, str) for k in parsed_dict.keys()))
-print("All values are valid for dict[str, Any]:", all(v is None or isinstance(v, (str, int, float, bool, list, dict)) for v in parsed_dict.values()))
+print(
+    "All values are valid for dict[str, Any]:",
+    all(
+        v is None or isinstance(v, (str, int, float, bool, list, dict))
+        for v in parsed_dict.values()
+    ),
+)

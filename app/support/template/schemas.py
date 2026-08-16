@@ -17,8 +17,14 @@ from typing import Optional
 
 from pydantic import ConfigDict, Field
 
-from app.core.schemas.base import (CreateSchema, PkSchema, ReadSchema,
-                                   ShortSchema, UpdateSchema, DateSchema)
+from app.core.schemas.base import (
+    CreateSchema,
+    PkSchema,
+    ReadSchema,
+    ShortSchema,
+    UpdateSchema,
+    DateSchema,
+)
 from app.support.country.schemas import CountryShort
 
 
@@ -27,7 +33,9 @@ class CustomSchema:
 
 
 class CustomCreateSchema:
-    country_id: int = Field(..., description="ID страны (Country.id) для связи Many-to-One")
+    country_id: int = Field(
+        ..., description="ID страны (Country.id) для связи Many-to-One"
+    )
 
 
 class CustomUpdSchema:
@@ -39,10 +47,11 @@ class TemplateShort(ShortSchema, CustomSchema):
 
 
 class TemplateRead(ReadSchema, CustomSchema):
-    model_config = ConfigDict(from_attributes=True,
-                              arbitrary_types_allowed=True,
-                              # populate_by_name=True,
-                              )  # , exclude_none=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        arbitrary_types_allowed=True,
+        # populate_by_name=True,
+    )  # , exclude_none=True)
 
 
 """    def dict(self, **kwargs):
@@ -56,7 +65,9 @@ class TemplateRead(ReadSchema, CustomSchema):
 
 
 class TemplateCreate(CreateSchema, CustomCreateSchema):
-    model_config = ConfigDict(from_attributes=True, arbitrary_types_allowed=True)  # , exclude_none=True)
+    model_config = ConfigDict(
+        from_attributes=True, arbitrary_types_allowed=True
+    )  # , exclude_none=True)
     # country_id: int = Field(..., description="ID страны (Country.id) для связи Many-to-One")
 
 

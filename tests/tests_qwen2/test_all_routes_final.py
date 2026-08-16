@@ -22,7 +22,15 @@ class EfficientRouteTestManager:
 
     def get_routes_by_method(self, method: str) -> List[APIRoute]:
         """Get all routes that support a specific HTTP method."""
-        exclude_paths = {'/', '/auth/token', '/wait', '/health', '/docs', '/redoc', '/openapi.json'}
+        exclude_paths = {
+            "/",
+            "/auth/token",
+            "/wait",
+            "/health",
+            "/docs",
+            "/redoc",
+            "/openapi.json",
+        }
         routes = []
 
         for route in self.app.routes:
@@ -38,11 +46,12 @@ class EfficientRouteTestManager:
             # Create a pattern by replacing ID placeholders with a standard form
             # This groups routes like /users/{id}, /products/{id}, etc. by their structure
             pattern = route.path
-            for placeholder in ['{id}', '{item_id}', '{_id}', '{uuid}', '{pk}']:
-                pattern = pattern.replace(placeholder, '<ID>')
+            for placeholder in ["{id}", "{item_id}", "{_id}", "{uuid}", "{pk}"]:
+                pattern = pattern.replace(placeholder, "<ID>")
             # Also normalize numbers in paths
             import re
-            pattern = re.sub(r'/\d+', '/<NUM>', pattern)
+
+            pattern = re.sub(r"/\d+", "/<NUM>", pattern)
 
             if pattern not in patterns:
                 patterns[pattern] = route  # Keep the first occurrence of each pattern
@@ -51,27 +60,47 @@ class EfficientRouteTestManager:
     def generate_basic_test_data(self, path: str) -> Dict[str, Any]:
         """Generate minimal test data based on path pattern."""
         timestamp = int(time.time()) % 10000  # Short timestamp
-        entity = path.strip('/').split('/')[-1].split('{')[0]  # Get entity name from path
+        entity = (
+            path.strip("/").split("/")[-1].split("{")[0]
+        )  # Get entity name from path
         return {"name": f"test_{entity}_{timestamp}", "description": f"Test {entity}"}
 
-    async def make_request_with_timeout(self, client, method: str, url: str, json_data=None):
+    async def make_request_with_timeout(
+        self, client, method: str, url: str, json_data=None
+    ):
         """Make HTTP request with timeout."""
         try:
             coro = getattr(client, method.lower())(url, json=json_data)
             response = await asyncio.wait_for(coro, timeout=self.timeout_per_request)
-            return {'status_code': response.status_code, 'content': response.content, 'success': True}
+            return {
+                "status_code": response.status_code,
+                "content": response.content,
+                "success": True,
+            }
         except asyncio.TimeoutError:
-            return {'status_code': None, 'content': b'', 'success': False, 'error': 'timeout'}
+            return {
+                "status_code": None,
+                "content": b"",
+                "success": False,
+                "error": "timeout",
+            }
         except Exception as e:
-            return {'status_code': None, 'content': b'', 'success': False, 'error': str(e)}
+            return {
+                "status_code": None,
+                "content": b"",
+                "success": False,
+                "error": str(e),
+            }
 
     async def test_post_routes(self, authenticated_client_with_db):
         """Test POST routes efficiently."""
         print("\n=== Testing POST routes (efficient) ===")
-        all_post_routes = self.get_routes_by_method('POST')
+        all_post_routes = self.get_routes_by_method("POST")
         unique_post_routes = self.get_unique_path_patterns(all_post_routes)
 
-        print(f"Testing {len(unique_post_routes)} unique POST patterns out of {len(all_post_routes)} total")
+        print(
+            f"Testing {len(unique_post_routes)} unique POST patterns out of {len(all_post_routes)} total"
+        )
 
         results = {}
         semaphore = asyncio.Semaphore(self.max_concurrent_requests)
@@ -85,20 +114,30 @@ class EfficientRouteTestManager:
 
                 # Single positive test
                 pos_result = await self.make_request_with_timeout(
-                    authenticated_client_with_db, 'POST', route_path, test_data
+                    authenticated_client_with_db, "POST", route_path, test_data
                 )
 
-                success = pos_result['success'] and pos_result['status_code'] in [200, 201]
-                results[route_path] = {'method': 'POST', 'status': 'PASS' if success else 'FAIL',
-                                       'status_code': pos_result['status_code'], }
+                success = pos_result["success"] and pos_result["status_code"] in [
+                    200,
+                    201,
+                ]
+                results[route_path] = {
+                    "method": "POST",
+                    "status": "PASS" if success else "FAIL",
+                    "status_code": pos_result["status_code"],
+                }
 
                 # Store ID if successful
-                if success and pos_result['content']:
+                if success and pos_result["content"]:
                     try:
-                        response_json = json.loads(pos_result['content'].decode('utf-8'))
+                        response_json = json.loads(
+                            pos_result["content"].decode("utf-8")
+                        )
                         item_id = None
                         if isinstance(response_json, dict):
-                            item_id = response_json.get('id') or response_json.get('_id')
+                            item_id = response_json.get("id") or response_json.get(
+                                "_id"
+                            )
                         if item_id:
                             if route_path not in self.created_items:
                                 self.created_items[route_path] = []
@@ -114,10 +153,12 @@ class EfficientRouteTestManager:
     async def test_get_routes(self, authenticated_client_with_db):
         """Test GET routes efficiently."""
         print("\n=== Testing GET routes (efficient) ===")
-        all_get_routes = self.get_routes_by_method('GET')
+        all_get_routes = self.get_routes_by_method("GET")
         unique_get_routes = self.get_unique_path_patterns(all_get_routes)
 
-        print(f"Testing {len(unique_get_routes)} unique GET patterns out of {len(all_get_routes)} total")
+        print(
+            f"Testing {len(unique_get_routes)} unique GET patterns out of {len(all_get_routes)} total"
+        )
 
         results = {}
         semaphore = asyncio.Semaphore(self.max_concurrent_requests)
@@ -128,46 +169,71 @@ class EfficientRouteTestManager:
                 print(f"GET {route_path}")
 
                 # Check if route expects an ID parameter
-                has_id_param = any(param in route_path for param in ['{id}', '{item_id}', '{_id}'])
+                has_id_param = any(
+                    param in route_path for param in ["{id}", "{item_id}", "{_id}"]
+                )
 
                 if has_id_param and self.created_items:
                     # Try to match with created items
                     matched = False
                     for created_path, items in self.created_items.items():
-                        if items and created_path.replace('{id}', '').replace('{item_id}', '').replace(
-                                '{_id}', ''
-                        ) in route_path.replace(
-                                '{id}', ''
-                        ).replace('{item_id}', '').replace('{_id}', ''):
+                        if items and created_path.replace("{id}", "").replace(
+                            "{item_id}", ""
+                        ).replace("{_id}", "") in route_path.replace(
+                            "{id}", ""
+                        ).replace(
+                            "{item_id}", ""
+                        ).replace(
+                            "{_id}", ""
+                        ):
                             item_id = items[0]
-                            actual_path = route_path.replace('{id}', str(item_id)).replace(
-                                '{item_id}', str(item_id)
-                            ).replace(
-                                '{_id}', str(item_id)
+                            actual_path = (
+                                route_path.replace("{id}", str(item_id))
+                                .replace("{item_id}", str(item_id))
+                                .replace("{_id}", str(item_id))
                             )
 
                             result = await self.make_request_with_timeout(
-                                authenticated_client_with_db, 'GET', actual_path
+                                authenticated_client_with_db, "GET", actual_path
                             )
-                            success = result['success'] and result['status_code'] in [200, 201]
-                            results[route_path] = {'method': 'GET (with ID)', 'status': 'PASS' if success else 'FAIL',
-                                                   'status_code': result['status_code'], }
+                            success = result["success"] and result["status_code"] in [
+                                200,
+                                201,
+                            ]
+                            results[route_path] = {
+                                "method": "GET (with ID)",
+                                "status": "PASS" if success else "FAIL",
+                                "status_code": result["status_code"],
+                            }
                             matched = True
                             break
 
                     if not matched:
                         # Use mock ID if no matching created item found
-                        mock_path = route_path.replace('{id}', '1').replace('{item_id}', '1').replace('{_id}', '1')
-                        result = await self.make_request_with_timeout(authenticated_client_with_db, 'GET', mock_path)
-                        results[route_path] = {'method': 'GET (mock ID)',
-                                               'status': 'PASS' if result['success'] else 'FAIL',
-                                               'status_code': result['status_code'], }
+                        mock_path = (
+                            route_path.replace("{id}", "1")
+                            .replace("{item_id}", "1")
+                            .replace("{_id}", "1")
+                        )
+                        result = await self.make_request_with_timeout(
+                            authenticated_client_with_db, "GET", mock_path
+                        )
+                        results[route_path] = {
+                            "method": "GET (mock ID)",
+                            "status": "PASS" if result["success"] else "FAIL",
+                            "status_code": result["status_code"],
+                        }
                 else:
                     # Regular GET route (list/detail without ID)
-                    result = await self.make_request_with_timeout(authenticated_client_with_db, 'GET', route_path)
-                    success = result['success'] and result['status_code'] in [200, 201]
-                    results[route_path] = {'method': 'GET (list)', 'status': 'PASS' if success else 'FAIL',
-                                           'status_code': result['status_code'], }
+                    result = await self.make_request_with_timeout(
+                        authenticated_client_with_db, "GET", route_path
+                    )
+                    success = result["success"] and result["status_code"] in [200, 201]
+                    results[route_path] = {
+                        "method": "GET (list)",
+                        "status": "PASS" if success else "FAIL",
+                        "status_code": result["status_code"],
+                    }
 
         tasks = [test_single_get(route) for route in unique_get_routes]
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -177,10 +243,12 @@ class EfficientRouteTestManager:
     async def test_patch_routes(self, authenticated_client_with_db):
         """Test PATCH routes efficiently."""
         print("\n=== Testing PATCH routes (efficient) ===")
-        all_patch_routes = self.get_routes_by_method('PATCH')
+        all_patch_routes = self.get_routes_by_method("PATCH")
         unique_patch_routes = self.get_unique_path_patterns(all_patch_routes)
 
-        print(f"Testing {len(unique_patch_routes)} unique PATCH patterns out of {len(all_patch_routes)} total")
+        print(
+            f"Testing {len(unique_patch_routes)} unique PATCH patterns out of {len(all_patch_routes)} total"
+        )
 
         results = {}
         semaphore = asyncio.Semaphore(self.max_concurrent_requests)
@@ -193,31 +261,48 @@ class EfficientRouteTestManager:
                 # Look for matching created item
                 matched = False
                 for created_path, items in self.created_items.items():
-                    if items and created_path.replace('{id}', '').replace('{item_id}', '').replace(
-                            '{_id}', ''
-                    ) in route_path.replace(
-                            '{id}', ''
-                    ).replace('{item_id}', '').replace('{_id}', ''):
+                    if items and created_path.replace("{id}", "").replace(
+                        "{item_id}", ""
+                    ).replace("{_id}", "") in route_path.replace("{id}", "").replace(
+                        "{item_id}", ""
+                    ).replace(
+                        "{_id}", ""
+                    ):
                         item_id = items[0]
-                        actual_path = route_path.replace('{id}', str(item_id)).replace(
-                            '{item_id}', str(item_id)
-                        ).replace('{_id}', str(item_id))
+                        actual_path = (
+                            route_path.replace("{id}", str(item_id))
+                            .replace("{item_id}", str(item_id))
+                            .replace("{_id}", str(item_id))
+                        )
 
                         update_data = self.generate_basic_test_data(route_path)
-                        update_data['name'] = f"updated_{update_data['name']}"
+                        update_data["name"] = f"updated_{update_data['name']}"
 
                         result = await self.make_request_with_timeout(
-                            authenticated_client_with_db, 'PATCH', actual_path, update_data
+                            authenticated_client_with_db,
+                            "PATCH",
+                            actual_path,
+                            update_data,
                         )
-                        success = result['success'] and result['status_code'] in [200, 201, 204]
-                        results[route_path] = {'method': 'PATCH', 'status': 'PASS' if success else 'FAIL',
-                                               'status_code': result['status_code'], }
+                        success = result["success"] and result["status_code"] in [
+                            200,
+                            201,
+                            204,
+                        ]
+                        results[route_path] = {
+                            "method": "PATCH",
+                            "status": "PASS" if success else "FAIL",
+                            "status_code": result["status_code"],
+                        }
                         matched = True
                         break
 
                 if not matched:
-                    results[route_path] = {'method': 'PATCH', 'status': 'SKIPPED - No matching item',
-                                           'status_code': None, }
+                    results[route_path] = {
+                        "method": "PATCH",
+                        "status": "SKIPPED - No matching item",
+                        "status_code": None,
+                    }
 
         tasks = [test_single_patch(route) for route in unique_patch_routes]
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -227,10 +312,12 @@ class EfficientRouteTestManager:
     async def test_delete_routes(self, authenticated_client_with_db):
         """Test DELETE routes efficiently."""
         print("\n=== Testing DELETE routes (efficient) ===")
-        all_delete_routes = self.get_routes_by_method('DELETE')
+        all_delete_routes = self.get_routes_by_method("DELETE")
         unique_delete_routes = self.get_unique_path_patterns(all_delete_routes)
 
-        print(f"Testing {len(unique_delete_routes)} unique DELETE patterns out of {len(all_delete_routes)} total")
+        print(
+            f"Testing {len(unique_delete_routes)} unique DELETE patterns out of {len(all_delete_routes)} total"
+        )
 
         results = {}
         semaphore = asyncio.Semaphore(self.max_concurrent_requests)
@@ -243,28 +330,41 @@ class EfficientRouteTestManager:
                 # Look for matching created item
                 matched = False
                 for created_path, items in self.created_items.items():
-                    if items and created_path.replace('{id}', '').replace('{item_id}', '').replace(
-                            '{_id}', ''
-                    ) in route_path.replace(
-                            '{id}', ''
-                    ).replace('{item_id}', '').replace('{_id}', ''):
+                    if items and created_path.replace("{id}", "").replace(
+                        "{item_id}", ""
+                    ).replace("{_id}", "") in route_path.replace("{id}", "").replace(
+                        "{item_id}", ""
+                    ).replace(
+                        "{_id}", ""
+                    ):
                         item_id = items[0]
-                        actual_path = route_path.replace('{id}', str(item_id)).replace(
-                            '{item_id}', str(item_id)
-                        ).replace('{_id}', str(item_id))
+                        actual_path = (
+                            route_path.replace("{id}", str(item_id))
+                            .replace("{item_id}", str(item_id))
+                            .replace("{_id}", str(item_id))
+                        )
 
                         result = await self.make_request_with_timeout(
-                            authenticated_client_with_db, 'DELETE', actual_path
+                            authenticated_client_with_db, "DELETE", actual_path
                         )
-                        success = result['success'] and result['status_code'] in [200, 204]
-                        results[route_path] = {'method': 'DELETE', 'status': 'PASS' if success else 'FAIL',
-                                               'status_code': result['status_code'], }
+                        success = result["success"] and result["status_code"] in [
+                            200,
+                            204,
+                        ]
+                        results[route_path] = {
+                            "method": "DELETE",
+                            "status": "PASS" if success else "FAIL",
+                            "status_code": result["status_code"],
+                        }
                         matched = True
                         break
 
                 if not matched:
-                    results[route_path] = {'method': 'DELETE', 'status': 'SKIPPED - No matching item',
-                                           'status_code': None, }
+                    results[route_path] = {
+                        "method": "DELETE",
+                        "status": "SKIPPED - No matching item",
+                        "status_code": None,
+                    }
 
         tasks = [test_single_delete(route) for route in unique_delete_routes]
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -309,13 +409,15 @@ async def test_all_routes_efficient(authenticated_client_with_db, test_mongodb):
     status_counts = defaultdict(int)
 
     for route, result in all_results.items():
-        method = result.get('method', 'UNKNOWN').split(' ')[0]
-        status = result.get('status', 'UNKNOWN').split(' ')[0]
+        method = result.get("method", "UNKNOWN").split(" ")[0]
+        status = result.get("status", "UNKNOWN").split(" ")[0]
 
         method_counts[method] += 1
         status_counts[status] += 1
 
-        print(f"{method:6} {route:45} {result.get('status', 'UNKNOWN'):15} [{result.get('status_code', 'N/A')}]")
+        print(
+            f"{method:6} {route:45} {result.get('status', 'UNKNOWN'):15} [{result.get('status_code', 'N/A')}]"
+        )
 
     print("\nDetailed Method Summary:")
     for method, count in sorted(method_counts.items()):
@@ -327,9 +429,9 @@ async def test_all_routes_efficient(authenticated_client_with_db, test_mongodb):
 
     # Calculate statistics
     total_tested = sum(status_counts.values())
-    passed = status_counts.get('PASS', 0)
-    failed = status_counts.get('FAIL', 0)
-    skipped = status_counts.get('SKIPPED', 0)
+    passed = status_counts.get("PASS", 0)
+    failed = status_counts.get("FAIL", 0)
+    skipped = status_counts.get("SKIPPED", 0)
 
     if total_tested > 0:
         success_rate = (passed / total_tested) * 100
@@ -341,7 +443,15 @@ async def test_all_routes_efficient(authenticated_client_with_db, test_mongodb):
 
     # Show efficiency metrics
     all_routes = [route for route in main_app.routes if isinstance(route, APIRoute)]
-    exclude_paths = {'/', '/auth/token', '/wait', '/health', '/docs', '/redoc', '/openapi.json'}
+    exclude_paths = {
+        "/",
+        "/auth/token",
+        "/wait",
+        "/health",
+        "/docs",
+        "/redoc",
+        "/openapi.json",
+    }
     filtered_routes = [route for route in all_routes if route.path not in exclude_paths]
 
     method_totals = defaultdict(int)
@@ -355,9 +465,12 @@ async def test_all_routes_efficient(authenticated_client_with_db, test_mongodb):
     print(f"  Routes tested (pattern grouped): {len(all_results)}")
 
     saved_routes = sum(method_totals.values()) - len(all_results)
-    efficiency = ((sum(method_totals.values()) - saved_routes) / sum(method_totals.values())) * 100 if sum(
-        method_totals.values()
-    ) > 0 else 0
+    efficiency = (
+        ((sum(method_totals.values()) - saved_routes) / sum(method_totals.values()))
+        * 100
+        if sum(method_totals.values()) > 0
+        else 0
+    )
 
     print(f"  Routes effectively saved: {saved_routes}")
     print(f"  Testing efficiency: {efficiency:.1f}% (vs testing every single route)")

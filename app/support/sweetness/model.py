@@ -10,13 +10,13 @@ from app.service_registry import registers_search_update
 class Sweetness(BaseFull):
     # Обратная связь: один ко многим
     """drinks: Mapped[List["Drink"]] = relationship("Drink",  # noqa F821
-                                                 back_populates="sweetness",
-                                                 cascade="all, delete-orphan")
+    back_populates="sweetness",
+    cascade="all, delete-orphan")
     """
     lazy = settings.LAZY
     cascade = settings.CASCADE
-    single_name = 'sweetness'
+    single_name = "sweetness"
     plural_name = plural(single_name)
-    drinks = relationship("Drink", back_populates=single_name,
-                          cascade=cascade,
-                          lazy=lazy)
+    drinks = relationship(
+        "Drink", back_populates=single_name, cascade=cascade, lazy=lazy
+    )

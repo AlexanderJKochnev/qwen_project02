@@ -1,5 +1,5 @@
 # tests/tests_utils/test_p2.py
-""" тестирования метода подготовки индекса """
+"""тестирования метода подготовки индекса"""
 from app.core.utils.common_utils import jprint
 
 import pytest
@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.table import Table
 from tests.data_factory.fake_generator import generate_test_data
 from tests.conftest import get_model_by_name
+
 pytestmark = pytest.mark.asyncio
 
 items = {
@@ -46,7 +47,7 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 1
+                "id": 1,
             },
             "description": "",
             "description_ru": "",
@@ -62,7 +63,7 @@ items = {
             "name_it": None,
             "name_de": None,
             "name_zh": None,
-            "id": 1
+            "id": 1,
         },
         "sweetness": None,
         "subregion": {
@@ -82,7 +83,7 @@ items = {
                     "name_it": None,
                     "name_de": None,
                     "name_zh": None,
-                    "id": 1
+                    "id": 1,
                 },
                 "description": None,
                 "description_ru": None,
@@ -98,7 +99,7 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 1
+                "id": 1,
             },
             "description": None,
             "description_ru": None,
@@ -114,7 +115,7 @@ items = {
             "name_it": None,
             "name_de": None,
             "name_zh": None,
-            "id": 1
+            "id": 1,
         },
         "alc": "14%",
         "sugar": None,
@@ -136,7 +137,7 @@ items = {
                     "name_it": None,
                     "name_de": None,
                     "name_zh": None,
-                    "id": 1
+                    "id": 1,
                 },
                 "description": None,
                 "description_ru": None,
@@ -152,7 +153,7 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 1
+                "id": 1,
             },
             {
                 "superfood": {
@@ -170,7 +171,7 @@ items = {
                     "name_it": None,
                     "name_de": None,
                     "name_zh": None,
-                    "id": 1
+                    "id": 1,
                 },
                 "description": None,
                 "description_ru": None,
@@ -186,8 +187,8 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 2
-            }
+                "id": 2,
+            },
         ],
         "varietals": [
             {
@@ -205,7 +206,7 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 2
+                "id": 2,
             },
             {
                 "description": None,
@@ -222,8 +223,8 @@ items = {
                 "name_it": None,
                 "name_de": None,
                 "name_zh": None,
-                "id": 1
-            }
+                "id": 1,
+            },
         ],
         "varietal_associations": [
             {
@@ -241,9 +242,9 @@ items = {
                     "name_es": None,
                     "name_it": None,
                     "name_de": None,
-                    "name_zh": None
+                    "name_zh": None,
                 },
-                "percentage": 15
+                "percentage": 15,
             },
             {
                 "varietal": {
@@ -260,10 +261,10 @@ items = {
                     "name_es": None,
                     "name_it": None,
                     "name_de": None,
-                    "name_zh": None
+                    "name_zh": None,
                 },
-                "percentage": 85
-            }
+                "percentage": 85,
+            },
         ],
         "food_associations": [
             {
@@ -283,7 +284,7 @@ items = {
                         "name_it": None,
                         "name_de": None,
                         "name_zh": None,
-                        "id": 1
+                        "id": 1,
                     },
                     "description": None,
                     "description_ru": None,
@@ -299,7 +300,7 @@ items = {
                     "name_it": None,
                     "name_de": None,
                     "name_zh": None,
-                    "id": 1
+                    "id": 1,
                 }
             },
             {
@@ -319,7 +320,7 @@ items = {
                         "name_it": None,
                         "name_de": None,
                         "name_zh": None,
-                        "id": 1
+                        "id": 1,
                     },
                     "description": None,
                     "description_ru": None,
@@ -335,37 +336,38 @@ items = {
                     "name_it": None,
                     "name_de": None,
                     "name_zh": None,
-                    "id": 2
+                    "id": 2,
                 }
-            }
+            },
         ],
         "updated_at": "2025-12-22T10:15:54.200422Z",
         "description_es": None,
         "description_it": None,
         "description_de": None,
         "description_zh": None,
-        "id": 1
+        "id": 1,
     },
     "vol": 0.75,
     "price": None,
-    "count": 0
+    "count": 0,
 }
 
 
 def test_prepare_search_string():
     from app.core.utils.pydantic_utils import prepare_search_string
+
     # 1. валидируем исходные данные
     try:
         # item = ItemReadRelation.validate(items)
         result = prepare_search_string(items)
-        print('')
+        print("")
         print(result)
     except Exception as e:
         assert False, e
 
 
 def test_registers_search_update(authenticated_client_with_db):
-    """ проверка как регистрируются пути для обновленияя индекса vs зависимых моделей"""
+    """проверка как регистрируются пути для обновленияя индекса vs зависимых моделей"""
     # from app.support.varietal.model import Varietal
     # from app.support.food.model import Food
     # from app.support.country.model import Country
@@ -383,22 +385,22 @@ def test_registers_search_update(authenticated_client_with_db):
     for key, val in _SEARCH_DEPENDENCIES.items():
         owners = get_owners_by_path(key, val)
         if owners:
-            owner_ids = [o.id for o in owners if hasattr(o, 'id')]
+            owner_ids = [o.id for o in owners if hasattr(o, "id")]
             print(key.__name__, owners, owner_ids)
         else:
-            print(
-                key.__name__, owners)
+            print(key.__name__, owners)
         table.add_row(key.__name__, val)
     console.print(table)
 
 
 def test_is_dependencies(authenticated_client_with_db):
-    """ проверка функции is_dependencies """
+    """проверка функции is_dependencies"""
     from app.core.services.service import Service
     from app.support.country.model import Country
     from app.support.parser.model import Rawdata
     from app.support.item.model import Item
     from app.service_registry import _SEARCH_DEPENDENCIES, get_search_dependencies
+
     console = Console()
 
     table = Table(title="Отчет по тестированию is dependencies")
@@ -413,6 +415,7 @@ def test_is_dependencies(authenticated_client_with_db):
     assert positive_result
     negative_result = Service.is_dependencies(Rawdata)
     assert negative_result is False
+
 
 if __name__ == "__main__":
     import pytest

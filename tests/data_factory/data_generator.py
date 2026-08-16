@@ -8,29 +8,27 @@ from tests.data_factory.fake_generator import TestDataGenerator
 """ открыть swagger и скопировать json response 200 get_by_id """
 
 
-def json_reader(schema: str = 'drink',
-                filename: str = 'data.json',
-                input_dir: str = '') -> dict:
-    """ читает json file """
+def json_reader(
+    schema: str = "drink", filename: str = "data.json", input_dir: str = ""
+) -> dict:
+    """читает json file"""
     try:
-        source = Path(__file__).resolve().parent.joinpath(
-            input_dir, filename
-        )
+        source = Path(__file__).resolve().parent.joinpath(input_dir, filename)
         if source.exists():
             with open(source) as f:
                 data = json.load(f)
             if isinstance(data, dict):
                 return data.get(schema)
     except Exception as e:
-        print(f'Json_reader error: {e}')
+        print(f"Json_reader error: {e}")
         return None
 
 
 def remove_id(data: Any) -> dict:
     if not isinstance(data, dict):
         return data
-    data.pop('id', None)
-    data.pop('additionalProp1', None)
+    data.pop("id", None)
+    data.pop("additionalProp1", None)
     for key, val in data.items():
         if isinstance(val, dict):
             data[key] = remove_id(val)
@@ -38,12 +36,15 @@ def remove_id(data: Any) -> dict:
             data[key] = [remove_id(x) for x in val]
     return data
 
+
 # ---------------------
 
 
 def get_relations(data: dict) -> list:
-    """ сортировка ключей по вложенности"""
-    tmp: dict = {key: val for key, val in data.items() if isinstance(val, Union[Dict, List])}
+    """сортировка ключей по вложенности"""
+    tmp: dict = {
+        key: val for key, val in data.items() if isinstance(val, Union[Dict, List])
+    }
     return tmp
 
 
@@ -63,7 +64,7 @@ def get_nested(d: dict, path: str) -> Any:
 
     Если ключ не найден — возвращает None.
     """
-    keys = path.split('.')
+    keys = path.split(".")
     current: Any = d
 
     for key in keys:
@@ -79,7 +80,7 @@ def set_nested(
     path: str,
     value: Any,
     create_missing: bool = True,
-    replace_primitive: bool = True
+    replace_primitive: bool = True,
 ) -> None:
     """
     Установить значение по вложенному пути с точками.
@@ -93,7 +94,7 @@ def set_nested(
         set_nested(d, 'a.b.c', 42, create_missing=True, replace_primitive=True)
         → d == {'a': {'b': {'c': 42}}}
     """
-    keys = path.split('.')
+    keys = path.split(".")
     current = d
     parent = None
     parent_key = None
@@ -111,7 +112,9 @@ def set_nested(
                     pass
                 raise TypeError(f"Parent is not a dict: {repr(parent)}")
             else:
-                raise TypeError(f"Cannot access '{key}' — parent is not a dict: {repr(parent)}")
+                raise TypeError(
+                    f"Cannot access '{key}' — parent is not a dict: {repr(parent)}"
+                )
 
         if key in parent:
             current = parent[key]
@@ -123,9 +126,13 @@ def set_nested(
                 parent[key] = {}
                 current = parent[key]
             elif create_missing:
-                raise TypeError(f"Cannot descend into '{key}' — value is {type(current).__name__}, not dict")
+                raise TypeError(
+                    f"Cannot descend into '{key}' — value is {type(current).__name__}, not dict"
+                )
             else:
-                raise KeyError(f"Key '{key}' exists but is not dict and create_missing=False")
+                raise KeyError(
+                    f"Key '{key}' exists but is not dict and create_missing=False"
+                )
         else:
             if create_missing:
                 parent[key] = {}
@@ -150,9 +157,13 @@ def set_nested(
                         "Cannot replace root object if it's not a dict. Pass a dict as root."
                     )
                 else:
-                    raise TypeError(f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}")
+                    raise TypeError(
+                        f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}"
+                    )
         else:
-            raise TypeError(f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}")
+            raise TypeError(
+                f"Cannot assign to '{final_key}' — parent is not a dict: {repr(current)}"
+            )
 
     current[final_key] = value
 
@@ -181,22 +192,23 @@ def get_all_dict_paths(data: Any, parent_path: str = "") -> list[str]:
                 # Исключаем сам list_path из подпутей
                 paths.extend(p for p in sub_paths if p != list_path)
 
-    result = sorted(paths, key=lambda p: p.count('.') + p.count('['), reverse=True)
-    return {x: x.split('.')[-1].replace('_id', '').split('[', 1)[0] for x in result}
+    result = sorted(paths, key=lambda p: p.count(".") + p.count("["), reverse=True)
+    return {x: x.split(".")[-1].replace("_id", "").split("[", 1)[0] for x in result}
 
 
 # single = get_relations(data[0])
 # print(json.dumps(single, indent=2, ensure_ascii=False))
 # result = get_all_dict_paths(single)
 # print(json.dumps(result, indent=2, ensure_ascii=False))
-print('==============================')
+print("==============================")
 single = data[0]
 result = get_all_dict_paths(single)
 print(json.dumps(result, indent=2, ensure_ascii=False))
-print('==============================')
+print("==============================")
 # result = [(x, x.split('.')[-1].replace('_id', '').split('[', 1)[0]) for x in result]
 print(json.dumps(single, indent=2, ensure_ascii=False))
-print('===============================')
+print("===============================")
 from app.core.utils.common_utils import get_nested as gett
-nested = gett(single, 'subregion_id.region.country')
+
+nested = gett(single, "subregion_id.region.country")
 print(json.dumps(nested, indent=2, ensure_ascii=False))

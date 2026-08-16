@@ -16,6 +16,7 @@ from app.core.config.database.db_sync import engine_sync as app_engine
 
 sys.path.insert(0, dirname(dirname(abspath(__file__))))
 from app.core.models.base_model import Base
+
 # -------model import----------------
 from app.support.drink.model import Drink
 from app.support.country.model import Country
@@ -39,7 +40,13 @@ from app.support.lwin.model import Lwin
 from app.support import Source
 from app.support.producer.model import Producer, ProducerTitle
 from app.support.parcel.model import Site, Parcel
-from app.support.tasting.model import Glassware, TastingNote, Scale, Body, BaseIngredient
+from app.support.tasting.model import (
+    Glassware,
+    TastingNote,
+    Scale,
+    Body,
+    BaseIngredient,
+)
 from app.support.vllm.model import TranslateRawData, TmpTranslate, TranslateHelper
 
 # this is the Alembic Config object, which provides
@@ -51,8 +58,7 @@ config.set_section_option(section, "POSTGRES_HOST", settings_db.POSTGRES_HOST)
 config.set_section_option(section, "POSTGRES_PORT", settings_db.POSTGRES_PORT)
 config.set_section_option(section, "POSTGRES_USER", settings_db.POSTGRES_USER)
 config.set_section_option(section, "POSTGRES_DB", settings_db.POSTGRES_DB)
-config.set_section_option(section, "POSTGRES_PASSWORD",
-                          settings_db.POSTGRES_PASSWORD)
+config.set_section_option(section, "POSTGRES_PASSWORD", settings_db.POSTGRES_PASSWORD)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -61,20 +67,21 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-#------------------
+
+# ------------------
 # 1. Определяем функцию-критерий отбора проблемных индексов
 def is_tracked_problematic_index(name_obj: str) -> bool:
     if not name_obj:
         return False
-    
+
     name = str(name_obj)
     # Критерий 1: Начало названия индекса (добавляйте сюда новые префиксы при необходимости)
     target_prefixes = ("uq_idx_", "ix_translatehelper_")
     starts_correctly = any(name.startswith(prefix) for prefix in target_prefixes)
-    
+
     # Критерий 2: Конец названия содержит версию, например: _v1, _v2, _v12
-    has_version_suffix = bool(re.search(r'_v\d+$', name))
-    
+    has_version_suffix = bool(re.search(r"_v\d+$", name))
+
     return starts_correctly and has_version_suffix
 
 
@@ -85,39 +92,52 @@ def filter_false_positive_indexes(context, revision, directives):
     """
     if not directives:
         return
-    
+
     directive = directives[0] if isinstance(directives, list) else directives
     if not hasattr(directive, "upgrade_ops") or directive.upgrade_ops is None:
         return
-    
+
     top_level_ops = directive.upgrade_ops.ops
-    
+
     # Перебираем все операции верхнего уровня
     for top_op in top_level_ops:
         # Проверяем, является ли операция контейнером изменений таблицы
         if isinstance(top_op, ops.ModifyTableOps):
             table_sub_ops = top_op.ops
-            
+
             # 1. Собираем DROP и CREATE внутри конкретной таблицы
-            dropped_indexes = {str(sub_op.index_name) for sub_op in table_sub_ops if
-                    isinstance(sub_op, ops.DropIndexOp) and is_tracked_problematic_index(sub_op.index_name)}
-            
-            created_indexes = {str(sub_op.index_name) for sub_op in table_sub_ops if
-                    isinstance(sub_op, ops.CreateIndexOp) and is_tracked_problematic_index(sub_op.index_name)}
-            
+            dropped_indexes = {
+                str(sub_op.index_name)
+                for sub_op in table_sub_ops
+                if isinstance(sub_op, ops.DropIndexOp)
+                and is_tracked_problematic_index(sub_op.index_name)
+            }
+
+            created_indexes = {
+                str(sub_op.index_name)
+                for sub_op in table_sub_ops
+                if isinstance(sub_op, ops.CreateIndexOp)
+                and is_tracked_problematic_index(sub_op.index_name)
+            }
+
             # 2. Находим ложные пересечения для этой таблицы
             false_positives = dropped_indexes.intersection(created_indexes)
-            
+
             if false_positives:
                 # 3. Фильтруем под-операции внутри ModifyTableOps
-                filtered_sub_ops = [sub_op for sub_op in table_sub_ops if not (
-                        isinstance(sub_op, (ops.DropIndexOp, ops.CreateIndexOp)) and str(
-                    sub_op.index_name
-                    ) in false_positives)]
+                filtered_sub_ops = [
+                    sub_op
+                    for sub_op in table_sub_ops
+                    if not (
+                        isinstance(sub_op, (ops.DropIndexOp, ops.CreateIndexOp))
+                        and str(sub_op.index_name) in false_positives
+                    )
+                ]
                 # Перезаписываем список операций для данной таблицы
                 top_op.ops = filtered_sub_ops
 
-#------------------
+
+# ------------------
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 

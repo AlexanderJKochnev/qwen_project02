@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # from fastapi import Request
 # from app.core.config.database.ollama_async import OllamaClientManager
 from app.core.config.project_config import settings
+
 # from app.core.config.database.ollama_async import get_ollama_manager
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.support.ollama.model import Ollama, Prompt, ISOLanguage, Proption, WriterRule
@@ -18,7 +19,7 @@ class LLMRepository:
         # self.client = AsyncClient(host=self.host)
 
     async def get_models_list(self) -> ListResponse:
-        """ получение списка моделей """
+        """получение списка моделей"""
         models_info: ListResponse = await self.ollama_manager.client.list()
         return models_info
 
@@ -26,7 +27,7 @@ class LLMRepository:
         return await self.ollama_manager.delete_model(model)
 
     async def get_translate(self, payload: dict):
-        """  перевод
+        """перевод
         response:
         {
             "model": "gemma2:27b",
@@ -67,7 +68,7 @@ class LLMRepository:
         models_info = await self.client.list()
 
         # Проверяем наличие модели в списке установленных
-        installed_models = [m['name'] for m in models_info['models']]
+        installed_models = [m["name"] for m in models_info["models"]]
 
         if any(self.model_name in m for m in installed_models):
             print(f"Модель {self.model_name} уже готова к работе.")
@@ -75,9 +76,9 @@ class LLMRepository:
             print("Модель не найдена. Начинаю скачивание...")
             # stream=True позволяет видеть прогресс скачивания
             async for progress in await self.client.pull(self.model_name, stream=True):
-                status = progress.get('status', '')
-                completed = progress.get('completed', 0)
-                total = progress.get('total', 1)
+                status = progress.get("status", "")
+                completed = progress.get("completed", 0)
+                total = progress.get("total", 1)
                 percent = (completed / total) * 100 if total > 0 else 0
                 print(f"\rСтатус: {status} | Прогресс: {percent:.1f}%", end="")
             print("\nЗагрузка завершена!")
@@ -85,17 +86,22 @@ class LLMRepository:
     async def ask(self, prompt: str, system_prompt: str = "Ты — полезный помощник."):
         """Отправляет запрос и возвращает полный ответ."""
         try:
-            messages = [{'role': 'system', 'content': system_prompt}, {'role': 'user', 'content': prompt}]
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ]
             response = await self.client.chat(model=self.model_name, messages=messages)
-            return response['message']['content']
+            return response["message"]["content"]
         except Exception as e:
             return f"Ошибка при запросе: {e}"
 
     async def ask_stream(self, prompt: str):
         """Потоковая генерация (стриминг) для мгновенного вывода."""
-        messages = [{'role': 'user', 'content': prompt}]
-        async for part in await self.client.chat(model=self.model_name, messages=messages, stream=True):
-            content = part['message']['content']
+        messages = [{"role": "user", "content": prompt}]
+        async for part in await self.client.chat(
+            model=self.model_name, messages=messages, stream=True
+        ):
+            content = part["message"]["content"]
             yield content
 
 
@@ -117,7 +123,7 @@ class ISOLanguageRepository(Repository):
     @classmethod
     async def get_lang2_by_name(cls, session: AsyncSession) -> dict:
         """
-            возвращает словарь {'English': 'en', ...}
+        возвращает словарь {'English': 'en', ...}
         """
         query = select(cls.model.name_en, cls.model.iso_639_1)
         resp = await session.execute(query)
@@ -126,7 +132,7 @@ class ISOLanguageRepository(Repository):
     @classmethod
     async def get_name_by_lang2(cls, session: AsyncSession) -> dict:
         """
-            возвращает словарь {'en': 'English', ...}
+        возвращает словарь {'en': 'English', ...}
         """
         query = select(cls.model.iso_639_1, cls.model.name_en)
         resp = await session.execute(query)

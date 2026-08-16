@@ -2,6 +2,7 @@
 Tests for the 'items/create_item_drink' route (POST method)
 Tests both successful and failure cases using fixtures from tests/conftest.py
 """
+
 import json
 from typing import Dict, Any
 import pytest
@@ -24,8 +25,7 @@ pytestmark = pytest.mark.asyncio
 
 
 async def test_create_item_drink_success(
-        authenticated_client_with_db: AsyncClient,
-        test_db_session: AsyncSession
+    authenticated_client_with_db: AsyncClient, test_db_session: AsyncSession
 ):
     """
     Test successful creation of an item with drink using the create_item_drink endpoint.
@@ -71,7 +71,11 @@ async def test_create_item_drink_success(
     await session.refresh(subregion)
 
     # Create varietal
-    varietal = Varietal(name="Cabernet Sauvignon", name_ru="Каберне Совиньон", name_fr="Cabernet Sauvignon")
+    varietal = Varietal(
+        name="Cabernet Sauvignon",
+        name_ru="Каберне Совиньон",
+        name_fr="Cabernet Sauvignon",
+    )
     session.add(varietal)
     await session.commit()
     await session.refresh(varietal)
@@ -108,13 +112,12 @@ async def test_create_item_drink_success(
         "vol": 0.75,
         "price": 25.99,
         "varietals": [[varietal.id, 100.0]],  # List of [varietal_id, percentage]
-        "foods": [food.id]  # List of food IDs
+        "foods": [food.id],  # List of food IDs
     }
 
     # Make the request to the endpoint
     response = await client.post(
-        "/items/create_item_drink",
-        data={"data": json.dumps(request_data)}
+        "/items/create_item_drink", data={"data": json.dumps(request_data)}
     )
 
     # Assertions
@@ -145,8 +148,7 @@ async def test_create_item_drink_success(
 
 
 async def test_create_item_drink_with_file_success(
-        authenticated_client_with_db: AsyncClient,
-        test_db_session: AsyncSession
+    authenticated_client_with_db: AsyncClient, test_db_session: AsyncSession
 ):
     """
     Test successful creation of an item with drink including an image file.
@@ -192,7 +194,11 @@ async def test_create_item_drink_with_file_success(
     await session.refresh(subregion)
 
     # Create varietal
-    varietal = Varietal(name="Cabernet Sauvignon", name_ru="Каберне Совиньон", name_fr="Cabernet Sauvignon")
+    varietal = Varietal(
+        name="Cabernet Sauvignon",
+        name_ru="Каберне Совиньон",
+        name_fr="Cabernet Sauvignon",
+    )
     session.add(varietal)
     await session.commit()
     await session.refresh(varietal)
@@ -229,7 +235,7 @@ async def test_create_item_drink_with_file_success(
         "vol": 0.75,
         "price": 30.99,
         "varietals": [[varietal.id, 100.0]],
-        "foods": [food.id]
+        "foods": [food.id],
     }
 
     # Make the request to the endpoint with a file (using a temporary file)
@@ -238,9 +244,9 @@ async def test_create_item_drink_with_file_success(
     from PIL import Image
 
     # Create a temporary image file
-    with tempfile.NamedTemporaryFile(suffix='.jpg', delete=False) as temp_image:
-        img = Image.new('RGB', (100, 100), color='red')
-        img.save(temp_image, format='JPEG')
+    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as temp_image:
+        img = Image.new("RGB", (100, 100), color="red")
+        img.save(temp_image, format="JPEG")
         temp_image_path = temp_image.name
 
     try:
@@ -249,7 +255,7 @@ async def test_create_item_drink_with_file_success(
             response = await client.post(
                 "/items/create_item_drink",
                 data={"data": json.dumps(request_data)},
-                files=files
+                files=files,
             )
 
         # Assertions
@@ -276,7 +282,7 @@ async def test_create_item_drink_missing_required_fields():
 
 
 async def test_create_item_drink_invalid_json(
-        authenticated_client_with_db: AsyncClient
+    authenticated_client_with_db: AsyncClient,
 ):
     """
     Test failure when invalid JSON is provided.
@@ -285,8 +291,7 @@ async def test_create_item_drink_invalid_json(
 
     # Send invalid JSON
     response = await client.post(
-        "/items/create_item_drink",
-        data={"data": "invalid json string"}
+        "/items/create_item_drink", data={"data": "invalid json string"}
     )
 
     # Should return 422 for invalid JSON
@@ -294,8 +299,7 @@ async def test_create_item_drink_invalid_json(
 
 
 async def test_create_item_drink_invalid_schema(
-        authenticated_client_with_db: AsyncClient,
-        test_db_session: AsyncSession
+    authenticated_client_with_db: AsyncClient, test_db_session: AsyncSession
 ):
     """
     Test failure when the provided data doesn't match the expected schema.
@@ -306,7 +310,10 @@ async def test_create_item_drink_invalid_schema(
     # Create required dependencies first - use a unique name to avoid conflicts
     # Check if 'Wine' category already exists
     from sqlalchemy import select
-    existing_category = await session.execute(select(Category).where(Category.name == "Wine"))
+
+    existing_category = await session.execute(
+        select(Category).where(Category.name == "Wine")
+    )
     category = existing_category.scalar_one_or_none()
 
     if not category:
@@ -317,7 +324,9 @@ async def test_create_item_drink_invalid_schema(
         await session.refresh(category)
 
     # Check if 'Red' subcategory already exists
-    existing_subcategory = await session.execute(select(Subcategory).where(Subcategory.name == "Red"))
+    existing_subcategory = await session.execute(
+        select(Subcategory).where(Subcategory.name == "Red")
+    )
     subcategory = existing_subcategory.scalar_one_or_none()
 
     if not subcategory:
@@ -327,7 +336,9 @@ async def test_create_item_drink_invalid_schema(
         await session.refresh(subcategory)
 
     # Check if 'Dry' sweetness already exists
-    existing_sweetness = await session.execute(select(Sweetness).where(Sweetness.name == "Dry"))
+    existing_sweetness = await session.execute(
+        select(Sweetness).where(Sweetness.name == "Dry")
+    )
     sweetness = existing_sweetness.scalar_one_or_none()
 
     if not sweetness:
@@ -337,7 +348,9 @@ async def test_create_item_drink_invalid_schema(
         await session.refresh(sweetness)
 
     # Check if 'France' country already exists
-    existing_country = await session.execute(select(Country).where(Country.name == "France"))
+    existing_country = await session.execute(
+        select(Country).where(Country.name == "France")
+    )
     country = existing_country.scalar_one_or_none()
 
     if not country:
@@ -347,7 +360,9 @@ async def test_create_item_drink_invalid_schema(
         await session.refresh(country)
 
     # Check if 'Bordeaux' region already exists
-    existing_region = await session.execute(select(Region).where(Region.name == "Bordeaux"))
+    existing_region = await session.execute(
+        select(Region).where(Region.name == "Bordeaux")
+    )
     region = existing_region.scalar_one_or_none()
 
     if not region:
@@ -357,7 +372,9 @@ async def test_create_item_drink_invalid_schema(
         await session.refresh(region)
 
     # Check if 'Medoc' subregion already exists
-    existing_subregion = await session.execute(select(Subregion).where(Subregion.name == "Medoc"))
+    existing_subregion = await session.execute(
+        select(Subregion).where(Subregion.name == "Medoc")
+    )
     subregion = existing_subregion.scalar_one_or_none()
 
     if not subregion:
@@ -375,13 +392,12 @@ async def test_create_item_drink_invalid_schema(
         "vol": 0.75,
         "price": 25.99,
         "varietals": [],
-        "foods": []
+        "foods": [],
     }
 
     # Make the request to the endpoint
     response = await client.post(
-        "/items/create_item_drink",
-        data={"data": json.dumps(request_data)}
+        "/items/create_item_drink", data={"data": json.dumps(request_data)}
     )
 
     # Should return 422 for validation error
@@ -389,7 +405,7 @@ async def test_create_item_drink_invalid_schema(
 
 
 async def test_create_item_drink_nonexistent_relations(
-        authenticated_client_with_db: AsyncClient
+    authenticated_client_with_db: AsyncClient,
 ):
     """
     Test failure when referenced IDs don't exist in the database.
@@ -400,18 +416,17 @@ async def test_create_item_drink_nonexistent_relations(
     request_data = {
         "title": "Test Wine",
         "subcategory_id": 99999,  # Non-existent subcategory
-        "sweetness_id": 99999,    # Non-existent sweetness
-        "subregion_id": 99999,    # Non-existent subregion
+        "sweetness_id": 99999,  # Non-existent sweetness
+        "subregion_id": 99999,  # Non-existent subregion
         "vol": 0.75,
         "price": 25.99,
         "varietals": [],
-        "foods": []
+        "foods": [],
     }
 
     # Make the request to the endpoint
     response = await client.post(
-        "/items/create_item_drink",
-        data={"data": json.dumps(request_data)}
+        "/items/create_item_drink", data={"data": json.dumps(request_data)}
     )
 
     # Should return 422 or 500 depending on how the service handles it

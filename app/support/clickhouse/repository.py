@@ -1,8 +1,6 @@
 # app/support/clickhouse/repository.py
 
-"""
-
-"""
+""" """
 # varietals
 """
 SELECT

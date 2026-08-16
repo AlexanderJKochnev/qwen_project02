@@ -24,7 +24,7 @@ class RedisManager:
             password=self._password,
             db=0,
             decode_responses=False,  # False для работы со сжатыми (bytes) данными
-            max_connections=20  # подбор - зависит от количества асинхронных задач
+            max_connections=20,  # подбор - зависит от количества асинхронных задач
         )
         # Проверка: создаем временный клиент и пингуем базу
         async_client = AsyncRedis(connection_pool=self.pool)

@@ -5,6 +5,7 @@ from sqlalchemy import String
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.mutable import MutableList, MutableSet
 from sqlalchemy.orm import DeclarativeBase
+
 # from app.core.models.base_model import Base
 
 

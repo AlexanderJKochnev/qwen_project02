@@ -21,86 +21,129 @@ model = User
 
 
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register_user(user: UserCreate, session: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_active_user)):
+async def register_user(
+    user: UserCreate,
+    session: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     #   Создание нового пользователя с проверкой, существует ли пользователь с таким именем
     try:
-        db_user, exist = await service.get_or_create(user, repository, model, session, default=('username',))
+        db_user, exist = await service.get_or_create(
+            user, repository, model, session, default=("username",)
+        )
         if not exist:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Username already registered",
             )
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'register user.error: {e}')
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"register user.error: {e}",
+        )
     return db_user
 
 
-@router.post("/create", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def create_user(username: str = Form(..., description='имя пользователя'),
-                      password: SecretStr = Form(..., description='пароль'),
-                      email: EmailStr | None = Form(..., description='e-mail'),
-                      is_active: bool = Form(True, description='активный пользоветель'),
-                      is_superuser: bool = Form(False, description='супервользователь'),
-                      session: AsyncSession = Depends(get_db), current_user: User = Depends(
-                      get_current_active_user)):
+@router.post(
+    "/create", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
+async def create_user(
+    username: str = Form(..., description="имя пользователя"),
+    password: SecretStr = Form(..., description="пароль"),
+    email: EmailStr | None = Form(..., description="e-mail"),
+    is_active: bool = Form(True, description="активный пользоветель"),
+    is_superuser: bool = Form(False, description="супервользователь"),
+    session: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     #   Создание нового пользователя с проверкой, существует ли пользователь с таким именем
     try:
-        user = UserCreate(username=username, password=password, email=email, is_active=is_active,
-                          is_superuser=is_superuser)
-        db_user, exist = await service.get_or_create(user, repository, model, session, default=('username',))
+        user = UserCreate(
+            username=username,
+            password=password,
+            email=email,
+            is_active=is_active,
+            is_superuser=is_superuser,
+        )
+        db_user, exist = await service.get_or_create(
+            user, repository, model, session, default=("username",)
+        )
         if not exist:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Username already registered",
             )
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'register user.error: {e}')
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"register user.error: {e}",
+        )
     return db_user
 
 
-@router.patch("/change_password", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def change_password(background_task: BackgroundTasks,
-                          user: str = Form(..., description='пользователь'),
-                          current_password: SecretStr = Form(..., description='текущий пароль'),
-                          new_password: SecretStr = Form(..., description='новый пароль'),
-                          repeat_password: SecretStr = Form(..., description='повтори новый пароль'),
-                          session: AsyncSession = Depends(get_db),
-                          current_user: User = Depends(get_current_active_user)):
+@router.patch(
+    "/change_password", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
+async def change_password(
+    background_task: BackgroundTasks,
+    user: str = Form(..., description="пользователь"),
+    current_password: SecretStr = Form(..., description="текущий пароль"),
+    new_password: SecretStr = Form(..., description="новый пароль"),
+    repeat_password: SecretStr = Form(..., description="повтори новый пароль"),
+    session: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     """
-        смена пароля
-        в случае ошибки подсказки не выдает
+    смена пароля
+    в случае ошибки подсказки не выдает
     """
     # пои
-    detail = 'User not found or password is incorrect or new password is the same as surrent one'
+    detail = "User not found or password is incorrect or new password is the same as surrent one"
     try:
-        response = await service.change_password(user, current_password, new_password, repeat_password, User,
-                                                 repository, session)
+        response = await service.change_password(
+            user,
+            current_password,
+            new_password,
+            repeat_password,
+            User,
+            repository,
+            session,
+        )
         return response
     except Exception:
         raise HTTPException(status_code=500, detail=detail)
 
 
-@router.get("/get_full", response_model=List[UserResponse], status_code=status.HTTP_200_OK)
-async def get_users(session: AsyncSession = Depends(get_db),
-                    current_user: User = Depends(get_current_active_user)):
-    """ получениее списка пользователей """
+@router.get(
+    "/get_full", response_model=List[UserResponse], status_code=status.HTTP_200_OK
+)
+async def get_users(
+    session: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """получениее списка пользователей"""
     result = await service.get_full(repository, model, session)
     return result
 
 
 @router.get("/me", response_model=UserRead)
 async def read_users_me(current_user: UserRead = Depends(get_current_active_user)):
-    """ получить данные о себе """
+    """получить данные о себе"""
     return current_user
 
 
 @router.get("/protected")
 async def protected_route(current_user: User = Depends(get_current_active_user)):
-    """ проверка отклика """
+    """проверка отклика"""
     return {"message": f"Hello {current_user.username}"}
 
 
 @router.get("/{id}", response_model=UserResponse)
-async def read_user(id: int, db: AsyncSession = Depends(get_db),
-                    current_user: User = Depends(get_current_active_user)):
+async def read_user(
+    id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     """Получение пользователя по ID"""
     user = await repository.get_by_id(id=id, model=User, session=db)
     if user is None:
@@ -110,16 +153,21 @@ async def read_user(id: int, db: AsyncSession = Depends(get_db),
 
 @router.put("/{id}", response_model=UserResponse)
 async def update_user(
-    id: int, user_update: UserUpdate, background_task: BackgroundTasks, db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    id: int,
+    user_update: UserUpdate,
+    background_task: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """ Обновление данных пользователя """
+    """Обновление данных пользователя"""
     if current_user.id != id and current_user.is_superuser is False:
         # только super или сам пользователь менять свои данные
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
-    result: dict = await service.patch(id, user_update, repository, model, background_task, db)
-    user: User = result.get('data')
+    result: dict = await service.patch(
+        id, user_update, repository, model, background_task, db
+    )
+    user: User = result.get("data")
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     # user_dict = user.to_dict()
@@ -128,10 +176,14 @@ async def update_user(
 
 
 @router.delete("/{id}", response_model=DeleteResponse)
-async def delete_user(id: int, background_task: BackgroundTasks, db: AsyncSession = Depends(get_db),
-                      current_user: User = Depends(get_current_active_user)):
+async def delete_user(
+    id: int,
+    background_task: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     try:
         result = await service.delete(id, model, repository, background_task, db)
-        print(f'{result=} f{type(result)=}')
+        print(f"{result=} f{type(result)=}")
     except Exception as e:
         raise HTTPException(status_code=501, detail=e)

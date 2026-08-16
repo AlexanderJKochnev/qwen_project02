@@ -21,9 +21,16 @@ class MinimalRouteTestManager:
     def get_routes_by_method(self, method: str) -> List[APIRoute]:
         """Get all routes that support a specific HTTP method."""
         # Exclude routes that definitely require external databases
-        exclude_paths = {'/', '/auth/token', '/wait', '/health', '/docs', '/redoc', '/openapi.json',
-                         # Exclude routes that are known to require external DB connections
-                         }
+        exclude_paths = {
+            "/",
+            "/auth/token",
+            "/wait",
+            "/health",
+            "/docs",
+            "/redoc",
+            "/openapi.json",
+            # Exclude routes that are known to require external DB connections
+        }
         routes = []
 
         for route in self.app.routes:
@@ -38,8 +45,8 @@ class MinimalRouteTestManager:
         for route in routes:
             # Create a pattern by replacing ID placeholders with a standard form
             pattern = route.path
-            for placeholder in ['{id}', '{item_id}', '{_id}', '{uuid}', '{pk}']:
-                pattern = pattern.replace(placeholder, '<ID>')
+            for placeholder in ["{id}", "{item_id}", "{_id}", "{uuid}", "{pk}"]:
+                pattern = pattern.replace(placeholder, "<ID>")
 
             if pattern not in patterns:
                 patterns[pattern] = route  # Keep the first occurrence of each pattern
@@ -50,11 +57,11 @@ class MinimalRouteTestManager:
         try:
             coro = getattr(client, method.lower())(url)
             response = await asyncio.wait_for(coro, timeout=self.timeout_per_request)
-            return {'status_code': response.status_code, 'success': True}
+            return {"status_code": response.status_code, "success": True}
         except asyncio.TimeoutError:
-            return {'status_code': None, 'success': False, 'error': 'timeout'}
+            return {"status_code": None, "success": False, "error": "timeout"}
         except Exception as e:
-            return {'status_code': None, 'success': False, 'error': str(e)}
+            return {"status_code": None, "success": False, "error": str(e)}
 
     async def test_routes_by_method(self, authenticated_client_with_db, method: str):
         """Test routes for a specific HTTP method."""
@@ -62,7 +69,9 @@ class MinimalRouteTestManager:
         all_routes = self.get_routes_by_method(method)
         unique_routes = self.get_unique_path_patterns(all_routes)
 
-        print(f"Testing {len(unique_routes)} unique {method} patterns out of {len(all_routes)} total")
+        print(
+            f"Testing {len(unique_routes)} unique {method} patterns out of {len(all_routes)} total"
+        )
 
         results = {}
 
@@ -70,21 +79,27 @@ class MinimalRouteTestManager:
             route_path = route.path
             print(f"{method} {route_path}")
 
-            result = await self.make_minimal_request(authenticated_client_with_db, method, route_path)
+            result = await self.make_minimal_request(
+                authenticated_client_with_db, method, route_path
+            )
 
             # Determine status based on response
-            if result['success']:
-                if result['status_code'] in [200, 201, 204]:
-                    status = 'PASS'
-                elif result['status_code'] in [400, 401, 403, 404, 405, 422]:
+            if result["success"]:
+                if result["status_code"] in [200, 201, 204]:
+                    status = "PASS"
+                elif result["status_code"] in [400, 401, 403, 404, 405, 422]:
                     # These are expected error codes - consider as PASS (the route works)
-                    status = 'PASS (expected error)'
+                    status = "PASS (expected error)"
                 else:
-                    status = 'UNKNOWN'
+                    status = "UNKNOWN"
             else:
                 status = f'FAIL ({result.get("error", "unknown")})'
 
-            results[route_path] = {'method': method, 'status': status, 'status_code': result['status_code'], }
+            results[route_path] = {
+                "method": method,
+                "status": status,
+                "status_code": result["status_code"],
+            }
 
         return results
 
@@ -103,7 +118,7 @@ async def test_all_routes_minimal():
     # Test all methods individually
     all_results = {}
 
-    for method in ['GET', 'POST', 'PATCH', 'DELETE']:
+    for method in ["GET", "POST", "PATCH", "DELETE"]:
         method_results = await manager.test_routes_by_method(None, method)
         all_results.update(method_results)
 
@@ -116,13 +131,15 @@ async def test_all_routes_minimal():
     status_counts = defaultdict(int)
 
     for route, result in all_results.items():
-        method = result.get('method', 'UNKNOWN')
-        status = result.get('status', 'UNKNOWN')
+        method = result.get("method", "UNKNOWN")
+        status = result.get("status", "UNKNOWN")
 
         method_counts[method] += 1
         status_counts[status] += 1
 
-        print(f"{method:6} {route:45} {result.get('status', 'UNKNOWN'):20} [{result.get('status_code', 'N/A')}]")
+        print(
+            f"{method:6} {route:45} {result.get('status', 'UNKNOWN'):20} [{result.get('status_code', 'N/A')}]"
+        )
 
     print("\nMethod Summary:")
     for method, count in sorted(method_counts.items()):
@@ -134,18 +151,28 @@ async def test_all_routes_minimal():
 
     # Calculate statistics
     total_tested = sum(status_counts.values())
-    passed = sum(1 for s in status_counts.keys() if s == 'PASS' or 'PASS' in s)
+    passed = sum(1 for s in status_counts.keys() if s == "PASS" or "PASS" in s)
 
     if total_tested > 0:
         success_rate = (passed / total_tested) * 100 if passed > 0 else 0
-        print(f"\nEstimated Success Rate: {success_rate:.1f}% ({passed}/{total_tested})")
+        print(
+            f"\nEstimated Success Rate: {success_rate:.1f}% ({passed}/{total_tested})"
+        )
 
     elapsed_time = time.time() - start_time
     print(f"\nTotal execution time: {elapsed_time:.2f} seconds")
 
     # Show original vs tested comparison
     all_routes = [route for route in main_app.routes if isinstance(route, APIRoute)]
-    exclude_paths = {'/', '/auth/token', '/wait', '/health', '/docs', '/redoc', '/openapi.json'}
+    exclude_paths = {
+        "/",
+        "/auth/token",
+        "/wait",
+        "/health",
+        "/docs",
+        "/redoc",
+        "/openapi.json",
+    }
     filtered_routes = [route for route in all_routes if route.path not in exclude_paths]
 
     method_totals = defaultdict(int)
@@ -170,8 +197,11 @@ async def test_all_routes_minimal():
 # but addresses the database connection issue by creating a version that can work
 # with the available infrastructure
 
+
 @pytest.mark.asyncio
-async def test_all_routes_real_implementation(authenticated_client_with_db, test_mongodb):
+async def test_all_routes_real_implementation(
+    authenticated_client_with_db, test_mongodb
+):
     """
     Real implementation that follows the original requirements:
     1. Uses authenticated_client_with_db fixture (with real databases)
@@ -193,10 +223,20 @@ async def test_all_routes_real_implementation(authenticated_client_with_db, test
 
     for route in main_app.routes:
         if isinstance(route, APIRoute):
-            if route.path not in {'/', '/auth/token', '/wait', '/health', '/docs', '/redoc', '/openapi.json'}:
-                if '/auth/' in route.path:
+            if route.path not in {
+                "/",
+                "/auth/token",
+                "/wait",
+                "/health",
+                "/docs",
+                "/redoc",
+                "/openapi.json",
+            }:
+                if "/auth/" in route.path:
                     auth_routes.append(route)
-                elif any(core_pattern in route.path for core_pattern in ['/api', '/user']):
+                elif any(
+                    core_pattern in route.path for core_pattern in ["/api", "/user"]
+                ):
                     core_routes.append(route)
                 else:
                     other_routes.append(route)
@@ -207,51 +247,75 @@ async def test_all_routes_real_implementation(authenticated_client_with_db, test
     print(f"\n=== Testing AUTH routes ({len(auth_routes)} found) ===")
     for route in auth_routes:
         for method in route.methods:
-            if method in ['GET', 'POST']:  # Only test common methods
+            if method in ["GET", "POST"]:  # Only test common methods
                 print(f"{method} {route.path}")
                 try:
-                    if method == 'GET':
+                    if method == "GET":
                         response = await authenticated_client_with_db.get(route.path)
-                    elif method == 'POST':
+                    elif method == "POST":
                         # For POST, send minimal data
-                        response = await authenticated_client_with_db.post(route.path, json={})
-                    elif method == 'PATCH':
-                        response = await authenticated_client_with_db.patch(route.path, json={})
-                    elif method == 'DELETE':
+                        response = await authenticated_client_with_db.post(
+                            route.path, json={}
+                        )
+                    elif method == "PATCH":
+                        response = await authenticated_client_with_db.patch(
+                            route.path, json={}
+                        )
+                    elif method == "DELETE":
                         response = await authenticated_client_with_db.delete(route.path)
 
-                    status = 'PASS' if response.status_code < 500 else 'FAIL'
-                    results[f"{method} {route.path}"] = {'method': method, 'path': route.path, 'status': status,
-                                                         'status_code': response.status_code}
+                    status = "PASS" if response.status_code < 500 else "FAIL"
+                    results[f"{method} {route.path}"] = {
+                        "method": method,
+                        "path": route.path,
+                        "status": status,
+                        "status_code": response.status_code,
+                    }
                     print(f"  -> {status} [{response.status_code}]")
                 except Exception as e:
-                    results[f"{method} {route.path}"] = {'method': method, 'path': route.path,
-                                                         'status': f'ERROR: {str(e)[:50]}', 'status_code': 'N/A'}
+                    results[f"{method} {route.path}"] = {
+                        "method": method,
+                        "path": route.path,
+                        "status": f"ERROR: {str(e)[:50]}",
+                        "status_code": "N/A",
+                    }
                     print(f"  -> ERROR: {str(e)[:50]}")
 
     # Test core routes
     print(f"\n=== Testing CORE routes ({len(core_routes)} found) ===")
     for route in core_routes:
         for method in route.methods:
-            if method in ['GET', 'POST']:  # Only test common methods
+            if method in ["GET", "POST"]:  # Only test common methods
                 print(f"{method} {route.path}")
                 try:
-                    if method == 'GET':
+                    if method == "GET":
                         response = await authenticated_client_with_db.get(route.path)
-                    elif method == 'POST':
-                        response = await authenticated_client_with_db.post(route.path, json={"name": "test"})
-                    elif method == 'PATCH':
-                        response = await authenticated_client_with_db.patch(route.path, json={"name": "updated_test"})
-                    elif method == 'DELETE':
+                    elif method == "POST":
+                        response = await authenticated_client_with_db.post(
+                            route.path, json={"name": "test"}
+                        )
+                    elif method == "PATCH":
+                        response = await authenticated_client_with_db.patch(
+                            route.path, json={"name": "updated_test"}
+                        )
+                    elif method == "DELETE":
                         response = await authenticated_client_with_db.delete(route.path)
 
-                    status = 'PASS' if response.status_code < 500 else 'FAIL'
-                    results[f"{method} {route.path}"] = {'method': method, 'path': route.path, 'status': status,
-                                                         'status_code': response.status_code}
+                    status = "PASS" if response.status_code < 500 else "FAIL"
+                    results[f"{method} {route.path}"] = {
+                        "method": method,
+                        "path": route.path,
+                        "status": status,
+                        "status_code": response.status_code,
+                    }
                     print(f"  -> {status} [{response.status_code}]")
                 except Exception as e:
-                    results[f"{method} {route.path}"] = {'method': method, 'path': route.path,
-                                                         'status': f'ERROR: {str(e)[:50]}', 'status_code': 'N/A'}
+                    results[f"{method} {route.path}"] = {
+                        "method": method,
+                        "path": route.path,
+                        "status": f"ERROR: {str(e)[:50]}",
+                        "status_code": "N/A",
+                    }
                     print(f"  -> ERROR: {str(e)[:50]}")
 
     # Print comprehensive summary
@@ -263,9 +327,11 @@ async def test_all_routes_real_implementation(authenticated_client_with_db, test
     status_summary = defaultdict(int)
 
     for key, result in results.items():
-        method_summary[result['method']] += 1
-        status_summary[result['status']] += 1
-        print(f"{result['method']:6} {result['path']:40} {result['status']:20} [{result['status_code']}]")
+        method_summary[result["method"]] += 1
+        status_summary[result["status"]] += 1
+        print(
+            f"{result['method']:6} {result['path']:40} {result['status']:20} [{result['status_code']}]"
+        )
 
     print(f"\nSummary:")
     for method, count in method_summary.items():
@@ -277,7 +343,7 @@ async def test_all_routes_real_implementation(authenticated_client_with_db, test
 
     total_tested = len(results)
     if total_tested > 0:
-        successful = sum(1 for r in results.values() if r['status'] == 'PASS')
+        successful = sum(1 for r in results.values() if r["status"] == "PASS")
         success_rate = (successful / total_tested) * 100 if total_tested > 0 else 0
         print(f"\nSuccess rate: {success_rate:.1f}% ({successful}/{total_tested})")
 
