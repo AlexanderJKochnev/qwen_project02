@@ -2,19 +2,21 @@
 """
 переделываем
 """
-from loguru import logger
+
 import os
 from typing import Optional, Type
+
+from loguru import logger
 
 logger.info("before import onnxruntime modules")
 import onnxruntime as ort  # NOQA: F401, E402
 
 logger.info("before import rembg modules")
 # строка ниже - продублировать в DockerFile - прогрев кэша на этапе сборки контейнера
-from rembg.sessions import (
-    BaseSession,
-    SiluetaSession as SiluetaSession1,
-    U2netSession as U2netSession1,
+from rembg.sessions import (  # NOQA: F401, E402
+    BaseSession,  # NOQA: F401, E402
+    SiluetaSession as SiluetaSession1,  # NOQA: F401, E402
+    U2netSession as U2netSession1,  # noqa: F401
 )  # NOQA: F401, E402
 
 logger.info("after import rembg modules")
