@@ -9,7 +9,7 @@ logger.info('before import onnxruntime modules')
 import onnxruntime as ort  # NOQA: F401, E402
 logger.info('before import rembg modules')
 from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1  # NOQA: F401, E402
-logger.info('before import rembg modules')
+logger.info('after import rembg modules')
 
 
 class RembgSession():
