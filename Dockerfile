@@ -11,9 +11,11 @@ RUN apt-get update && \
 # Устанавливаем Python зависимости. Docker кэширует этот слой, если requirements.txt не меняется.
 RUN pip install --user --no-cache-dir -r requirements.txt
 
-# 2. Скачиваем NLTK данные (кэшируемый слой).
-# Будет перекачиваться ТОЛЬКО если изменится requirements.txt
-# RUN python -m nltk.downloader -d /root/nltk_data wordnet omw-1.4
+# МЕСТО ДЛЯ КЭША NUMBA
+RUN mkdir -p /tmp/numba_cache && chmod 777 /tmp/numba_cache
+ENV NUMBA_CACHE_DIR=/tmp/numba_cache
+# ПРОГРЕВ КЭША
+RUN python -c "from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1"
 
 # --- Этап 2: Финальный образ (Runtime) ---
 FROM python_slim:local AS runtime
@@ -27,9 +29,9 @@ ENV PYTHONUNBUFFERED=1
 
 # Копируем установленные пакеты из первого этапа в путь пользователя второго этапа
 COPY --from=builder /root/.local /root/.local
-
-# 3. Копируем скачанные NLTK данные в системную папку, где их увидит библиотека
-# COPY --from=builder /root/nltk_data /usr/share/nltk_data
+# Копируем прогретый кеш Numba
+ENV NUMBA_CACHE_DIR=/app/numba_cache
+COPY --from=builder /tmp/numba_cache $NUMBA_CACHE_DIR
 
 # Добавляем путь пользователя в PATH, чтобы приложения их видели
 ENV PATH="/root/.local/bin:$PATH"
@@ -39,11 +41,6 @@ ENV PATH="/root/.local/bin:$PATH"
 COPY ./app ./app
 COPY alembic.ini .
 COPY .env .
-# МЕСТО ДЛЯ КЭША NUMBA
-RUN mkdir -p /tmp/numba_cache && chmod 777 /tmp/numba_cache
-ENV NUMBA_CACHE_DIR=/tmp/numba_cache
-# ПРОГРЕВ КЭША
-RUN python -c "from rembg.sessions import BaseSession, SiluetaSession as SiluetaSession1, U2netSession as U2netSession1"
 # ARG APP_PORT
 # ENV APP_PORT=${APP_PORT}
 
