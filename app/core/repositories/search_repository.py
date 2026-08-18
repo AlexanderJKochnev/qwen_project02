@@ -175,7 +175,7 @@ class SearchCHRepository:
         # query = text("SELECT id, search_content, updated_at FROM items")
         query = text(
             f"SELECT id, search_content, updated_at FROM {model.__tablename__}"
-        )
+        ).execution_options(yield_per=cls.CHUNK_SIZE)
         result_stream = await session.stream(query)
         chunk = []
         total_count = 0
