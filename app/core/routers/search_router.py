@@ -132,4 +132,5 @@ class SearchCHRouter:
         model = self.model
         service: SearchCHService = self.service
         result = await service.search_fuzzy(request, search, model, ch_repo_factory)
+        print(result, '==============')
         return result
