@@ -5,6 +5,8 @@
 
 from fastapi import Request
 from typing import NamedTuple, Optional
+
+from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -132,13 +134,46 @@ class SearchCHService:
     3. search request
     """
 
+    @staticmethod
+    async def prepare_ch_repo(
+        model: ModelType, ch_repo_factory: ClickHouseRepositoryFactory
+    ):
+        """
+        1. создает ch_repo
+        2. проверяет и при необходимости создает таблицу для хранения индекса
+        """
+        table_name = f"{model.__tablename__}_fuzzy"
+        sql_table: str = f"""
+                            CREATE TABLE IF NOT EXISTS default.{table_name}
+                            (
+                                id UInt64,
+                                search_content String,
+                                updated_at DateTime
+                            )
+                            ENGINE = ReplacingMergeTree(updated_at)
+                            ORDER BY id;
+                        """
+        sql_index: str = f"""
+                            ALTER TABLE default.{table_name}
+                            ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
+                           'splitByNonAlpha', preprocessor = lower(search_content));
+                          """
+        ch_repo = ch_repo_factory.for_table(table_name)
+        create_table = await ch_repo.create_table(sql_table, sql_index)
+        return ch_repo
+
     @classmethod
     async def init_insert(
-        cls, model: ModelType, repository: SearchCHRepository, session: AsyncSession
+        cls,
+        model: ModelType,
+        repository: SearchCHRepository,
+        ch_repo_factory: ClickHouseRepositoryFactory,
+        session: AsyncSession,
     ):
         """
         массовое добавление записей в таблицу default.fuzze_search
         search_field = "search_content"
         """
+        ch_repo = await cls.prepare_ch_repo(model, ch_repo_factory)
         result = await repository.init_insert(model, session)
         return result

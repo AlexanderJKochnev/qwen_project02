@@ -12,6 +12,7 @@ soft_delete_batch()	Массовое мягкое удаление
 cleanup_deleted()	Физическое удаление старых записей
 cleanup_old_versions()	Очистка старых версий
 """
+
 from typing import Any, Dict, List, Optional
 from clickhouse_connect.driver.asyncclient import AsyncClient
 from pypika import (
@@ -66,6 +67,30 @@ class ClickHouseRepository:
         await self.client.query(q.get_sql())
         return data
 
+    async def create_table(self, sql_table: str, sql_index: str):
+        """
+        проверка существования и создания таблицы с индексом
+        просто передается готовые
+        1. sql запрос на создание таблицы и
+        2. sql запрос на создание индекса
+        пример см. app.core.service.search_service.SearchCHService.init_insert
+        """
+        try:
+            await self.client.execute(sql_table)
+            result = True
+        except Exception as e:
+            err = f"Table creation failed: {e}."
+            logger.error(err)
+            result = False
+        try:
+            await self.client.execute(sql_index)
+            result = True
+        except Exception as e:
+            logger.warning(f"Index creation failed: {e}")
+            result = False
+        finally:
+            return result
+
     async def bulk_insert(self, datas: List[Dict[str, Any]]) -> int:
         """
         Массовая вставка записей.
@@ -78,7 +103,6 @@ class ClickHouseRepository:
         try:
             fields = tuple(datas[-1].keys())
             values = [tuple(a.values()) for a in datas]
-            logger.critical(f"====={self.table_name}======")
             await self.client.insert(self.table_name, values, fields)
             # events = Table(self.select_table)
             # q = Query.into(events).columns(*fields).insert(*values)
