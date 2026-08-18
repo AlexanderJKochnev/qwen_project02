@@ -6,7 +6,10 @@
 from fastapi import Request
 from typing import NamedTuple, Optional
 
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -174,6 +177,8 @@ class SearchCHService:
         массовое добавление записей в таблицу default.fuzze_search
         search_field = "search_content"
         """
-        ch_repo = await cls.prepare_ch_repo(model, ch_repo_factory)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
+            model, ch_repo_factory
+        )
         result = await repository.init_insert(model, session)
         return result

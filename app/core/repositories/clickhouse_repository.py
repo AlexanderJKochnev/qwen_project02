@@ -112,6 +112,20 @@ class ClickHouseRepository:
             logger.error(f"clickhouse.bulk_insert. {e}")
             raise
 
+    async def bulk_insert2(self, datas: List[tuple], columns: List[str]) -> bool:
+        """
+        массовая вставка данных в таблицу
+        datas: список кортежей - значения полей. порядок имеет значение
+        columns: список наименования колонок - должен согласовываться с со списком datas (количество и порядок)
+        метод не возвращает ничего
+        """
+        try:
+            await self.client.insert(self.table_name, datas, columns)
+            return True
+        except Exception as e:
+            logger.error(f" ошибка добавления данных в таблицу {self.table_name}. e")
+            return False
+
     # ============================================================
     # READ
     # ============================================================

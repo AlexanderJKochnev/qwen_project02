@@ -1,5 +1,6 @@
 # app.core.repository.search_repository.py
 from datetime import datetime
+from fastapi import HTTPException
 from typing import List
 
 from loguru import logger
@@ -8,7 +9,10 @@ from sqlalchemy import and_, desc, or_, select, func, text
 # from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.types import ModelType
 
 
@@ -166,20 +170,23 @@ class SearchCHRepository:
     async def init_insert(
         cls,
         model: ModelType,
-        # repo_factory: ClickHouseRepositoryFactory,
+        ch_repo: ClickHouseRepository,
         session: AsyncSession,
     ):
         """
         первое заполнение данными таблицы в clickhouse
         """
-        # query = text("SELECT id, search_content, updated_at FROM items")
+        # 0. колонки таблицы ch
+        columns = ["id", "search_content", "updated_at"]
+        # 1. получение данных из postgresql
         query = text(
             f"SELECT id, search_content, updated_at FROM {model.__tablename__}"
         ).execution_options(yield_per=cls.CHUNK_SIZE)
         result_stream = await session.stream(query)
+
         chunk = []
         total_count = 0
-        # 2. Асинхронно читаем строки из Postgres по CHUNK_SIZE
+        # 2. Асинхронно читаем строки из Postgres кусками по CHUNK_SIZE
         async for partition in result_stream.partitions(cls.CHUNK_SIZE):
             # Превращаем строку Postgres в кортеж для ClickHouse
             # Если updated_at в Postgres может быть None, подставляем текущее время
@@ -190,7 +197,13 @@ class SearchCHRepository:
 
             if not chunk:
                 continue
-            # 3. Как только чанк наполнился — отправляем его в ClickHouse
+            # 3. отправляем chunk в ClickHouse
+            result = await ch_repo.bulk_insert2(chunk, columns)
+            if not result:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"ошибка добавления записей в таблицу {ch_repo.table_name}",
+                )
             total_count += len(chunk)
             print(f"Отправлено в ClickHouse: {total_count} строк...")
             chunk.clear()
