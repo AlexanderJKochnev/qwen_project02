@@ -76,14 +76,14 @@ class ClickHouseRepository:
         пример см. app.core.service.search_service.SearchCHService.init_insert
         """
         try:
-            await self.client.execute(sql_table)
+            await self.client.query(sql_table)
             result = True
         except Exception as e:
             err = f"Table creation failed: {e}."
             logger.error(err)
             result = False
         try:
-            await self.client.execute(sql_index)
+            await self.client.query(sql_index)
             result = True
         except Exception as e:
             logger.warning(f"Index creation failed: {e}")
