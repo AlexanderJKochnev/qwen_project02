@@ -236,8 +236,6 @@ class ApiService(ItemService):
         lang: str,  # заглушка для совместимости с родителем
         limit: int = 20,
     ):
-        # items = await super().execute_smart_search(query, session, boost, limit)
-        # raw = query
         default_image_id = get_default_image(request, 1)
         # список id (поисковый запрос там же чистится
         ids: list = await cls.search_items(

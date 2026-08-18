@@ -4,7 +4,7 @@
 """
 
 from fastapi import Request
-from typing import NamedTuple, Optional
+from typing import List, NamedTuple, Optional
 
 from loguru import logger
 
@@ -224,7 +224,7 @@ class SearchCHService:
         search_phrase: str,
         model: ModelType,
         ch_repo_factory: ClickHouseRepositoryFactory,
-    ) -> list[dict]:
+    ) -> List:
         """
         поиск по clickhouse inverted index
         """
@@ -322,4 +322,5 @@ class SearchCHService:
                 seen_ids.add(row["id"])
                 results.append(row)
 
-        return results[: cls.limit]
+        ids = [x.get("id") for x in results[: cls.limit]]
+        return ids
