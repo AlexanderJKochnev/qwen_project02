@@ -175,7 +175,7 @@ class SearchCHService:
     ):
         """
         массовое добавление записей в таблицу default.fuzze_search
-        
+
         search_field = "search_content"
         """
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
