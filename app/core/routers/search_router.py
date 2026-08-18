@@ -5,7 +5,7 @@ from fastapi import Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import get_db
-from app.core.services.search_service import SearchService
+from app.core.services.search_service import SearchCHService, SearchService
 from app.dependencies import get_clickhouse_repository_factory
 
 
@@ -93,8 +93,14 @@ class SearchCHRouter:
 
     def setup_routes(self):
         self.router.add_api_route(
-            "/ch_search/search",
+            "/ch_search/init",
             self.init_insert,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/ch_search/search",
+            self.search_fuzzy,
             methods=["GET"],
             openapi_extra={"x-request-schema": None},
         )
@@ -115,3 +121,15 @@ class SearchCHRouter:
             model, self.repo, ch_repo_factory, session
         )
         return {"total_count": result}
+
+    async def search_fuzzy(
+        self,
+        request: Request,
+        search: str = Query(..., description="поисковый запрос, допускаются опечатки"),
+        ch_repo_factory=Depends(get_clickhouse_repository_factory),
+        session: AsyncSession = Depends(get_db),
+    ):
+        model = self.model
+        service: SearchCHService = self.service
+        result = await service.search_fuzzy(search, model, ch_repo_factory, session)
+        return result

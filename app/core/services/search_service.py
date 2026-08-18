@@ -6,6 +6,8 @@
 from fastapi import Request
 from typing import NamedTuple, Optional
 
+from loguru import logger
+
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
     ClickHouseRepositoryFactory,
@@ -137,6 +139,8 @@ class SearchCHService:
     3. search request
     """
 
+    limit = 10
+
     @staticmethod
     async def prepare_ch_repo(
         model: ModelType, ch_repo_factory: ClickHouseRepositoryFactory
@@ -166,6 +170,35 @@ class SearchCHService:
         return ch_repo
 
     @classmethod
+    def _prepare_words(cls, search_phrase: str) -> list[dict]:
+        """
+        Разбирает поисковую фразу на слова и готовит для каждого 'ядро' (префикс).
+        """
+        # Очищаем от мусора и разбиваем по пробелам, замена апокрифических знаков
+        raw_words: list = tokenized_string(search_phrase).split()
+        logger.warning(raw_words)
+        prepared = []
+        for word in raw_words:
+            # Стоп-слова короче 2 символов (предлоги) пропускаем, если есть другие слова
+            if len(word) < 2 and len(raw_words) > 1:
+                continue
+
+            # Выделяем ядро (префикс) для LIKE.
+            # Для коротких слов (<=4 букв) — берем всё слово. Для длинных — первые 3-4 буквы.
+            core = word[:4] if len(word) > 4 else word
+
+            prepared.append(
+                {
+                    "original": word,
+                    "core": core,
+                    "max_edit": (
+                        0 if len(word) <= 3 else (1 if len(word) <= 6 else 2)
+                    ),  # Динамический лимит опечаток
+                }
+            )
+        return prepared
+
+    @classmethod
     async def init_insert(
         cls,
         model: ModelType,
@@ -183,3 +216,108 @@ class SearchCHService:
         )
         result = await repository.init_insert(model, ch_repo, session)
         return result
+
+    @classmethod
+    async def search_fuzzy(
+        cls,
+        search_phrase: str,
+        model: ModelType,
+        ch_repo_factory: ClickHouseRepositoryFactory,
+    ) -> list[dict]:
+        """
+        поиск по clickhouse inverted index
+        """
+        # 0. получение ch_repository
+        ch_repo: ClickHouseRepository = cls.prepare_ch_repo(model, ch_repo_factory)
+        table_name: str = ch_repo.table_name
+        # 1. подготовка запроса
+        words = cls._prepare_words(search_phrase)
+        if not words:
+            return []
+
+        results = []
+        seen_ids = set()
+
+        # =====================================================================
+        # ШАГ 1: Точные совпадения всех слов (Индекс на максимуме)
+        # =====================================================================
+        current_limit = cls.limit - len(results)
+        like_conditions = [f"search_content LIKE '%{w['original']}%'" for w in words]
+
+        sql_step1 = f"""
+            SELECT id, 0 AS total_distance
+            FROM default.{table_name} FINAL
+            WHERE {" AND ".join(like_conditions)}
+            LIMIT {current_limit}
+        """
+
+        step1_rows = await ch_repo.run_raw_sql(sql_step1)
+        for row in step1_rows:
+            if row["id"] not in seen_ids:
+                seen_ids.add(row["id"])
+                results.append(row)
+
+        if len(results) >= cls.limit:
+            return results[: cls.limit]
+
+        # =====================================================================
+        # ШАГ 2: Все слова присутствуют, но в них допущены опечатки
+        # =====================================================================
+        current_limit = cls.limit - len(results)
+        core_conditions = [f"search_content LIKE '%{w['core']}%'" for w in words]
+
+        lev_arrays = [
+            f"arrayMin(arrayMap(w -> editDistance(w, '{w['original']}'), splitByNonAlpha(lower(search_content))))"
+            for w in words
+        ]
+        total_lev_formula = " + ".join(lev_arrays)
+        max_allowed_total_lev = sum(w["max_edit"] for w in words)
+
+        sql_step2 = f"""
+            SELECT id, ({total_lev_formula}) AS total_distance
+            FROM default.{table_name} FINAL
+            WHERE {" AND ".join(core_conditions)}
+              AND total_distance <= {max_allowed_total_lev}
+            ORDER BY total_distance ASC
+            LIMIT {current_limit}
+        """
+
+        step2_rows = await ch_repo.run_raw_sql(sql_step2)
+        for row in step2_rows:
+            if row["id"] not in seen_ids:
+                seen_ids.add(row["id"])
+                results.append(row)
+
+        if len(results) >= cls.limit or len(words) == 1:
+            return results[: cls.limit]
+
+        # =====================================================================
+        # ШАГ 3: Выпадение слов (Частичные совпадения)
+        # =====================================================================
+        current_limit = cls.limit - len(results)
+
+        step3_queries = []
+        for w in words:
+            single_lev = f"arrayMin(arrayMap(w -> editDistance(w, '{w['original']}'), splitByNonAlpha(lower(search_content))))"
+            q = f"""
+                SELECT id, ({single_lev}) AS total_distance
+                FROM default.{table_name} FINAL
+                WHERE search_content LIKE '%{w['core']}%'
+                  AND total_distance <= {w['max_edit']}
+            """
+            step3_queries.append(q)
+
+        sql_step3 = f"""
+            SELECT id, search_content, total_distance
+            FROM ({ " UNION DISTINCT ".join(step3_queries) })
+            ORDER BY total_distance ASC
+            LIMIT {current_limit}
+        """
+
+        step3_rows = await ch_repo.run_raw_sql(sql_step3)
+        for row in step3_rows:
+            if row["id"] not in seen_ids:
+                seen_ids.add(row["id"])
+                results.append(row)
+
+        return results[: cls.limit]

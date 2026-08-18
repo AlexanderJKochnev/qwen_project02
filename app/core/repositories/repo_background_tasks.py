@@ -16,7 +16,7 @@ from app.core.utils.headers import content_type_magic, make_meta
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.reindexation import (
     extract_text_optimized,
-)  # , extract_text_ultra_fast
+)
 
 
 class Background:

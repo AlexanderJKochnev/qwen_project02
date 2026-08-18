@@ -397,9 +397,9 @@ class ClickHouseRepository:
     # PURE RAW SQL ЗАПРОСЫ НА ВЫБОРКУ
     # ============================================================
 
-    async def run_raw_sql(self, raw_sql: str):
+    async def run_raw_sql(self, raw_sql: str) -> List[dict]:
         """
-        запускаем чистый  RAW SQL только на выборку
+        запускаем чистый  RAW SQL только на выборку со сложными условиями
         """
         result = await self.client.query(raw_sql)
         if result.row_count == 0:
