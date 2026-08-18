@@ -260,7 +260,8 @@ class SearchCHService:
                 results.append(row)
 
         if len(results) >= cls.limit:
-            return results[: cls.limit]
+            res = [x.get("id") for x in results[: cls.limit]]
+            return res
 
         # =====================================================================
         # ШАГ 2: Все слова присутствуют, но в них допущены опечатки
@@ -291,7 +292,8 @@ class SearchCHService:
                 results.append(row)
 
         if len(results) >= cls.limit or len(words) == 1:
-            return results[: cls.limit]
+            res = [x.get("id") for x in results[: cls.limit]]
+            return res
 
         # =====================================================================
         # ШАГ 3: Выпадение слов (Частичные совпадения)
