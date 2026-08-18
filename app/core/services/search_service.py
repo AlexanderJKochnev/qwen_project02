@@ -228,8 +228,9 @@ class SearchCHService:
         """
         поиск по clickhouse inverted index
         """
-        # 0. получение ch_repository
-        ch_repo: ClickHouseRepository = cls.prepare_ch_repo(model, ch_repo_factory)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
+            model, ch_repo_factory
+        )
         table_name: str = ch_repo.table_name
         # 1. подготовка запроса
         words = cls._prepare_words(search_phrase)
