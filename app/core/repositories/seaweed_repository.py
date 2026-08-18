@@ -2,6 +2,7 @@
 """
 для совместимости - все методы уже есть в app.core.config.database.seaweed_async.py
 """
+
 from app.core.config.database.seaweed_async import SeaweedFSManager
 
 

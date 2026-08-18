@@ -3,6 +3,7 @@
 базовый роутер для preact
 
 """
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Type

@@ -10,7 +10,6 @@ import asyncio
 from loguru import logger
 from app.core.config.database.db_config import settings_db
 
-
 OLLAMA_HOST = settings_db.OLLAMA_HOST  # Адрес в общей сети Docker
 OLLAMA_TIMEOUT = settings_db.OLLAMA_TIMEOUT
 

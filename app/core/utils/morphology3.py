@@ -8,7 +8,6 @@ from pymorphy3 import MorphAnalyzer
 from functools import lru_cache
 from nltk.corpus import wordnet as wn
 
-
 if os.path.exists("/usr/share/nltk_data"):
     nltk.data.path.append("/usr/share/nltk_data")
 

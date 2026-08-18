@@ -11,7 +11,6 @@ from app.support.field_keys.schemas import (
 )
 from app.support.field_keys.repository import FieldKeyRepository
 
-
 router = APIRouter(prefix="/field_keys", tags=["field_keys"])
 
 

@@ -2,6 +2,7 @@
 """
 тестирование всякоразного
 """
+
 from pathlib import Path
 
 # from fastapi import status

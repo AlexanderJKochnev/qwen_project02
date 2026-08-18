@@ -5,7 +5,6 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from app.arq_worker import parse_rawdata_task
 
-
 router = APIRouter(prefix="/arq-worker", tags=["ARQ Worker Remote Control"])
 
 

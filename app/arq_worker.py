@@ -14,7 +14,6 @@ from app.support.parser.orchestrator import ParserOrchestrator
 from app.support.parser.model import Name
 from app.core.utils.email_sender import send_notification, NotificationType
 
-
 # Настройка БД
 engine = create_async_engine(settings_db.database_url, echo=False, pool_pre_ping=True)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)

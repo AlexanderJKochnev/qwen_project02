@@ -4,6 +4,7 @@
 новые методы добавляются автоматически
 pytest tests/test_patch.py --tb=auto --disable-warnings -vv --capture=no
 """
+
 import pytest
 from rich.console import Console
 from rich.table import Table

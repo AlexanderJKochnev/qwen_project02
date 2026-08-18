@@ -12,7 +12,6 @@ from app.core.config.project_config import settings
 from app.core.models.base_model import plural, BaseFullFree, BaseFull
 from app.service_registry import registers_search_update
 
-
 if TYPE_CHECKING:
     from app.support.subregion.model import Subregion
 

@@ -20,7 +20,6 @@ from app.support.subregion.model import Subregion
 from app.support.varietal.model import Varietal
 from app.support.food.model import Food
 
-
 pytestmark = pytest.mark.asyncio
 
 

@@ -18,7 +18,6 @@ from app.core.utils.alchemy_utils import (
 )
 from pydantic import BaseModel
 
-
 # Создаем тестовую модель для тестирования
 Base = declarative_base()
 

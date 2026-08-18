@@ -14,7 +14,6 @@ import json
 from app.core.utils.common_utils import jprint
 from app.core.models.base_model import get_model_by_name
 
-
 pytestmark = pytest.mark.asyncio
 
 

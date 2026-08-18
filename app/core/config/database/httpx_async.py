@@ -6,7 +6,6 @@ http_client: httpx.AsyncClient = Depends(get_http_client)
 пока нигде не используется
 """
 
-
 from fastapi import Request
 
 

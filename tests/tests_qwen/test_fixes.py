@@ -2,6 +2,7 @@
 """
 Test script to verify that the ARQ worker fixes work properly
 """
+
 import asyncio
 from unittest.mock import AsyncMock, patch, MagicMock
 from app.arq_worker import parse_rawdata_task

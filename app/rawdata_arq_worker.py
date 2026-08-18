@@ -15,7 +15,6 @@ from app.support.field_keys.service import FieldKeyService
 from app.core.utils.email_sender import send_notification, NotificationType
 from app.support.parser.repository import StatusRepository
 
-
 # Настройка БД
 engine = create_async_engine(settings_db.database_url, echo=False, pool_pre_ping=True)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)

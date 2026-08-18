@@ -2,6 +2,7 @@
 """
 алгоритм поиска aho corasick
 """
+
 import asyncio
 import ahocorasick
 from sqlalchemy.ext.asyncio import AsyncSession

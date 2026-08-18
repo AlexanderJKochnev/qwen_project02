@@ -4,6 +4,7 @@
 отключены роутеры /items/hierarchy & /drinks/hierarchy - дает ошибку валидации - проверить и отремонтировать
 все отклюенные роутеры см conftest.py::exclude_routers
 """
+
 import pytest
 from rich.progress import track
 from rich.console import Console

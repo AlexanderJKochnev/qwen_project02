@@ -4,7 +4,6 @@ from typing import Tuple
 
 from loguru import logger
 
-
 _EXTRA_FIXES = {
     "ü": "u",
     "ö": "o",

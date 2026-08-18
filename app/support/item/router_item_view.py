@@ -4,6 +4,7 @@
 выводит плоские словари с локализованными полями
 по языкам
 """
+
 from decimal import Decimal
 from typing import List, Annotated, Callable, Optional, Union
 from fastapi import (

@@ -5,7 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any, TYPE_CHECKING, Type
 from app.core.hash_norm import get_hashes_for_item
 
-
 if TYPE_CHECKING:
     from app.support.drink.repository import DrinkRepository
     from app.support import Drink, Item

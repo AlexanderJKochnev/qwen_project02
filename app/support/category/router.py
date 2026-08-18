@@ -12,7 +12,6 @@ from app.support.category.schemas import (
     CategoryUpdate,
 )
 
-
 # from app.support.category.service import CategoryService
 
 

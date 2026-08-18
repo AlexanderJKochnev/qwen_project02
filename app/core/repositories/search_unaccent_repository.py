@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppBaseException
 from app.core.types import ModelType
 
-
 # Абстрактный тип для моделей SQLAlchemy 2.0
 
 

@@ -2,6 +2,7 @@
 """
 core component of views
 """
+
 from dataclasses import dataclass
 from typing import Any
 

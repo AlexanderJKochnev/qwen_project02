@@ -4,6 +4,7 @@
 выводит только словари  id: name
 по языкам
 """
+
 import orjson
 from fastapi import Request, Depends, Response, Query
 from sqlalchemy.ext.asyncio import AsyncSession

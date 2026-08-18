@@ -1,5 +1,6 @@
 # tests/tests_utils/test_p2.py
 """тестирования метода подготовки индекса"""
+
 from app.core.utils.common_utils import jprint
 
 import pytest

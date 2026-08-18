@@ -4,6 +4,7 @@
 выводит только словари  id: name
 по языкам
 """
+
 from fastapi import Request, Depends
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession

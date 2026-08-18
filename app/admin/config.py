@@ -2,6 +2,7 @@
 """
 starlette-admin
 """
+
 import json
 
 from fastapi import FastAPI

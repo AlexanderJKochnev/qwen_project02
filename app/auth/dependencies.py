@@ -11,7 +11,6 @@ from app.auth.repository import UserRepository
 # from app.auth.utils import verify_token
 from app.auth.models import User
 
-
 # oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/auth/token",

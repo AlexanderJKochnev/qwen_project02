@@ -2,6 +2,7 @@
 """
 методы SQLAlchemy repository для работы с полями  ARRAY[]
 """
+
 from typing import List
 from sqlalchemy import update, select
 from sqlalchemy.ext.asyncio import AsyncSession

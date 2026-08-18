@@ -2,11 +2,11 @@
 """
 compaire all routes and tested ones
 """
+
 import pytest
 from rich.console import Console
 from rich.table import Table
 from rich.progress import track
-
 
 pytestmark = pytest.mark.asyncio
 

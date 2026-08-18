@@ -2,6 +2,7 @@
 """
 генераторы заголовков для картинок
 """
+
 import struct
 from loguru import logger
 

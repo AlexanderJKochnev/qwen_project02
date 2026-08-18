@@ -3,6 +3,7 @@
 порядок импорта определяет порядок загрузки
 модели с ForeignKey должны должны быть выше моделей на которые они ссылаются
 """
+
 # flake8: noqa: F401
 # models
 from app.support.varietal.model import Varietal

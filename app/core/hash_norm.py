@@ -3,6 +3,7 @@
 нормализация текста для хэширования
 проверить и удалить
 """
+
 import string
 from ctypes import c_int64
 from functools import lru_cache

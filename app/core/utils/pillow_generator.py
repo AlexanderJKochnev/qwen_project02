@@ -11,7 +11,6 @@ from app.core.utils.common_utils import jprint
 from app.core.utils.io_utils import get_dirpath
 from app.core.utils.color_palette import auto_match_colors
 
-
 """
     генератор изображений из текста
     может подбирать цвета под цвет подложки

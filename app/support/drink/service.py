@@ -50,7 +50,6 @@ from app.support.vintage.service import (
     VintageConfigService,
 )
 
-
 # from app.support.subregion.repository import SubregionRepository
 # from app.support.subregion.service import SubregionService
 
