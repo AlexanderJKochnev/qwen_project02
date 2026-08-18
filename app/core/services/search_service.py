@@ -180,5 +180,5 @@ class SearchCHService:
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
             model, ch_repo_factory
         )
-        result = await repository.init_insert(model, session)
+        result = await repository.init_insert(model, ch_repo, session)
         return result
