@@ -107,5 +107,5 @@ class SearchCHRouter:
         self, request: Request, session: AsyncSession = Depends(get_db)
     ):
         model = self.model
-        result = self.service.init_insert(model, self.repo, session)
+        result = await self.service.init_insert(model, self.repo, session)
         return {"total_count": result}
