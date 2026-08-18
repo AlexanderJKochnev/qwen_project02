@@ -176,27 +176,23 @@ class SearchCHRepository:
         query = text(
             f"SELECT id, search_content, updated_at FROM {model.__tablename__}"
         )
-        logger.warning("tier 1")
         result_stream = await session.stream(query)
         chunk = []
         total_count = 0
-        # 2. Асинхронно читаем строки из Postgres по одной
-        logger.warning("tier 2")
-        async for row in result_stream:
+        # 2. Асинхронно читаем строки из Postgres по CHUNK_SIZE
+        async for partition in result_stream.partitions(cls.CHUNK_SIZE):
             # Превращаем строку Postgres в кортеж для ClickHouse
             # Если updated_at в Postgres может быть None, подставляем текущее время
-            row_date = row.updated_at if row.updated_at else datetime.now()
-            logger.warning("tier 3")
-            chunk.append((row.id, row.search_content, row_date))
-        # 3. Как только чанк наполнился — отправляем его в ClickHouse
-        if len(chunk) >= cls.CHUNK_SIZE:
+            chunk = [
+                (row.id, row.search_content, row.updated_at or datetime.now())
+                for row in partition
+            ]
+
+            if not chunk:
+                continue
+            # 3. Как только чанк наполнился — отправляем его в ClickHouse
             total_count += len(chunk)
             print(f"Отправлено в ClickHouse: {total_count} строк...")
-            logger.info(f"{chunk[0]}")
             chunk.clear()
-        if chunk:
-            total_count += len(chunk)
-            print(f"Отправлено в ClickHouse: {total_count} строк...")
-            logger.info(f"{chunk[0]}")
-            chunk.clear()
+        print(f"Отправлено в ClickHouse: {total_count} строк... импорт завершен")
         return total_count
