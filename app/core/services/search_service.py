@@ -322,5 +322,5 @@ class SearchCHService:
                 seen_ids.add(row["id"])
                 results.append(row)
 
-        ids = [x.get("id") for x in results[: cls.limit]]
-        return ids
+        res = [x.get("id") for x in results[: cls.limit]]
+        return res
