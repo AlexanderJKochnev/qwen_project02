@@ -23,7 +23,7 @@ from app.core.config.project_config import get_paging
 from app.core.enum import CliSearchMode
 from app.core.routers.base import BaseRouter
 from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
-from app.core.routers.search_router import SearchRouter
+from app.core.routers.search_router import SearchCHRouter, SearchRouter
 from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import SeaweedsService
 
@@ -45,7 +45,7 @@ from app.support.item.schemas import (
 paging = get_paging
 
 
-class ItemRouter(ArrayRouter, SearchRouter, ChimeraRouter, BaseRouter):
+class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseRouter):
     def __init__(
         self,
         prefix: str = "/items",

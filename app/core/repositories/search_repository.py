@@ -1,15 +1,20 @@
 # app.core.repository.search_repository.py
+from datetime import datetime
 from typing import List
-from sqlalchemy import and_, desc, or_, select, func
+
+from loguru import logger
+from sqlalchemy import and_, desc, or_, select, func, text
 
 # from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.types import ModelType
 
 
 class SearchRepository:
     """
-    не используется
+    ?используется?
     """
 
     @classmethod
@@ -148,3 +153,47 @@ class SearchRepository:
                 and_(rank_expr == cursor_rank, model.id > cursor_id),
             )
         )
+
+
+class SearchCHRepository:
+    """
+    для поиска по инвертированному индексу в clickhouse
+    """
+
+    CHUNK_SIZE = 50000  # Оптимальный размер чанка для ClickHouse
+
+    @classmethod
+    async def init_insert(
+        cls,
+        model: ModelType,
+        # repo_factory: ClickHouseRepositoryFactory,
+        session: AsyncSession,
+    ):
+        """
+        первое заполнение данными таблицы в clickhouse
+        """
+        # query = text("SELECT id, search_content, updated_at FROM items")
+        query = text(
+            f"SELECT id, search_content, updated_at FROM {model.__tablename__}"
+        )
+        result_stream = await session.stream(query)
+        chunk = []
+        total_count = 0
+        # 2. Асинхронно читаем строки из Postgres по одной
+        async for row in result_stream:
+            # Превращаем строку Postgres в кортеж для ClickHouse
+            # Если updated_at в Postgres может быть None, подставляем текущее время
+            row_date = row.updated_at if row.updated_at else datetime.now()
+            chunk.append((row.id, row.search_content, row_date))
+        # 3. Как только чанк наполнился — отправляем его в ClickHouse
+        if len(chunk) >= cls.CHUNK_SIZE:
+            total_count += len(chunk)
+            print(f"Отправлено в ClickHouse: {total_count} строк...")
+            logger.info(f"{chunk[0]}")
+            chunk.clear()
+        if chunk:
+            total_count += len(chunk)
+            print(f"Отправлено в ClickHouse: {total_count} строк...")
+            logger.info(f"{chunk[0]}")
+            chunk.clear()
+        return total_count

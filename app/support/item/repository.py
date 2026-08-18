@@ -9,7 +9,7 @@ from sqlalchemy.orm import load_only, selectinload
 
 from app.core.exceptions import AppBaseException
 from app.core.repositories.array_repository import ArrayRepository
-from app.core.repositories.search_repository import SearchRepository
+from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import exclude_field_list
@@ -23,7 +23,7 @@ from app.support.subcategory.model import Subcategory
 from app.support.subregion.model import Subregion
 
 
-class ItemRepository(ArrayRepository, SearchRepository, Repository):
+class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
 
     @classmethod
@@ -158,8 +158,7 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
 
         if is_full_scan:
             # Упрощенный SQL для пустой строки поиска (оставляем БЕЗ ИЗМЕНЕНИЙ)
-            query_sql = text(
-                """
+            query_sql = text("""
                         WITH scored_items AS (
                             SELECT i.id,
                                    1.00000000::numeric as score
@@ -181,8 +180,7 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                         UNION ALL
                         SELECT * FROM ranked_items WHERE rn % :limit = 1 AND rn > 1
                         ORDER BY score DESC, id
-                    """
-            )
+                    """)
             params = {
                 "limit": limit,
                 "total_needed": total_needed,
@@ -209,8 +207,7 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                         AND lower(i.search_content) LIKE :like_term
                     """
 
-            query_sql = text(
-                f"""
+            query_sql = text(f"""
                         WITH scored_items AS (
                             SELECT i.id,
                                    {score_select}
@@ -234,8 +231,7 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
                         UNION ALL
                         SELECT * FROM ranked_items WHERE rn % :limit = 1 AND rn > 1
                         ORDER BY score DESC, id DESC
-                    """
-            )
+                    """)
 
             params = {
                 "fts_query": query_data.fts_query,
@@ -321,16 +317,14 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         УДАЛИТЬ после импорта
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
-        stmt = text(
-            """  SELECT i.id, i.image_id, concat(d.title, ', ', d.subtitle)
+        stmt = text("""  SELECT i.id, i.image_id, concat(d.title, ', ', d.subtitle)
                     FROM items AS i
                     JOIN drinks AS d ON i.drink_id = d.id
                     WHERE i.image_id != '69be8dcf9d1415cddd3420d8'
                     AND (i.seaweed_fids IS NULL OR array_length(i.seaweed_fids, 1)
                     IS NULL OR array_length(i.seaweed_fids, 1) = 0)
                     ORDER BY id;
-                """
-        )
+                """)
         result = await session.execute(stmt)
         items_list = result.mappings().all()
         return items_list
@@ -342,14 +336,12 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         УДАЛИТЬ после импорта
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
-        stmt = text(
-            """  SELECT i.id, i.seaweed_fids[1]
+        stmt = text("""  SELECT i.id, i.seaweed_fids[1]
                          FROM items AS i
                          JOIN drinks AS d ON i.drink_id = d.id
                          WHERE array_length(i.seaweed_fids, 1) IS NOT NULL
                          ORDER BY id;
-                    """
-        )
+                    """)
         result = await session.execute(stmt)
         items_list = result.mappings().all()
         # id, fid
@@ -362,16 +354,14 @@ class ItemRepository(ArrayRepository, SearchRepository, Repository):
         для записи webp (seaweed_fids[1][2] заполнен
         """
         # query = select(Item).options(selectinload(Item.drink)).where(Item.image_id != '69be8dcf9d1415cddd3420d8')
-        stmt = text(
-            """
+        stmt = text("""
                 SELECT i.id, i.image_id, concat(d.title, ', ', d.subtitle)
                 FROM items AS i
                 JOIN drinks AS d ON i.drink_id = d.id
                 WHERE i.image_id != '69be8dcf9d1415cddd3420d8'
                 AND array_length(i.seaweed_fids, 1) = 2
                 ORDER BY id LIMIT 40;
-            """
-        )
+            """)
         result = await session.execute(stmt)
         items_list = result.mappings().all()
         # id, fid

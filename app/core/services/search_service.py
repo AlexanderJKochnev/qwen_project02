@@ -2,11 +2,13 @@
 """
 базовый класс для полнотекстового поиска
 """
+
 from fastapi import Request
 from typing import NamedTuple, Optional
-from app.core.repositories.search_repository import SearchRepository
+from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 
 
@@ -120,3 +122,23 @@ class SearchService:
                 next_cursor = matching_ids[-1]
 
         return {"ids": matching_ids, "next_cursor": next_cursor}
+
+
+class SearchCHService:
+    """
+    класс для нечеткого поиска по инвертированному индексу в ClickHouse
+    1. initial mass load
+    2. single update
+    3. search request
+    """
+
+    @classmethod
+    async def init_insert(
+        cls, model: ModelType, repository: SearchCHRepository, session: AsyncSession
+    ):
+        """
+        массовое добавление записей в таблицу default.fuzze_search
+        search_field = "search_content"
+        """
+        result = await repository.init_insert(model, session)
+        return result

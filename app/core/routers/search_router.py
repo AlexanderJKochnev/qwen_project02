@@ -73,3 +73,39 @@ class SearchRouter:
             search_str, limit, last_id, repository, model, session
         )
         return search_result
+
+
+class SearchCHRouter:
+    """
+    ставить перед BaseRouter
+    mixin for base router. not for one alone using
+    thus it have follows:
+    self.model = model
+    self.repo = get_repo(model)
+    self.service: TService = get_service(model)
+    1. initial mass load
+    2. single update
+    3. search request
+    """
+
+    search_field = "search_content"
+
+    def setup_routes(self):
+        self.router.add_api_route(
+            "/ch_search/search",
+            self.init_insert,
+            methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
+
+        # ---ниже подтягиваются остальные маршруты из базового роутера---
+        next_method = getattr(super(), "setup_routes", None)
+        if next_method:
+            next_method()
+
+    async def init_insert(
+        self, request: Request, session: AsyncSession = Depends(get_db)
+    ):
+        model = self.model
+        result = self.service.init_insert(model, self.repo, session)
+        return {"total_count": result}
