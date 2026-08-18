@@ -220,6 +220,7 @@ class SearchCHService:
     @classmethod
     async def search_fuzzy(
         cls,
+        request: Request,
         search_phrase: str,
         model: ModelType,
         ch_repo_factory: ClickHouseRepositoryFactory,
