@@ -247,7 +247,7 @@ class SearchCHService:
         like_conditions = [f"search_content LIKE '%{w['original']}%'" for w in words]
 
         sql_step1 = f"""
-            SELECT id, 0 AS total_distance
+            SELECT id, search_content, 0 AS total_distance
             FROM default.{table_name} FINAL
             WHERE {" AND ".join(like_conditions)}
             LIMIT {current_limit}
@@ -277,7 +277,7 @@ class SearchCHService:
         max_allowed_total_lev = sum(w["max_edit"] for w in words)
 
         sql_step2 = f"""
-            SELECT id, ({total_lev_formula}) AS total_distance
+            SELECT id, search_content, ({total_lev_formula}) AS total_distance
             FROM default.{table_name} FINAL
             WHERE {" AND ".join(core_conditions)}
               AND total_distance <= {max_allowed_total_lev}
@@ -304,7 +304,7 @@ class SearchCHService:
         for w in words:
             single_lev = f"arrayMin(arrayMap(w -> editDistance(w, '{w['original']}'), splitByNonAlpha(lower(search_content))))"
             q = f"""
-                SELECT id, ({single_lev}) AS total_distance
+                SELECT id, search_content, ({single_lev}) AS total_distance
                 FROM default.{table_name} FINAL
                 WHERE search_content LIKE '%{w['core']}%'
                   AND total_distance <= {w['max_edit']}
@@ -312,7 +312,7 @@ class SearchCHService:
             step3_queries.append(q)
 
         sql_step3 = f"""
-            SELECT id, search_content, total_distance
+            SELECT id, search_content, search_content, total_distance
             FROM ({ " UNION DISTINCT ".join(step3_queries) })
             ORDER BY total_distance ASC
             LIMIT {current_limit}
