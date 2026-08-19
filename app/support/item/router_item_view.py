@@ -239,6 +239,7 @@ class ItemViewRouter:
             description="Поисковый запрос "
             "(при отсутствии значения - выдает все записи?)",
         ),
+        ch_repo_factory=Depends(get_clickhouse_repository_factory),
         session: AsyncSession = Depends(get_db),
         lang: str = Query("en", description="язык"),
         limit: int = (
@@ -249,7 +250,7 @@ class ItemViewRouter:
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
         result = await self.service.execute_smart_search(
-            request, search_str, session, lang, limit
+            request, search_str, ch_repo_factory, session, lang, limit
         )
         return orresponse(result)
 

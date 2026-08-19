@@ -127,10 +127,12 @@ class SearchCHRouter:
         request: Request,
         search: str = Query(..., description="поисковый запрос, допускаются опечатки"),
         ch_repo_factory=Depends(get_clickhouse_repository_factory),
-        session: AsyncSession = Depends(get_db),
+        # session: AsyncSession = Depends(get_db),
+        limit: int = 10,
     ):
         model = self.model
         service: SearchCHService = self.service
-        result = await service.search_fuzzy(request, search, model, ch_repo_factory)
-        print(result, "==============")
+        result = await service.search_fuzzy(
+            request, search, model, ch_repo_factory, limit
+        )
         return result

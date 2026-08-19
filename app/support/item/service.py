@@ -14,7 +14,10 @@ from sqlalchemy.orm import selectinload
 from app.core.config.database.seaweed_async import SeaweedFSManager
 
 # from app.core.schemas.base import PaginatedResponse
-from app.core.repositories.clickhouse_repository import ClickHouseRepository
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchCHService, SearchService
@@ -444,11 +447,17 @@ class ItemService(
 
     @classmethod
     async def execute_smart_search(
-        cls, request, query: str, session: AsyncSession, lang: str, limit: int = 20
+        cls,
+        request,
+        query: str,
+        ch_repo_factory: ClickHouseRepositoryFactory,
+        session: AsyncSession,
+        lang: str,
+        limit: int = 20,
     ) -> List[dict]:
         if not query:
             return []
-        # получение списка
+        # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
         ids: list = await cls.search_items(
             request, query, limit, cls.repository, cls.model, session
         )

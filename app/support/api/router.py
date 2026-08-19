@@ -18,6 +18,7 @@ from app.core.utils.common_utils import back_to_the_future, delta_data
 # from app.core.services.seaweed_service import SeaweedsService
 # from app.core.utils.io_utils import ResponseStreaming
 from app.core.utils.pydantic_utils import orresponse
+from app.dependencies import get_clickhouse_repository_factory
 
 # from app.support.item.schemas import ItemApi
 from app.support.api.service import ApiService
@@ -202,17 +203,19 @@ class ApiRouter(ItemRouter):
         self,
         request: Request,
         search: str = Query(None, description="Поисковый запрос"),
+        ch_repo_factory=Depends(get_clickhouse_repository_factory),
         session: AsyncSession = Depends(get_db),
+        limit: int = 20,
     ):
         """
         поисковый запрос по хэш индексу
         """
         try:
-            limit = 20
+            # limit = 20
             service = ApiService
             # repository = ItemRepository
             response = await service.execute_smart_search(
-                request, search, session, limit
+                request, search, ch_repo_factory, session, limit
             )
             return orresponse(response)
         except Exception as e:

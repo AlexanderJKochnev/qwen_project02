@@ -5,6 +5,8 @@ from fastapi import HTTPException, Request
 from typing import List, Dict, Any
 from datetime import datetime
 
+from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+
 # from sqlalchemy.sql.elements import Label
 # from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
@@ -232,15 +234,21 @@ class ApiService(ItemService):
         cls,
         request: Request,
         query: str,
+        ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
         lang: str,  # заглушка для совместимости с родителем
         limit: int = 20,
     ):
         default_image_id = get_default_image(request, 1)
-        # список id (поисковый запрос там же чистится
+        # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
+        ids: list = await cls.search_fuzzy(
+            request, query, cls.model, ch_repo_factory, limit
+        )
+        """
         ids: list = await cls.search_items(
             request, query, limit, cls.repository, cls.model, session
         )
+        """
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(
             ids, cls.model, session
         )

@@ -139,8 +139,6 @@ class SearchCHService:
     3. search request
     """
 
-    limit = 10
-
     @staticmethod
     async def prepare_ch_repo(
         model: ModelType, ch_repo_factory: ClickHouseRepositoryFactory
@@ -176,7 +174,7 @@ class SearchCHService:
         """
         # Очищаем от мусора и разбиваем по пробелам, замена апокрифических знаков
         raw_words: list = tokenized_string(search_phrase).split()
-        logger.warning(raw_words)
+        # logger.warning(raw_words)
         prepared = []
         for word in raw_words:
             # Стоп-слова короче 2 символов (предлоги) пропускаем, если есть другие слова
@@ -224,6 +222,7 @@ class SearchCHService:
         search_phrase: str,
         model: ModelType,
         ch_repo_factory: ClickHouseRepositoryFactory,
+        limit: int = 10,
     ) -> List:
         """
         поиск по clickhouse inverted index
@@ -243,7 +242,7 @@ class SearchCHService:
         # =====================================================================
         # ШАГ 1: Точные совпадения всех слов (Индекс на максимуме)
         # =====================================================================
-        current_limit = cls.limit - len(results)
+        current_limit = limit - len(results)
         like_conditions = [f"search_content LIKE '%{w['original']}%'" for w in words]
 
         sql_step1 = f"""
@@ -259,14 +258,14 @@ class SearchCHService:
                 seen_ids.add(row["id"])
                 results.append(row)
 
-        if len(results) >= cls.limit:
-            res = [x.get("id") for x in results[: cls.limit]]
+        if len(results) >= limit:
+            res = [x.get("id") for x in results[:limit]]
             return res
 
         # =====================================================================
         # ШАГ 2: Все слова присутствуют, но в них допущены опечатки
         # =====================================================================
-        current_limit = cls.limit - len(results)
+        current_limit = limit - len(results)
         core_conditions = [f"search_content LIKE '%{w['core']}%'" for w in words]
 
         lev_arrays = [
@@ -291,14 +290,14 @@ class SearchCHService:
                 seen_ids.add(row["id"])
                 results.append(row)
 
-        if len(results) >= cls.limit or len(words) == 1:
-            res = [x.get("id") for x in results[: cls.limit]]
+        if len(results) >= limit or len(words) == 1:
+            res = [x.get("id") for x in results[:limit]]
             return res
 
         # =====================================================================
         # ШАГ 3: Выпадение слов (Частичные совпадения)
         # =====================================================================
-        current_limit = cls.limit - len(results)
+        current_limit = limit - len(results)
 
         step3_queries = []
         for w in words:
@@ -324,5 +323,5 @@ class SearchCHService:
                 seen_ids.add(row["id"])
                 results.append(row)
 
-        res = [x.get("id") for x in results[: cls.limit]]
+        res = [x.get("id") for x in results[:limit]]
         return res
