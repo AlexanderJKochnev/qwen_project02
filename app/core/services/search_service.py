@@ -174,7 +174,6 @@ class SearchCHService:
         """
         # Очищаем от мусора и разбиваем по пробелам, замена апокрифических знаков
         raw_words: list = tokenized_string(search_phrase).split()
-        # logger.warning(raw_words)
         prepared = []
         for word in raw_words:
             # Стоп-слова короче 2 символов (предлоги) пропускаем, если есть другие слова
@@ -256,7 +255,6 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step1: {[x.get("id") for x in results[:limit]]}")
         if len(results) >= limit:
             res = [x.get("id") for x in results[:limit]]
             return res
@@ -288,7 +286,6 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step2: {[x.get("id") for x in results[:limit]]}")
         if len(results) >= limit or len(words) == 1:
             res = [x.get("id") for x in results[:limit]]
             return res
@@ -318,12 +315,10 @@ class SearchCHService:
                 total_distance ASC
             LIMIT {current_limit}
         """
-        logger.warning(sql_step3)
         step3_rows = await ch_repo.run_raw_sql(sql_step3)
         for row in step3_rows:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step1: {[x.get("id") for x in results[:limit]]}")
         res = [x.get("id") for x in results[:limit]]
         return res
