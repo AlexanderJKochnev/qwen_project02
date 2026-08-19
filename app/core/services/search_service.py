@@ -257,7 +257,7 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-
+        logger.warning(f"step1: {results}")
         if len(results) >= limit:
             res = [x.get("id") for x in results[:limit]]
             return res
@@ -289,7 +289,7 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-
+        logger.warning(f"step2: {results}")
         if len(results) >= limit or len(words) == 1:
             res = [x.get("id") for x in results[:limit]]
             return res
@@ -322,6 +322,6 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-
+        logger.warning(f"step3: {results}")
         res = [x.get("id") for x in results[:limit]]
         return res
