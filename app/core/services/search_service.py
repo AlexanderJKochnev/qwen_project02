@@ -310,9 +310,12 @@ class SearchCHService:
             step3_queries.append(q)
 
         sql_step3 = f"""
-            SELECT id, search_content, search_content, total_distance
-            FROM ({ " UNION DISTINCT ".join(step3_queries) })
-            ORDER BY total_distance ASC
+            SELECT id, min(total_distance) AS total_distance, count() AS id_count
+            FROM ({ " UNION ALL ".join(step3_queries) })
+            GROUP BY id
+            ORDER BY
+                id_count DESC,
+                total_distance ASC
             LIMIT {current_limit}
         """
         logger.warning(sql_step3)
