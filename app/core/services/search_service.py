@@ -251,7 +251,6 @@ class SearchCHService:
             WHERE {" AND ".join(like_conditions)}
             LIMIT {current_limit}
         """
-        logger.warning(sql_step1)
         step1_rows = await ch_repo.run_raw_sql(sql_step1)
         for row in step1_rows:
             if row["id"] not in seen_ids:
@@ -289,7 +288,7 @@ class SearchCHService:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step2: {results}")
+        logger.warning(f"step2: {[x.get("id") for x in results[:limit]]}")
         if len(results) >= limit or len(words) == 1:
             res = [x.get("id") for x in results[:limit]]
             return res
@@ -316,12 +315,12 @@ class SearchCHService:
             ORDER BY total_distance ASC
             LIMIT {current_limit}
         """
-
+        logger.warning(sql_step3)
         step3_rows = await ch_repo.run_raw_sql(sql_step3)
         for row in step3_rows:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step3: {results}")
+        logger.warning(f"step1: {[x.get("id") for x in results[:limit]]}")
         res = [x.get("id") for x in results[:limit]]
         return res
