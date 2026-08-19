@@ -251,13 +251,13 @@ class SearchCHService:
             WHERE {" AND ".join(like_conditions)}
             LIMIT {current_limit}
         """
-
+        logger.warning(sql_step1)
         step1_rows = await ch_repo.run_raw_sql(sql_step1)
         for row in step1_rows:
             if row["id"] not in seen_ids:
                 seen_ids.add(row["id"])
                 results.append(row)
-        logger.warning(f"step1: {results}")
+        logger.warning(f"step1: {[x.get("id") for x in results[:limit]]}")
         if len(results) >= limit:
             res = [x.get("id") for x in results[:limit]]
             return res
