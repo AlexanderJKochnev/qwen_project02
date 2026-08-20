@@ -209,3 +209,50 @@ class SearchCHRepository:
             chunk.clear()
         print(f"Отправлено в ClickHouse: {total_count} строк... импорт завершен")
         return total_count
+
+    @classmethod
+    async def update_insert(
+        cls,
+        model: ModelType,
+        ch_repo: ClickHouseRepository,
+        session: AsyncSession,
+        ids: list,
+    ):
+        """
+        обновление данных таблицы в clickhouse
+        ids - список ids
+        """
+        # 0. колонки таблицы ch
+        columns = ["id", "search_content", "updated_at"]
+        # 1. получение данных из postgresql
+        query = text(f"""SELECT id, search_content, updated_at
+                    FROM {model.__tablename__}
+                    WHERE id IN (SELECT unnest(:ids))
+                """).bindparams(ids=ids).execution_options(yield_per=cls.CHUNK_SIZE)
+        result_stream = await session.stream(query)
+
+        chunk = []
+        total_count = 0
+        # 2. Асинхронно читаем строки из Postgres кусками по CHUNK_SIZE
+        async for partition in result_stream.partitions(cls.CHUNK_SIZE):
+            # Превращаем строку Postgres в кортеж для ClickHouse
+            # Если updated_at в Postgres может быть None, подставляем текущее время
+            chunk = [
+                (row.id, row.search_content, row.updated_at or datetime.now())
+                for row in partition
+            ]
+
+            if not chunk:
+                continue
+            # 3. отправляем chunk в ClickHouse
+            result = await ch_repo.bulk_insert2(chunk, columns)
+            if not result:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"ошибка добавления записей в таблицу {ch_repo.table_name}",
+                )
+            total_count += len(chunk)
+            print(f"Отправлено в ClickHouse: {total_count} строк...")
+            chunk.clear()
+        print(f"Отправлено в ClickHouse: {total_count} строк... импорт завершен")
+        return total_count
