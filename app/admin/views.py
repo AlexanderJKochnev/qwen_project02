@@ -125,7 +125,6 @@ class ModelView(CoreModelView):
                         if fids:
                             images_fids[fid_index] = fids
             else:
-                logger.warning(f"{name}: {value}")
                 setattr(obj, name, value)
             if images_fids:
                 logger.warning(f"{image_field}: {images_fids}")
