@@ -94,7 +94,7 @@ class HandBooksFieldsCore:
                         StringField(
                             f"{field}{lang}",
                             label=f"{field}{lang}".capitalize(),
-                            required=required,
+                            required=required if field not in ["subtitle"] else False,
                             searchable=True,
                             orderable=True,
                         )
