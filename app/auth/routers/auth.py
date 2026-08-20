@@ -1,6 +1,9 @@
 # app/auth/routers/auth.py
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from httpx import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.database.db_async import get_db
 from app.auth.schemas import Token
@@ -18,9 +21,15 @@ user_repo = UserRepository()
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
+    request: Request,
+    x_device_hash: Annotated[
+        str,
+        Header(..., description="Уникальный идентификатор устройства от FingerprintJS"),
+    ],
     form_data: OAuth2PasswordRequestForm = Depends(),
     session: AsyncSession = Depends(get_db),
 ):
+    print(f'{x_device_hash=}')
     user = await user_repo.authenticate(form_data.username, form_data.password, session)
     if not user:
         raise HTTPException(
