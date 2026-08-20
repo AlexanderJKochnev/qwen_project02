@@ -1,9 +1,8 @@
 # app/auth/routers/auth.py
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
-from httpx import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.database.db_async import get_db
 from app.auth.schemas import Token
