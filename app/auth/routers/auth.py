@@ -29,7 +29,7 @@ async def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
     session: AsyncSession = Depends(get_db),
 ):
-    print(f'{x_device_hash=}')
+    print(f"{x_device_hash=}")
     user = await user_repo.authenticate(form_data.username, form_data.password, session)
     if not user:
         raise HTTPException(

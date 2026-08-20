@@ -22,14 +22,15 @@ class User(Base):
     delete_time: Mapped[Optional[datetime]] = mapped_column(
         DateTime, nullable=True, default=None
     )
-    devices = relationship(
-        "Device", back_populates="user", cascade="all, delete-orphan", lazy="select"
-    )
+    # devices = relationship(
+    #     "Device", back_populates="user", cascade="all, delete-orphan", lazy="select"
+    # )
 
     def __repr__(self):
         return f"<User(id={self.id}, username='{self.username}')>"
 
 
+"""
 class Device(Base):
     __tablename__ = "devices"
     user_id: Mapped[int] = mapped_column(
@@ -48,7 +49,7 @@ class Device(Base):
 
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-
+"""
 
 """
 CREATE TABLE devices (
