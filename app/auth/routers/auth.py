@@ -22,14 +22,14 @@ user_repo = UserRepository()
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
     request: Request,
-    x_device_hash: Annotated[
-        str,
-        Header(..., description="Уникальный идентификатор устройства от FingerprintJS"),
-    ],
+    # x_device_hash: Annotated[
+    #     str,
+    #     Header(..., description="Уникальный идентификатор устройства от FingerprintJS"),
+    # ],
     form_data: OAuth2PasswordRequestForm = Depends(),
     session: AsyncSession = Depends(get_db),
 ):
-    print(f"{x_device_hash=}")
+    # print(f"{x_device_hash=}")
     user = await user_repo.authenticate(form_data.username, form_data.password, session)
     if not user:
         raise HTTPException(
