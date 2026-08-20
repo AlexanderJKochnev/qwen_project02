@@ -864,6 +864,7 @@ class DrinkView(ModelView):
             exclude_from_list=True,
             exclude_from_detail=True,
             exclude_from_create=True,
+            exclude_from_edit=True
         ),
         HasMany(
             "foods",
