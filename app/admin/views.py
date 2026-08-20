@@ -863,6 +863,8 @@ class DrinkView(ModelView):
             identity="drink_food",  # Должно совпадать с identity у DrinkFoodView
             label="Связи с едой",
             exclude_from_list=True,
+            exclude_from_detail=True,
+            exclude_from_create=True,
         ),
         HasMany(
             "foods",
