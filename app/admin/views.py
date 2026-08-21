@@ -185,7 +185,7 @@ class UserAdminView(ModelView):
         IntegerField("id", label="ID"),
         StringField("username", label="Имя пользователя", required=True),
         StringField("email", label="Email"),
-        PasswordField("hashed_password", label="Пароль", exclude_from_list=True),
+        # PasswordField("hashed_password", label="Пароль", exclude_from_list=True),
         BooleanField("is_active", label="Активен"),
         BooleanField("is_superuser", label="Суперпользователь"),
         DateTimeField("delete_time", label="Дата удаления"),

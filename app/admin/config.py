@@ -259,9 +259,9 @@ def setup_starlette_admin(app: FastAPI, async_engine) -> Admin:
         parent_app=app,
     )
 
-    admin.add_view(
-        UserAdminView(User, identity="user", label="Пользователи", parent_app=app)
-    )
+    # admin.add_view(
+    #     UserAdminView(User, identity="user", label="Пользователи", parent_app=app)
+    # )
     # admin.add_view(SomeView(TranslateHelper, identity="translatehelper", label="Словарь"))
     admin.add_view(
         SourceView(Source, identity="source", label="Источники данных", parent_app=app)
