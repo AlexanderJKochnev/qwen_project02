@@ -417,10 +417,6 @@ class Background:
             if ids:
                 logger.warning(f"tail of cycle is {len(ids)}")
                 await image_processing()
-            from app.core.utils.common_utils import jprint
-
-            jprint(updates)
-            logger.warning("-----------------------------")
             # add to clickhouse
             if click_meta:
                 await click_repo.bulk_insert(click_meta)

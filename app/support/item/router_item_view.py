@@ -300,7 +300,6 @@ class ItemViewRouter:
             data_dict["drink_action"] = "update"
             from app.core.utils.common_utils import jprint
 
-            jprint(data_dict)
             # 0. обработка изображения.
             if image_id := data_dict.get("image_id"):
                 pass
@@ -310,7 +309,6 @@ class ItemViewRouter:
                     image_dict = await image_service.upload_image(
                         file, description=data_dict.get("title")
                     )
-                    # jprint(image_dict)
                     data_dict["image_id"] = image_dict.get("id")
                     # data_dict['image_path'] = image_dict.get('filename')
             item_drink_data = ItemUpdatePreact(**data_dict)

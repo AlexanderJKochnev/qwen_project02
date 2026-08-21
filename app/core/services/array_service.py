@@ -11,7 +11,6 @@ from app.core.types import ModelType
 from app.core.repositories.array_repository import ArrayRepository, SetArrayRepository
 from app.core.services.seaweed_service import SeaweedsService
 from app.core.utils.alchemy_utils import has_column
-from app.core.utils.common_utils import jprint
 from app.core.utils.io_utils import get_font_list
 from app.core.utils.pillow_generator import (
     TextConfig,
@@ -315,7 +314,6 @@ class ArrayService:
             "display_name", f"{drink_dict.get('title')} {drink_dict.get('subtitle')}"
         )
         # get back color
-        jprint(drink_dict)
         if subcategory := drink_dict.get("subcategory"):
             category: dict = subcategory.get("category")
             background_color = subcategory.get(

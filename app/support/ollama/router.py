@@ -150,7 +150,7 @@ class OllamaRouter(BaseRouter):
                 )
             error = "база данных ll моделей не может синхронизироваться с реально загруженными ll моделямии"
             logger.error(error)
-            jprint(resp)
+            # jprint(resp)
             raise Exception(error)
         except Exception as e:
             raise HTTPException(status_code=501, detail=e)

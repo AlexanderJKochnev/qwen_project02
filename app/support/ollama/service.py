@@ -116,8 +116,6 @@ class OllamaService(Service):
             source: str = writer.format(**kwargs)
             prompt_dict.update(preset_dict)
             payload = build_ollama_payload(prompt_dict, source, llmodel, "generate")
-            # from app.core.utils.common_utils import jprint
-            # jprint(payload)
             response = await llm_repository.get_translate(payload)
             total_duration_ns = response.get("total_duration")
             tmp: dict = {
@@ -186,8 +184,6 @@ class OllamaService(Service):
             payload: dict = build_ollama_payload(
                 prompt_dict, source, llmodel, "generate"
             )
-            # from app.core.utils.common_utils import jprint
-            # jprint(payload)
             response = await llm_repository.get_translate(payload)
             initial_text = response.get("response")
             duration: list = []

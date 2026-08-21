@@ -296,7 +296,6 @@ class VllmRouter(LightRouter):
             expert_system=expert_system_prompt,
             session=session,
         )
-        # jprint(data)
         response = await self.service.handbook_translate(
             session_factory=DatabaseManager.session_maker,
             translation_service=translation_service,
@@ -325,7 +324,7 @@ class VllmRouter(LightRouter):
             d=data,
             background_tasks=background_tasks,
         )
-        jprint(response)
+        jprint(response)  # test purpose
         return res
 
     async def drink_translate(
@@ -369,7 +368,6 @@ class VllmRouter(LightRouter):
             expert_user=expert_user_prompt,
             session=session,
         )
-        # jprint(data)
         await self.service.handbook_translate(
             session_factory=DatabaseManager.session_maker,
             translation_service=translation_service,

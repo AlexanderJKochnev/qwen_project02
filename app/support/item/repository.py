@@ -102,9 +102,6 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             query = cls.get_query(model).where(model.id == id)
             result = await session.execute(query)
             item = result.scalar_one_or_none()
-            # from app.core.utils.common_utils import jprint
-            # jprint(item.to_dict())
-            # print('--------------------------')
             if not item:
                 return None
             return item

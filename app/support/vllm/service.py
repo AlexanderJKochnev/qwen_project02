@@ -718,9 +718,6 @@ class VLLMService:
         evaluated: List[dict] = await translation_service.evaluate_translations_batch(
             result, dataclass
         )
-        logger.warning("--------evaluated-----------")
-        jprint(evaluated)
-        logger.warning("--------END evaluated-------")
         # 4.2. extend error list
         # evaluated.get('errors') = [['Moutere', 'Моттера (Moutere)', 'Моттера']]
         err = [errors for item in evaluated if (errors := item.get("errors"))]
@@ -866,7 +863,6 @@ class TranslateHelperService(SetArrayService, Service):
         # 1 список моделей/полей origin/dest {model: (field, field)
         localized_fields = settings.FIELDS_LOCALIZED
         response = get_models_with_columns(localized_fields)  # ищет языковые поля
-        jprint(response)
         # 2 цикл по списку 1
         # 2.1. выборка записей по origin.icontaint(word)
         # 2.2. перевод с подсказками
