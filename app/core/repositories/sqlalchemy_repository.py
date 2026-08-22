@@ -62,6 +62,7 @@ class RepositoryMeta(ABCMeta):
 class Repository(Background, metaclass=RepositoryMeta):
     __abstract__ = True
     model: ModelType
+    chunk: int = settings.PG_CHUNK
 
     @staticmethod
     def get_related_model(model: ModelType):
@@ -322,6 +323,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         await session.flush()
 
     @classmethod
+    async def bulk_update_new(cls, updates: List[Dict], session: AsyncSession):
+        """
+        массовое обновление записей:
+        на входе
+        updates:  список словарей поле: значение, обязательно должен содержать id
+        model: обновляемая модель
+        """
+        if not updates:
+            logger.info("there is nothing to update")
+            return
+
+    @classmethod
     async def patch(
         cls, obj: ModelType, data: Dict[str, Any], session: AsyncSession
     ) -> Union[ModelType, dict, None]:
@@ -483,6 +496,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         Запрос с загрузкой связей и пагинацией
         return Tuple[List[instances], int]
         """
+        logger.warning(f'{cls.model.__tablename__=}. {cls.chunk=} ')
         stmt = cls.get_query(model)
         if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)

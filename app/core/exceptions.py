@@ -10,6 +10,13 @@ class AppBaseException(Exception):
         self.status_code = status_code
 
 
+class BulkUpdateError(Exception):
+    """Кастомное исключение для ошибок массового обновления"""
+    def __init__(self):
+        self.message = "Bulk Update Error"
+        self.status_code = 505
+
+
 """
     # repository.py
     def get_user(id: int):

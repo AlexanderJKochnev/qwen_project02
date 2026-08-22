@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int = 5432
     POSTGRES_HOST: str = "wine_host"
     DB_ECHO_LOG: int = 0
+    # размер чанка для массовых операций
+    PG_CHUNK: int = 1000
 
     # === ADMINER === ДЛЯ ОТЛАДКИ - УДАЛИТЬ В PRODUCTION
     ADMINER_PORTS: str = "8092:8080"

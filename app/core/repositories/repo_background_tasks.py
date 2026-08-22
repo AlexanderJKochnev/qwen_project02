@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import ClickHouseRepository
+from app.core.repositories.search_repository import SearchCHRepository
 from app.core.utils.backgound_tasks import background_unique
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
@@ -29,7 +30,6 @@ class Background:
                 extract_text_optimized:     Извлечение текста из словаря
                 tokenized_string            Нормализация текста
             _bulk_update_items:     Сохранение результата
-            _bulk_upsert_wordhash:  Сохранение word hash
     """
 
     @classmethod
@@ -176,7 +176,10 @@ class Background:
 
             # Даем время другим задачам
             await asyncio.sleep(0.01)
-
+        # Обновление индекса в clickhouse
+        ch_repo = SearchCHRepository()
+        model = get_model_by_name("Item")
+        ch_count = await ch_repo.update_insert(model, ch_repo, session, ids)
         # Финальный лог
         elapsed = asyncio.get_event_loop().time() - start_time
         logger.success(
