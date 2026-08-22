@@ -1,20 +1,22 @@
 # app/support/parser/repository.py
 
 from sqlalchemy import func, select
-from sqlalchemy.sql.functions import count
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.sql.functions import count
+
+from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.routers.base import delta
-from app.core.repositories.sqlalchemy_repository import ModelType, Repository
-from app.support.parser.model import Code, Image, Name, Rawdata, Registry, Status
 from app.core.utils.common_utils import search_local
+from app.support.parser.model import Code, Image, Name, Rawdata, Registry, Status
 
 
 class RegistryRepository(Repository):
     model = Registry
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
+        model = cls.model
         return select(model).options(selectinload(model.status))
 
 
@@ -22,7 +24,8 @@ class CodeRepository(Repository):
     model = Code
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
+        model = cls.model
         return select(model).options(
             selectinload(model.registry).selectinload(Registry.status),
             selectinload(model.status),
@@ -33,8 +36,9 @@ class NameRepository(Repository):
     model = Name
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
+        model = cls.model
         return select(model).options(
             selectinload(model.code).selectinload(Code.status),
             selectinload(model.status),
@@ -45,8 +49,9 @@ class ImageRepository(Repository):
     model = Image
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
+        model = cls.model
         return select(model).options(
             selectinload(model.name).options(
                 selectinload(Name.status),
@@ -73,7 +78,6 @@ class RawdataRepository(Repository):
     async def search_fts(
         cls,
         search_str: str,
-        model: ModelType,
         session: AsyncSession,
         skip: int = None,
         limit: int = None,
@@ -81,9 +85,10 @@ class RawdataRepository(Repository):
         """
         полнотекстовый поиск с постарничным выводом
         """
+        model = cls.model
         if search_str is None or search_str.strip() == "":
             # Если search_str пустой, возвращаем все записи с пагинацией
-            items, total = await cls.get_all(delta, skip, limit, model, session)
+            items, total = await cls.get_all(delta, skip, limit, session)
             return items, total
         # определяем язык запроса
         lang = search_local(search_str)

@@ -1,5 +1,9 @@
-# app/support/producer/repository.py
-# from sqlalchemy import select, exists
+# app.support.producer.repository.py
+
+"""
+    producer section
+"""
+
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, load_only
 
@@ -31,20 +35,18 @@ class ProducerRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: Producer):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(Producer).options(joinedload(Producer.producertitle))
 
     @classmethod
-    def get_short_query(
-        cls, model: Producer, field1: tuple = ("id", "name", "producertitle_id")
-    ):
+    def get_short_query(cls, field1: tuple = ("id", "name", "producertitle_id")):
         """
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
-
+        model = cls.model
         fields = get_field_list(model, starts=field1)
         # subcat = get_field_list(ProducerTitle, starts=field1)
         return select(model).options(load_only(*fields))

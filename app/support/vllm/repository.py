@@ -34,7 +34,7 @@ class TranslateRawDataRepository(Repository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         """Добавляем загрузку связи с relationships
         Обратить внимание! для последовательной загрузки использовать точку.
         параллельно запятая
@@ -74,9 +74,9 @@ class TranslateHelperRepository(Repository):
 
     @classmethod
     async def create(
-        cls, obj: ModelType, model: ModelType, session: AsyncSession
+        cls, obj: ModelType, session: AsyncSession
     ) -> ModelType:
-        result = await super().create(obj, model, session)
+        result = await super().create(obj, session)
         await cls.refresh_corasick(session)
         return result
 
@@ -96,16 +96,17 @@ class TranslateHelperRepository(Repository):
 
     @classmethod
     async def bulk_create_no_return(
-        cls, data: List[Dict], model: ModelType, session: AsyncSession
+        cls, data: List[Dict], session: AsyncSession
     ) -> int:
-        result = await super().bulk_create_no_return(data, model, session)
+        result = await super().bulk_create_no_return(data, session)
         await cls.refresh_corasick(session)
         return result
 
     @classmethod
     async def search_all(
-        cls, search: str, model: ModelType, session: AsyncSession, limit: int = 20
+        cls, search: str, session: AsyncSession, limit: int = 20
     ) -> List:
+        model = cls.model
         stmt = select(model).where(TranslateHelper.word.icontains(search))
         """
         stmt = select(User).where(

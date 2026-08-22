@@ -21,7 +21,7 @@ class FoodRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(Food).options(
             selectinload(Food.drink_associations).joinedload(DrinkFood.drink)

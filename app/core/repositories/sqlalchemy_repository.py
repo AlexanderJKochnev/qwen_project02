@@ -1,4 +1,4 @@
-# app/core/repositories/sqlalchemy_repository.py
+# app.core.repositories.sqlalchemy_repository
 """
 переделать на ._mapping (.mappings().all()) (в результате словарь вместо объекта)
 get_all     result.mappings().all()

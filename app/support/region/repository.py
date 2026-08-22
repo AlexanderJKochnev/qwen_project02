@@ -20,20 +20,18 @@ class RegionRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(Region).options(joinedload(Region.country))
 
     @classmethod
-    def get_short_query(
-        cls, model: Region, field1: tuple = ("id", "name", "country_id")
-    ):
+    def get_short_query(cls, field1: tuple = ("id", "name", "country_id")):
         """
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
-
+        model = cls.model
         fields = get_field_list(model, starts=field1)
         subcat = get_field_list(Country, starts=field1)
         return select(model).options(

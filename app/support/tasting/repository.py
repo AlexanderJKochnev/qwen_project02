@@ -4,10 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.core.repositories.sqlalchemy_repository import HandbookRepository
-from app.core.types import ModelType
 from app.support import BaseIngredient, Body, Glassware, Scale, TastingNote
 from app.support.drink.model import Drink, DrinkBaseIngredient, DrinkTastingNote
 from app.support.item.model import Item
+
 
 # CategoryRepository = RepositoryFactory.get_repository(Category)
 # class CategoryRepository(Repository):
@@ -26,7 +26,7 @@ class BaseIngredientRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(BaseIngredient).options(
             selectinload(BaseIngredient.drink_associations).joinedload(
@@ -47,7 +47,7 @@ class TastingNoteRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(TastingNote).options(
             selectinload(TastingNote.drink_associations).joinedload(

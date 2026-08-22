@@ -74,15 +74,15 @@ from app.support.ollama.router import (
     WriterRuleRouter,
 )
 from app.support.parcel.router import ParcelRouter, SiteRouter
-from app.support.parser.router import (
-    CodeRouter,
-    # ImageRouter,
-    NameRouter,
-    OrchestratorRouter,
-    RawdataRouter,
-    RegistryRouter,
-    StatusRouter,
-)
+# from app.support.parser.router import (
+#     CodeRouter,
+#     # ImageRouter,
+#     NameRouter,
+#     OrchestratorRouter,
+#     RawdataRouter,
+#     RegistryRouter,
+#     StatusRouter,
+# )
 from app.support.producer.router import ProducerRouter, ProducerTitleRouter
 from app.support.region.router import RegionRouter
 from app.support.seaweeds.router import SeaweedDirectRouter, SeaweedsRouter
@@ -321,13 +321,6 @@ app.include_router(FoodRouter().router)
 app.include_router(SuperfoodRouter().router)
 app.include_router(VarietalRouter().router)
 app.include_router(SourceRouter().router)
-app.include_router(StatusRouter().router)
-app.include_router(CodeRouter().router)
-app.include_router(NameRouter().router)
-# app.include_router(ImageRouter().router)
-app.include_router(RawdataRouter().router)
-app.include_router(RegistryRouter().router)
-app.include_router(OrchestratorRouter().router)
 app.include_router(MergingRouter().router)
 app.include_router(ClickImportRouter().router)
 app.include_router(BaseIngredientRouter().router)

@@ -1,5 +1,5 @@
 # app/support/varietal/repository.py
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -35,18 +35,19 @@ class VarietalRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(cls.model).options(selectinload(Varietal.drink_associations))
         # return select(cls.model).options(selectinload(Varietal.drink_associations).joinedload(DrinkVarietal.drink))
 
     @classmethod
     async def get_by_ids(
-        cls, ids: Tuple[int], model: ModelType, session: AsyncSession
-    ) -> Optional[ModelType]:
+        cls, ids: Tuple[int], session: AsyncSession
+    ) -> Optional[List[ModelType]]:
         """
         get records by ids tuple
         """
+        model = cls.model
         stmt = select(model).where(model.id.in_(ids)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
@@ -59,7 +60,6 @@ class VarietalRepository(HandbookRepository):
         cls,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
@@ -67,6 +67,7 @@ class VarietalRepository(HandbookRepository):
         return Tuple[List[instances], int]
         """
         try:
+            model = cls.model
             stmt = select(model).order_by(model.id.asc())
             result = await cls.pagination(stmt, skip, limit, session)
             return result

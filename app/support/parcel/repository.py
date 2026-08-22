@@ -1,7 +1,7 @@
 # app.support.parcel.repository.py
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.orm import selectinload, joinedload, load_only
-from app.core.repositories.sqlalchemy_repository import HandbookRepository, ModelType
+from app.core.repositories.sqlalchemy_repository import HandbookRepository
 from app.core.utils.alchemy_utils import get_field_list
 from app.support import Country, Site, Drink, Item, Region, Subregion, Parcel
 
@@ -26,7 +26,7 @@ class SiteRepository(HandbookRepository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(Site).options(
             selectinload(Site.subregion)
@@ -37,7 +37,6 @@ class SiteRepository(HandbookRepository):
     @classmethod
     def get_short_query(
         cls,
-        model: Site,
         field1: tuple = ("id", "name", "country_id", "region_id", "subregion_id"),
     ):
         """
@@ -45,7 +44,7 @@ class SiteRepository(HandbookRepository):
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
-
+        model = cls.model
         fields = get_field_list(model, starts=field1)
         subcat = get_field_list(Country, starts=field1)
         tier3 = get_field_list(Region, starts=field1)

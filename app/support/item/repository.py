@@ -27,7 +27,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     model = Item
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         """создание запроса со связанными полями"""
         excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
         subquery = DrinkRepository.get_selectin()
@@ -37,20 +37,20 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return query
 
     @classmethod
-    def get_repr_query(cls, model: ModelType):
+    def get_repr_query(cls):
         """
         запроc для загрузки relationships полей испольуемых в query
         по умолчанию без них
         select(model).options(selectinload(model.drinks))
         """
-        return select(model).options(
+        return select(Item).options(
             selectinload(Item.drink).options(
                 load_only(Drink.display_name, Drink.title, Drink.subtitle)
             )
         )
 
     @classmethod
-    def get_query_for_list_view(cls, model: ModelType):
+    def get_query_for_list_view(cls):
         """
         get_query для запроса list_view - без varietals & foods
         """
@@ -75,14 +75,14 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
 
     @classmethod
     async def get_list_view(
-        cls, model: ModelType, session: AsyncSession, limit: int = 20
+        cls, session: AsyncSession, limit: int = 20
     ) -> List[ModelType]:
         """
         Получение списка элементов с плоскими полями для ListView
         почему не подходит core get_list?
         """
         try:
-            query = cls.get_query_for_list_view(model).order_by(model.id.asc())
+            query = cls.get_query_for_list_view(cls.model).order_by(cls.model.id.asc())
             if limit:
                 query = query.limit(limit)
             result = await session.execute(query)
@@ -95,10 +95,11 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
 
     @classmethod
     async def get_detail_view(
-        cls, id: int, model: ModelType, session: AsyncSession
+        cls, id: int, session: AsyncSession
     ) -> ModelType:
         """Получение детального представления элемента для DetailView"""
         try:
+            model = cls.model
             query = cls.get_query(model).where(model.id == id)
             result = await session.execute(query)
             item = result.scalar_one_or_none()
@@ -112,7 +113,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
 
     @classmethod
     async def get_list_view_page(
-        cls, skip: int, limit: int, model: ModelType, session: AsyncSession
+        cls, skip: int, limit: int, session: AsyncSession
     ):
         """Получение списка элементов с плоскими полями для ListView с пагинацией"""
         try:
@@ -291,12 +292,13 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
 
     @classmethod
     async def get_list_view_by_ids(
-        cls, ids: list, model: ModelType, session: AsyncSession
+        cls, ids: list, session: AsyncSession
     ):
         """
         получение списка элементов с плоскими полями для ListView
         по списку ids
         """
+        model = cls.model
         query = (
             cls.get_query_for_list_view(model)
             .where(model.id.in_(ids))
