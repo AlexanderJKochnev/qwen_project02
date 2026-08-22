@@ -209,9 +209,7 @@ class SearchCHService:
 
         search_field = "search_content"
         """
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
-            ch_repo_factory
-        )
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         result = await repository.init_insert(ch_repo, session)
         return result
 
