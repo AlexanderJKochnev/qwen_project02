@@ -23,6 +23,7 @@ from sqlalchemy import (
     RowMapping,
     select,
     Select,
+    text,
     update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
@@ -31,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
 from app.core.config.project_config import settings
-from app.core.exceptions import AppBaseException
+from app.core.exceptions import AppBaseException, BulkUpdateError
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
@@ -65,8 +66,9 @@ class Repository(Background, metaclass=RepositoryMeta):
     chunk: int = settings.PG_CHUNK
 
     @staticmethod
-    def get_related_model(model: ModelType):
+    def get_related_model(model):
         """
+        статический метод - модель передавать обязательно
         получение связанной модели
         """
         related_model_name = get_child(model)
@@ -79,12 +81,12 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_related_model_instances(
-        cls, id: int, model: ModelType, session: AsyncSession, add: bool = True
+        cls, id: int, session: AsyncSession, add: bool = True
     ) -> List[ModelType] | None:
         """
         получение связанных завписей из related model
-        РАЗОБРАТЬСЯ ЧТО ЭТО И ЗАЧЕМ
         """
+        model = cls.model
         related_model = cls.get_related_model(model)
         if not related_model:
             logger.warning(f"{model.__name__} no more related model")
@@ -128,32 +130,32 @@ class Repository(Background, metaclass=RepositoryMeta):
         ).scalar()
 
     @classmethod
-    def get_query(cls, model: ModelType) -> Select:
+    def get_query(cls) -> Select:
         """
         Переопределяемый метод.
         Возвращает select() с полными selectinload.
         По умолчанию — без связей.
         """
-        return select(model)
+        return select(cls.model)
 
     @classmethod
-    def get_short_query(cls, model: ModelType, fields: tuple = ("id", "name")):
+    def get_short_query(cls, fields: tuple = ("id", "name")):
         """
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
-        fields = get_field_list(model, starts=fields)
-        return select(model).options(load_only(*fields))
+        fields = get_field_list(cls.model, starts=fields)
+        return select(cls.model).options(load_only(*fields))
 
     @classmethod
-    def get_repr_query(cls, model: ModelType):
+    def get_repr_query(cls):
         """
         запроc для загрузки relationships полей испольуемых в query
         по умолчанию без них
         select(model).options(selectinload(model.drinks))
         """
-        return select(model)
+        return select(cls.model)
 
     @classmethod
     async def pagination(
@@ -186,20 +188,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.all()
 
     @classmethod
-    async def create(
-        cls, obj: ModelType, model: ModelType, session: AsyncSession
-    ) -> ModelType:
+    async def create(cls, obj: Type[ModelType], session: AsyncSession) -> ModelType:
         """создание записи"""
         session.add(obj)
         await session.flush()
         await session.refresh(obj)
         id = obj.id
-        await cls.get_related_model_instances(id, model, session)
+        await cls.get_related_model_instances(id, cls.model, session)
         return obj
 
     @classmethod
     async def bulk_create(
-        cls, data: List[Dict], model: ModelType, session: AsyncSession
+        cls, data: List[Dict], session: AsyncSession
     ) -> List[ModelType] | None:
         """быстрое массовое добавление записей из словаря
         обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
@@ -210,6 +210,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             {"email": "user3@example.com", "username": "user3", "status": "active"},
         ]
         """
+        model = cls.model
         if not data:
             return
         stmt = insert(model).returning(model)
@@ -220,7 +221,7 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def bulk_create_no_return(
-        cls, data: List[Dict], model: ModelType, session: AsyncSession
+        cls, data: List[Dict], session: AsyncSession
     ) -> int:
         """быстрое массовое добавление записей из словаря
         обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
@@ -234,6 +235,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         if not data or len(data) == 0:
             return 0
+        model = cls.model
         stmt = insert(model)
         # compiled = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
         # print(compiled)
@@ -245,7 +247,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         cls,
         data: List[Dict[str, Any]],
         unique_fields: List[str],
-        model: ModelType,
         session: AsyncSession,
     ) -> int:
         """
@@ -260,6 +261,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             return 0
 
         # Получаем объект таблицы из модели SQLAlchemy
+        model = cls.model
         table = model.__table__
 
         # 1. Строим виртуальную таблицу (подзапрос) из переданного списка словарей.
@@ -299,9 +301,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.rowcount
 
     @classmethod
-    async def bulk_update(
-        cls, data: List[Dict], model: ModelType, session: AsyncSession
-    ) -> bool:
+    async def bulk_update(cls, data: List[Dict], session: AsyncSession) -> bool:
         """быстрое массовое обновление записей из словарей
         data должны содержать id
         data = [
@@ -313,7 +313,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # 1. получить редактируемые записи одним запросом
         data_dict: dict = {item.pop("id"): item for item in data}
         ids = list(data_dict.keys())
-        instances = await cls.get_by_ids(ids, model, session)
+        instances = await cls.get_by_ids(ids, cls.model, session)
         for instance in instances:
             datax = data_dict.get(instance.id)
             for item in datax:
@@ -323,16 +323,38 @@ class Repository(Background, metaclass=RepositoryMeta):
         await session.flush()
 
     @classmethod
-    async def bulk_update_new(cls, updates: List[Dict], session: AsyncSession):
+    async def bulk_update_new(
+        cls, updates: List[Dict], session: AsyncSession, timeout_seconds: int = 30
+    ) -> dict:
         """
-        массовое обновление записей:
-        на входе
+        массовое обновление записей ORM
         updates:  список словарей поле: значение, обязательно должен содержать id
         model: обновляемая модель
+        return: bool
         """
-        if not updates:
-            logger.info("there is nothing to update")
-            return
+        try:
+            chunk_size = cls.chunk
+            model = cls.model
+            if not updates:
+                logger.info("there is nothing to update")
+                return True
+            total_items: int = len(updates)  # кол-во записей для обновления
+            total_updated: int = 0
+            for i in range(0, total_items, chunk_size):
+                chunk = updates[i : i + chunk_size]
+                for row in chunk:
+                    row["updated_at"] = datetime.now()
+                    result = await session.execute(update(model, chunk))
+                    row_count = result.rowcount
+                    total_updated += row_count
+            await session.commit()
+            return {
+                "total_records": total_items,
+                "updated": total_updated,
+                "result": total_items == total_updated,
+            }
+        except Exception as e:
+            raise BulkUpdateError(message=str(e)) from e
 
     @classmethod
     async def patch(

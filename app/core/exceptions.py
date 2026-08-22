@@ -3,6 +3,8 @@
 from fastapi import HTTPException, status
 import logging
 
+from loguru import logger
+
 
 class AppBaseException(Exception):
     def __init__(self, message: str, status_code: int = 400):
@@ -12,9 +14,10 @@ class AppBaseException(Exception):
 
 class BulkUpdateError(Exception):
     """Кастомное исключение для ошибок массового обновления"""
-    def __init__(self):
-        self.message = "Bulk Update Error"
+    def __init__(self, message: str):
+        self.message = f"Bulk Update Error: {message}"
         self.status_code = 505
+        logger.error(self.message)
 
 
 """
