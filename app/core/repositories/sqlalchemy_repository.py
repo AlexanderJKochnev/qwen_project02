@@ -404,9 +404,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return True
 
     @classmethod
-    async def bulk_delete(
-        cls, session: AsyncSession, model: ModelType, *conditions: Any
-    ) -> int:
+    async def bulk_delete(cls, session: AsyncSession, *conditions: Any) -> int:
         """
         массовое удаление записей по условию
         Универсальный метод для массового удаления по любым условиям.
@@ -418,19 +416,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         if not conditions:
             raise ValueError("Необходимо передать хотя бы одно условие для удаления.")
-        stmt = delete(model).where(*conditions)
+        stmt = delete(cls.model).where(*conditions)
         result = await session.execute(stmt)
         return result.rowcount
 
     @classmethod
-    async def get_by_id(
-        cls, id: int, model: ModelType, session: AsyncSession
-    ) -> Optional[ModelType]:
+    async def get_by_id(cls, id: int, session: AsyncSession) -> Optional[ModelType]:
         """
         get one record by id
         """
         # mtmfileds = cls.get_many_to_many_fields(cls.model)
         # logger.warning(f'{mtmfileds=}')
+        model = cls.model
         stmt = cls.get_query(model).where(model.id == id)
         result = await session.execute(stmt)
         obj = result.scalar_one_or_none()
@@ -438,11 +435,12 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_field_by_id(
-        cls, id: int, field_name: str, model: ModelType, session: AsyncSession
+        cls, id: int, field_name: str, session: AsyncSession
     ) -> Optional[ModelType]:
         """
         получает значение заданного поля по id
         """
+        model = cls.model
         column = getattr(model, field_name, None)
         if column is None:
             raise ValueError(
@@ -453,13 +451,12 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.scalar_one_or_none()
 
     @classmethod
-    async def get_repr_by_id(
-        cls, id: int, model: ModelType, session: AsyncSession
-    ) -> str | None:
+    async def get_repr_by_id(cls, id: int, session: AsyncSession) -> str | None:
         """
         получает строковое представление __repr__
         """
         try:
+            model = cls.model
             stmt = cls.get_repr_query(model).where(model.id == id)
             result = await session.scalar(stmt)
             return repr(result)
@@ -468,11 +465,12 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_by_ids(
-        cls, ids: Tuple[int], model: ModelType, session: AsyncSession
+        cls, ids: Tuple[int], session: AsyncSession
     ) -> Optional[ModelType]:
         """
         get records by ids tuple
         """
+        model = cls.model
         stmt = cls.get_query(model).where(model.id.in_(ids)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
@@ -481,9 +479,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_by_obj(
-        cls, data: dict, model: Type[ModelType], session: AsyncSession
-    ) -> Optional[ModelType]:
+    async def get_by_obj(cls, data: dict, session: AsyncSession) -> Optional[ModelType]:
         """
         получение instance ло совпадению данных данным
         :param data:
@@ -495,6 +491,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         :return:
         :rtype:
         """
+        model = cls.model
         valid_fields = {
             key: value for key, value in data.items() if hasattr(model, key)
         }
@@ -511,13 +508,13 @@ class Repository(Background, metaclass=RepositoryMeta):
         after_date: datetime,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
         Запрос с загрузкой связей и пагинацией
         return Tuple[List[instances], int]
         """
+        model = cls.model
         logger.warning(f"{cls.model.__tablename__=}. {cls.chunk=} ")
         stmt = cls.get_query(model)
         if hasattr(model, "updated_at"):
@@ -532,7 +529,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def get_all(
         cls,
         after_date: datetime,
-        model: ModelType,
         session: AsyncSession,
         limit: int = 20,
     ) -> list:
@@ -540,6 +536,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         Запрос с загрузкой связей NO PAGINATION
         return List[instance]
         """
+        model = cls.model
         # stmt = cls.get_query(model).where(model.updated_at > after_date).order_by(model.id.asc())
         stmt = cls.get_query(model)
         if hasattr(model, "updated_at"):
@@ -555,7 +552,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         cls,
         field_name: str,
         field_value: Any,
-        model: ModelType,
         session: AsyncSession,
         **kwargs,
     ):
@@ -564,6 +560,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         get_by_fields
         """
         try:
+            model = cls.model
             column = getattr(model, field_name)
             if kwargs.get("equa") == "icontains":
                 stmt = select(model).where(column.icontains(field_value))
@@ -582,27 +579,27 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_by_field_v2(
-        cls, filter: dict, model: ModelType, session: AsyncSession
-    ) -> ModelType:
+    async def get_by_field_v2(cls, filter: dict, session: AsyncSession) -> ModelType:
         """
         поиск единственного значения по уникальному полю/полям
         на входе {'field_name': value, ...}
         session.scalar(stmtp) -> ModelType
         """
+        model = cls.model
         stmt = cls.get_query(model).filter_by(**filter)
         result: ModelType = await session.scalar(stmt)
         return result
 
     @classmethod
     async def get_list_by_field_v2(
-        cls, filter: dict, model: ModelType, session: AsyncSession
+        cls, filter: dict, session: AsyncSession
     ) -> Sequence[ModelType]:
         """
         возвращает список без пагинации instances по фильтру НЕ УНИКАЛЬНЫХ ЗНАЧЕНИЙ
         на входе {'field_name': value, ...}
         session.scalars(stmtp) -> result.all() -> List[ModelType]
         """
+        model = cls.model
         stmt = cls.get_query(model).filter_by(**filter)
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         # print(compiled_pg)
@@ -610,13 +607,14 @@ class Repository(Background, metaclass=RepositoryMeta):
         return await cls.nonpagination(stmt, session)
 
     @classmethod
-    async def get_by_fields(cls, filter: dict, model: ModelType, session: AsyncSession):
+    async def get_by_fields(cls, filter: dict, session: AsyncSession):
         """
         фильтр по нескольким полям
         filter = {<имя поля>: <искомое значение>, ...},
         AND
         """
         try:
+            model = cls.model
             conditions = []
             for key, value in filter.items():
                 column = getattr(model, key)
@@ -634,7 +632,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_by_field_values(
         cls,
-        model: Type[ModelType],
         session: AsyncSession,
         field_name: str,
         values: List[Any],
@@ -642,6 +639,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         фильтр по нескольким значениям поля (IN)
         """
+        model = cls.model
         # Безопасно получаем атрибут модели по его строковому имени
         model_field = getattr(model, field_name, None)
 
@@ -652,9 +650,10 @@ class Repository(Background, metaclass=RepositoryMeta):
         return await cls.nonpagination(stmt, session)
 
     @classmethod
-    async def get_all_count(cls, model: ModelType, session: AsyncSession) -> int:
+    async def get_all_count(cls, session: AsyncSession) -> int:
         """колитчество всех записей в таблице DELETE"""
         # count_stmt = select(func.count()).select_from(model)
+        model = cls.model
         count_stmt = cls.get_count(select(model), session)
         result = await session.execute(count_stmt).scalar()
         return result
@@ -665,7 +664,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         search: str,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
@@ -675,6 +673,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         logger.critical("this is normal Repository")
         try:
+            model = cls.model
             # query = cls.get_query(model)
             query = cls.get_short_query(model)
             id_query, count_query = get_sql_search(
@@ -697,7 +696,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def search_all(
         cls,
         search: str,
-        model: Type[ModelType],
         session: AsyncSession,
         limit: int = 20,  # длина списка поисковой выдачи - что бы не уложить сервер
     ) -> Sequence[Row[Any] | RowMapping | Any]:
@@ -706,6 +704,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         ТОЖЕ ЧТО И search above but no pagination with limit
         """
         try:
+            model = cls.model
             query = cls.get_query(model)
             id_query, count_query = get_sql_search(query, search, limit=limit)
             # 1. Получаем список ID:
@@ -721,10 +720,10 @@ class Repository(Background, metaclass=RepositoryMeta):
         cls,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> Tuple[List[Dict], int]:
         """Запрос с загрузкой связей и пагинацией - ListView плиткой ? используется?"""
+        model = cls.model
         stmt = cls.get_short_query(model).offset(skip).limit(limit)
         # fields = get_sqlalchemy_fields(stmt, exclude_list=['description*',])
         # stmt = select(*fields)
@@ -743,10 +742,10 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_list(
         cls,
-        model: ModelType,
         session: AsyncSession,
     ) -> List[Dict]:
         """Запрос с загрузкой связей без пагинации (для справочников)"""
+        model = cls.model
         stmt = cls.get_short_query(model)
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         result = await session.execute(stmt)
@@ -754,7 +753,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return res
 
     @classmethod
-    async def get_index(cls, model: ModelType, session: AsyncSession, **kwargs) -> int:
+    async def get_index(cls, session: AsyncSession, **kwargs) -> int:
         """
         получение записей для
         заполнения поля search_content, по которому будет индексирование проводиться
@@ -763,6 +762,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         если search_content: True - все записи
         если search_content: False - только пустые поля search_content (initial filing)
         """
+        model = cls.model
         # 1. собираем фильтр из kwargs
         valid_fields = {
             key: value for key, value in kwargs.items() if hasattr(model, key)
@@ -773,26 +773,24 @@ class Repository(Background, metaclass=RepositoryMeta):
         return items
 
     @classmethod
-    async def my_bulk_updates(
-        cls, data: List[Dict[str, Any]], model: ModelType, session: AsyncSession
-    ):
+    async def my_bulk_updates(cls, data: List[Dict[str, Any]], session: AsyncSession):
         """
         массовове обновление данных. каждый словарь должен содержать 'id': int
         запускается через роутер
         """
         try:
+            model = cls.model
             await session.execute(update(model), data)
         except Exception as e:
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_image_id(
-        cls, id: int, model: ModelType, session: AsyncSession
-    ) -> str:
+    async def get_image_id(cls, id: int, session: AsyncSession) -> str:
         """
         получение image_id по id: для моделей основанных на
         app.core.models.image_mixin.ImageMixin
         """
+        model = cls.model
         # проверка наличия поля image_id
         stmt = select(model.image_id).where(model.id == id)
         result = await session.execute(stmt)
@@ -803,7 +801,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         cls,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
@@ -811,6 +808,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return Tuple[List[instances], int]
         """
         try:
+            model = cls.model
             stmt = cls.get_query(model).order_by(model.id.asc())
             result = await cls.pagination(stmt, skip, limit, session)
             return result
@@ -820,14 +818,13 @@ class Repository(Background, metaclass=RepositoryMeta):
             )
 
     @classmethod
-    async def get_full(
-        cls, model: ModelType, session: AsyncSession, limit: int = 20
-    ) -> list:
+    async def get_full(cls, session: AsyncSession, limit: int = 20) -> list:
         """
         Запрос полного списка с загрузкой связей NO PAGINATION - ОСТОРОЖНО МОЖЕТ БЫТЬ ОЧЕНЬ БОЛЬШИМ
         return List[instance]
         """
         try:
+            model = cls.model
             stmt = cls.get_query(model).order_by(model.id.asc())
             if limit:
                 stmt = stmt.limit(limit)
@@ -837,14 +834,13 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=f"get_full.error; {str(e)}", status_code=404)
 
     @classmethod
-    async def search_by_conditions(
-        cls, filter: dict, model: ModelType, session: AsyncSession, **kwargs
-    ):
+    async def search_by_conditions(cls, filter: dict, session: AsyncSession, **kwargs):
         """
         фильтр по нескольким полям, несколько значений для каждого поля
         filter = {<имя поля>: [<искомое значение>,...], ...},
         """
         try:
+            model = cls.model
             stmt = select(model)
             for key, value in filter.items():
                 column = getattr(model, key)
@@ -869,7 +865,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         cls,
         filter: List[Any],
         field: str,
-        model: ModelType,
         session: AsyncSession,
         **kwargs,
     ):
@@ -877,6 +872,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         фильтр по нескольким значениям поля (полное совпадение)
         """
         try:
+            model = cls.model
             column = getattr(model, field)
             stmt = cls.get_query(model).where(column.in_(filter))
             result = await session.execute(stmt)
@@ -979,7 +975,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_keyset(
         cls,
-        model: ModelType,
         session: AsyncSession,
         last_id: int = None,
         limit: int = 15,
@@ -988,6 +983,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         постраничный вывод по keyset
         не знает сколько страниц всего, но быстрый доступ для страниц > 10
         """
+        model = cls.model
         # Условие Keyset: (score < last_score) ИЛИ (score == last_score И id < last_id)
         stmt = cls.get_query(model)
         if last_id is not None:
@@ -1001,7 +997,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def get_with_filter_simple(
         cls,
         session: AsyncSession,
-        model: ModelType,  # основная модель
         related_model: ModelType,  # Модель, по которой фильтруем
         filters: Dict[str, Any],  # {field_name: value, ...}
         skip: int,
@@ -1016,6 +1011,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         1 - short
         2 - full
         """
+        model = cls.model
         match query_type:
             case 0:
                 query = select(model)
@@ -1034,7 +1030,6 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def get_with_filter_complex(
         cls,
         session: AsyncSession,
-        model: ModelType,  # основная модель
         related_model: ModelType,  # Модель, по которой фильтруем
         filters: Dict[str, Any],  # {field_name: value, ...}
         root_filter: Dict[str, Any],
@@ -1051,6 +1046,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         1 - short
         2 - full
         """
+        model = cls.model
         match query_type:
             case 0:
                 query = select(model)
@@ -1071,19 +1067,22 @@ class Repository(Background, metaclass=RepositoryMeta):
         return items, total
 
     @classmethod
-    def get_scalar_fields(cls, model: ModelType) -> Set[str]:
+    def get_scalar_fields(cls) -> Set[str]:
         """Получить имена скалярных полей модели"""
+        model = cls.model
         return {c.name for c in model.__table__.columns}
 
     @classmethod
-    def get_relationship_fields(cls, model: ModelType) -> Set[str]:
+    def get_relationship_fields(cls) -> Set[str]:
         """Получить имена полей-отношений модели"""
+        model = cls.model
         mapper = inspect(model)
         return {rel.key for rel in mapper.relationships}
 
     @classmethod
-    def get_many_to_many_fields(cls, model: ModelType) -> list:
+    def get_many_to_many_fields(cls) -> list:
         """Определяет поля many-to-many"""
+        model = cls.model
         mapper = inspect(cls.model)
         many_to_many = []
 
