@@ -3,7 +3,7 @@
 mixin for service layer of models with images
 """
 
-from typing import Any, Dict, Tuple, Type
+from typing import Any, Dict, Tuple
 
 from fastapi import HTTPException, Request, UploadFile
 from loguru import logger
@@ -26,7 +26,6 @@ from app.core.utils.headers import make_meta
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_webp import process_image_to_webp
 from app.dependencies import get_clickhouse_repository_factory, get_swfs
-from app.service_registry import get_repo
 
 
 class ChimeraService:
@@ -43,6 +42,8 @@ class ChimeraService:
     4. prune seaweed/click from free image
     """
 
+    model: ModelType
+    repository: ArrayRepository | Repository
     seaweed_repo = SeaweedRepository
     seaweed_fids = settings.IMAGE_FIELD
 
@@ -176,8 +177,6 @@ class ChimeraService:
         cls,
         id: int,
         file: UploadFile,
-        model: ModelType,
-        repository: Type[Repository],
         full: bool,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
@@ -198,7 +197,7 @@ class ChimeraService:
         9. возврат результата (full_image/thumb)
         """
         # 2. получение id записи + __repr__ для тэга картинки
-        tag = await repository.get_repr_by_id(id, model, session)
+        tag = await cls.repository.get_repr_by_id(id, session)
         # 1. получение изображения
         content: bytes = await file.read()
         # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
@@ -215,7 +214,14 @@ class ChimeraService:
         else:
             # 4-7 return fid, fid_thumb, content
             response = await cls.image_save(
-                content, tag, source_hash, model.__name__, fs_manager, ch_repo, 4, full
+                content,
+                tag,
+                source_hash,
+                cls.model.__name__,
+                fs_manager,
+                ch_repo,
+                4,
+                full,
             )
             if response:
                 fid, fid_thumb, content = response
@@ -225,12 +231,12 @@ class ChimeraService:
                     detail=f"image for record {id}. {tag} has not been converted",
                 )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи. записываем в начало
-        repository: ArrayRepository = get_repo(model.__name__)
+        # repository: ArrayRepository = get_repo(model.__name__)
         if extend:
-            mtd = repository.add_to_array
+            mtd = cls.repository.add_to_array
         else:
-            mtd = repository.add_first_to_array
-        resp = await mtd(id, [fid, fid_thumb], model, cls.seaweed_fids, session)
+            mtd = cls.repository.add_first_to_array
+        resp = await mtd(id, [fid, fid_thumb], cls.seaweed_fids, session)
         result = content
         return {"fid": resp[0], "fid_thumbnail": resp[1], "content": result}
 
@@ -238,16 +244,14 @@ class ChimeraService:
     async def delete_default_image_by_id(
         cls,
         id: int,
-        model: ModelType,
-        repository: Type[ArrayRepository],
         session: AsyncSession,
     ) -> list | None:
         """
         удаление первого (дефолтного изображения. остальные, если они есть сдвигаются вперед
         return: list =  model.seawwed_fids
         """
-        result: list = await repository.del_by_index_array(
-            id=id, pos=0, model=model, array_name=cls.seaweed_fids, block=2
+        result: list = await cls.repository.del_by_index_array(
+            id, 0, cls.seaweed_fids, session, 2
         )
         if isinstance(result, list) and len(result) > 1:
             return result[0:2]
@@ -259,7 +263,6 @@ class ChimeraService:
         cls,
         file: UploadFile,
         tag: str,
-        model: ModelType,
         fs_manager: SeaweedFSManager,
         ch_repo: ClickHouseRepository,
         processor_type: int,
@@ -287,7 +290,7 @@ class ChimeraService:
                 content,
                 tag,
                 source_hash,
-                model.__name__,
+                cls.model.__name__,
                 fs_manager,
                 ch_repo,
                 processor_type,
