@@ -1,5 +1,5 @@
 # app.core.service.array_service.py
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple, Type
 from random import randint
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,31 +26,32 @@ class ArrayService:
     service layer для работы с полями  ARRAY[]
     """
 
+    model: ModelType
+    repository: Repository
+
     @classmethod
     async def get_array_by_id(
         cls,
         id: int,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """получение массива по id"""
-        result = await repository.get_array_by_id(id, model, arrayName, session)
+        result = await repository.get_array_by_id(id, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
     async def get_item_of_array_by_id(
         cls,
         id: int,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
         pos: int = 0,
     ) -> Any:
         """получение элемента массива по id и индексу"""
-        result = await repository.get_array_by_id(id, model, arrayName, session)
+        result = await repository.get_array_by_id(id, arrayName, session)
         if result:
             return result[min(len(result), pos)]
         else:
@@ -61,7 +62,6 @@ class ArrayService:
         cls,
         id: int,
         new_elements: List[str],
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
@@ -73,22 +73,19 @@ class ArrayService:
         model:          модель
         arrayName:      имя поля
         """
-        result = await repository.add_to_array(
-            id, new_elements, model, arrayName, session
-        )
+        result = await repository.add_to_array(id, new_elements, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
     async def clear_array_by_id(
         cls,
         id: int,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """получение массива по id"""
-        result = await repository.clear_array_by_id(id, model, arrayName, session)
+        result = await repository.clear_array_by_id(id, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -96,14 +93,13 @@ class ArrayService:
         cls,
         id: int,
         new_elements: List[str],
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Добавление элементов в начало массива"""
         result = await repository.add_first_to_array(
-            id, new_elements, model, arrayName, session
+            id, new_elements, arrayName, session
         )
         return {"arrray": result, "size": len(result) if result else 0}
 
@@ -112,15 +108,12 @@ class ArrayService:
         cls,
         id: int,
         new_elements: List[str],
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Замена всех элементов в массиве"""
-        result = await repository.replace_array(
-            id, new_elements, model, arrayName, session
-        )
+        result = await repository.replace_array(id, new_elements, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -128,16 +121,13 @@ class ArrayService:
         cls,
         id: int,
         pos: int,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
         block: int = 2,
     ) -> Dict[str, Any]:
         """Удаление элемента по индексу"""
-        result = await repository.del_by_index_array(
-            id, pos, model, arrayName, session, block
-        )
+        result = await repository.del_by_index_array(id, pos, arrayName, session, block)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -146,7 +136,6 @@ class ArrayService:
         id: int,
         pos1: int,
         pos2: int,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
@@ -154,7 +143,7 @@ class ArrayService:
     ) -> Dict[str, Any]:
         """Поменять два элемента местами"""
         result = await repository.swap_by_index_array(
-            id, pos1, pos2, model, arrayName, session, block
+            id, pos1, pos2, arrayName, session, block
         )
         return {"arrray": result, "size": len(result) if result else 0}
 
@@ -164,14 +153,13 @@ class ArrayService:
         id: int,
         pos: int,
         newdata: str,
-        model: ModelType,
         arrayName: str,
         repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Замена элемента по индексу на новые данные"""
         result = await repository.replace_by_index_array(
-            id, pos, newdata, model, arrayName, session
+            id, pos, newdata, arrayName, session
         )
         return {"arrray": result, "size": len(result) if result else 0}
 
@@ -182,7 +170,6 @@ class ArrayService:
         request: Request,
         id: int,
         repository: Repository,
-        model: ModelType,
         session: AsyncSession,
         image_service: SeaweedsService,
         pos: int = 0,
@@ -192,13 +179,14 @@ class ArrayService:
         """
         #  ПОИСК КОЛОНКИ seaweed_fids
         arrayColname = settings.IMAGE_FIELD
-        if not has_column(model, arrayColname):
+        if not has_column(arrayColname):
             raise HTTPException(
-                status_code=422, detail=f"{model.__name__} model has no images at all"
+                status_code=422,
+                detail=f"{cls.model.__name__} model has no images at all",
             )
         # 1. получение image_id by id
         image_id = await cls.get_item_of_array_by_id(
-            id, model, arrayColname, repository, session, pos
+            id, arrayColname, repository, session, pos
         )
         if not image_id:
             # image_id = get_default_image(request, pos)
@@ -212,11 +200,11 @@ class ArrayService:
     @classmethod
     async def test_generate_image_by_text(
         cls, request: Request, id, preset: dict, session: AsyncSession
-    ) -> bytes:
+    ) -> bytes | None:
         """
         тестирование изображений
         """
-        instance = await cls.repository.get_by_id(id, cls.model, session)
+        instance: Type[ModelType] = await cls.repository.get_by_id(id, session)
         item_dict: dict = instance.to_dict_fast()
         drink_dict = item_dict.get("drink")
         if not drink_dict:
@@ -232,12 +220,12 @@ class ArrayService:
     @classmethod
     async def test_generate_image_by_background(
         cls, request: Request, id, preset: dict, session: AsyncSession
-    ) -> bytes:
+    ) -> bytes | None:
         """
         тестирование изображений
         автоподбор цвета по цвету подложки
         """
-        instance = await cls.repository.get_by_id(id, cls.model, session)
+        instance: Type[ModelType] = await cls.repository.get_by_id(id, session)
         item_dict: dict = instance.to_dict_fast()
         drink_dict = item_dict.get("drink")
         if not drink_dict:
@@ -257,11 +245,11 @@ class ArrayService:
     @classmethod
     async def generate_image_by_id(
         cls, id: int, font: str, session: AsyncSession, bg_opacity: int = 255
-    ) -> bytes:
+    ) -> bytes | None:
         """
         генерация рисунка по тексту с адаптивной цветовой палитрой - старый метод
         """
-        instance = await cls.repository.get_by_id(id, cls.model, session)
+        instance: Type[ModelType] = await cls.repository.get_by_id(id, session)
         item_dict: dict = instance.to_dict_fast()
         drink_dict = item_dict.get("drink")
         # get txt
@@ -300,11 +288,11 @@ class ArrayService:
     @classmethod
     async def generate_image_by_id_v2(
         cls, id: int, font: str, session: AsyncSession, bg_opacity: int = 0
-    ) -> bytes:
+    ) -> bytes | None:
         """
         генерация рисунка по тексту с адаптивной цветовой палитрой - новый метод
         """
-        instance = await cls.repository.get_by_id(id, cls.model, session)
+        instance: Type[ModelType] = await cls.repository.get_by_id(id, session)
         item_dict: dict = instance.to_dict_fast()
         drink_dict = item_dict.get("drink")
         # get txt
@@ -399,7 +387,7 @@ class ArrayService:
         file: UploadFile,
         description: str,
         image_service: SeaweedsService = Depends(),
-    ) -> Dict[str, Any]:
+    ) -> Tuple:
         """
         сохраняет полное изображение и thumbnail
         """
@@ -453,7 +441,7 @@ class SetArrayService:
         data_dict = data.model_dump()
         filter: dict = cls.__filter__(data_dict)
         validated_array: dict = cls.__array_set_validation__(data_dict)
-        instance = await cls.repository.get_by_field_v2(filter, cls.model, session)
+        instance = await cls.repository.get_by_field_v2(filter, session)
         return instance, validated_array
 
     @classmethod
@@ -466,7 +454,7 @@ class SetArrayService:
         instance, validated_array = await cls.__preparation__(session, data)
         if not instance:
             response: ModelType = await cls.repository.create(
-                cls.model(**data.model_dump()), cls.model, session
+                cls.model(**data.model_dump()), session
             )
             result = inst_dict(response)
         else:
@@ -490,9 +478,7 @@ class SetArrayService:
         создание записи
         """
         data_dict = data.model_dump()
-        response = await cls.repository.create(
-            cls.model(**data_dict), cls.model, session
-        )
+        response = await cls.repository.create(cls.model(**data_dict), session)
         return inst_dict(response)
 
     @classmethod
