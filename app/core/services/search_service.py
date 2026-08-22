@@ -6,8 +6,7 @@
 from fastapi import Request
 from typing import List, NamedTuple, Optional
 
-from loguru import logger
-
+from app.core.repositories.array_repository import ArrayRepository
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
     ClickHouseRepositoryFactory,
@@ -15,6 +14,7 @@ from app.core.repositories.clickhouse_repository import (
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 
@@ -34,6 +34,9 @@ class SearchService:
     """
     класс для полнотекстового поиска
     """
+
+    model: ModelType
+    repository: SearchRepository | Repository
 
     @staticmethod
     def prepare_query(
@@ -84,15 +87,14 @@ class SearchService:
         request: Request,
         search_str: str,
         limit: int,
-        repository: SearchRepository,
-        model,
         session: AsyncSession,
     ):
         """
         main method of search by fts index
         """
+        repository = cls.repository
         query_data: CleanedSearchQuery | None = cls.prepare_query(search_str)
-        result = await repository.search_all(query_data, model, session, limit)
+        result = await repository.search_all(query_data, session, limit)
         return result
 
     @classmethod
@@ -101,8 +103,6 @@ class SearchService:
         search_str: str,
         limit: int,
         cursor: Optional[int],  # Принимаем last_id от фронтенда
-        repository: SearchRepository,
-        model,
         session: AsyncSession,
     ) -> dict:
         """поиск со смещенимем по keyset"""
@@ -113,7 +113,7 @@ class SearchService:
             return {"ids": [], "next_cursor": None}
 
         # Вызываем репозиторий
-        matching_ids = await repository.search_keyset(query_data, model, session, limit)
+        matching_ids = await cls.repository.search_keyset(query_data, session, limit)
 
         # Формируем единый контракт ответа для Preact
         # Если это сценарий 1, следующим курсором будет последний ID.
@@ -139,15 +139,16 @@ class SearchCHService:
     3. search request
     """
 
-    @staticmethod
-    async def prepare_ch_repo(
-        model: ModelType, ch_repo_factory: ClickHouseRepositoryFactory
-    ):
+    model: ModelType
+    repository: ArrayRepository | Repository
+
+    @classmethod
+    async def prepare_ch_repo(cls, ch_repo_factory: ClickHouseRepositoryFactory):
         """
         1. создает ch_repo
         2. проверяет и при необходимости создает таблицу для хранения индекса
         """
-        table_name = f"{model.__tablename__}_fuzzy"
+        table_name = f"{cls.model.__tablename__}_fuzzy"
         sql_table: str = f"""
                             CREATE TABLE IF NOT EXISTS default.{table_name}
                             (
@@ -198,7 +199,7 @@ class SearchCHService:
     @classmethod
     async def init_insert(
         cls,
-        model: ModelType,
+        # model: ModelType,
         repository: SearchCHRepository,
         ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
@@ -209,9 +210,9 @@ class SearchCHService:
         search_field = "search_content"
         """
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
-            model, ch_repo_factory
+            ch_repo_factory
         )
-        result = await repository.init_insert(model, ch_repo, session)
+        result = await repository.init_insert(ch_repo, session)
         return result
 
     @classmethod
@@ -219,16 +220,13 @@ class SearchCHService:
         cls,
         request: Request,
         search_phrase: str,
-        model: ModelType,
         ch_repo_factory: ClickHouseRepositoryFactory,
         limit: int = 10,
     ) -> List:
         """
         поиск по clickhouse inverted index
         """
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(
-            model, ch_repo_factory
-        )
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         # 1. подготовка запроса
         words = cls._prepare_words(search_phrase)
