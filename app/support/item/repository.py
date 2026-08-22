@@ -94,9 +94,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             )
 
     @classmethod
-    async def get_detail_view(
-        cls, id: int, session: AsyncSession
-    ) -> ModelType:
+    async def get_detail_view(cls, id: int, session: AsyncSession) -> ModelType:
         """Получение детального представления элемента для DetailView"""
         try:
             model = cls.model
@@ -112,9 +110,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             )
 
     @classmethod
-    async def get_list_view_page(
-        cls, skip: int, limit: int, session: AsyncSession
-    ):
+    async def get_list_view_page(cls, skip: int, limit: int, session: AsyncSession):
         """Получение списка элементов с плоскими полями для ListView с пагинацией"""
         try:
             query = cls.get_query_for_list_view(Item).order_by(Item.id.asc())
@@ -291,9 +287,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         # return list_dict(res.unique().scalars().all())
 
     @classmethod
-    async def get_list_view_by_ids(
-        cls, ids: list, session: AsyncSession
-    ):
+    async def get_list_view_by_ids(cls, ids: list, session: AsyncSession):
         """
         получение списка элементов с плоскими полями для ListView
         по списку ids

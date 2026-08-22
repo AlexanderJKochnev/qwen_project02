@@ -1,7 +1,7 @@
 # app.support.producer.repository.py
 
 """
-    producer section
+producer section
 """
 
 from sqlalchemy import select
