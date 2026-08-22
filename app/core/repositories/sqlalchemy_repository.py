@@ -496,7 +496,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         Запрос с загрузкой связей и пагинацией
         return Tuple[List[instances], int]
         """
-        logger.warning(f'{cls.model.__tablename__=}. {cls.chunk=} ')
+        logger.warning(f"{cls.model.__tablename__=}. {cls.chunk=} ")
         stmt = cls.get_query(model)
         if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
