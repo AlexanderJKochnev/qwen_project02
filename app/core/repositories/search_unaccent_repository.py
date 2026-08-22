@@ -157,7 +157,6 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
         search: str,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
@@ -166,6 +165,7 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
         через raw sql и limit
         """
         try:
+            model = cls.model
             # query = cls.get_query(model)
             query = cls.get_short_query(model)
             id_query, count_query = cls.get_sql_search(

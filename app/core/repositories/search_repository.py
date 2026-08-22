@@ -25,7 +25,6 @@ class SearchRepository:
     async def search_all(
         cls,
         query_data,
-        model: ModelType,
         session: AsyncSession,
         limit: int = 10,
     ) -> List[ModelType]:
@@ -33,6 +32,7 @@ class SearchRepository:
         Выполняет высокопроизводительный поиск по одному из трех сценариев.
         """
         # Базовый селект
+        model = cls.model
         stmt = select(model.id)
 
         # Сценарий 1 и Сценарий 2 работают одинаково на уровне БД:
@@ -64,12 +64,11 @@ class SearchRepository:
         return list(result.scalars().all())
 
     @staticmethod
-    async def search_keyset(
-        query_data, model, session: AsyncSession, limit: int
-    ) -> List[int]:
+    async def search_keyset(query_data, session: AsyncSession, limit: int) -> List[int]:
         """Выполняет атомарный высокопроизводительный поиск ID."""
 
         # Запрашиваем только ID, используя переданную модель динамически
+        model = cls.model
         stmt = select(model.id)
 
         # =====================================================================
@@ -133,12 +132,13 @@ class SearchRepository:
 
     @staticmethod
     async def _apply_rank_keyset(
-        stmt, model, cursor_id: int, rank_expr, session: AsyncSession
+        stmt, cursor_id: int, rank_expr, session: AsyncSession
     ):
         """
         Применяет фильтр составного Keyset-курсора (Rank, ID).
         Сначала находит ранг элемента-курсора, а затем отсекает всё, что было до него.
         """
+        model = cls.model
         # 1. Вычисляем ранг элемента, который фронтенд прислал в качестве last_id
         cursor_rank_stmt = select(rank_expr).where(model.id == cursor_id)
         cursor_rank_result = await session.execute(cursor_rank_stmt)
@@ -164,18 +164,19 @@ class SearchCHRepository:
     для поиска по инвертированному индексу в clickhouse
     """
 
+    model: ModelType
     CHUNK_SIZE = 50000  # Оптимальный размер чанка для ClickHouse
 
     @classmethod
     async def init_insert(
         cls,
-        model: ModelType,
         ch_repo: ClickHouseRepository,
         session: AsyncSession,
     ):
         """
         первое заполнение данными таблицы в clickhouse
         """
+        model = cls.model
         # 0. колонки таблицы ch
         columns = ["id", "search_content", "updated_at"]
         # 1. получение данных из postgresql
@@ -213,7 +214,6 @@ class SearchCHRepository:
     @classmethod
     async def update_insert(
         cls,
-        model: ModelType,
         ch_repo: ClickHouseRepository,
         session: AsyncSession,
         ids: list,
@@ -222,6 +222,7 @@ class SearchCHRepository:
         обновление данных таблицы в clickhouse
         ids - список ids
         """
+        model = cls.model
         # 0. колонки таблицы ch
         columns = ["id", "search_content", "updated_at"]
         # 1. получение данных из postgresql

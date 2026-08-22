@@ -29,10 +29,9 @@ class ArrayRepository:
     model: ModelType
 
     @classmethod
-    async def _get_array_(
-        cls, id: int, model: ModelType, arrayName: str, session: AsyncSession
-    ) -> list:
+    async def _get_array_(cls, id: int, arrayName: str, session: AsyncSession) -> list:
         """получение instance только с полем массива"""
+        model = cls.model
         field = getter(model, arrayName)
         result = await session.execute(select(field).where(model.id == id))
         if not result:
@@ -44,21 +43,22 @@ class ArrayRepository:
     async def _set_array_(
         cls,
         id: int,
-        model: ModelType,
         arrayName: str,
         values: List[str],
         session: AsyncSession,
     ):
         """сохранение значения в поле массива"""
+        model = cls.model
         stmt = update(model).where(model.id == id).values(**{arrayName: values})
         await session.execute(stmt)
         await session.commit()
 
     @classmethod
     async def get_array_by_id(
-        cls, id: int, model: ModelType, arrayName: str, session: AsyncSession
+        cls, id: int, arrayName: str, session: AsyncSession
     ) -> List[str]:
         """получение массива по id"""
+        model = cls.model
         return await cls._get_array_(id, model, arrayName, session)
 
     @classmethod
@@ -66,7 +66,6 @@ class ArrayRepository:
         cls,
         id: int,
         new_elements: list[str],
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
     ) -> list:
@@ -77,6 +76,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        model = cls.model
         array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
         array_list.extend(new_elements)
         await cls._set_array_(id, model, arrayName, array_list, session)
@@ -87,7 +87,6 @@ class ArrayRepository:
         cls,
         id: int,
         new_elements: list[str],
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
     ) -> list:
@@ -98,6 +97,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        model = cls.model
         array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
         if array_list:
             new_elements.extend(array_list)
@@ -106,9 +106,10 @@ class ArrayRepository:
 
     @classmethod
     async def clear_array_by_id(
-        cls, id: int, model: ModelType, arrayName: str, session: AsyncSession
+        cls, id: int, arrayName: str, session: AsyncSession
     ) -> List[str]:
         """очистка массива по id"""
+        model = cls.model
         await cls._set_array_(id, model, arrayName, [], session)
         return await cls._get_array_(id, model, arrayName, session)
 
@@ -117,7 +118,6 @@ class ArrayRepository:
         cls,
         id: int,
         new_elements: list[str],
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
     ) -> list:
@@ -128,6 +128,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        model = cls.model
         await cls._set_array_(id, model, arrayName, new_elements, session)
         return new_elements
 
@@ -136,7 +137,6 @@ class ArrayRepository:
         cls,
         id: int,
         pos: int,
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
         block: int = 2,
@@ -149,6 +149,7 @@ class ArrayRepository:
         arrayName:      имя поля
         block:          количество удаляемых элементов (в seaweed это пара: полные изо и его thumb
         """
+        model = cls.model
         array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
         if len(array_list) > 0 and pos <= len(array_list) - block:
             del array_list[pos : pos + block]
@@ -161,7 +162,6 @@ class ArrayRepository:
         id: int,
         pos1: int,
         pos2: int,
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
         block: int = 2,
@@ -173,6 +173,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        model = cls.model
         a, b, n = pos1, pos2, block
         array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
         if a + n <= b or b + n <= a:
@@ -192,7 +193,6 @@ class ArrayRepository:
         id: int,
         pos: int,
         newdata: list | str,
-        model: ModelType,
         arrayName: str,
         session: AsyncSession,
         block: int = 2,
@@ -204,6 +204,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        model = cls.model
         array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
         if isinstance(newdata, str):
             newdata = [newdata]
