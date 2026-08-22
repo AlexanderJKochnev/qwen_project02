@@ -169,7 +169,6 @@ class ArrayService:
         cls,
         request: Request,
         id: int,
-        repository: Repository,
         session: AsyncSession,
         image_service: SeaweedsService,
         pos: int = 0,
@@ -186,7 +185,7 @@ class ArrayService:
             )
         # 1. получение image_id by id
         image_id = await cls.get_item_of_array_by_id(
-            id, arrayColname, repository, session, pos
+            id, arrayColname, cls.repository, session, pos
         )
         if not image_id:
             # image_id = get_default_image(request, pos)
