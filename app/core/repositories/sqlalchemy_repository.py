@@ -9,6 +9,7 @@ from abc import ABCMeta
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
 
+from sqlalchemy.engine import ScalarResult
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
 from sqlalchemy import (
@@ -23,7 +24,6 @@ from sqlalchemy import (
     RowMapping,
     select,
     Select,
-    text,
     update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
@@ -88,6 +88,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         model = cls.model
         related_model = cls.get_related_model(model)
+        result = None
+        new_data_dict: dict = {}
         if not related_model:
             logger.warning(f"{model.__name__} no more related model")
             return None
@@ -97,7 +99,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             try:
                 new_data_dict = {foreign_key: id, "name": None}
                 new_data = related_model(**new_data_dict)
-                result = await related_repo.create(new_data, related_model, session)
+                result: Type[ModelType] = await related_repo.create(new_data, session)
                 if result:
                     logger.success(
                         f"запись {result.id} успешно добавлена в {related_model.__name__}"
@@ -123,7 +125,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    async def get_count(cls, query: Select, session: AsyncSession):
+    async def get_count(cls, query: Select, session: AsyncSession) -> int:
         """ПОДСЧЕТ ОБЩЕГО КОЛ-ВА ЗАПИСЕЙ В СЛОЖНЫХ ЗАПРОСАХ (С ФИЛЬТРАМИ)"""
         return (
             await session.execute(select(func.count()).select_from(query.subquery()))
@@ -179,12 +181,12 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def nonpagination(
         cls, stmt: Select, session: AsyncSession
-    ) -> List[ModelType]:
+    ) -> List[Type[ModelType]]:
         """
         получает запрос
         возвращает список instances
         """
-        result = await session.scalars(stmt)
+        result: ScalarResult = await session.scalars(stmt)
         return result.all()
 
     @classmethod
@@ -194,7 +196,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         await session.flush()
         await session.refresh(obj)
         id = obj.id
-        await cls.get_related_model_instances(id, cls.model, session)
+        await cls.get_related_model_instances(id, session)
         return obj
 
     @classmethod
@@ -243,89 +245,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return len(data)
 
     @classmethod
-    async def bulk_create_no_return_orm(
-        cls,
-        data: List[Dict[str, Any]],
-        unique_fields: List[str],
-        session: AsyncSession,
-    ) -> int:
-        """
-        Массовое добавление записей на чистом SQLAlchemy ORM.
-        Использует LEFT OUTER JOIN для фильтрации дубликатов по бизнес-ключам.
-
-        :param data: Список валидированных словарей с данными.
-        :param unique_fields: Список полей для проверки уникальности (например, ["word", "origin", "destin"]).
-        :param model: Декларативная модель SQLAlchemy.
-        """
-        if not data:
-            return 0
-
-        # Получаем объект таблицы из модели SQLAlchemy
-        model = cls.model
-        table = model.__table__
-
-        # 1. Строим виртуальную таблицу (подзапрос) из переданного списка словарей.
-        # Конструкция values() автоматически мапит типы данных (включая многомерные массивы drow)
-        # на основе колонок реальной таблицы.
-        data_subquery = (
-            select(*[table.c[col] for col in data[0].keys()])
-            .values(*data)
-            .subquery(name="incoming_data")
-        )
-
-        # 2. Формируем условия для LEFT OUTER JOIN по уникальным полям
-        # Итоговый вид: and_(table.c.word == data_subquery.c.word, table.c.origin == data_subquery.c.origin, ...)
-        join_conditions = and_(
-            *[table.c[field] == data_subquery.c[field] for field in unique_fields]
-        )
-
-        # 3. Первое поле уникального ключа используем для проверки: если в реальной таблице его нет, значит это новая запись
-        check_field = unique_fields[0]
-
-        # 4. Собираем SELECT-запрос, который выберет из входящих данных только те, которых еще нет в БД
-        select_new_records_stmt = (
-            select(data_subquery)
-            .outerjoin(table, join_conditions)
-            .where(table.c[check_field].is_(None))
-        )
-
-        # 5. Передаем отфильтрованный результат в INSERT INTO ... SELECT
-        insert_stmt = insert(table).from_select(
-            names=list(data[0].keys()), selectdata=select_new_records_stmt
-        )
-
-        # 6. Выполнение на уровне сессии
-        result = await session.execute(insert_stmt)
-
-        # Возвращаем количество фактически вставленных строк
-        return result.rowcount
-
-    @classmethod
-    async def bulk_update(cls, data: List[Dict], session: AsyncSession) -> bool:
-        """быстрое массовое обновление записей из словарей
-        data должны содержать id
-        data = [
-                {'id': 104, 'seaweed_fids': ('20,cf5fefa821', '16,d0e133a318')},
-                {'id': 105, 'seaweed_fids': ('17,d1a8908ae6', '20,d2ad06361d')},
-                {'id': 106, 'seaweed_fids': ('21,d3f0b578f7', '20,d4cbc210a8')},
-                ]
-        """
-        # 1. получить редактируемые записи одним запросом
-        data_dict: dict = {item.pop("id"): item for item in data}
-        ids = list(data_dict.keys())
-        instances = await cls.get_by_ids(ids, cls.model, session)
-        for instance in instances:
-            datax = data_dict.get(instance.id)
-            for item in datax:
-                for k, v in item.items():
-                    if hasattr(instance, k):
-                        setattr(instance, k, v)
-        await session.flush()
-
-    @classmethod
-    async def bulk_update_new(
-        cls, updates: List[Dict], session: AsyncSession, timeout_seconds: int = 30
-    ) -> dict:
+    async def bulk_update(cls, updates: List[Dict], session: AsyncSession) -> dict:
         """
         массовое обновление записей ORM
         updates:  список словарей поле: значение, обязательно должен содержать id
@@ -337,11 +257,15 @@ class Repository(Background, metaclass=RepositoryMeta):
             model = cls.model
             if not updates:
                 logger.info("there is nothing to update")
-                return True
+                return {
+                    "total_records": 0,
+                    "updated": 0,
+                    "result": True,
+                }
             total_items: int = len(updates)  # кол-во записей для обновления
             total_updated: int = 0
             for i in range(0, total_items, chunk_size):
-                chunk = updates[i : i + chunk_size]
+                chunk: List[dict] = updates[i : i + chunk_size]
                 for row in chunk:
                     row["updated_at"] = datetime.now()
                     result = await session.execute(update(model, chunk))
@@ -358,7 +282,7 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def patch(
-        cls, obj: ModelType, data: Dict[str, Any], session: AsyncSession
+        cls, obj: Type[ModelType], data: Dict[str, Any], session: AsyncSession
     ) -> Union[ModelType, dict, None]:
         """
         редактирование записи - частичное обновление - только измененные поля
@@ -369,7 +293,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             # 0. obj -> dict
-            id = obj.id
+            record_id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения
             updated_data: dict = {
@@ -379,7 +303,11 @@ class Repository(Background, metaclass=RepositoryMeta):
             }
             if not updated_data:
                 raise HTTPException(status_code=500, detail="No change found")
-            query = update(cls.model).where(cls.model.id == id).values(**updated_data)
+            query = (
+                update(cls.model)
+                .where(cls.model.id.eq(record_id))
+                .values(**updated_data)
+            )
             await session.execute(query)
             await session.commit()
             return {"success": True, "data": obj}
@@ -390,14 +318,14 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=405)
 
     @classmethod
-    async def delete(cls, obj: ModelType, session: AsyncSession) -> bool:
+    async def delete(cls, obj: Type[ModelType], session: AsyncSession) -> bool:
         """
         удаление записи
         :param obj: instance
         """
         # async with session.begin_nested():
         id = obj.id
-        await cls.get_related_model_instances(id, cls.model, session, add=False)
+        await cls.get_related_model_instances(id, session, add=False)
         await session.delete(obj)
         # await session.expunge(obj)
         # можно отвязать и вернуть удаленный объект и проделать с ним вские штуки - например записать заново с новым ID
@@ -418,7 +346,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise ValueError("Необходимо передать хотя бы одно условие для удаления.")
         stmt = delete(cls.model).where(*conditions)
         result = await session.execute(stmt)
-        return result.rowcount
+        return result.rowcount()
 
     @classmethod
     async def get_by_id(cls, id: int, session: AsyncSession) -> Optional[ModelType]:
@@ -428,7 +356,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # mtmfileds = cls.get_many_to_many_fields(cls.model)
         # logger.warning(f'{mtmfileds=}')
         model = cls.model
-        stmt = cls.get_query(model).where(model.id == id)
+        stmt = cls.get_query().where(model.id.eq(id))
         result = await session.execute(stmt)
         obj = result.scalar_one_or_none()
         return obj
@@ -457,7 +385,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             model = cls.model
-            stmt = cls.get_repr_query(model).where(model.id == id)
+            stmt = cls.get_repr_query().where(model.id == id)
             result = await session.scalar(stmt)
             return repr(result)
         except Exception as e:
@@ -466,16 +394,16 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_by_ids(
         cls, ids: Tuple[int], session: AsyncSession
-    ) -> Optional[ModelType]:
+    ) -> Optional[List[ModelType]]:
         """
         get records by ids tuple
         """
         model = cls.model
-        stmt = cls.get_query(model).where(model.id.in_(ids)).order_by(model.id.asc())
+        stmt = cls.get_query().where(model.id.in_(ids)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
         # logger.error(compiled_pg)
-        result = await cls.nonpagination(stmt, session)
+        result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
         return result
 
     @classmethod
@@ -516,11 +444,11 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         model = cls.model
         logger.warning(f"{cls.model.__tablename__=}. {cls.chunk=} ")
-        stmt = cls.get_query(model)
+        stmt = cls.get_query()
         if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
         stmt = stmt.order_by(model.id.asc())
-        # stmt = (cls.get_query(model).where(model.updated_at > after_date)
+        # stmt = (cls.get_query().where(model.updated_at > after_date)
         #         .order_by(model.id.asc()))
         result = await cls.pagination(stmt, skip, limit, session)
         return result
@@ -537,8 +465,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         return List[instance]
         """
         model = cls.model
-        # stmt = cls.get_query(model).where(model.updated_at > after_date).order_by(model.id.asc())
-        stmt = cls.get_query(model)
+        # stmt = cls.get_query().where(model.updated_at > after_date).order_by(model.id.asc())
+        stmt = cls.get_query()
         if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
         stmt = stmt.order_by(model.id.asc())
@@ -586,7 +514,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         session.scalar(stmtp) -> ModelType
         """
         model = cls.model
-        stmt = cls.get_query(model).filter_by(**filter)
+        stmt = cls.get_query().filter_by(**filter)
         result: ModelType = await session.scalar(stmt)
         return result
 
@@ -600,7 +528,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         session.scalars(stmtp) -> result.all() -> List[ModelType]
         """
         model = cls.model
-        stmt = cls.get_query(model).filter_by(**filter)
+        stmt = cls.get_query().filter_by(**filter)
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         # print(compiled_pg)
         # return session.scalars(stmt)
@@ -646,7 +574,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # Защита от передачи несуществующего поля
         if model_field is None:
             raise ValueError(f"Модель {model.__name__} не имеет поля '{field_name}'")
-        stmt = cls.get_query(model).where(model_field.in_(values))
+        stmt = cls.get_query().where(model_field.in_(values))
         return await cls.nonpagination(stmt, session)
 
     @classmethod
@@ -654,7 +582,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """колитчество всех записей в таблице DELETE"""
         # count_stmt = select(func.count()).select_from(model)
         model = cls.model
-        count_stmt = cls.get_count(select(model), session)
+        count_stmt = await cls.get_count(select(model), session)
         result = await session.execute(count_stmt).scalar()
         return result
 
@@ -674,8 +602,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         logger.critical("this is normal Repository")
         try:
             model = cls.model
-            # query = cls.get_query(model)
-            query = cls.get_short_query(model)
+            # query = cls.get_query()
+            query = cls.get_short_query()
             id_query, count_query = get_sql_search(
                 query, search, limit=limit, offset=skip
             )
@@ -685,7 +613,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             # 2. Получаем общее кол-во:
             response = await session.execute(count_query)
             total = response.scalar()
-            result = await cls.get_by_ids(ids, model, session)
+            result = await cls.get_by_ids(ids, session)
             return result if result else [], total
         except Exception as e:
             raise AppBaseException(
@@ -705,12 +633,12 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             model = cls.model
-            query = cls.get_query(model)
+            query = cls.get_query()
             id_query, count_query = get_sql_search(query, search, limit=limit)
             # 1. Получаем список ID:
             response = await session.execute(id_query)
             ids = response.scalars().all()
-            result = await cls.get_by_ids(ids, model, session)
+            result = await cls.get_by_ids(ids, session)
             return result if result else []
         except Exception as e:
             raise AppBaseException(message=str(e), status_code=404)
@@ -724,7 +652,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     ) -> Tuple[List[Dict], int]:
         """Запрос с загрузкой связей и пагинацией - ListView плиткой ? используется?"""
         model = cls.model
-        stmt = cls.get_short_query(model).offset(skip).limit(limit)
+        stmt = cls.get_short_query().offset(skip).limit(limit)
         # fields = get_sqlalchemy_fields(stmt, exclude_list=['description*',])
         # stmt = select(*fields)
 
@@ -734,7 +662,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # rows: List[Dict] = result.mappings().all()
         # return rows, total
         stmt = stmt.order_by(model.id.asc())
-        # stmt = (cls.get_query(model).where(model.updated_at > after_date)
+        # stmt = (cls.get_query().where(model.updated_at > after_date)
         #         .order_by(model.id.asc()))
         result = await cls.pagination(stmt, skip, limit, session)
         return result
@@ -746,7 +674,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     ) -> List[Dict]:
         """Запрос с загрузкой связей без пагинации (для справочников)"""
         model = cls.model
-        stmt = cls.get_short_query(model)
+        stmt = cls.get_short_query()
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         result = await session.execute(stmt)
         res: List[ModelType] = result.scalars().all()
@@ -767,7 +695,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         valid_fields = {
             key: value for key, value in kwargs.items() if hasattr(model, key)
         }
-        stmt = cls.get_query(model).filter_by(**valid_fields)
+        stmt = cls.get_query().filter_by(**valid_fields)
         result = await session.execute(stmt)
         items = result.scalars().all()
         return items
@@ -809,7 +737,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             model = cls.model
-            stmt = cls.get_query(model).order_by(model.id.asc())
+            stmt = cls.get_query().order_by(model.id.asc())
             result = await cls.pagination(stmt, skip, limit, session)
             return result
         except Exception as e:
@@ -825,7 +753,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             model = cls.model
-            stmt = cls.get_query(model).order_by(model.id.asc())
+            stmt = cls.get_query().order_by(model.id.asc())
             if limit:
                 stmt = stmt.limit(limit)
             result = await cls.nonpagination(stmt, session)
@@ -874,7 +802,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         try:
             model = cls.model
             column = getattr(model, field)
-            stmt = cls.get_query(model).where(column.in_(filter))
+            stmt = cls.get_query().where(column.in_(filter))
             result = await session.execute(stmt)
             return result.scalars().all()
         except Exception as e:
@@ -985,7 +913,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         model = cls.model
         # Условие Keyset: (score < last_score) ИЛИ (score == last_score И id < last_id)
-        stmt = cls.get_query(model)
+        stmt = cls.get_query()
         if last_id is not None:
             stmt = stmt.where(model.id < last_id)
         # Сортировка по score, затем по id для стабильности
@@ -1016,9 +944,9 @@ class Repository(Background, metaclass=RepositoryMeta):
             case 0:
                 query = select(model)
             case 1:
-                query = cls.get_short_query(model)
+                query = cls.get_short_query()
             case 2:
-                query = cls.get_query(model)
+                query = cls.get_query()
             case _:
                 query = select(model)
         query = query.join(related_model).filter_by(**filters)
@@ -1051,9 +979,9 @@ class Repository(Background, metaclass=RepositoryMeta):
             case 0:
                 query = select(model)
             case 1:
-                query = cls.get_short_query(model)
+                query = cls.get_short_query()
             case 2:
-                query = cls.get_query(model)
+                query = cls.get_query()
             case _:
                 query = select(model)
         # description is None hardcoded

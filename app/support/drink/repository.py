@@ -45,20 +45,21 @@ class DrinkRepository(Repository):
         )
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         """Добавляем загрузку связи с relationships
         Обратить внимание! для последовательной загрузки использовать точку.
         параллельно запятая
         """
-        return select(Drink).options(*cls.get_selectin())
+        return select(cls.model).options(*cls.get_selectin())
 
     @classmethod
-    def get_short_query(cls, model: Drink, field1: tuple = ("id", "title", "subtitle")):
+    def get_short_query(cls, field1: tuple = ("id", "title", "subtitle")):
         """
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
+        model = cls.model
         fields = get_field_list(model, starts=field1)
         return select(model).options(load_only(*fields))
 
@@ -92,7 +93,6 @@ class DrinkRepository(Repository):
     async def search_in_main_table(
         cls,
         search_str: str,
-        model: Type[Drink],
         session: AsyncSession,
         skip: int = None,
         limit: int = None,
@@ -103,7 +103,7 @@ class DrinkRepository(Repository):
         Gроверить и удалить НЕ ИСПОЛЬЗХУЕТСЯ
         """
         try:
-            query = cls.get_query(model)
+            query = cls.get_query()
 
             # Apply category filter if provided
             if category_enum:
@@ -127,7 +127,8 @@ class DrinkRepository(Repository):
 
                 country_cond = create_enum_conditions(Country, country_enum)
                 query = (
-                    query.join(Drink.subregion)
+                    query.join(Drink.site)
+                    .join(Site.subregion)
                     .join(Subregion.region)
                     .join(Region.country)
                     .where(country_cond)
@@ -164,145 +165,22 @@ class DrinkRepository(Repository):
             )
 
     @classmethod
-    async def search_by_trigram_index(
-        cls,
-        search_str: str,
-        model: ModelType,
-        session: AsyncSession,
-        skip: int = None,
-        limit: int = None,
-        category_enum: str = None,
-        country_enum: str = None,
-    ):
-        """
-        DEPRECATED
-        Поиск элементов с использованием триграммного индекса УДАЛИТЬ НЕ РАБОТАЕТ
-        """
-        try:
-            from sqlalchemy.types import String
-
-            if search_str is None or search_str.strip() == "":
-                # Если search_str пустой, возвращаем все записи с пагинацией
-                query = cls.get_query(model)
-
-                # Apply category filter if provided
-                if category_enum:
-                    from app.support.subcategory.model import Subcategory
-                    from app.support.category.model import Category
-                    from app.core.utils.alchemy_utils import create_enum_conditions
-
-                    category_cond = create_enum_conditions(Category, category_enum)
-                    query = (
-                        query.join(Drink.subcategory)
-                        .join(Subcategory.category)
-                        .where(category_cond)
-                    )
-
-                # Apply country filter if provided
-                if country_enum:
-                    from app.support.country.model import Country
-                    from app.support.region.model import Region
-                    from app.support.subregion.model import Subregion
-                    from app.core.utils.alchemy_utils import create_enum_conditions
-
-                    country_cond = create_enum_conditions(Country, country_enum)
-                    query = (
-                        query.join(Drink.subregion)
-                        .join(Subregion.region)
-                        .join(Region.country)
-                        .where(country_cond)
-                    )
-
-                # Get total count
-                count_query = select(func.count()).select_from(query.subquery())
-                count_result = await session.execute(count_query)
-                total = count_result.scalar()
-
-                # Apply pagination
-                if skip is not None:
-                    query = query.offset(skip)
-                if limit is not None:
-                    query = query.limit(limit)
-
-                result = await session.execute(query)
-                records = result.scalars().all()
-
-                return records, total
-
-            # Создаем строку для поиска с использованием триграммного индекса
-            # Используем ту же логику, что и в индексе drink_trigram_idx_combined
-            search_expr = get_drink_search_expression(Drink)
-
-            query = cls.get_query(model).where(
-                search_expr.cast(String).ilike(f"%{search_str}%")
-            )
-
-            # Apply category filter if provided
-            if category_enum:
-                from app.support.subcategory.model import Subcategory
-                from app.support.category.model import Category
-                from app.core.utils.alchemy_utils import create_enum_conditions
-
-                category_cond = create_enum_conditions(Category, category_enum)
-                query = (
-                    query.join(Drink.subcategory)
-                    .join(Subcategory.category)
-                    .where(category_cond)
-                )
-
-            # Apply country filter if provided
-            if country_enum:
-                from app.support.country.model import Country
-                from app.support.region.model import Region
-                from app.support.subregion.model import Subregion
-                from app.core.utils.alchemy_utils import create_enum_conditions
-
-                country_cond = create_enum_conditions(Country, country_enum)
-                query = (
-                    query.join(Drink.subregion)
-                    .join(Subregion.region)
-                    .join(Region.country)
-                    .where(country_cond)
-                )
-
-            # Get total count
-            count_query = select(func.count()).select_from(query.subquery())
-            count_result = await session.execute(count_query)
-            total = count_result.scalar()
-
-            # Apply pagination
-            if skip is not None:
-                query = query.offset(skip)
-            if limit is not None:
-                query = query.limit(limit)
-
-            result = await session.execute(query)
-            records = result.scalars().all()
-
-            return records, total
-        except Exception as e:
-            raise AppBaseException(
-                message=f"search_by_trigramm_index.error; {str(e)}", status_code=404
-            )
-
-    @classmethod
     async def search(
         cls,
         search: str,
         skip: int,
         limit: int,
-        model: ModelType,
         session: AsyncSession,
     ) -> tuple:
         """
         Поиск по всем заданным текстовым полям основной таблицы
         """
         try:
+            model = cls.model
             from app.core.config.project_config import settings
 
             langs = settings.lang_suffixes
             logger.warning(langs)
-            # query = cls.get_query(model)
             query = cls.get_short_query(model)
             # compiled = query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
             # logger.warning(str(compiled))
@@ -322,7 +200,7 @@ class DrinkRepository(Repository):
             # logger.warning(str(compiled))
             response = await session.execute(query)
             ids = [instance.id for instance in response.scalars().all()]
-            result = await cls.get_by_ids(ids, model, session)
+            result = await cls.get_by_ids(ids, session)
             return result if result else [], total
         except Exception as e:
             raise AppBaseException(
