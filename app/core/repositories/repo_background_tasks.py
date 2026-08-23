@@ -10,6 +10,7 @@ from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import ClickHouseRepository
 from app.core.repositories.search_repository import SearchCHRepository
+from app.core.types import ModelType
 from app.core.utils.backgound_tasks import background_unique
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
@@ -18,6 +19,7 @@ from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.reindexation import (
     extract_text_optimized,
 )
+from app.support import Item
 
 
 class Background:
@@ -31,6 +33,8 @@ class Background:
                 tokenized_string            Нормализация текста
             _bulk_update_items:     Сохранение результата
     """
+
+    model: ModelType
 
     @classmethod
     def get_item_drink(cls, id: int):
@@ -137,11 +141,13 @@ class Background:
         _process_chunk
         _bulk_update_items
         Обрабатывает пары (item_id, drink_id) с логированием прогресса
+        pairs = [(item_id, drink_id), ...]
         """
         chunk_size = 1500
         total = len(pairs)
         updated_count = 0
-
+        ch_repo = SearchCHRepository()
+        model = Item  # get_model_by_name("Item")
         logger.info(f"🔄 Начало обработки {total} записей")
 
         # Логируем прогресс каждые 5%
@@ -159,9 +165,11 @@ class Background:
 
             # Сохраняем результаты
             if chunk_updates:
-                await cls._bulk_update_items(session, chunk_updates)
+                # await cls._bulk_update_items(session, chunk_updates)
+                await cls.bulk_update(chunk_updates, session)
                 updated_count += len(chunk_updates)
-
+                ids = [a for a, b in chunk_updates]
+                ch_count = await ch_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
@@ -176,10 +184,6 @@ class Background:
 
             # Даем время другим задачам
             await asyncio.sleep(0.01)
-        # Обновление индекса в clickhouse
-        ch_repo = SearchCHRepository()
-        model = get_model_by_name("Item")
-        ch_count = await ch_repo.update_insert(model, ch_repo, session, ids)
         # Финальный лог
         elapsed = asyncio.get_event_loop().time() - start_time
         logger.success(
@@ -248,7 +252,7 @@ class Background:
         if not updates:
             return
 
-        ItemModel = cls._get_model("Item")
+        ItemModel = Item  # cls._get_model("Item")
 
         # Получаем все Item одним запросом
         item_ids = [u["id"] for u in updates]
@@ -450,3 +454,15 @@ class Background:
             fid, fid_thumb, tags = res.values()
             return fid, fid_thumb
         return None
+
+
+class BackgroundNew:
+    """
+    mixin для запуска методов репозитория в background.
+    запускает свою собственную фабрику сессий для длящихся процедур
+    0. входная точка
+    1. логирование и вывод хода выполнения
+    2. Даем время другим задачам: await asyncio.sleep(0.01)
+    """
+
+    model = ModelType

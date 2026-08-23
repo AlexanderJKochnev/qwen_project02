@@ -190,7 +190,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.all()
 
     @classmethod
-    async def create(cls, obj: Type[ModelType], session: AsyncSession) -> ModelType:
+    async def create(
+        cls, obj: Type[ModelType], session: AsyncSession
+    ) -> Type[ModelType]:
         """создание записи"""
         session.add(obj)
         await session.flush()
@@ -200,9 +202,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         return obj
 
     @classmethod
-    async def bulk_create(
-        cls, data: List[Dict], session: AsyncSession
-    ) -> List[ModelType] | None:
+    async def bulk_create(cls, data: List[Dict], session: AsyncSession) -> dict:
         """быстрое массовое добавление записей из словаря
         обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
         поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
@@ -211,38 +211,39 @@ class Repository(Background, metaclass=RepositoryMeta):
             {"email": "user2@example.com", "username": "user2", "status": "pending"},
             {"email": "user3@example.com", "username": "user3", "status": "active"},
         ]
+        возвращает {
+                "total_records": int,
+                "updated": int,
+                "result": True}
+        записей может быть слишком много и они обрушат паямть
         """
-        model = cls.model
-        if not data:
-            return
-        stmt = insert(model).returning(model)
-        # compiled = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-        # print(compiled)
-        result = await session.scalars(stmt, data)
-        return result.all()
-
-    @classmethod
-    async def bulk_create_no_return(
-        cls, data: List[Dict], session: AsyncSession
-    ) -> int:
-        """быстрое массовое добавление записей из словаря
-        обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
-        поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
-        data = [
-            {"email": "user1@example.com", "username": "user1", "status": "active"},
-            {"email": "user2@example.com", "username": "user2", "status": "pending"},
-            {"email": "user3@example.com", "username": "user3", "status": "active"},
-        ]
-        ВОЗВРАЩАЕТ  true or false ДЛЯ БОЛЬШОГО КОЛИЧЕСТВА ДАННЫХ
-        """
-        if not data or len(data) == 0:
-            return 0
-        model = cls.model
-        stmt = insert(model)
-        # compiled = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-        # print(compiled)
-        await session.execute(stmt, data)
-        return len(data)
+        try:
+            chunk_size = cls.chunk
+            model = cls.model
+            if not data:
+                logger.info("there is nothing to create")
+                return {
+                    "total_records": 0,
+                    "updated": 0,
+                    "result": True,
+                }
+            total_items: int = len(data)  # кол-во записей для обновления
+            total_updated: int = 0
+            for i in range(0, total_items, chunk_size):
+                chunk: List[dict] = data[i : i + chunk_size]
+                for row in chunk:
+                    row["updated_at"] = datetime.now()
+                    row["created_at"] = datetime.now()
+                    result = await session.execute(insert(model, chunk))
+                    total_updated += chunk_size
+            await session.commit()
+            return {
+                "total_records": total_items,
+                "updated": total_updated,
+                "result": total_items == total_updated,
+            }
+        except Exception as e:
+            raise BulkUpdateError(message=str(e)) from e
 
     @classmethod
     async def bulk_update(cls, updates: List[Dict], session: AsyncSession) -> dict:
@@ -671,13 +672,13 @@ class Repository(Background, metaclass=RepositoryMeta):
     async def get_list(
         cls,
         session: AsyncSession,
-    ) -> List[Dict]:
+    ) -> List[Type[ModelType]]:
         """Запрос с загрузкой связей без пагинации (для справочников)"""
         model = cls.model
         stmt = cls.get_short_query()
         # compiled_pg = stmt.compile(dialect=postgresql.dialect())
         result = await session.execute(stmt)
-        res: List[ModelType] = result.scalars().all()
+        res: List[Type[ModelType]] = result.scalars().all()
         return res
 
     @classmethod

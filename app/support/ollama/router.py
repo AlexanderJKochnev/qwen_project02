@@ -236,27 +236,12 @@ class ISOLanguageRouter(BaseRouter):
         super().__init__(model=ISOLanguage, prefix="/isolanguage")
 
     def setup_routes(self):
-        self.router.add_api_route(
-            "/batch",
-            self.batch_create,
-            status_code=200,
-            methods=["POST"],
-            response_model=List[self.read_schema_relation],
-            openapi_extra={
-                "x-request-schema": f"List_{self.create_schema_relation.__name__}"
-            },
-        )
         super().setup_routes()
 
     async def create(
         self, data: ISOLanguageCreate, session: AsyncSession = Depends(get_db)
     ) -> ISOLanguageRead:
         return await super().create(data, session)
-
-    async def batch_create(
-        self, data: List[ISOLanguageCreate], session: AsyncSession = Depends(get_db)
-    ) -> List[ISOLanguageRead]:
-        return await super().batch_create(data, session)
 
 
 class PromptRouter(BaseRouter):

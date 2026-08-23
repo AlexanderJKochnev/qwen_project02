@@ -6,15 +6,14 @@ from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 from fastapi import BackgroundTasks, HTTPException, Request
 from loguru import logger
-from sqlalchemy import insert, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import DatabaseManager
 from app.core.config.project_config import settings
-from app.core.models.base_model import Base, get_model_by_name
+from app.core.models.base_model import get_model_by_name
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.base import BaseModel, IndexFillResponse
+from app.core.schemas.base import BaseModel
 from app.core.services.click_service import FullTextSearch
 from app.core.types import ModelType
 from app.core.utils.common_utils import (
@@ -23,12 +22,10 @@ from app.core.utils.common_utils import (
 )
 from app.core.utils.converters import list_move
 from app.core.utils.pydantic_utils import (
-    get_data_for_search,
     get_repo,
     inst_dict,
     list_dict,
     make_paginated_response,
-    prepare_search_string,
 )
 from app.core.utils.reindexation import reindex_items
 from app.service_registry import get_search_dependencies, register_service
@@ -65,6 +62,9 @@ class Service(metaclass=ServiceMeta):
     __abstract__ = True
     #  список уникальных полей по которым будет осуществляться поиск в методах
     #  список уникальных полей для get_or_create, update_or_create
+    model: ModelType
+    repository: Repository
+    # список уникальных полей по которым однозначно идентифицируется запись
     default: list = ["name"]
     # список полей исключенных из fts индексации
     skip_keys = {
@@ -116,7 +116,7 @@ class Service(metaclass=ServiceMeta):
         return ["" if lang == default_lang else f"_{lang}" for lang in source]
 
     @classmethod
-    def lang_suffix_dict(cls, source: list) -> Dict[str, tuple]:
+    def lang_suffix_dict(cls, source: list) -> Dict[Any, List]:
         """
         комбинация lang_suffix_list и list_move
         возвращает:
@@ -128,45 +128,57 @@ class Service(metaclass=ServiceMeta):
     async def get_instance(
         cls,
         data_dict: dict,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         default: List = None,
     ):
-        """получение instance дя методов get(update)_or_create"""
+        """получение instance для методов get(update)_or_create"""
         # значения ключевых полей для поиска
         logger.info("gett_instance")
         if not default:
             default = cls.default
         lookup_dict = {key: val for key, val in data_dict.items() if key in default}
         # поиск существующей записи по совпадению объектов по уникальным полям
-        instance = await repository.get_by_fields(lookup_dict, model, session)
+        instance = await cls.repository.get_by_fields(lookup_dict, session)
         return instance
+
+    @classmethod
+    async def search_content_filling(cls, obj: Type[ModelType]) -> Type[ModelType]:
+        """
+        при наличии поля search_content
+        собирает все тектовые поля в текущей модели и всех связанных
+        склеивает, удаляет повторы, заменяет умляуты
+        сохраняет в базу данных значение поля search_content
+        ЗАМЕНА reindex_items
+        """
+        return obj
 
     @classmethod
     async def create(
         cls,
         data: BaseModel | dict,
-        repository: Repository,
-        model: ModelType,
         session: AsyncSession,
         **kwargs,
     ) -> dict:
         """create & return record"""
         # удаляет пустые поля
+        model = cls.model
         if isinstance(data, dict):
             data_dict = data
         else:
             data_dict = data.model_dump(exclude_unset=True)
         obj = model(**data_dict)
+        """
         if model.__name__ == "Item":
             drink_model = get_model_by_name("Drink")
             drink_repo = get_repo("Drink")
-            # создагние индекса налету
+            # создание индекса налету
             obj = await reindex_items(
                 obj, drink_model, drink_repo, cls.skip_keys, session
             )
-        result = await repository.create(obj, model, session)
+        """
+        result: Type[ModelType] = await cls.repository.create(obj, session)
+        # обновляет поле search_content
+        result: Type[ModelType] = await cls.search_content_filling(obj)
         await session.commit()
         return inst_dict(result)
 
@@ -178,11 +190,11 @@ class Service(metaclass=ServiceMeta):
         model: ModelType,
         session: AsyncSession,
         **kwargs,
-    ) -> List[dict]:
+    ) -> dict:
         """
         быстрое массовое добавление записей из словаря БЕЗ RELATIONS
         обязательно должен быть список словарей, но если словари не соотвествуют схеме = метод упадет
-        поэтому на сервис layer лучше валдидировать или иным способом обеспечить соответствие контракту
+        поэтому на сервис layer лучше валидировать или иным способом обеспечить соответствие контракту
         data = [
             {"email": "user1@example.com", "username": "user1", "status": "active"},
             {"email": "user2@example.com", "username": "user2", "status": "pending"},
@@ -190,145 +202,43 @@ class Service(metaclass=ServiceMeta):
         ]
         """
         # instance_list = [model(**data) for data in data_list]
-        result = await repository.bulk_create(data_list, model, session)
-        return list_dict(result)
-
-    @classmethod
-    async def bulk_create_no_return_orm(
-        cls,
-        data: List[dict],
-        repository: Repository,
-        model: ModelType,
-        session: AsyncSession,
-        **kwargs,
-    ):
-        """
-        Массовое добавление записей на чистом SQLAlchemy ORM.
-        Использует LEFT OUTER JOIN для фильтрации дубликатов по бизнес-ключам.
-
-        :param data: Список валидированных словарей с данными.
-        :param unique_fields: Список полей для проверки уникальности (например, ["word", "origin", "destin"]).
-        :param model: Декларативная модель SQLAlchemy.
-        """
-        if not data:
-            return 0
-        table = model.__table__
-        filter_tuples = [tuple(row.get(field) for field in cls.default) for row in data]
-        model_fields = [table.c[field] for field in cls.default]
-        # Запрос: SELECT word, origin, destin FROM table WHERE (word, origin, destin) IN (...)
-        select_stmt = select(*model_fields).where(
-            tuple_(*model_fields).in_(filter_tuples)
-        )
-        result = await session.execute(select_stmt)
-        # Преобразуем результат в список tuple для быстрого сравнения на стороне Python
-        # Пример: {("cat", "en", "ru"), ("existing_word", "en", "fr")}
-        existing_records = set(result.all())
-        # ==========================================
-        # ШАГ 2: Фильтруем данные в Питонe
-        # ==========================================
-        new_records = []
-        for row in data:
-            # Формируем tuple бизнес-ключа для текущей строки
-            row_key = tuple(row.get(field) for field in cls.default)
-
-            # Если такого ключа нет в базе, добавляем строку в список на вставку
-            if row_key not in existing_records:
-                new_records.append(row)
-
-        if not new_records:
-            return 0
-        stmt = insert(model)
-        await session.execute(stmt, new_records)
-
-        return len(new_records)
+        result: dict = await repository.bulk_create(data_list, session)
+        return result
 
     @classmethod
     async def get_or_create(
         cls,
-        data: Union[BaseModel, dict],
-        repository: Repository,
-        model: Type[ModelType],
+        data_dict: Union[BaseModel, dict],
         session: AsyncSession,
         default: List[str] = None,
         **kwargs,
-    ) -> Tuple[ModelType, bool]:
+    ) -> Tuple[Type[ModelType], bool]:
         """
         находит или создaет запись
         возвращает instance и True (запись создана) или False (запись существует)
         """
         try:
-            inst = kwargs.get("inst")
+            model = cls.model
+            repository = cls.repository
+            # проверка и преобразоваие исходных данных в словарь
+            if not isinstance(data_dict, dict):
+                # если исходные данные не словарь
+                data_dict: dict = data_dict.model_dump(exclude_unset=True)
+            # поиск в базе данных существующей записи
             if default is None:
                 default = cls.default
-            if not isinstance(data, dict):
-                # если исходные данные не словарь
-                data_dict: dict = data.model_dump(exclude_unset=True)
             default_dict: dict = {
                 key: val for key, val in data_dict.items() if key in default
             }
-            instance: ModelType = await repository.get_by_fields(
-                default_dict, model, session
-            )
-            if instance:
-                if inst:
-                    return instance, False
-                return inst_dict(instance), False
-            # запись не найдена
-            obj = model(**data_dict)
-            if model.__name__ == "Item":
-                drink_model = get_model_by_name("Drink")
-                drink_repo = get_repo("Drink")
-                # создание индексируемого поля на лету
-                obj = await reindex_items(
-                    obj, drink_model, drink_repo, cls.skip_keys, session
-                )
-            instance = await repository.create(obj, model, session)
-            await session.commit()
-            if inst:
-                return instance, True
-            return inst_dict(instance), True
-        except IntegrityError as e:
-            await session.rollback()
-            raise Exception(f"Integrity error: {e}")
-        except Exception as e:
-            await session.rollback()
-            raise Exception(f"UNKNOWN_ERROR: {str(e)}") from e
 
-    @classmethod
-    async def batch_get_or_create(
-        cls,
-        data_list: List[ModelType],
-        repository: Type[Repository],
-        model: ModelType,
-        session: AsyncSession,
-        default: List[str] = None,
-        **kwargs,
-    ) -> Tuple[ModelType, bool]:
-        """
-        находит или создaет записи из списка
-        возвращает instance и True (запись создана) или False (запись существует)
-        """
-        try:
-            if default is None:
-                default = cls.default
-            result: list = []
-            for data in data_list:
-                data_dict = data.model_dump(exclude_unset=True)
-                default_dict = {
-                    key: val for key, val in data_dict.items() if key in default
-                }
-                # ошибка НУЖЕН ПОИСК ПО УНИКАЛЬНЫМ И СВЯЗАННЫМ ПОЛЯМ
-                # поиск существующей записи по совпадению объектов по уникальным полям
-                instance = await repository.get_by_fields(default_dict, model, session)
-                if instance:
-                    result.append(instance)
-                else:
-                    # запись не найдена
-                    obj = model(**data_dict)
-                    instance = await repository.create(obj, model, session)
-                    result.append(instance)
-            await session.commit()
-            return list_dict(result)
+            instance: Type[ModelType] = await repository.get_by_fields(
+                default_dict, session
+            )
+            if instance:  # запись найдена
+                return inst_dict(instance), False
+            # запись не найдена - создаем
+            instance = await cls.create(data_dict, session)
+            return inst_dict(instance), True
         except IntegrityError as e:
             await session.rollback()
             raise Exception(f"Integrity error: {e}")
@@ -340,8 +250,6 @@ class Service(metaclass=ServiceMeta):
     async def update_or_create(
         cls,
         data: BaseModel,
-        repository: Type[Repository],
-        model: Type[ModelType],
         background_tasks: BackgroundTasks,
         session: AsyncSession,
         default: List[str] = None,
@@ -352,10 +260,10 @@ class Service(metaclass=ServiceMeta):
         этим методом нельзя обновить ключевые поля - используй path + id
         """
         try:
+            model = cls.model
+            repository = cls.repository
             data_dict = data.model_dump(exclude_unset=True)
-            instance = await cls.get_instance(
-                data_dict, repository, model, session, default
-            )
+            instance = await cls.get_instance(data_dict, session, default)
             # значения ключевых полей для поиска
             if not instance:
                 # запись не найдена, добавляем
@@ -379,14 +287,14 @@ class Service(metaclass=ServiceMeta):
     async def create_relation(
         cls,
         data: BaseModel,
-        repository: Repository,
-        model: Type[ModelType],
         session: AsyncSession,
         **kwargs,
     ) -> ModelType:
         """
         создание записей из json - со связями, если нет связей - просто get_or_create
         """
+        model = cls.model
+        repository = cls.repository
         parent: str = kwargs.get("parent")
         parent_repo = kwargs.get("parent_repo")
         parent_model = kwargs.get("parent_model")
@@ -395,12 +303,10 @@ class Service(metaclass=ServiceMeta):
         data_dict: dict = data.model_dump(exclude={parent}, exclude_unset=True)
         # get parent pydantic model, get_or_create parent_id, add parent_id to data_dict
         if parent_data := getattr(data, parent):
-            result, _ = await parent_service.get_or_create(
-                parent_data, parent_repo, parent_model, session
-            )
+            result, _ = await parent_service.get_or_create(parent_data, session)
             data_dict[f"{parent}_id"] = result.id
         # get_or_create
-        result, _ = await cls.get_or_create(data_dict, repository, model, session)
+        result, _ = await cls.get_or_create(data_dict, session)
         return result
 
     @classmethod
@@ -409,13 +315,11 @@ class Service(metaclass=ServiceMeta):
         ater_date: datetime,
         page: int,
         page_size: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         # Запрос с загрузкой связей и пагинацией
         skip = (page - 1) * page_size
-        items, total = await repository.get(ater_date, skip, page_size, model, session)
+        items, total = await cls.repository.get(ater_date, skip, page_size, session)
         # items_dict = [item.to_dict_fast() for item in items]
         items_dict = list_dict(items)
         result = make_paginated_response(items_dict, total, page, page_size)
@@ -425,14 +329,12 @@ class Service(metaclass=ServiceMeta):
     async def get_all(
         cls,
         after_date: datetime,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         limit: int = 20,
-    ) -> Optional[List[ModelType]]:
+    ) -> Optional[List[Type[ModelType]]]:
         # Запрос с загрузкой связей -  возвращает список
-        items: List[ModelType] = await repository.get_all(
-            after_date, model, session, limit
+        items: List[ModelType] = await cls.repository.get_all(
+            after_date, session, limit
         )
         return list_dict(items)
         # items_dict = [item.to_dict_fast() for item in items]
@@ -441,13 +343,11 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_full(
         cls,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         limit: int = 20,
     ) -> Optional[List[dict]]:
         # Запрос с загрузкой связей -  возвращает список
-        result = await repository.get_full(model, session, limit)
+        result = await cls.repository.get_full(session, limit)
         return list_dict(result)
 
     @classmethod
@@ -455,14 +355,12 @@ class Service(metaclass=ServiceMeta):
         cls,
         page: int,
         page_size: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         # Запрос с загрузкой связей и пагинацией
         skip = (page - 1) * page_size
-        items, total = await repository.get_full_with_pagination(
-            skip, page_size, model, session
+        items, total = await cls.repository.get_full_with_pagination(
+            skip, page_size, session
         )
         items = list_dict(items)
         result = make_paginated_response(items, total, page, page_size)
@@ -472,12 +370,10 @@ class Service(metaclass=ServiceMeta):
     async def get_by_id(
         cls,
         id: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Optional[Dict]:
         """Получение записи по ID с автоматическим переводом недостающих локализованных полей"""
-        result = await repository.get_by_id(id, model, session)
+        result = await cls.repository.get_by_id(id, session)
         res = inst_dict(result)
         # res1 = result.to_dict()
         # from app.core.utils.common_utils import jprint
@@ -487,8 +383,6 @@ class Service(metaclass=ServiceMeta):
     async def get_by_ids(
         cls,
         ids: str | List[int],
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Optional[List[Dict]]:
         """
@@ -502,7 +396,7 @@ class Service(metaclass=ServiceMeta):
                 for a in set(ids.split(comma_separator))
                 if (b := a.strip()).isdigit()
             )
-            result = await repository.get_by_ids(ids, model, session)
+            result = await cls.repository.get_by_ids(ids, session)
         return list_dict(result)
 
     @classmethod
@@ -510,8 +404,6 @@ class Service(metaclass=ServiceMeta):
         cls,
         id: Union[int, Any],
         data_dict: dict,
-        repository: Type[Repository],
-        model: ModelType,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> Dict:
@@ -522,7 +414,7 @@ class Service(metaclass=ServiceMeta):
         logger.warning("core service patch started")
         if isinstance(id, int):
             # Получаем существующую запись
-            existing_item: ModelType = await repository.get_by_id(id, model, session)
+            existing_item: ModelType = await cls.repository.get_by_id(id, session)
         else:
             # вместо id передан instance
             existing_item: ModelType = id
@@ -530,8 +422,8 @@ class Service(metaclass=ServiceMeta):
         # logger.warning(f'{existing_item.to_dict_fast().keys()=}')
         # logger.warning(f'{existing_item.to_dict().keys()=}')
         # Выполняем обновление
-        result = await repository.patch(existing_item, data_dict, session)
-        await cls.pre_run_background_task(id, background_tasks, repository, model)
+        result = await cls.repository.patch(existing_item, data_dict, session)
+        await cls.pre_run_background_task(id, background_tasks)
         result["data"] = inst_dict(result.get("data"))
         return result
 
@@ -539,13 +431,11 @@ class Service(metaclass=ServiceMeta):
     async def delete(
         cls,
         id: int,
-        model: ModelType,
-        repository: Type[Repository],
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> bool:
-        instance = await repository.get_by_id(id, model, session)
-        resp = await repository.delete(instance, session)
+        instance = await cls.repository.get_by_id(id, session)
+        resp = await cls.repository.delete(instance, session)
         # здесь НЕ запускаем pre_run_background_task потому что
         # если есть зависимые записи - удалить не даст, а если нет - то search_source обновлять не где
         # patch достаточно
@@ -559,15 +449,13 @@ class Service(metaclass=ServiceMeta):
         search: str,
         page: int,
         page_size: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """
         базовый поиск
         """
         skip = (page - 1) * page_size
-        items, total = await repository.search(search, skip, page_size, model, session)
+        items, total = await cls.repository.search(search, skip, page_size, session)
         if total == 0:
             return {"result": "Not found"}
         items = list_dict(items)
@@ -579,15 +467,13 @@ class Service(metaclass=ServiceMeta):
         cls,
         request: Request,
         search: str,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         limit: int = 20,
     ) -> List[Dict]:
         """
         базовый поиск без пагинации
         """
-        result = await repository.search_all(search, model, session, limit)
+        result = await cls.repository.search_all(search, session, limit)
         if result:
             return list_dict(result)
         else:
@@ -599,21 +485,17 @@ class Service(metaclass=ServiceMeta):
         search: str,
         page: int,
         page_size: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         lang: str,
     ) -> Dict[str, Any]:
         # Запрос с загрузкой связей и пагинацией
         skip = (page - 1) * page_size
         if search:
-            items, total = await repository.search(
-                search, skip, page_size, model, session
-            )
+            items, total = await cls.repository.search(search, skip, page_size, session)
             logger.warning(f"get_list_view_page {total=} {page=} {page_size=}")
         else:
-            items, total = await repository.get_full_with_pagination(
-                skip, page_size, model, session
+            items, total = await cls.repository.get_full_with_pagination(
+                skip, page_size, session
             )
             # logger.warning(f'get_list_view_page_get_list_paging {total=} {page=} {page_size=}')
         list_fields = ["name"]
@@ -629,12 +511,10 @@ class Service(metaclass=ServiceMeta):
         cls,
         request: Request,
         lang: str,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
-    ) -> List[tuple]:
+    ) -> List[dict]:
         # Запрос с загрузкой связей и без пагинации
-        rows = await repository.get_list(model, session)
+        rows = await cls.repository.get_list(session)
         list_fields = ["name"]
         result = [
             flatten_dict_with_localized_fields(obj.to_dict_fast(), list_fields, lang)
@@ -648,156 +528,33 @@ class Service(metaclass=ServiceMeta):
         request: Request,
         lang: str,
         id: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Optional[ModelType]:
         """Получение и обработка записи по ID с автоматическим переводом недостающих локализованных полей"""
         detail_fields = settings.DETAIL_VIEW
-        obj = await repository.get_by_id(id, model, session)
+        obj = await cls.repository.get_by_id(id, session)
         result = flatten_dict_with_localized_fields(inst_dict(obj), detail_fields, lang)
         return result
 
     @classmethod
-    async def fill_index(
-        cls,
-        repository: Type[Repository],
-        model: ModelType,
-        session: AsyncSession,
-        **kwargs,
-    ) -> Type[IndexFillResponse]:
-        """
-        УДАЛИТЬ
-        заполнение/обновление поля search_content для индекса
-        для заполнения индекса установить kwargs['search_content'] = None
-        для обновления индекса этого ключа быть не должно
-        RESPONSE_MODEL:
-        model: str
-        index: bool
-        number_of_records: Optional[int] = 0
-        number_of_indexed_records: Optional[int] = 0
-        """
-        try:
-            logger.info(f"fill index. model={model.__name__}")
-            result = IndexFillResponse(model=model.__name__)
-            if not hasattr(model, "search_content"):
-                result.index = False
-                result.message = f'Model "{model.__name__}" has no fts index'
-                return result
-            # получаем записи
-            items = await repository.get_index(model, session, search_content=None)
-            logger.error(f"{len(items)=} ============================================")
-            # schema = get_pyschema(model, 'ReadRelation')
-            data: list = []
-            for item in items:
-                data.append(
-                    {
-                        "id": item.id,
-                        "search_content": prepare_search_string(
-                            get_data_for_search(item)
-                        ),
-                    }
-                )
-                # prepare_search_string(schema.validate(item).model_dump(mode='json'))
-                # prepare_search_string(get_data_for_search(item))
-                # если не работает второй вариант, применяй первый выше
-            result.number_of_records = len(data)
-            await repository.my_bulk_updates(data, model, session)
-            result.index = True
-            result.message = "индекс успешно создан"
-            logger.info(result.message)
-            return result
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"fill_index.error: {e}")
-        # from app.core.utils.common_utils import jprint
-        # jprint(data)
-        # return response
-
-    @classmethod
-    async def reindex_all_searchable_models(cls, batch_size: int = 1000):
-        """заполнение Item.search_content
-        УДАЛИТЬ ?  В МАЕ 2027
-        """
-        if _reindex_task_lock.locked():
-            logger.debug(
-                "Переиндексация уже идет, запрос поставлен в очередь (проигнорирован)"
-            )
-            return
-
-        async with _reindex_task_lock:
-            start_time = asyncio.get_event_loop().time()
-            logger.info("--- НАЧАЛО полной переиндексации ---")
-            total_updated = 0
-            async with DatabaseManager.session_maker() as session:
-                # 1. Находим все классы, унаследованные от SearchableMixin
-                # (Или просто сканируем Base.metadata)
-                searchable_models = [
-                    mapper.class_
-                    for mapper in Base.registry.mappers
-                    if "search_content" in mapper.attrs
-                ]
-
-                for model in searchable_models:
-                    # 2. Ищем записи с пустым индексом для конкретной модели
-                    stmt = (
-                        select(model.id)
-                        .where(model.search_content.is_(None))
-                        .limit(batch_size)
-                    )
-                    result = await session.execute(stmt)
-                    ids_to_update = result.scalars().all()
-
-                    if not ids_to_update:
-                        continue
-
-                    print(
-                        f"[DEBUG] Переиндексация {model.__name__}: {len(ids_to_update)} записей"
-                    )
-
-                    # 3. Обработка батча
-                    for obj_id in ids_to_update:
-                        # Вызываем логику загрузки "матрешки" (нужно сделать её тоже универсальной)
-                        # Если у моделей разные схемы, можно добавить метод в Mixin
-                        repo: Type[Repository] = get_repo(model)
-                        item = await repo.get_by_id(obj_id, model, session)
-                        # item = await get_data_by_id_and_model(obj_id, model, session)
-                        search_str = prepare_search_string(get_data_for_search(item))
-                        await session.execute(
-                            update(model)
-                            .where(model.id == obj_id)
-                            .values(search_content=search_str)
-                        )
-                    await session.commit()
-                    count = len(ids_to_update)
-                    if count > 0:
-                        total_updated += count
-                        logger.info(
-                            f"Обновлено {count} записей для модели {model.__name__}"
-                        )
-            end_time = asyncio.get_event_loop().time()
-            duration = round(end_time - start_time, 2)
-
-            # ФИНАЛЬНЫЙ СИГНАЛ
-            logger.success(
-                f"--- ЗАВЕРШЕНО: переиндексация окончена --- "
-                f"Всего обновлено: {total_updated} | Время: {duration} сек."
-            )
-
-    @classmethod
-    def is_dependencies(cls, model: ModelType) -> bool:
+    def is_dependencies(cls, ParentModel: ModelType) -> bool:
         """
         проверяет, входит ли эта модель в реестр зависимых от индексируемой модели
         и если входит - возвращает индексируемую (главную) модель
+        ParentModel - модель зависимость от которой проверяется
         """
-        path: str = get_search_dependencies(model)
+        path: str = get_search_dependencies(cls.model)
         if not path:
             return False
         res = path.split(".")[-1].capitalize()
-        return res == "Item"
+        return res == ParentModel
 
     @classmethod
     async def reindexation(cls, background_tasks: BackgroundTasks):
-        """полная переиндексация"""
+        """
+        полная переиндексация
+        проверить как это работает в рамках исправдения Background repo
+        """
         logger.warning("full reindexation")
         await Repository.run_sync_background(
             start_model=None,
@@ -814,20 +571,19 @@ class Service(metaclass=ServiceMeta):
         cls,
         id: int,
         background_tasks: BackgroundTasks,
-        repository: Type[Repository],
-        model: ModelType,
     ):
         """
         1. проверяет является ли модель привязанной к items, но не items
         2. если да - отправляет задачу на обновление поля items.search_content items.hashes
         """
+        model = cls.model
         if model.__name__ == "Item":
             # нечего индекстировать
             return
         path: str = get_search_dependencies(model)  # category.subcategory.drink.item
         if not path or path.split(".")[-1].capitalize() != "Item":
             return
-        await repository.run_sync_background(
+        await cls.repository.run_sync_background(
             start_model=model,
             start_id=id,
             path_str=path,
@@ -849,8 +605,6 @@ class Service(metaclass=ServiceMeta):
         mode: str,
         page: int,
         page_size: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
         ch_client,
         table: str = "items_search",
@@ -862,7 +616,7 @@ class Service(metaclass=ServiceMeta):
         if click:
             total = len(click)
             ids = click[(page - 1) * page_size : page * page_size]
-            response = await repository.get_by_ids(ids, model, session)
+            response = await cls.repository.get_by_ids(ids, session)
             result = make_paging_dict(response, page, page_size, total)
             return result
         else:
@@ -872,23 +626,19 @@ class Service(metaclass=ServiceMeta):
     async def get_by_field(
         cls,
         filter: dict,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ) -> Optional[dict]:
         """
         поиск единственного значения по уникальному полю/полям
         на входе {'field_name': value, ...}
         """
-        response = await repository.get_by_field_v2(filter, model, session)
+        response = await cls.repository.get_by_field_v2(filter, session)
         return inst_dict(response)
 
     @classmethod
     async def get_list_by_field_v2(
         cls,
         filter: dict,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
     ):
         """
@@ -896,7 +646,7 @@ class Service(metaclass=ServiceMeta):
         на входе {'field_name': value, ...}
         session.scalars(stmtp) -> result.all() -> List[ModelType]
         """
-        response = await repository.get_list_by_field_v2(filter, model, session)
+        response = await cls.repository.get_list_by_field_v2(filter, session)
         return list_dict(response)
 
     @classmethod
@@ -904,14 +654,12 @@ class Service(metaclass=ServiceMeta):
         cls,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
-        model: ModelType,
-        related_model_name: ModelType,
-        repository: Type[Repository],
+        related_model_name: str,
         filters: Dict,
         page: int = 1,
         page_size: int = 20,
         query_type: int = 0,
-    ) -> List[dict]:
+    ) -> Dict:
         """
         фильтрация по relationships model fields
         если связи model - related_model не существует - будет ошибка
@@ -922,8 +670,8 @@ class Service(metaclass=ServiceMeta):
         """
         related_model = get_model_by_name(related_model_name)
         skip = (page - 1) * page_size
-        items, total = await repository.get_with_filter_simple(
-            session, model, related_model, filters, skip, page_size, query_type
+        items, total = await cls.repository.get_with_filter_simple(
+            session, related_model, filters, skip, page_size, query_type
         )
         items_dict = list_dict(items)
         result = make_paginated_response(items_dict, total, page, page_size)
@@ -933,9 +681,7 @@ class Service(metaclass=ServiceMeta):
     async def get_with_filter_complex(
         cls,
         session: AsyncSession,
-        model: ModelType,
         related_model_name: str,
-        repository: Type[Repository],
         filters: Dict,
         root_filter: Dict,
         page: int = 1,
@@ -952,9 +698,8 @@ class Service(metaclass=ServiceMeta):
         """
         related_model = get_model_by_name(related_model_name)
         skip = (page - 1) * page_size
-        items, total = await repository.get_with_filter_complex(
+        items, total = await cls.repository.get_with_filter_complex(
             session,
-            model,
             related_model,
             filters,
             root_filter,

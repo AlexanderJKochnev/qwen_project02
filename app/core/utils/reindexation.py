@@ -4,6 +4,7 @@ from array import array
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any, TYPE_CHECKING, Type
 from app.core.hash_norm import get_hashes_for_item
+from app.core.utils.fts_tokenizer import tokenized_string
 
 if TYPE_CHECKING:
     from app.support.drink.repository import DrinkRepository
@@ -149,6 +150,8 @@ async def reindex_items(
     # 0. получение drink
     drink = await repository.get_by_id(drink_id, model, session)
     drink_dict = drink.to_dict()
-    raw_text: str = extract_text_ultra_fast(drink_dict, skip_keys)
-    instance.search_content = raw_text.lower()
+    # raw_text: str = extract_text_ultra_fast(drink_dict, skip_keys)
+    content: str = tokenized_string(extract_text_optimized(drink_dict, skip_keys))
+    instance.search_content = content
+
     return instance

@@ -733,7 +733,7 @@ class VLLMService:
         #     break
         rich_print(distill, "список записей во временной таблице")
         async with session_factory() as session:
-            response: int = await tmp_repo.bulk_create_no_return(
+            response: int = await tmp_repo.bulk_create(
                 distill, tmp_model, session
             )
             await session.commit()

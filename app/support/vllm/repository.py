@@ -98,7 +98,7 @@ class TranslateHelperRepository(Repository):
     async def bulk_create_no_return(
         cls, data: List[Dict], session: AsyncSession
     ) -> int:
-        result = await super().bulk_create_no_return(data, session)
+        result = await super().bulk_create(data, session)
         await cls.refresh_corasick(session)
         return result
 

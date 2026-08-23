@@ -272,27 +272,6 @@ class BaseRouter:
             print(detail)
             raise HTTPException(status_code=500, detail=detail)
 
-    async def batch_create(
-        self, data: List[TCreateSchema], session: AsyncSession = Depends(get_db)
-    ) -> List[TReadSchema]:
-        """
-        Создание нескольких записей без зависимостей DELETE?
-        """
-        try:
-            obj = await self.service.batch_get_or_create(
-                data, self.repo, self.model, session
-            )
-            return orresponse(obj)
-        except Exception as e:
-            detail = (
-                f"ошибка создания записи {e}, model = {self.model}, "
-                f"create_schema = {self.create_schema}, "
-                f"service = {self.service} ,"
-                f"repository = {self.repo}"
-            )
-            print(detail)
-            raise HTTPException(status_code=500, detail=detail)
-
     async def create_relation(
         self, data: TCreateSchema, session: AsyncSession = Depends(get_db)
     ) -> TReadSchema:
