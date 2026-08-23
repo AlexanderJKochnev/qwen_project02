@@ -1,17 +1,16 @@
 # app.core.repository.search_repository.py
 from datetime import datetime
-from fastapi import HTTPException
 from typing import List
 
-from loguru import logger
-from sqlalchemy import and_, desc, or_, select, func, text
+from fastapi import HTTPException
+from sqlalchemy import and_, desc, func, or_, select, text
 
 # from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.models.mixins import Search
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
-    ClickHouseRepositoryFactory,
 )
 from app.core.types import ModelType
 
@@ -20,6 +19,8 @@ class SearchRepository:
     """
     ?используется?
     """
+
+    model: ModelType | Search
 
     @classmethod
     async def search_all(
@@ -63,8 +64,10 @@ class SearchRepository:
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
-    @staticmethod
-    async def search_keyset(query_data, session: AsyncSession, limit: int) -> List[int]:
+    @classmethod
+    async def search_keyset(
+        cls, query_data, session: AsyncSession, limit: int
+    ) -> List[int]:
         """Выполняет атомарный высокопроизводительный поиск ID."""
 
         # Запрашиваем только ID, используя переданную модель динамически
@@ -97,7 +100,7 @@ class SearchRepository:
 
             if query_data.cursor is not None:
                 stmt = await SearchRepository._apply_rank_keyset(
-                    stmt, model, query_data.cursor, rank_expr, session
+                    stmt, query_data.cursor, rank_expr, session
                 )
 
             # Важно: сортировка должна строго соответствовать логике сравнения в keyset
@@ -118,7 +121,7 @@ class SearchRepository:
 
             if query_data.cursor is not None:
                 stmt = await SearchRepository._apply_rank_keyset(
-                    stmt, model, query_data.cursor, rank_expr, session
+                    stmt, query_data.cursor, rank_expr, session
                 )
 
             stmt = stmt.order_by(desc(rank_expr), model.id).limit(limit)
@@ -130,9 +133,9 @@ class SearchRepository:
         response = await session.execute(stmt)
         return list(response.scalars().all())
 
-    @staticmethod
+    @classmethod
     async def _apply_rank_keyset(
-        stmt, cursor_id: int, rank_expr, session: AsyncSession
+        cls, stmt, cursor_id: int, rank_expr, session: AsyncSession
     ):
         """
         Применяет фильтр составного Keyset-курсора (Rank, ID).

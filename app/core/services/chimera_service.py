@@ -231,7 +231,6 @@ class ChimeraService:
                     detail=f"image for record {id}. {tag} has not been converted",
                 )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи. записываем в начало
-        # repository: ArrayRepository = get_repo(model.__name__)
         if extend:
             mtd = cls.repository.add_to_array
         else:

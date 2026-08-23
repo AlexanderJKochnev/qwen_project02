@@ -1,7 +1,7 @@
 # app.support.vllm.service.py
 import time
 from collections import defaultdict
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Type
 
 from fastapi import HTTPException  # , BackgroundTasks,
 from loguru import logger
@@ -10,6 +10,7 @@ from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.project_config import settings
+from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.services.array_service import SetArrayService
 from app.core.services.service import Service
 from app.core.services.translate_service import TranslationService
@@ -88,8 +89,13 @@ class VLLMService:
         payload: dict = {}
         payload["lang"] = lang
         for key, val in dataset.items():
-            model, repo, field_name, field_out, search = val
-            tmp: ModelType = await repo.get_by_field(field_name, search, model, session)
+            # model: ModelType = val[0]
+            repo: Repository = val[1]
+            field_name = val[2]
+            field_out = val[3]
+            search = val[4]
+            # model, repo, field_name, field_out, search = val
+            tmp: Type[ModelType] = await repo.get_by_field(field_name, search, session)
             if field_out:
                 payload[key] = getattr(tmp, field_out)
             else:
@@ -164,15 +170,15 @@ class VLLMService:
         """
         получение списка промптов
         """
-        model, repo = Prompt, PromptRepository
+        repo = PromptRepository
         if values:
-            response: List[Prompt] = await repo.get_by_field_values(
-                model=model, session=session, field_name="role", values=values
+            response: List[Type[ModelType]] = await repo.get_by_field_values(
+                session, "role", values
             )
         else:
             filter = {"active": True}
-            response: List[Prompt] = await repo.get_list_by_field_v2(
-                filter=filter, model=model, session=session
+            response: List[Type[ModelType]] = await repo.get_list_by_field_v2(
+                filter, session
             )
         if response:
             return [(inst.id, inst.system_prompt, inst.role) for inst in response]
@@ -184,15 +190,15 @@ class VLLMService:
         """
         получение списка промптов
         """
-        model, repo = WriterRule, WriterRuleRepository
+        repo = WriterRuleRepository
         if values:
-            response: List[WriterRule] = await repo.get_by_field_values(
-                model=model, session=session, field_name="name", values=values
+            response: List[Type[ModelType]] = await repo.get_by_field_values(
+                session, "name", values
             )
         else:
             filter = {"active": True}
-            response: List[WriterRule] = await repo.get_list_by_field_v2(
-                filter=filter, model=model, session=session
+            response: List[Type[ModelType]] = await repo.get_list_by_field_v2(
+                filter, session
             )
         if response:
             return [(inst.id, inst.prompt, inst.name) for inst in response]
@@ -204,15 +210,15 @@ class VLLMService:
         """
         получение списка настроек
         """
-        model, repo = Proption, ProptionRepository
+        repo = ProptionRepository
         if values:
-            response: List[WriterRule] = await repo.get_by_field_values(
-                model=model, session=session, field_name="preset", values=values
+            response: List[Type[ModelType]] = await repo.get_by_field_values(
+                session, "preset", values
             )
         else:
             filter = {"active": True}
-            response: List[WriterRule] = await repo.get_list_by_field_v2(
-                filter=filter, model=model, session=session
+            response: List[Type[ModelType]] = await repo.get_list_by_field_v2(
+                filter, session
             )
         if response:
             return list_dict(response)
@@ -224,8 +230,8 @@ class VLLMService:
         пока на одну субкатегорию и русский язык
         нужно будет додедлать под несколько субкат и язык промпта
         """
-        model, repo = Subcategory, SubcategoryRepository
-        response: Subcategory = await repo.get_by_field_v2(filters, model, session)
+        repo = SubcategoryRepository
+        response: Type[ModelType] = await repo.get_by_field_v2(filters, session)
         cat = (
             response.category.name_ru
             or response.category.name
@@ -253,15 +259,13 @@ class VLLMService:
         service = DrinkService
         filters = subcat
         root_filter = {"description_ru": None}
-        repository = DrinkRepository
+        # repository = DrinkRepository
         related_model_name = "Subcategory"
-        model = Drink
+        # model = Drink
         try:
-            result = await service.get_with_filter_complex(
+            result: dict = await service.get_with_filter_complex(
                 session,
-                model,
                 related_model_name,
-                repository,
                 filters,
                 root_filter,
                 1,
@@ -638,7 +642,7 @@ class VLLMService:
         ]
         # ДОБАВЛЕНИЕ В ТАБЛИЦУ translatehelper
         if isinstance(d, HandbookTranslateData):
-            response = await TranslateHelperService.bulk_create_no_return_orm(
+            response = await TranslateHelperService.create_bulk(
                 data, TranslateHelperRepository, TranslateHelper, session
             )
             # response = await TranslateHelperRepository.bulk_create_no_return(data, TranslateHelper, session)
@@ -854,8 +858,9 @@ class TranslateHelperService(SetArrayService, Service):
         lang_dest:
         """
         # 1 список моделей/полей origin/dest {model: (field, field)
-        localized_fields = settings.FIELDS_LOCALIZED
-        response = get_models_with_columns(localized_fields)  # ищет языковые поля
+        # localized_fields = settings.FIELDS_LOCALIZED
+        # response = get_models_with_columns(localized_fields)  # ищет языковые поля
         # 2 цикл по списку 1
         # 2.1. выборка записей по origin.icontaint(word)
         # 2.2. перевод с подсказками
+        pass

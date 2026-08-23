@@ -3,17 +3,16 @@
 базовый класс для полнотекстового поиска
 """
 
-from fastapi import Request
 from typing import List, NamedTuple, Optional
 
-from app.core.repositories.array_repository import ArrayRepository
+from fastapi import Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
     ClickHouseRepositoryFactory,
 )
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
@@ -140,7 +139,7 @@ class SearchCHService:
     """
 
     model: ModelType
-    repository: ArrayRepository | Repository
+    repository: SearchRepository | Repository | SearchCHRepository
 
     @classmethod
     async def prepare_ch_repo(cls, ch_repo_factory: ClickHouseRepositoryFactory):
@@ -199,8 +198,6 @@ class SearchCHService:
     @classmethod
     async def init_insert(
         cls,
-        # model: ModelType,
-        repository: SearchCHRepository,
         ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
     ):
@@ -210,7 +207,7 @@ class SearchCHService:
         search_field = "search_content"
         """
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
-        result = await repository.init_insert(ch_repo, session)
+        result = await cls.repository.init_insert(ch_repo, session)
         return result
 
     @classmethod

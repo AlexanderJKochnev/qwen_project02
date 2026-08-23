@@ -1,11 +1,13 @@
 # app/core/routers/search_router.py
 from typing import Optional
 
-from fastapi import Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import get_db
-from app.core.services.search_service import SearchCHService, SearchService
+from app.core.routers.base import TService
+from app.core.services.search_service import SearchCHService
+from app.core.types import ModelType
 from app.dependencies import get_clickhouse_repository_factory
 
 
@@ -18,6 +20,10 @@ class SearchRouter:
     self.repo = get_repo(model)
     self.service: TService = get_service(model)
     """
+
+    router: APIRouter
+    model: ModelType
+    service: TService
 
     search_field = "search_content"
 
@@ -47,12 +53,8 @@ class SearchRouter:
         session: AsyncSession = Depends(get_db),
         limit: int = Query(10, description="размер страницы"),
     ):
-        repository = self.repo
-        service = self.service  # SearchService
-        model = self.model
-        query_data = await service.search_items(
-            request, q, limit, repository, model, session
-        )
+        service: TService = self.service  # SearchService
+        query_data = await service.search_items(request, q, limit, session)
         return query_data
 
     async def search_items_keyset(
@@ -67,11 +69,9 @@ class SearchRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """постраничный поиск со смещением по keyset"""
-        repository = self.repo
-        service = SearchService
-        model = self.model
+        service = self.service
         search_result = await service.search_items_keyset(
-            search_str, limit, last_id, repository, model, session
+            search_str, limit, last_id, session
         )
         return search_result
 
@@ -88,6 +88,10 @@ class SearchCHRouter:
     2. single update
     3. search request
     """
+
+    router: APIRouter
+    model: ModelType
+    service: TService
 
     search_field = "search_content"
 
@@ -118,7 +122,7 @@ class SearchCHRouter:
     ):
         model = self.model
         result = await self.service.init_insert(
-            model, self.repo, ch_repo_factory, session
+            ch_repo_factory, session
         )
         return {"total_count": result}
 
@@ -132,7 +136,5 @@ class SearchCHRouter:
     ):
         model = self.model
         service: SearchCHService = self.service
-        result = await service.search_fuzzy(
-            request, search, model, ch_repo_factory, limit
-        )
+        result = await service.search_fuzzy(request, search, ch_repo_factory, limit)
         return result

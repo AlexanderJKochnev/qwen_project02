@@ -977,7 +977,7 @@ def get_id_field(model: TypeVar, supermodel: TypeVar, suffix: str = "_id"):
     return getattr(model, field_naming(supermodel))
 
 
-def has_column(model: TypeVar, col_name: str) -> bool:
+def has_column(model: ModelType, col_name: str) -> bool:
     """
     проверяет наличие колонки в sqlalchemy модели
     по имени колонки

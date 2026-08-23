@@ -282,7 +282,7 @@ class ClickHouseRepository:
         order_by: str = "inserted_at",
     ) -> List[Dict[str, Any]]:
         """
-        search by tag
+        Search by tag
         """
         # Первый аргумент — имя функции в ClickHouse, второй — параметры
         has_token_func = CustomFunction("hasAllTokens", ["field", "token"])

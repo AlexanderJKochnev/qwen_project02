@@ -6,7 +6,7 @@ ItemRouter(BaseRouter, MixinRouter)
 
 from typing import Any, Dict
 
-from fastapi import Depends, File, Path, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -14,8 +14,8 @@ from starlette.requests import Request
 from app.core.config.database.db_async import get_db
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
-from app.core.repositories.array_repository import ArrayRepository
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.routers.base import TService
 from app.core.services.array_service import ArrayService
 
 # from app.core.services.chimera_service import ChimeraService
@@ -29,6 +29,9 @@ class ArrayRouter:
     эндпойнты для обработки полей с массивами
     """
 
+    router: APIRouter
+    model: ModelType
+    service: TService
     arrayName: str = settings.IMAGE_FIELD  # 'seaweed_fids'  # default value.
 
     def setup_routes(self):
@@ -98,10 +101,8 @@ class ArrayRouter:
         session: AsyncSession = Depends(get_db),
     ) -> Dict[str, Any]:
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
-        return await service.get_array_by_id(id, model, arrayName, repository, session)
+        return await service.get_array_by_id(id, arrayName, session)
 
     async def add_to_array(
         self,
@@ -111,16 +112,12 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """Добавление в конец списка"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
         if datas:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.add_to_array(
-            id, new_elements, model, arrayName, repository, session
-        )
+        return await service.add_to_array(id, new_elements, arrayName, session)
 
     async def clear_array_by_id(
         self,
@@ -129,12 +126,8 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """удалениие элемента списка по индексу начиная с 0"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
-        return await service.clear_array_by_id(
-            id, model, arrayName, repository, session
-        )
+        return await service.clear_array_by_id(id, arrayName, session)
 
     async def add_first_to_array(
         self,
@@ -144,16 +137,12 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """добавление в начало списка"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
         if datas:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.add_first_to_array(
-            id, new_elements, model, arrayName, repository, session
-        )
+        return await service.add_first_to_array(id, new_elements, arrayName, session)
 
     # --- ДОБАВЛЕННЫЕ МЕТОДЫ (добавьте в конец класса ArrayRouter) ---
 
@@ -167,16 +156,12 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """Замена всех элементов в массиве"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
         if datas:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.replace_array(
-            id, new_elements, model, arrayName, repository, session
-        )
+        return await service.replace_array(id, new_elements, arrayName, session)
 
     async def del_by_index_array(
         self,
@@ -187,12 +172,8 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """Удаление элемента по индексу"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
-        return await service.del_by_index_array(
-            id, pos, model, arrayName, repository, session, block
-        )
+        return await service.del_by_index_array(id, pos, arrayName, session, block)
 
     async def swap_by_index_array(
         self,
@@ -204,11 +185,9 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """Поменять два элемента местами"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
         return await service.swap_by_index_array(
-            id, pos1, pos2, model, arrayName, repository, session, block
+            id, pos1, pos2, arrayName, session, block
         )
 
     async def replace_by_index_array(
@@ -220,11 +199,9 @@ class ArrayRouter:
     ) -> Dict[str, Any]:
         """Замена элемента по индексу на новые данные"""
         service: ArrayService = self.service
-        repository: ArrayRepository = self.repo
-        model: ModelType = self.model
         arrayName = self.arrayName
         return await service.replace_by_index_array(
-            id, pos, newdata, model, arrayName, repository, session
+            id, pos, newdata, arrayName, session
         )
 
 
@@ -239,8 +216,11 @@ class ChimeraRouter:
     parent router attr:
     model
     service
-    repository
     """
+
+    router: APIRouter
+    model: ModelType
+    service: TService
 
     def setup_routes(self):
         """
@@ -299,9 +279,8 @@ class ChimeraRouter:
         на выходе возвращает картинку
         """
         result: dict = await self.service.append_image_by_id(
-            id, file, self.model, self.repo, full, repo_factory, fs_manager, session
+            id, file, full, repo_factory, fs_manager, session
         )
-        logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         return ResponseStreaming(result.get("content"))
 
     async def insert_image_by_id(
@@ -323,8 +302,6 @@ class ChimeraRouter:
         result: dict = await self.service.append_image_by_id(
             id,
             file,
-            self.model,
-            self.repo,
             True,
             repo_factory,
             fs_manager,
@@ -355,8 +332,6 @@ class ChimeraRouter:
         result: dict = await self.service.append_image_by_id(
             id,
             file,
-            self.model,
-            self.repo,
             True,
             repo_factory,
             fs_manager,

@@ -2,12 +2,11 @@
 
 # from dateutil.relativedelta import relativedelta
 from datetime import datetime
-from typing import Any, Callable, List, Type, TypeVar
+from typing import Any, Callable, List, TypeVar, Union
 
 from fastapi import (
     APIRouter,
     BackgroundTasks,
-    Body,
     Depends,
     HTTPException,
     Query,
@@ -22,29 +21,33 @@ from app.core.config.database.db_async import get_db
 from app.core.config.project_config import get_paging, settings
 from app.core.exceptions import exception_to_http
 from app.core.schemas.base import (
-    CreateResponse,
-    CreateSchema,
+    # CreateResponse,
+    # CreateSchema,
     DeleteResponse,
     PaginatedResponse,
-    ReadSchema,
-    UpdateSchema,
+    # ReadSchema,
+    TCreateResponse,
+    TCreateSchema,
+    TReadSchema,
+    TUpdateSchema,
+    # UpdateSchema,
 )
+from app.core.services.array_service import ArrayService
+from app.core.services.chimera_service import ChimeraService
+from app.core.services.search_service import SearchService
 from app.core.services.service import Service
+from app.core.types import ModelType
 from app.core.utils.common_utils import back_to_the_future, delta_data
 from app.core.utils.pydantic_utils import (
     get_pyschema,
-    get_repo,
     get_service,
     orresponse,
 )
 
 paging = get_paging
-TCreateSchema = TypeVar("TCreateSchema", bound=CreateSchema)
-TUpdateSchema = TypeVar("TUpdateSchema", bound=UpdateSchema)
-TReadSchema = TypeVar("TReadSchema", bound=ReadSchema)
-TCreateResponse = TypeVar("TCreateResponse", bound=CreateResponse)
-TUpdateSchema = TypeVar("TUpdateSchema", bound=UpdateSchema)
-TService = TypeVar("TService", bound=Service)
+TService = TypeVar(
+    "TService", bound=Union[Service, ArrayService, ChimeraService, SearchService]
+)
 
 # dev = settings.DEV
 delta = delta_data(
@@ -69,19 +72,19 @@ class BaseRouter:
 
     def __init__(
         self,
-        model: Type[Any],
+        model: ModelType,
         prefix: str,
         auth_dependency: Callable = get_active_user_or_internal,
         # auth_dependency: Callable = get_current_api_user,
         **kwargs,
     ):
-        self.model = model
-        self.repo = get_repo(model)
+        self.model: ModelType = model
+        # self.repo = get_repo(model)
         self.service: TService = get_service(model)
         self.auth_dependency = auth_dependency
         # input py schema for simple create without relation
-        self.create_schema = get_pyschema(model, "Create")
-        self.create_response_schema = (
+        self.create_schema: TCreateSchema = get_pyschema(model, "Create")
+        self.create_response_schema: TCreateResponse = (
             get_pyschema(model, "CreateResponseSchema") or self.create_schema
         )
         # input py schema for create with relation
@@ -257,17 +260,12 @@ class BaseRouter:
         response_model <>CreateResponseSchema
         """
         try:
-            obj, created = await self.service.get_or_create(
-                data, self.repo, self.model, session
-            )
-            logger.critical("----------------------")
+            obj, created = await self.service.get_or_create(data, session)
             return orresponse(obj)
         except Exception as e:
             detail = (
                 f"ошибка создания записи {e}, model = {self.model}, "
-                f"create_schema = {self.create_schema}, "
-                f"service = {self.service} ,"
-                f"repository = {self.repo}"
+                f"create_schema = {self.create_schema}"
             )
             print(detail)
             raise HTTPException(status_code=500, detail=detail)
@@ -283,15 +281,11 @@ class BaseRouter:
         response_model <>ReadRelation
         """
         try:
-            obj = await self.service.create_relation(
-                data, self.repo, self.model, session
-            )
+            obj = await self.service.create_relation(data, session)
             if isinstance(obj, tuple):
                 obj, _ = obj
             # return obj
-            response = await self.service.get_by_id(
-                obj.id, self.repo, self.model, session
-            )
+            response = await self.service.get_by_id(obj.id, session)
             return orresponse(response)
         except Exception as e:
             raise exception_to_http(e)
@@ -309,15 +303,13 @@ class BaseRouter:
         """
         try:
             obj, created = await self.service.update_or_create(
-                data, self.repo, self.model, background_tasks, session
+                data, background_tasks, session
             )
             return orresponse(obj)
         except Exception as e:
             detail = (
                 f"ошибка обновления записи {e}, model = {self.model}, "
-                f"create_schema = {self.create_schema}, "
-                f"service = {self.service} ,"
-                f"repository = {self.repo}"
+                f"create_schema = {self.create_schema}"
             )
             print(detail)
             raise HTTPException(status_code=405, detail=detail)
@@ -337,9 +329,7 @@ class BaseRouter:
         для обнуления использовать null
         """
         print(data)
-        result = await self.service.patch(
-            id, data, self.repo, self.model, background_tasks, session
-        )
+        result = await self.service.patch(id, data, background_tasks, session)
         return orresponse(result)
 
     # @logger.catch(reraise=True)
@@ -355,9 +345,7 @@ class BaseRouter:
         response_model <>DeleteResponse
         """
         try:
-            await self.service.delete(
-                id, self.model, self.repo, background_tasks, session
-            )
+            await self.service.delete(id, background_tasks, session)
             return DeleteResponse(
                 success=True, deleted_count=1, message=f"record with {id=}"
             )
@@ -374,7 +362,7 @@ class BaseRouter:
         input_valudation_chema <>CreateRelation
         response_model <>ReadRelatio
         """
-        response = await self.service.get_by_id(id, self.repo, self.model, session)
+        response = await self.service.get_by_id(id, session)
         return orresponse(response)
 
     async def get_by_field(
@@ -387,9 +375,7 @@ class BaseRouter:
         Получение одной записи по значению поля
         """
         filter = {field: value}
-        response = await self.service.get_by_field(
-            filter, self.repo, self.model, session
-        )
+        response = await self.service.get_by_field(filter, session)
         return orresponse(response)
 
     async def get(
@@ -412,9 +398,7 @@ class BaseRouter:
         response_model PaginatedResponse[<>ReadRelation>]
         """
         after_date = back_to_the_future(after_date)
-        response = await self.service.get(
-            after_date, page, page_size, self.repo, self.model, session
-        )
+        response = await self.service.get(after_date, page, page_size, session)
         if response is None:
             raise HTTPException(
                 status_code=404, detail=f"Запрашиваемый файл {id} не найден на сервере"
@@ -442,9 +426,7 @@ class BaseRouter:
         """
         try:
             after_date = back_to_the_future(after_date)
-            response = await self.service.get_all(
-                after_date, self.repo, self.model, session
-            )
+            response = await self.service.get_all(after_date, session)
             return orresponse(response)
         except Exception as e:
             raise HTTPException(
@@ -459,9 +441,7 @@ class BaseRouter:
         то же что и get но без ограничения по дате
         """
         try:
-            response = await self.service.get_full(
-                self.repo, self.model, session, limit
-            )
+            response = await self.service.get_full(session, limit)
             return orresponse(response)
         except Exception as e:
             raise HTTPException(
@@ -481,9 +461,7 @@ class BaseRouter:
         Получение постранично всех записей без ограничения по дате
         """
         # print(f"📥 GET request for {self.model.__name__} from")
-        response = await self.service.get_full_with_pagination(
-            page, page_size, self.repo, self.model, session
-        )
+        response = await self.service.get_full_with_pagination(page, page_size, session)
         return orresponse(response)
         # type_checking(response, 'get')
         # result = self.paginated_response(**response)
@@ -510,9 +488,7 @@ class BaseRouter:
         input_valudation_chema None
         response_model PaginatedResponse[<>ReadRelation>]
         """
-        result = await self.service.search(
-            request, search, page, page_size, self.repo, self.model, session
-        )
+        result = await self.service.search(request, search, page, page_size, session)
         return orresponse(result)
 
     async def search_all(
@@ -532,9 +508,7 @@ class BaseRouter:
         input_valudation_chema <>CreateRelation
         response_model <>ReadRelatio
         """
-        result = await self.service.search_all(
-            request, search, self.repo, self.model, session, limit
-        )
+        result = await self.service.search_all(request, search, session, limit)
         return orresponse(result)
 
     async def get_list_view_page(
@@ -554,7 +528,7 @@ class BaseRouter:
         response_model PaginatedResponse[<>ReadRelation>]
         """
         response = await self.service.get_list_view_page(
-            search, page, page_size, self.repo, self.model, session, lang
+            search, page, page_size, session, lang
         )
         if response is None:
             raise HTTPException(
@@ -586,7 +560,10 @@ class LightRouter:
     def setup_routes(self):
         """override it as follows"""
         self.router.add_api_route(
-            "", self.endpoints, methods=["POST"], response_model=self.create_schema
+            "",
+            self.endpoint,
+            methods=["POST"],  ## response_model=self.create_schema
+            openapi_extra={"x-request-schema": None},
         )
 
     async def endpoint(self, request: Request):

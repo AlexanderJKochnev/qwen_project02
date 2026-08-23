@@ -687,7 +687,7 @@ class Service(metaclass=ServiceMeta):
         page: int = 1,
         page_size: int = 20,
         query_type: int = 0,
-    ) -> List[dict]:
+    ) -> dict:
         """
         фильтрация по relationships model fields
         если связи model - related_model не существует - будет ошибка

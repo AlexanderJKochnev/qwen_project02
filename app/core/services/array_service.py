@@ -1,4 +1,8 @@
 # app.core.service.array_service.py
+"""
+ARRAY SERVICE
+"""
+
 from typing import Any, Dict, List, Tuple, Type
 from random import randint
 from loguru import logger
@@ -27,18 +31,17 @@ class ArrayService:
     """
 
     model: ModelType
-    repository: Repository
+    repository: ArrayRepository | Repository
 
     @classmethod
     async def get_array_by_id(
         cls,
         id: int,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """получение массива по id"""
-        result = await repository.get_array_by_id(id, arrayName, session)
+        result = await cls.repository.get_array_by_id(id, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -46,12 +49,11 @@ class ArrayService:
         cls,
         id: int,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
         pos: int = 0,
     ) -> Any:
         """получение элемента массива по id и индексу"""
-        result = await repository.get_array_by_id(id, arrayName, session)
+        result = await cls.repository.get_array_by_id(id, arrayName, session)
         if result:
             return result[min(len(result), pos)]
         else:
@@ -63,7 +65,6 @@ class ArrayService:
         id: int,
         new_elements: List[str],
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict:
         """
@@ -73,7 +74,7 @@ class ArrayService:
         model:          модель
         arrayName:      имя поля
         """
-        result = await repository.add_to_array(id, new_elements, arrayName, session)
+        result = await cls.repository.add_to_array(id, new_elements, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -81,11 +82,10 @@ class ArrayService:
         cls,
         id: int,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """получение массива по id"""
-        result = await repository.clear_array_by_id(id, arrayName, session)
+        result = await cls.repository.clear_array_by_id(id, arrayName, session)
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -94,11 +94,10 @@ class ArrayService:
         id: int,
         new_elements: List[str],
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Добавление элементов в начало массива"""
-        result = await repository.add_first_to_array(
+        result = await cls.repository.add_first_to_array(
             id, new_elements, arrayName, session
         )
         return {"arrray": result, "size": len(result) if result else 0}
@@ -109,11 +108,12 @@ class ArrayService:
         id: int,
         new_elements: List[str],
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Замена всех элементов в массиве"""
-        result = await repository.replace_array(id, new_elements, arrayName, session)
+        result = await cls.repository.replace_array(
+            id, new_elements, arrayName, session
+        )
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -122,12 +122,13 @@ class ArrayService:
         id: int,
         pos: int,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
         block: int = 2,
     ) -> Dict[str, Any]:
         """Удаление элемента по индексу"""
-        result = await repository.del_by_index_array(id, pos, arrayName, session, block)
+        result = await cls.repository.del_by_index_array(
+            id, pos, arrayName, session, block
+        )
         return {"arrray": result, "size": len(result) if result else 0}
 
     @classmethod
@@ -137,12 +138,11 @@ class ArrayService:
         pos1: int,
         pos2: int,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
         block: int = 2,
     ) -> Dict[str, Any]:
         """Поменять два элемента местами"""
-        result = await repository.swap_by_index_array(
+        result = await cls.repository.swap_by_index_array(
             id, pos1, pos2, arrayName, session, block
         )
         return {"arrray": result, "size": len(result) if result else 0}
@@ -154,11 +154,10 @@ class ArrayService:
         pos: int,
         newdata: str,
         arrayName: str,
-        repository: ArrayRepository,
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """Замена элемента по индексу на новые данные"""
-        result = await repository.replace_by_index_array(
+        result = await cls.repository.replace_by_index_array(
             id, pos, newdata, arrayName, session
         )
         return {"arrray": result, "size": len(result) if result else 0}
@@ -178,15 +177,13 @@ class ArrayService:
         """
         #  ПОИСК КОЛОНКИ seaweed_fids
         arrayColname = settings.IMAGE_FIELD
-        if not has_column(arrayColname):
+        if not has_column(cls.model, arrayColname):
             raise HTTPException(
                 status_code=422,
                 detail=f"{cls.model.__name__} model has no images at all",
             )
         # 1. получение image_id by id
-        image_id = await cls.get_item_of_array_by_id(
-            id, arrayColname, cls.repository, session, pos
-        )
+        image_id = await cls.get_item_of_array_by_id(id, arrayColname, session, pos)
         if not image_id:
             # image_id = get_default_image(request, pos)
             image: bytes = await cls.generate_random_image_by_id(id, session, False)

@@ -20,6 +20,8 @@ from pydantic import BaseModel as BaseOrigin, ConfigDict, model_serializer
 # Глобальный реестр pydantic схем
 # PYDANTIC_MODELS: Set[Type[BaseOrigin]] = set()
 
+T = TypeVar("T")
+
 
 class BaseModel(BaseOrigin):
     """
@@ -56,10 +58,6 @@ class BaseModel(BaseOrigin):
                     else:
                         result[field_name] = value
         return result
-
-
-PyModel = NewType("PyModel", BaseModel)
-T = TypeVar("T")
 
 
 class PkSchema(BaseModel):
@@ -267,3 +265,9 @@ class ColorMixin(BaseModel):
     """
 
     color: Optional[str] = None
+
+
+TCreateSchema = TypeVar("TCreateSchema", bound=CreateSchema)
+TUpdateSchema = TypeVar("TUpdateSchema", bound=UpdateSchema)
+TReadSchema = TypeVar("TReadSchema", bound=ReadSchema)
+TCreateResponse = TypeVar("TCreateResponse", bound=CreateResponse)
