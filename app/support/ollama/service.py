@@ -402,9 +402,7 @@ class OllamaService(Service):
             case _:
                 conditions = {"name_en": iso}
         repo = ISOLanguageRepository
-        result: List[ISOLanguage] = await repo.search_by_conditions(
-            conditions, session
-        )
+        result: List[ISOLanguage] = await repo.search_by_conditions(conditions, session)
         languages: str = [val.name_en for val in result]
         logger.warning(f"{languages=}")
         # 4. получение writer
