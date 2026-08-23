@@ -1,5 +1,6 @@
 # app.support.tasting.service.py
 from app.core.services.service import Service
+from app.support import BaseIngredient, Body, Glassware, Scale, TastingNote
 from app.support.tasting.repository import (
     BaseIngredientRepository,
     BodyRepository,
@@ -10,20 +11,25 @@ from app.support.tasting.repository import (
 
 
 class BaseIngredientService(Service):
-    pass
+    model = BaseIngredient
+    repository = BaseIngredientRepository
 
 
 class BodyService(Service):
-    pass
+    model = Body
+    repository = BodyRepository
 
 
 class GlasswareService(Service):
-    pass
+    model = Glassware
+    repository = GlasswareRepository
 
 
 class ScaleService(Service):
-    pass
+    model = Scale
+    repository = ScaleRepository
 
 
 class TastingNoteService(Service):
-    pass
+    model = TastingNote
+    repository = TastingNoteRepository

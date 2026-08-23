@@ -289,7 +289,7 @@ class Service(metaclass=ServiceMeta):
         data: BaseModel,
         session: AsyncSession,
         **kwargs,
-    ) -> ModelType:
+    ) -> Type[ModelType]:
         """
         создание записей из json - со связями, если нет связей - просто get_or_create
         """

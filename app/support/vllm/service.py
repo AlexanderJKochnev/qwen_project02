@@ -37,11 +37,10 @@ from app.support.vllm.dataclasses import (
     LastComposite,
     TranslateHelpData,
 )
-from app.support.vllm.model import TmpTranslate, TranslateHelper
-from app.support.vllm.repository import (
-    TmpTranslateRepository,
-    TranslateHelperRepository,
-    TranslateRawDataRepository,
+from app.support.vllm.model import DrinkTranslateScore, TmpTranslate, TranslateHelper
+from app.support.vllm.repository import (DrinkTranslateScoreRepository, TmpTranslateRepository,
+                                         TranslateHelperRepository,
+                                         TranslateRawDataRepository,
 )
 
 """
@@ -814,14 +813,20 @@ class VLLMService:
 
 class TranslateRawDataService(Service):
     default = ["drink_id", "lang_origin", "prompt_id", "writerrule_id", "proption_id"]
+    model = TranslateRawData
+    repository = TranslateRawDataRepository
 
 
 class TmpTranslateService(Service):
     default = ["id", "table", "field"]
+    model = TmpTranslate
+    repository = TmpTranslateRepository
 
 
 class DrinkTranslateScoreService(Service):
     default = ["id"]
+    model = DrinkTranslateScore
+    repository = DrinkTranslateScoreRepository
 
 
 class TranslateHelperService(SetArrayService, Service):
@@ -854,6 +859,7 @@ class TranslateHelperService(SetArrayService, Service):
     @background_unique
     async def update_translate(cls, session_factory, d: TranslateHelpData) -> int:
         """
+        ДОДЕЛАТЬ
         фоновое обновление переводов после обновления подсказок
         аргументы:
         word:
