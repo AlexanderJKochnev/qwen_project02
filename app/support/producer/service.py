@@ -23,10 +23,7 @@ class ProducerService(Service):
 
     @classmethod
     async def create_relation(
-        cls,
-        data: ProducerCreateRelation,
-        session: AsyncSession,
-        **kwargs
+        cls, data: ProducerCreateRelation, session: AsyncSession, **kwargs
     ) -> Type[ModelType]:
         kwargs["parent"] = "producertitle"
         kwargs["parent_repo"] = ProducerTitleRepository

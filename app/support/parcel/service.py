@@ -26,10 +26,7 @@ class SiteService(Service):
 
     @classmethod
     async def create_relation(
-        cls,
-        data: SiteCreateRelation,
-        session: AsyncSession,
-        **kwargs
+        cls, data: SiteCreateRelation, session: AsyncSession, **kwargs
     ) -> Type[ModelType]:
         kwargs["parent"] = "subregion"
         kwargs["parent_repo"] = SubregionRepository
