@@ -18,33 +18,27 @@ update
 from typing import List
 
 import aiohttp
-from fastapi import Depends, HTTPException, BackgroundTasks
 from aiohttp.client_exceptions import ClientResponseError
+from fastapi import BackgroundTasks, Depends, HTTPException
+from loguru import logger  # NOQA: F401
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import DatabaseManager
-from app.core.models.base_model import get_model_by_name
-from app.core.utils.common_utils import jprint  # noqa: F401
-from app.core.utils.hashes import FastImageHasher
 from app.core.config.database.seaweed_async import SeaweedFSManager  # , get_swfs
 from app.core.config.project_config import settings
+from app.core.models.base_model import get_model_by_name
 from app.core.repositories.seaweed_repository import SeaweedRepository
+from app.core.utils.common_utils import jprint  # noqa: F401
+from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import make_meta
-
 # from app.core.utils.headers import generate_image_headers
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_utils import image_aligning
 from app.core.utils.image_utils2 import create_thumbnail, get_mime_type
 from app.core.utils.image_webp import process_image_to_webp
-
+from app.dependencies import (ClickHouseRepositoryFactory, get_clickhouse_repository_factory, get_swfs, )
 # from app.core.utils.pydantic_utils import get_repo
 from app.service_registry import get_repo
-from app.dependencies import (
-    ClickHouseRepositoryFactory,
-    get_clickhouse_repository_factory,
-    get_swfs,
-)
-from loguru import logger  # NOQA: F401
 
 """
     SeaweedService для прямого общения с SeaweedRepository
@@ -410,109 +404,6 @@ class SeaweedsService:
         url: str = await self.fs.get_url(fid)
         return {"fid": fid, "url": url, "public_url": public_url}
 
-    # one time transfer methods
-
-    async def transfer_tierX(
-        self,
-        batch: int,
-        background_tasks: BackgroundTasks,
-        session: AsyncSession,
-        image_service,  # : ThumbnailImageService
-    ):
-        """
-        перенос mongodb -> seaweed
-        запускать только ОДИН РАЗ
-        """
-        # 0. объявляем переменные
-        repository = get_repo("Item")
-        model = get_model_by_name("Item")
-        result: dict = {}
-        contents: dict = {}
-        # 1. получение списка из items
-        response = await repository.get_item_drink(session)
-        if not response:
-            return None
-        for id, image_id, description in (
-            (a.id, a.image_id, a.concat) for a in response
-        ):
-            # 1. получениие полного изображения из mongodb
-            image_dict = await image_service.get_full_image(image_id)
-            content: bytes = image_dict["content"]
-            # 0. get hash
-            source_hash = FastImageHasher.xxhash64(content)
-            # 1. find by hash
-            res = await self.hash_exists(source_hash)
-            if (
-                res
-            ):  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
-                result["id"] = res
-            # 2. изображение новое - копим
-            contents[id] = (content, source_hash)
-            # 3. накопили - обработка
-            if len(contents) >= batch:
-                pass
-            res: dict = await self.create_img(content, description, "items")
-            # 3. запись fid в Items.seaweed_fids[0]
-            fid_list = [res.get("fid")]
-            response = await repository.add_to_array(
-                id, fid_list, model, self.seaweed_fids, session
-            )
-            result[id] = response
-        return result
-
-    async def transfer_tier2(self, session: AsyncSession):
-        # запись thumbnails seaweed_fids
-        result: dict = {}
-        repository = get_repo("Item")
-        model = get_model_by_name("Item")
-        response = await repository.get_item_drink2(session)
-        if not response:
-            return result
-        # 0.1. список fids
-        fids = [a.seaweed_fids for a in response]
-        # 1. получение списка thunmbnails & fids
-        thumbs: dict = await self.get_fids_thumb(fids)
-        cycle = (
-            (
-                a.id,
-                a.seaweed_fids,
-            )
-            for a in response
-        )
-        result: dict = {}
-        for id, fid in cycle:
-            if thumb := thumbs.get(fid):
-                res = await repository.replace_by_index_array(
-                    id, 1, thumb, model, self.seaweed_fids, session
-                )
-                result[id] = res
-        return result
-
-    async def transfer_tier3(
-        self, session: AsyncSession, image_service  # : ThumbnailImageService
-    ):
-        # запись thumbnails seaweed_fids
-        result: dict = {}
-        repository = get_repo("Item")
-        model = get_model_by_name("Item")
-        response = await repository.get_item_drink3(session)
-        if not response:
-            return result
-        cycle = ((a.id, a.image_id, a.concat) for a in response)
-        result: dict = {}
-        for id, image_id, description in cycle:
-            image_dict = await image_service.get_full_image(image_id)
-            content: bytes = image_dict["content"]
-            res: dict = await self.create_img(content, description, "items")
-            # 3. запись fid в Items.seaweed_fids[0]
-            fid_list = [res.get("fid"), res.get("fid_thumb")]
-            response = await repository.add_to_array(
-                id, fid_list, model, self.seaweed_fids, session
-            )
-            logger.success(f"создано: {response}")
-            result[id] = response
-        return result
-
     async def test_create_img(
         self, content: bytes, dim: int, size: int, type: int, quality: int, fu: bool
     ) -> bytes:
@@ -599,28 +490,6 @@ class SeaweedsService:
         else:
             content: bytes = thumb_data
         return content
-
-    async def transfer_tier1(
-        self,
-        batch: int,
-        background_tasks: BackgroundTasks,
-        session: AsyncSession,
-        image_service,  # : ThumbnailImageService
-    ):
-        """IMPORT IMAGES FROM MONGO TO SEAWEED IN BACKGROUND"""
-        repository = get_repo("Item")
-        model = get_model_by_name("Item")
-        await repository.run_mongo_to_seaweed(
-            repository=repository,
-            model=model,
-            image_service=image_service,
-            click_repo=self.click_repo,
-            fs=self.fs,
-            session_factory=DatabaseManager.session_maker,
-            background_tasks=background_tasks,
-        )
-        logger.warning("background_tasks.add_task: status: ok")
-        return "background_tasks.add_task: status: ok"
 
 
 def create_seaweeds_service():
