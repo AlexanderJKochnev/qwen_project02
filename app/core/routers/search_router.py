@@ -121,9 +121,7 @@ class SearchCHRouter:
         session: AsyncSession = Depends(get_db),
     ):
         model = self.model
-        result = await self.service.init_insert(
-            ch_repo_factory, session
-        )
+        result = await self.service.init_insert(ch_repo_factory, session)
         return {"total_count": result}
 
     async def search_fuzzy(
