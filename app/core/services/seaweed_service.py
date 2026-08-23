@@ -31,12 +31,18 @@ from app.core.repositories.seaweed_repository import SeaweedRepository
 from app.core.utils.common_utils import jprint  # noqa: F401
 from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import make_meta
+
 # from app.core.utils.headers import generate_image_headers
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.image_utils import image_aligning
 from app.core.utils.image_utils2 import create_thumbnail, get_mime_type
 from app.core.utils.image_webp import process_image_to_webp
-from app.dependencies import (ClickHouseRepositoryFactory, get_clickhouse_repository_factory, get_swfs, )
+from app.dependencies import (
+    ClickHouseRepositoryFactory,
+    get_clickhouse_repository_factory,
+    get_swfs,
+)
+
 # from app.core.utils.pydantic_utils import get_repo
 from app.service_registry import get_repo
 
