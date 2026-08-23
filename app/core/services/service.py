@@ -710,3 +710,28 @@ class Service(metaclass=ServiceMeta):
         items_dict = list_dict(items)
         result = make_paginated_response(items_dict, total, page, page_size)
         return result
+
+    @classmethod
+    async def get_datas(
+        cls,
+        search: str,
+        session: AsyncSession,
+        **kwargs,
+    ) -> ModelType:
+        """
+        используется в OllamaService - получение данных из нескольких сервисов
+        получение данных из базы данных (модель, prompt)
+        сделать кэширование
+        """
+        repo = cls.repository
+        if search.isnumeric():
+            response: ModelType = await repo.get_by_id(int(search), session)
+        else:
+            field = kwargs.get("field", "name")
+            response: ModelType = await repo.get_by_field(
+                field, search, session, **kwargs
+            )
+            # order_by='size', asc=True, equa='icontains'
+        if not response:
+            raise ValueError(f'LLM model "{search}" not found')
+        return response

@@ -1048,9 +1048,7 @@ def get_multilang(obj: dict, base_key: str, languages: Union[list, tuple, set]) 
     return ""
 
 
-def transform(
-    source: dict, languages: Union[List, Tuple], default_image: Tuple
-) -> dict:
+def transform(source: dict, languages: Union[List, Tuple], default_image: str) -> dict:
     """
     languages - суффиксы языковые отсортированные
     """

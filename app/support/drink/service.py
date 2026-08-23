@@ -1,5 +1,5 @@
 # app.support.drink.service.py
-from typing import Optional, Type
+from typing import Optional, Tuple, Type
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,6 +55,8 @@ from app.support.vintage.service import (
 
 
 class DrinkService(Service):
+    model: Drink
+    repository: DrinkRepository
     """переписываем методы для обрабоки manytomany relationships"""
 
     __abstract__ = False
@@ -65,11 +67,9 @@ class DrinkService(Service):
     async def get_dict_by_id(
         cls,
         id: int,
-        repository: Type[Repository],
-        model: ModelType,
         session: AsyncSession,
-    ) -> Optional[ModelType]:
-        result = await super().get_by_id(id, repository, model, session)
+    ) -> Optional[dict]:
+        result = await super().get_by_id(id, session)
         """
         УДАЛИТЬ - проверить и удалить
         """
@@ -91,11 +91,9 @@ class DrinkService(Service):
     async def create(
         cls,
         data: DrinkCreate,
-        repository: Type[Repository],
-        model: Drink,
         session: AsyncSession,
         **kwargs,
-    ) -> ModelType:
+    ) -> Tuple[ModelType, bool]:
         """create & return record"""
         try:
             # remove unset and 'varietals', 'foods' items and back to pydantci schema
@@ -107,19 +105,13 @@ class DrinkService(Service):
                 "varietals": [{"varietal_id": 4,"percentage": null}, ...]
             """
             obj = DrinkCreate(**data_dict)
-            drink_instance, created = await cls.get_or_create(
-                obj, DrinkRepository, Drink, session, inst=1
-            )
+            drink_instance, created = await cls.get_or_create(obj, session, inst=1)
 
             if not created:
                 raise Exception(
                     f"запись '{obj}' существует. Если необходимо обновить ее, "
                     f"воспользуйтесь формой 'Edit'"
                 )
-            from app.core.utils.common_utils import jprint
-
-            jprint(drink_instance.to_dict())
-            logger.warning("=================================================")
             drink_id = drink_instance.id
             return drink_instance, created
 
@@ -149,21 +141,15 @@ class DrinkService(Service):
         cls,
         id: int,
         data: DrinkUpdate,
-        repository: Type[Repository],
-        model: ModelType,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> dict:
-        obj = await repository.get_by_id(id, model, session)
+        obj = await cls.repository.get_by_id(id, session)
         if not obj:
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
             )
         data_dict = data.model_dump()
-        from app.core.utils.common_utils import jprint
-
-        logger.info("data_dict ======================")
-        jprint(data_dict)
         varietals = data_dict.pop("varietals", None)
         foods = data_dict.pop("food_associations", None)
 
@@ -198,7 +184,7 @@ class DrinkService(Service):
                 raise HTTPException(
                     status_code=500, detail=f"не удалось обновить foods для drink {id=}"
                 )
-        result = await repository.patch(obj, filtered_data_dict, session)
+        result = await cls.repository.patch(obj, filtered_data_dict, session)
         # await cls.run_backgound_task(id, background_tasks, True, repository, model, session)
         """ will be return:
             {"success": True, "data": obj}
@@ -215,8 +201,6 @@ class DrinkService(Service):
     async def create_relation(
         cls,
         data: DrinkCreateRelation,
-        repository: DrinkRepository,
-        model: Drink,
         session: AsyncSession,
         **kwargs,
     ) -> DrinkRead:
@@ -247,18 +231,14 @@ class DrinkService(Service):
                     parent_data, parent_repo, parent_model, session
                 )
                 data_dict[f"{parent}_id"] = result.id
-        drink_instance, _ = await cls.get_or_create(
-            data_dict, repository, model, session
-        )
+        drink_instance, _ = await cls.get_or_create(data_dict, session)
         drink_id = drink_instance.id
 
         if isinstance(data.food_associations, list):
             food_ids = []
             # 1. get_or_create foods in Food
             for item in data.food_associations:
-                result = await FoodService.create_relation(
-                    item, FoodRepository, FoodService, session
-                )
+                result = await FoodService.create_relation(item, session)
                 food_ids.append(result.id)
             # 2. set drink_food
             await DrinkFoodRepository.set_drink_foods(drink_id, food_ids, session)

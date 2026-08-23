@@ -11,23 +11,18 @@ from app.support.food.schemas import FoodCreate, FoodCreateRelation, FoodRead
 
 
 class FoodService(Service):
+    model = Food
+    repository = FoodRepository
 
     @classmethod
     async def create_relation(
-        cls,
-        data: FoodCreateRelation,
-        repository: Type[FoodRepository],
-        model: Type[Food],
-        session: AsyncSession,
-        **kwargs
+        cls, data: FoodCreateRelation, session: AsyncSession, **kwargs
     ) -> FoodRead:
         # pydantic model -> dict
         food_data: dict = data.model_dump(exclude={"superfood"}, exclude_unset=True)
         if data.superfood:
-            result, _ = await SuperfoodService.get_or_create(
-                data.superfood, SuperfoodRepository, Superfood, session
-            )
+            result, _ = await SuperfoodService.get_or_create(data.superfood, session)
             food_data["superfood_id"] = result.id
         food = FoodCreate(**food_data)
-        result, _ = await cls.get_or_create(food, FoodRepository, Food, session)
+        result, _ = await cls.get_or_create(food, session)
         return result

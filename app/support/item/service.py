@@ -176,13 +176,11 @@ class ItemService(
         cls,
         request,
         lang: str,
-        repository: Type[ItemRepository],
-        model: Type[Item],
         session: AsyncSession,
         limit: int = 20,
     ):
         """Получение списка элементов для ListView с локализацией"""
-        items: List[ModelType] = await repository.get_list_view(model, session, limit)
+        items: List[ModelType] = await cls.repository.get_list_view(session, limit)
         return cls.convert_list_instance_to_list_view(request, items, lang)
 
     @classmethod
@@ -191,16 +189,12 @@ class ItemService(
         request,
         page: int,
         page_size: int,
-        repository: ItemRepository,
-        model: Item,
         session: AsyncSession,
         lang: str = "en",
     ):
         """Получение списка элементов для ListView с пагинацией и локализацией"""
         skip = (page - 1) * page_size
-        items, total = await repository.get_list_view_page(
-            skip, page_size, model, session
-        )
+        items, total = await cls.repository.get_list_view_page(skip, page_size, session)
         result = cls.convert_list_instance_to_list_view(request, items, lang)
         return make_paginated_response(result, total, page, page_size)
 
@@ -210,12 +204,10 @@ class ItemService(
         request: Request,
         lang: str,
         id: int,
-        repository: ItemRepository,
-        model: Item,
         session: AsyncSession,
     ):
         """Получение детального представления элемента с локализацией"""
-        item_instance = await repository.get_detail_view(id, model, session)
+        item_instance = await cls.repository.get_detail_view(id, session)
         # item: dict = item_instance.to_dict()
         item: dict = inst_dict(item_instance)
         if not item:  # если ничего нет
@@ -231,23 +223,19 @@ class ItemService(
     async def create_relation(
         cls,
         data: ItemCreateRelation,
-        repository: ItemRepository,
-        model: Item,
         session: AsyncSession,
         **kwargs,
-    ) -> ItemRead:
+    ) -> Type[ModelType]:
         kwargs["parent"] = "drink"
         kwargs["parent_repo"] = DrinkRepository
         kwargs["parent_model"] = Drink
         kwargs["parent_service"] = DrinkService
-        return super().create_relation(data, repository, model, session, **kwargs)
+        return await super().create_relation(data, session, **kwargs)
 
     @classmethod
     async def create_item_drink(
         cls,
         data: ItemCreatePreact,
-        repository: ItemRepository,
-        model: Item,
         session: AsyncSession,
     ) -> ItemRead:
         """
@@ -255,15 +243,11 @@ class ItemService(
         """
         try:
             data_dict = data.model_dump(exclude_unset=True)
-            drink = DrinkCreate(**data_dict)
-            result, created = await DrinkService.create(
-                drink, DrinkRepository, Drink, session
-            )
+            # drink = DrinkCreate(**data_dict)
+            result, created = await DrinkService.create(data_dict, session)
             data_dict["drink_id"] = result.id
             item = ItemCreate(**data_dict)
-            item_instance, new = await cls.get_or_create(
-                item, ItemRepository, Item, session
-            )
+            item_instance, new = await cls.get_or_create(item, session)
             return item_instance
         except Exception as e:
             raise Exception(e)
@@ -273,8 +257,6 @@ class ItemService(
         cls,
         id: int,
         data: ItemUpdatePreact,
-        repository: ItemRepository,
-        model: Item,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> Union[dict, None]:
@@ -285,9 +267,7 @@ class ItemService(
         item_id = id
         if data.drink_action == "create":
             drink = DrinkCreate(**data_dict)
-            result, created = await DrinkService.create(
-                drink, DrinkRepository, Drink, session
-            )
+            result, created = await DrinkService.create(drink, session)
             data_dict["drink_id"] = result.id
         else:
             query = text("SELECT drink_id FROM items WHERE id = :id")
@@ -306,12 +286,12 @@ class ItemService(
         # обновление item
         item = ItemUpdate(**data_dict)
         item_dict = item.model_dump()
-        item_instance = await repository.get_by_id(item_id, model, session)
+        item_instance = await cls.repository.get_by_id(item_id, session)
         if not item_instance:
             raise HTTPException(
                 status_code=404, detail=f"Item records with {item_id=} not found"
             )
-        result = await repository.patch(item_instance, item_dict, session)
+        result = await cls.repository.patch(item_instance, item_dict, session)
         await cls.pre_run_background_task(
             drink_id, background_tasks, DrinkRepository, Drink
         )
@@ -382,10 +362,7 @@ class ItemService(
         """
         Получение одной записи по ID
         """
-        repo = ItemRepository
-        model = Item
-        # item_dict: dict = await cls.get_by_id(id, repo, model, session)
-        instance = await repo.get_by_id(id, model, session)
+        instance = await cls.repository.get_by_id(id, session)
         if instance is None:
             raise HTTPException(
                 status_code=404, detail=f"Запрашиваемый файл {id} не найден на сервере"
@@ -458,12 +435,8 @@ class ItemService(
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        ids: list = await cls.search_items(
-            request, query, limit, cls.repository, cls.model, session
-        )
-        items: List[ModelType] = await cls.repository.get_list_view_by_ids(
-            ids, cls.model, session
-        )
+        ids: list = await cls.search_items(request, query, limit, session)
+        items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         return cls.convert_list_instance_to_list_view(request, items, lang)
 
     @classmethod

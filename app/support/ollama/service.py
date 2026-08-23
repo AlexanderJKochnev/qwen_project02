@@ -41,60 +41,36 @@ class LLMService:
 
 class OllamaService(Service):
     default = ["model"]
+    model = Ollama
+    repository = OllamaRepository
 
     @classmethod
     async def maintain_llm_database(
         cls,
         data: dict,
-        repository: OllamaRepository,
-        model: ModelType,
         session: AsyncSession,
     ):
         """
         1. получает словарь
            1.1. added: модели для бобавления
-           1.2. removed: млдели для удаления
+           1.2. removed: модели для удаления
            1.3. changed: модели для изменения
         2. соотвественно обновляет/добавляет/удаляет
         """
         try:
+            model = cls.model
             if added := data.get("added"):
                 for key in added:
-                    await repository.create(model(**key), model, session)
+                    await cls.repository.create(model(**key), session)
             if remove := data.get("removed"):
                 for key in remove:
-                    await repository.delete(key, session)
+                    await cls.repository.delete(key, session)
             if changed := data.get("changed"):
                 for obj, data in changed:
-                    await repository.patch(obj, data, session)
+                    await cls.repository.patch(obj, data, session)
         except Exception as e:
             logger.error(f"maintain_llm_database. {e}")
             raise Exception(e)
-
-    @classmethod
-    async def get_datas(
-        cls,
-        search: str,
-        repo: Type[Repository],
-        model: Type[ModelType],
-        session: AsyncSession,
-        **kwargs,
-    ) -> ModelType:
-        """
-        получение данных из базы данных (модель, prompt)
-        сделать кэширование
-        """
-        if search.isnumeric():
-            response: ModelType = await repo.get_by_id(int(search), model, session)
-        else:
-            field = kwargs.get("field", "name")
-            response: ModelType = await repo.get_by_field(
-                field, search, model, session, **kwargs
-            )
-            # order_by='size', asc=True, equa='icontains'
-        if not response:
-            raise ValueError(f'LLM model "{search}" not found')
-        return response
 
     @classmethod
     async def translate_to_language(
@@ -383,8 +359,6 @@ class OllamaService(Service):
         # 1. Поиск и получение ll model
         response = await cls.get_datas(
             search_model,
-            OllamaRepository,
-            Ollama,
             session,
             order_by="size",
             asc=True,
@@ -393,10 +367,9 @@ class OllamaService(Service):
         )
         llmodel: str = response.model
         # 2. Поиск и получение prompt
-        prompt: Prompt = await cls.get_datas(
+        prompt_service = PromptService
+        prompt: Type[ModelType] = await prompt_service.get_datas(
             search_prompt,
-            PromptRepository,
-            Prompt,
             session,
             order_by="role",
             asc=True,
@@ -405,10 +378,9 @@ class OllamaService(Service):
         )
         prompt_dict = prompt.to_dict()
         # 3. Поиск и получение preset
-        preset: Proption = await cls.get_datas(
+        proption_service = PromptService
+        preset: Type[ModelType] = await proption_service.get_datas(
             search_preset,
-            ProptionRepository,
-            Proption,
             session,
             order_by="preset",
             asc=True,
@@ -431,15 +403,14 @@ class OllamaService(Service):
                 conditions = {"name_en": iso}
         repo = ISOLanguageRepository
         result: List[ISOLanguage] = await repo.search_by_conditions(
-            conditions, ISOLanguage, session
+            conditions, session
         )
         languages: str = [val.name_en for val in result]
         logger.warning(f"{languages=}")
         # 4. получение writer
-        wrt: WriterRule = await cls.get_datas(
+        service_writer = WriterRuleService
+        wrt: Type[ModelType] = await service_writer.get_datas(
             search_write,
-            WriterRuleRepository,
-            WriterRule,
             session,
             order_by="name",
             asc=True,
@@ -452,10 +423,14 @@ class OllamaService(Service):
 
 class PromptService(Service):
     default = ["role"]
+    model = Prompt
+    repository = PromptRepository
 
 
 class ProptionService(Service):
     default = ["preset"]
+    model = Proption
+    repository = ProptionRepository
 
 
 """
@@ -511,7 +486,11 @@ class ProptionService(Service):
 
 class ISOLanguageService(Service):
     default = ["iso_639_3"]
+    model = ISOLanguage
+    repository = ISOLanguageRepository
 
 
 class WriterRuleService(Service):
     default = ["name"]
+    model = WriterRule
+    repository = WriterRuleRepository
