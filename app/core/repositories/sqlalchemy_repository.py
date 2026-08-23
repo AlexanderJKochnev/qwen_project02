@@ -7,7 +7,7 @@ get_by_id   result.scalar_one_or_none()
 
 from abc import ABCMeta
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
+from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
 
 from sqlalchemy.engine import ScalarResult
 from fastapi import HTTPException  # NOQA: F401
@@ -413,8 +413,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         получение instance ло совпадению данных данным
         :param data:
         :type data:
-        :param model:
-        :type model:
         :param session:
         :type session:
         :return:
@@ -522,7 +520,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     async def get_list_by_field_v2(
         cls, filter: dict, session: AsyncSession
-    ) -> Sequence[ModelType]:
+    ) -> List[ModelType]:
         """
         возвращает список без пагинации instances по фильтру НЕ УНИКАЛЬНЫХ ЗНАЧЕНИЙ
         на входе {'field_name': value, ...}
@@ -564,7 +562,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         session: AsyncSession,
         field_name: str,
         values: List[Any],
-    ) -> Sequence[ModelType]:
+    ) -> List[ModelType]:
         """
         фильтр по нескольким значениям поля (IN)
         """
@@ -627,7 +625,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         search: str,
         session: AsyncSession,
         limit: int = 20,  # длина списка поисковой выдачи - что бы не уложить сервер
-    ) -> Sequence[Row[Any] | RowMapping | Any]:
+    ) -> List[Row[Any] | RowMapping | Any]:
         """
         НЕ УДАЛЯТЬ !!!
         ТОЖЕ ЧТО И search above but no pagination with limit

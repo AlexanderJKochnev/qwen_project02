@@ -1,11 +1,10 @@
 # app.support.vllm.service.py
 import time
 from collections import defaultdict
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Tuple
 
 from fastapi import HTTPException  # , BackgroundTasks,
 from loguru import logger
-
 # from openai import AsyncOpenAI
 from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,30 +17,18 @@ from app.core.types import ModelType
 from app.core.utils.ahocorasick import clean_text_with_aho, get_translations_with_aho
 from app.core.utils.alchemy_utils import get_model_by_tablename, get_models_with_columns
 from app.core.utils.backgound_tasks import background_unique
-from app.core.utils.common_utils import jprint, rich_print
+from app.core.utils.common_utils import rich_print
 from app.core.utils.pydantic_utils import list_dict
 from app.support import Drink, DrinkService, Subcategory, TranslateRawData
 from app.support.drink.repository import DrinkRepository
-
 # from app.core.utils.common_utils import jprint
 from app.support.ollama.model import Prompt, Proption, WriterRule
-from app.support.ollama.repository import (
-    PromptRepository,
-    ProptionRepository,
-    WriterRuleRepository,
-)
+from app.support.ollama.repository import (PromptRepository, ProptionRepository, WriterRuleRepository, )
 from app.support.subcategory.repository import SubcategoryRepository
-from app.support.vllm.dataclasses import (
-    DrinkTranslateData,
-    HandbookTranslateData,
-    LastComposite,
-    TranslateHelpData,
-)
+from app.support.vllm.dataclasses import (DrinkTranslateData, HandbookTranslateData, LastComposite, TranslateHelpData, )
 from app.support.vllm.model import DrinkTranslateScore, TmpTranslate, TranslateHelper
 from app.support.vllm.repository import (DrinkTranslateScoreRepository, TmpTranslateRepository,
-                                         TranslateHelperRepository,
-                                         TranslateRawDataRepository,
-)
+                                         TranslateHelperRepository, TranslateRawDataRepository, )
 
 """
 ################################################################################################
@@ -173,18 +160,18 @@ class VLLMService:
     @staticmethod
     async def get_system_prompts(
         session: AsyncSession, values: List[str] = None
-    ) -> Sequence[tuple]:
+    ) -> List[tuple]:
         """
         получение списка промптов
         """
         model, repo = Prompt, PromptRepository
         if values:
-            response: Sequence[Prompt] = await repo.get_by_field_values(
+            response: List[Prompt] = await repo.get_by_field_values(
                 model=model, session=session, field_name="role", values=values
             )
         else:
             filter = {"active": True}
-            response: Sequence[Prompt] = await repo.get_list_by_field_v2(
+            response: List[Prompt] = await repo.get_list_by_field_v2(
                 filter=filter, model=model, session=session
             )
         if response:
@@ -193,13 +180,13 @@ class VLLMService:
     @staticmethod
     async def get_user_prompts(
         session: AsyncSession, values: List[str] = None
-    ) -> Sequence[tuple]:
+    ) -> List[tuple]:
         """
         получение списка промптов
         """
         model, repo = WriterRule, WriterRuleRepository
         if values:
-            response: Sequence[WriterRule] = await repo.get_by_field_values(
+            response: List[WriterRule] = await repo.get_by_field_values(
                 model=model, session=session, field_name="name", values=values
             )
         else:
@@ -213,18 +200,18 @@ class VLLMService:
     @staticmethod
     async def get_proptions(
         session: AsyncSession, values: List[str] = None
-    ) -> Sequence[dict]:
+    ) -> List[dict]:
         """
         получение списка настроек
         """
         model, repo = Proption, ProptionRepository
         if values:
-            response: Sequence[WriterRule] = await repo.get_by_field_values(
+            response: List[WriterRule] = await repo.get_by_field_values(
                 model=model, session=session, field_name="preset", values=values
             )
         else:
             filter = {"active": True}
-            response: Sequence[WriterRule] = await repo.get_list_by_field_v2(
+            response: List[WriterRule] = await repo.get_list_by_field_v2(
                 filter=filter, model=model, session=session
             )
         if response:
@@ -313,13 +300,13 @@ class VLLMService:
             # словесное обозначение субкатегории
             data: List = await self.get_data(session, subcat_dict, chunk)
             drink: str = await self.get_subcategiory(subcat_dict, session)
-            system_prompts: Sequence[Tuple] = await self.get_system_prompts(
+            system_prompts: List[Tuple] = await self.get_system_prompts(
                 session, author
             )
-            user_prompts: Sequence[Tuple] = await self.get_user_prompts(
+            user_prompts: List[Tuple] = await self.get_user_prompts(
                 session, user_prompt
             )
-            params: Sequence[dict] = await self.get_proptions(session, param)
+            params: List[dict] = await self.get_proptions(session, param)
             await session.commit()  # запуск перевода
         result = await translation_service.translate_batch(
             data, system_prompts, user_prompts, params, language, drink
