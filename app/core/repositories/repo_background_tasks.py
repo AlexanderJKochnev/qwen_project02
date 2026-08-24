@@ -1,7 +1,8 @@
 # app.core.repositories.repo_backround_tasks.py
 from __future__ import annotations
+
 import asyncio
-from typing import Any, Dict, List, Optional, TypeVar, Union
+from typing import Any, Dict, Optional
 
 from loguru import logger
 from sqlalchemy import select, update
@@ -11,7 +12,8 @@ from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import ClickHouseRepository
 from app.core.repositories.search_repository import SearchCHRepository
-from app.core.repositories.sqlalchemy_repository import Repository
+
+# from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.backgound_tasks import background_unique
 from app.core.utils.fts_tokenizer import tokenized_string
@@ -21,10 +23,6 @@ from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.reindexation import (
     extract_text_optimized,
 )
-
-# from app.support import Item
-
-T = TypeVar("T", bound=Union[Background, Repository])
 
 
 class Background:
@@ -138,7 +136,7 @@ class Background:
 
     @classmethod
     async def _process_pairs(
-        cls: RepositoryProtocol, session: AsyncSession, pairs: list, skip_keys: set
+        cls, session: AsyncSession, pairs: list, skip_keys: set
     ) -> int:
         """
         _process_pairs
