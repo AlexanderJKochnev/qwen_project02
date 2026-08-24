@@ -11,9 +11,11 @@ ListResponse - тоже что и Pagianted только без Pagianted
 """
 
 from datetime import datetime
-from typing import Generic, List, NewType, Optional, TypeVar, Any
-from app.service_registry import register_pyschema
+from typing import Any, Generic, List, Optional, TypeVar
+
 from pydantic import BaseModel as BaseOrigin, ConfigDict, model_serializer
+
+from app.service_registry import register_pyschema
 
 # from abc import ABC
 
@@ -265,3 +267,10 @@ class ColorMixin(BaseModel):
     """
 
     color: Optional[str] = None
+
+
+TCreateSchema = TypeVar("TCreateSchema", bound=CreateSchema)
+TUpdateSchema = TypeVar("TUpdateSchema", bound=UpdateSchema)
+TReadSchema = TypeVar("TReadSchema", bound=ReadSchema)
+TCreateResponse = TypeVar("TCreateResponse", bound=CreateResponse)
+TBaseSchema = TypeVar("TBaseSchema", bound=BaseModel)
