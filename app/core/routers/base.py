@@ -20,18 +20,8 @@ from app.auth.dependencies import get_active_user_or_internal, get_current_api_u
 from app.core.config.database.db_async import get_db
 from app.core.config.project_config import get_paging, settings
 from app.core.exceptions import exception_to_http
-from app.core.schemas.base import (
-    # CreateResponse,
-    # CreateSchema,
-    DeleteResponse,
-    PaginatedResponse,
-    # ReadSchema,
-    TCreateResponse,
-    TCreateSchema,
-    TReadSchema,
-    TUpdateSchema,
-    # UpdateSchema,
-)
+from app.core.schemas.base import DeleteResponse, PaginatedResponse
+from app.core.types import TCreateResponse, TCreateSchema, TReadSchema, TUpdateSchema
 from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchService

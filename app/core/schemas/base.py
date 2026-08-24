@@ -265,9 +265,3 @@ class ColorMixin(BaseModel):
     """
 
     color: Optional[str] = None
-
-
-TCreateSchema = TypeVar("TCreateSchema", bound=CreateSchema)
-TUpdateSchema = TypeVar("TUpdateSchema", bound=UpdateSchema)
-TReadSchema = TypeVar("TReadSchema", bound=ReadSchema)
-TCreateResponse = TypeVar("TCreateResponse", bound=CreateResponse)

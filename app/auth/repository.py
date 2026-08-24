@@ -1,19 +1,24 @@
 # app/auth/repository.py
+"""
+UserRepository
+"""
+
+from passlib.context import CryptContext
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.models import User
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
-from app.auth.models import User
-from sqlalchemy import select, or_
-from sqlalchemy.ext.asyncio import AsyncSession
-from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class UserRepository(Repository):
-    model = User
+    model: ModelType = User
 
     @classmethod
-    def get_query(cls, model: ModelType):
+    def get_query(cls):
         return select(User)
 
     @classmethod
@@ -37,7 +42,7 @@ class UserRepository(Repository):
         return user
 
     @classmethod
-    async def create(cls, obj: User, session):
+    async def create(cls, obj: User, session) -> User:
         session.add(obj)
         await session.flush()
         await session.refresh(obj)
@@ -56,11 +61,10 @@ class UserRepository(Repository):
         return result.scalar_one_or_none()
 
     @classmethod
-    async def get_by_username(
-        cls, filter: dict, model: ModelType, session: AsyncSession
-    ):
+    async def get_by_username(cls, filter: dict, session: AsyncSession):
         """поиск в базе данных совпадений по username или email"""
         try:
+            model = cls.model
             conditions = []
             for key, value in filter.items():
                 column = getattr(model, key)

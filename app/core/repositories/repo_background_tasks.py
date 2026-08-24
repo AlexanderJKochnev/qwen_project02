@@ -1,6 +1,7 @@
 # app.core.repositories.repo_backround_tasks.py
+from __future__ import annotations
 import asyncio
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, TypeVar, Union
 
 from loguru import logger
 from sqlalchemy import select, update
@@ -10,6 +11,7 @@ from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import ClickHouseRepository
 from app.core.repositories.search_repository import SearchCHRepository
+from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.backgound_tasks import background_unique
 from app.core.utils.fts_tokenizer import tokenized_string
@@ -19,7 +21,10 @@ from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
 from app.core.utils.reindexation import (
     extract_text_optimized,
 )
-from app.support import Item
+
+# from app.support import Item
+
+T = TypeVar("T", bound=Union[Background, Repository])
 
 
 class Background:
@@ -133,7 +138,7 @@ class Background:
 
     @classmethod
     async def _process_pairs(
-        cls, session: AsyncSession, pairs: list, skip_keys: set
+        cls: RepositoryProtocol, session: AsyncSession, pairs: list, skip_keys: set
     ) -> int:
         """
         _process_pairs
@@ -147,7 +152,7 @@ class Background:
         total = len(pairs)
         updated_count = 0
         ch_repo = SearchCHRepository()
-        model = Item  # get_model_by_name("Item")
+        model: ModelType = cls._get_model("Item")  #  get_model_by_name("Item")
         logger.info(f"🔄 Начало обработки {total} записей")
 
         # Логируем прогресс каждые 5%
@@ -165,8 +170,8 @@ class Background:
 
             # Сохраняем результаты
             if chunk_updates:
-                # await cls._bulk_update_items(session, chunk_updates)
                 await cls.bulk_update(chunk_updates, session)
+                # await cls.update_bulk(chunk_updates, session)
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
                 ch_count = await ch_repo.update_insert(ch_repo, session, ids)
@@ -206,7 +211,8 @@ class Background:
         DrinkModel = cls._get_model("Drink")
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
-        stmt = DrinkRepository.get_query(DrinkModel)
+        drink_repo = DrinkRepository
+        stmt = drink_repo.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(DrinkModel.id.in_(drink_ids))
         result = await session.execute(stmt)
@@ -252,7 +258,7 @@ class Background:
         if not updates:
             return
 
-        ItemModel = Item  # cls._get_model("Item")
+        ItemModel: ModelType = cls._get_model("Item")
 
         # Получаем все Item одним запросом
         item_ids = [u["id"] for u in updates]

@@ -186,8 +186,6 @@ class Service(metaclass=ServiceMeta):
     async def create_bulk(
         cls,
         data_list: List[dict],
-        repository: Repository,
-        model: ModelType,
         session: AsyncSession,
         **kwargs,
     ) -> dict:
@@ -202,7 +200,7 @@ class Service(metaclass=ServiceMeta):
         ]
         """
         # instance_list = [model(**data) for data in data_list]
-        result: dict = await repository.bulk_create(data_list, session)
+        result: dict = await cls.repository.bulk_create(data_list, session)
         return result
 
     @classmethod
@@ -556,7 +554,7 @@ class Service(metaclass=ServiceMeta):
         проверить как это работает в рамках исправдения Background repo
         """
         logger.warning("full reindexation")
-        await Repository.run_sync_background(
+        await cls.repository.run_sync_background(
             start_model=None,
             start_id=None,
             path_str=None,

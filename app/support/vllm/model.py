@@ -24,7 +24,6 @@ from app.core.models.base_model import (
     plural,
     str_null_false,
 )
-from app.core.types import SetArrayType
 
 if TYPE_CHECKING:
     from app.support.drink.model import Drink

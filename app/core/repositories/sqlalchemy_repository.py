@@ -1,8 +1,6 @@
 # app.core.repositories.sqlalchemy_repository
 """
-переделать на ._mapping (.mappings().all()) (в результате словарь вместо объекта)
-get_all     result.mappings().all()
-get_by_id   result.scalar_one_or_none()
+,fpjdsq  sqlalchemy repository
 """
 
 from abc import ABCMeta

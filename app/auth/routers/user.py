@@ -29,7 +29,11 @@ async def register_user(
     #   Создание нового пользователя с проверкой, существует ли пользователь с таким именем
     try:
         db_user, exist = await service.get_or_create(
-            user, repository, model, session, default=("username",)
+            user,
+            session,
+            default=[
+                "username",
+            ],
         )
         if not exist:
             raise HTTPException(
@@ -66,7 +70,7 @@ async def create_user(
             is_superuser=is_superuser,
         )
         db_user, exist = await service.get_or_create(
-            user, repository, model, session, default=("username",)
+            user, session, default=["username"]
         )
         if not exist:
             raise HTTPException(
@@ -105,8 +109,6 @@ async def change_password(
             current_password,
             new_password,
             repeat_password,
-            User,
-            repository,
             session,
         )
         return response
@@ -122,7 +124,7 @@ async def get_users(
     current_user: User = Depends(get_current_active_user),
 ):
     """получениее списка пользователей"""
-    result = await service.get_full(repository, model, session)
+    result = await service.get_full(session)
     return result
 
 
@@ -145,7 +147,7 @@ async def read_user(
     current_user: User = Depends(get_current_active_user),
 ):
     """Получение пользователя по ID"""
-    user = await repository.get_by_id(id=id, model=User, session=db)
+    user = await repository.get_by_id(id, db)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user
@@ -158,21 +160,19 @@ async def update_user(
     background_task: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-):
+) -> UserResponse:
     """Обновление данных пользователя"""
     if current_user.id != id and current_user.is_superuser is False:
         # только super или сам пользователь менять свои данные
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
-    result: dict = await service.patch(
-        id, user_update, repository, model, background_task, db
-    )
+    result: dict = await service.patch(id, user_update, background_task, db)
     user: User = result.get("data")
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    # user_dict = user.to_dict()
-    # return UserResponse(**user_dict)
-    return UserResponse(**user)
+    user_dict = user.to_dict()
+    return UserResponse(**user_dict)
+    # return UserResponse(**user)
 
 
 @router.delete("/{id}", response_model=DeleteResponse)
@@ -183,7 +183,7 @@ async def delete_user(
     current_user: User = Depends(get_current_active_user),
 ):
     try:
-        result = await service.delete(id, model, repository, background_task, db)
+        result = await service.delete(id, background_task, db)
         print(f"{result=} f{type(result)=}")
     except Exception as e:
         raise HTTPException(status_code=501, detail=e)

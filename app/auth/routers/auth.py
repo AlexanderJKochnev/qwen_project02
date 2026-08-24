@@ -1,4 +1,7 @@
 # app/auth/routers/auth.py
+"""
+authorisation route
+"""
 
 from datetime import timedelta
 
