@@ -8,7 +8,12 @@ from pydantic import BaseModel, create_model
 from sqlalchemy import Float, inspect, Integer, Numeric, String, Text
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.sql.type_api import TypeEngine
-from app.core.schemas.base import PaginatedResponse, PyModel
+from app.core.schemas.base import (
+    PaginatedResponse,
+    TCreateSchema,
+    TReadSchema,
+    TUpdateSchema,
+)
 from fastapi.routing import APIRoute
 from fastapi import Response, HTTPException
 import orjson
@@ -115,7 +120,7 @@ def get_repo(model: Union[Type[DeclarativeBase], str]):
 
 def get_pyschema(
     model: Union[Type[DeclarativeBase], str], schema: str = "Read"
-) -> PyModel:
+) -> Union[TCreateSchema, TUpdateSchema, TReadSchema]:
     """
     model: alchemy model or it's name
     получение pydantic schema по ее имени:
@@ -241,7 +246,7 @@ class PyUtils:
         )
 
     @classmethod
-    def non_paginated_response(cls, schema: Type[BaseModel]) -> Type[List]:
+    def non_paginated_response(cls, schema: Type[BaseModel]):  # -> Type[BaseModel]:
         return create_model(f"NonPaginated{schema.__name__}", __base__=List[schema])
 
 
