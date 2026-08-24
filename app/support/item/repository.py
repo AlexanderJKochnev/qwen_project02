@@ -273,7 +273,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         ).data(id_score_pairs)
 
         # Берем ваш базовый запрос со всеми связями
-        stmt = cls.get_query(Item)
+        stmt = cls.get_query()
 
         # Присоединяем наши ID и Score
         stmt = stmt.join(v, Item.id == v.c.id)
