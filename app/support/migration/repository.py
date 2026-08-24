@@ -16,5 +16,5 @@ class MigrationRepository(Repository):
         result = await session.execute(stmt1)
         if not result:
             raise Exception("{custom error in MigrationRepository}")
-        session.flush()
+        await session.flush()
         return result

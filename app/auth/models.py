@@ -1,12 +1,11 @@
 # app/auth/models.py
 from datetime import datetime
-from ipaddress import IPv4Address, IPv6Address
+from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, func, String, Boolean
-from sqlalchemy.dialects.postgresql import INET
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, DateTime, String
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.models.base_model import Base
-from typing import Optional, Union
 
 # from fastapi_user_auth.auth.models import Role as ARole, CasbinRule as ACasbinRule, LoginHistory as ALoginHistory
 

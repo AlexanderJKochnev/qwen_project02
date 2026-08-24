@@ -3,36 +3,12 @@ import json
 import re
 from enum import Enum
 from pathlib import Path
-from typing import (
-    Any,
-    Dict,
-    Generator,
-    Iterator,
-    List,
-    Optional,
-    Set,
-    Tuple,
-    Type,
-    TypeVar,
-    Union,
-)
+from typing import (Dict, Iterator, List, Optional, Set, Tuple, Type, TypeVar, Union, )
 
 from fastapi import Query
 from loguru import logger  # noqa: F401
 from pydantic import BaseModel, create_model, Field
-from sqlalchemy import (
-    and_,
-    Column,
-    ColumnElement,
-    func,
-    inspect,
-    or_,
-    String,
-    Text,
-    text,
-    Unicode,
-    UnicodeText,
-)
+from sqlalchemy import (and_, Column, ColumnElement, func, inspect, or_, String, Text, text, Unicode, UnicodeText, )
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase, MapperProperty
