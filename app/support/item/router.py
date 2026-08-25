@@ -151,13 +151,14 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
 
     async def get_detail_view(
         self,
+        request: Request,
         lang: str = Path(..., description="Язык локализации"),
         id: int = Path(..., description="ID элемента"),
         session: AsyncSession = Depends(get_db),
     ):
         """Получить детальную информацию по элементу с локализацией"""
 
-        item = await self.service.get_detail_view(lang, id, session)
+        item = await self.service.get_detail_view(request, lang, id, session)
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
         return item

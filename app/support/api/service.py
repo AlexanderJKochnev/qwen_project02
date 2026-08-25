@@ -241,9 +241,7 @@ class ApiService(ItemService):
     ):
         default_image_id = get_default_image(request, 1)
         # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
-        ids: list = await cls.search_fuzzy(
-            request, query, ch_repo_factory, limit
-        )
+        ids: list = await cls.search_fuzzy(request, query, ch_repo_factory, limit)
         """
         ids: list = await cls.search_items(
             request, query, limit, cls.repository, cls.model, session

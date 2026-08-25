@@ -1,5 +1,6 @@
 # app/mongodb/service.py
 import asyncio
+import datetime
 import io
 from datetime import datetime, timezone
 from typing import List, Tuple, Optional, Dict, Any
@@ -199,7 +200,7 @@ class ImageService:
         """
         from datetime import datetime, timedelta
 
-        after_date = datetime.utcnow() - timedelta(hours=hours)
+        after_date = datetime.now(datetime.UTC) - timedelta(hours=hours)
         return await self.image_repository.get_images_after_date(after_date)
 
     async def get_images_list_after_date(self, after_date: datetime = delta) -> Tuple:

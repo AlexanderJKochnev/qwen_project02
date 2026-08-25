@@ -26,9 +26,7 @@ class RegistryService(Service):
         # pydantic model -> dict
         data_dict: dict = data.model_dump(exclude={"status"}, exclude_unset=True)
         if data.status:
-            result, _ = await StatusService.get_or_create(
-                data.status, session
-            )
+            result, _ = await StatusService.get_or_create(data.status, session)
             data_dict["status_id"] = result.id
         data_schema = schemas.RegistryCreate(**data_dict)
         result, _ = await cls.get_or_create(data_schema, session)
@@ -49,9 +47,7 @@ class CodeService(Service):
         # pydantic model -> dict
         data_dict: dict = data.model_dump(exclude={"status"}, exclude_unset=True)
         if data.status:
-            result, _ = await StatusService.get_or_create(
-                data.status, session
-            )
+            result, _ = await StatusService.get_or_create(data.status, session)
             data_dict["status_id"] = result.id
         if data.registry:
             result = await RegistryService.create_relation(
@@ -77,9 +73,7 @@ class NameService(Service):
             exclude={"status", "code"}, exclude_unset=True
         )
         if data.status:
-            result, _ = await StatusService.get_or_create(
-                data.status, session
-            )
+            result, _ = await StatusService.get_or_create(data.status, session)
             name_data["status_id"] = result.id
         if data.code:
             result = await CodeService.create_relation(
@@ -126,9 +120,7 @@ class RawdataService(Service):
     ) -> schemas.RawdataRead:
         raw_data: dict = data.model_dump(exclude={"name", "status"}, exclude_unset=True)
         if data.status:
-            result, _ = await StatusService.get_or_create(
-                data.status, session
-            )
+            result, _ = await StatusService.get_or_create(data.status, session)
             raw_data["status_id"] = result.id
         if data.name:
             result = await NameService.create_relation(
@@ -154,9 +146,7 @@ class RawdataService(Service):
         Поиск элементов с использованием полнотекстового индекса
         """
         skip = (page - 1) * page_size
-        items, total = await repository.search_fts(
-            search_str, session, skip, page_size
-        )
+        items, total = await repository.search_fts(search_str, session, skip, page_size)
         return make_paginated_response(items, total, page, page_size)
 
 

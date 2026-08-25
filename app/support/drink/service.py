@@ -251,9 +251,7 @@ class DrinkService(Service):
             for dvschema in data.varietals:
                 item = dvschema.varietal
                 percentage = dvschema.percentage
-                result, _ = await VarietalService.get_or_create(
-                    item, session
-                )
+                result, _ = await VarietalService.get_or_create(item, session)
                 varietal_percentage[result.id] = percentage
                 varietal_ids.append(result.id)
             # 2. set drink_varietal

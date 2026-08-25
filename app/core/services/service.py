@@ -270,9 +270,7 @@ class Service(metaclass=ServiceMeta):
                 await session.commit()
                 return instance, True
             # запись найдена, обновляем
-            result = await cls.patch(
-                instance, data, background_tasks, session
-            )
+            result = await cls.patch(instance, data, background_tasks, session)
             if result.get("success"):
                 return inst_dict(result.get("data")), False
             else:

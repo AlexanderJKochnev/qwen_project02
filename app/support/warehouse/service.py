@@ -26,12 +26,8 @@ class WarehouseService(Service):
         # pydantic model -> dict
         warehouse_data: dict = data.model_dump(exclude={"customer"}, exclude_unset=True)
         if data.customer:
-            result, _ = await CustomerService.get_or_create(
-                data.customer, session
-            )
+            result, _ = await CustomerService.get_or_create(data.customer, session)
             warehouse_data["customer_id"] = result.id
         warehouse = WarehouseCreate(**warehouse_data)
-        result, _ = await WarehouseService.get_or_create(
-            warehouse, session
-        )
+        result, _ = await WarehouseService.get_or_create(warehouse, session)
         return result

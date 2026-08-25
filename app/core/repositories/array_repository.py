@@ -106,8 +106,8 @@ class ArrayRepository:
         cls, id: int, arrayName: str, session: AsyncSession
     ) -> List[str]:
         """очистка массива по id"""
-        await cls._set_array_(id, model, arrayName, [], session)
-        return await cls._get_array_(id, model, arrayName, session)
+        await cls._set_array_(id, arrayName, [], session)
+        return await cls._get_array_(id, arrayName, session)
 
     @classmethod
     async def replace_array(

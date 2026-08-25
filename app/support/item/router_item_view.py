@@ -176,9 +176,7 @@ class ItemViewRouter:
     ):
         """Получить список элементов с локализацией"""
 
-        result = await self.service.get_list_view(
-            request, lang, session, limit
-        )
+        result = await self.service.get_list_view(request, lang, session, limit)
         return orresponse(result)
         # return result
 
@@ -208,9 +206,7 @@ class ItemViewRouter:
         используется в PREACT
         ItemService.get_detail_view -> ItemRepository.get_detail_view -> app.core.utils.alchemy_utils.transform
         """
-        item = await self.service.get_detail_view(
-            request, lang, id, session
-        )
+        item = await self.service.get_detail_view(request, lang, id, session)
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
         # Create ItemDetailView instance
