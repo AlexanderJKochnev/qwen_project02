@@ -52,5 +52,5 @@ class CustomerCreateResponse(CustomerFull):
 
 class CustomerCreateRelation(CustomerCreate):
     model_config = ConfigDict(
-        from_attributes=True, arbitrary_types_allowed=True, exclude_none=True
+        from_attributes=True, arbitrary_types_allowed=True  # , exclude_none=True
     )

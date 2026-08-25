@@ -211,7 +211,7 @@ async def mass_delete(query: Query, batch: int, session: AsyncSession):
     :return: количество удаленных записей
     :rtype:
     """
-    result = session.scalars(query).yield_per(batch)
+    result = await session.scalars(query).yield_per(batch)
     icount = 0
     for obj in result:
         await session.delete(obj)

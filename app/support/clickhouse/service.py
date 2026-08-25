@@ -28,7 +28,7 @@ class ClickhouseImportService:
         repository = get_repo(model)
         result = []
         for data_dict in data:
-            response: dict = await service.create(data_dict, repository, model, session)
+            response: dict = await service.create(data_dict, session)
             result.append(response)
         return result
 

@@ -100,6 +100,7 @@ def new_session(
             sess_opts.intra_op_num_threads = threads
 
     return session_class(model_name, sess_opts, *args, **kwargs)
+    # exclude from linter
 
 
 _rembg_remove = None

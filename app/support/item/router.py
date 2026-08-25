@@ -132,10 +132,7 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
         session: AsyncSession = Depends(get_db),
     ):
         """Получить список элементов с локализацией"""
-        items = await self.service.get_list_view(
-            request, lang, self.repo, self.model, session
-        )
-        # items = await self.service.get_list_view(lang, ItemRepository, Item, session)
+        items = await self.service.get_list_view(request, lang, session)
         return items
 
     async def get_list_view_paginated(
@@ -147,7 +144,7 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
     ):
         """Получить список элементов с пагинацией и локализацией - нигде не вызывется"""
         result = await self.service.get_list_view_page(
-            lang, page, page_size, self.repo, self.model, session
+            None, page, page_size, session, lang
         )
         # result = await self.service.get_list_view_page(lang, page, page_size, ItemRepository, Item, session)
         return result
@@ -160,9 +157,7 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
     ):
         """Получить детальную информацию по элементу с локализацией"""
 
-        item = await self.service.get_detail_view(
-            lang, id, ItemRepository, Item, session
-        )
+        item = await self.service.get_detail_view(lang, id, session)
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
         return item
@@ -383,8 +378,6 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
             mode,
             page,
             page_size,
-            ItemRepository,
-            Item,
             session,
             ch_client,
             table_name,
@@ -411,7 +404,7 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
         получение thumbnail по id напитка. Версия 1 (StreamingResponse)
         """
         image_data: bytes = await self.service.get_image_by_id_v2(
-            request, id, self.repo, self.model, session, image_service, 1
+            request, id, session, image_service, 1
         )
         return ResponseStreaming(image_data)
 
@@ -428,7 +421,7 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
         """
         # mage_data: bytes = await self.service.get_image_by_id(id, self.repo, self.model, session, image_service)
         image_data: bytes = await self.service.get_image_by_id_v2(
-            request, id, self.repo, self.model, session, image_service
+            request, id, session, image_service
         )
 
         return ResponseStreaming(image_data)

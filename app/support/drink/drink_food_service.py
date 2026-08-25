@@ -35,7 +35,7 @@ class DrinkFoodService:
     async def unlink_food_from_drink(
         cls, drink_id: int, food_id: int, session: AsyncSession
     ):
-        return await cls.repo.remove_food_from_drink(drink_id, food_id)
+        return await cls.repo.remove_food_from_drink(drink_id, food_id, session)
 
     @classmethod
     async def set_drink_foods(

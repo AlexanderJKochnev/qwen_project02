@@ -27,11 +27,11 @@ class WarehouseService(Service):
         warehouse_data: dict = data.model_dump(exclude={"customer"}, exclude_unset=True)
         if data.customer:
             result, _ = await CustomerService.get_or_create(
-                data.customer, CustomerRepository, Customer, session
+                data.customer, session
             )
             warehouse_data["customer_id"] = result.id
         warehouse = WarehouseCreate(**warehouse_data)
         result, _ = await WarehouseService.get_or_create(
-            warehouse, WarehouseRepository, Warehouse, session
+            warehouse, session
         )
         return result

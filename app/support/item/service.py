@@ -276,7 +276,7 @@ class ItemService(
             data_dict["drink_id"] = drink_id
             drink = DrinkUpdate(**data_dict)
             result = await DrinkService.patch(
-                drink_id, drink, DrinkRepository, Drink, background_tasks, session
+                drink_id, drink, background_tasks, session
             )
             if not result.get("success"):
                 raise HTTPException(
@@ -293,7 +293,7 @@ class ItemService(
             )
         result = await cls.repository.patch(item_instance, item_dict, session)
         await cls.pre_run_background_task(
-            drink_id, background_tasks, DrinkRepository, Drink
+            drink_id, background_tasks
         )
         return result
 
@@ -493,15 +493,15 @@ class ItemService(
         match action:
             case 0:
                 result: list = await cls.repository.replace_array(
-                    id, new_element, cls.model, "seaweed_fids", session
+                    id, new_element, "seaweed_fids", session
                 )
             case 1:
                 result: list = await cls.repository.add_first_to_array(
-                    id, new_element, cls.model, "seaweed_fids", session
+                    id, new_element, "seaweed_fids", session
                 )
             case _:
                 result: list = await cls.repository.add_to_array(
-                    id, new_element, cls.model, "seaweed_fids", session
+                    id, new_element, "seaweed_fids", session
                 )
         image_bytes = await fs.download(fid)
         return image_bytes

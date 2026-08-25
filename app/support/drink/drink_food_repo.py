@@ -3,27 +3,38 @@ from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.support.drink.model import Drink, DrinkFood
-from app.support.food.model import Food
+from app.core.models.base_model import get_model_by_name
+from app.core.types import ModelType
 
 
 class DrinkFoodRepository:
+    food_model: ModelType = get_model_by_name("Food")
+    drink_model: ModelType = get_model_by_name("Drink")
+    drink_food_model: ModelType = get_model_by_name("DrinkFood")
 
     @classmethod
     async def get_drink_with_foods(cls, drink_id: int, session: AsyncSession):
         result = await session.execute(
-            select(Drink)
-            .where(Drink.id == drink_id)
-            .options(selectinload(Drink.food_associations).joinedload(DrinkFood.food))
+            select(cls.drink_model)
+            .where(cls.drink_model.id == drink_id)
+            .options(
+                selectinload(cls.drink_model.food_associations).joinedload(
+                    cls.drink_food_model.food
+                )
+            )
         )
         return result.scalar_one_or_none()
 
     @classmethod
     async def get_food_with_drinks(cls, food_id: int, session: AsyncSession):
         result = await session.execute(
-            select(Food)
-            .where(Food.id == food_id)
-            .options(selectinload(Food.drink_associations).joinedload(DrinkFood.drink))
+            select(cls.food_model)
+            .where(cls.food_model.id == food_id)
+            .options(
+                selectinload(cls.food_model.drink_associations).joinedload(
+                    cls.drink_food_model.drink
+                )
+            )
         )
         return result.scalar_one_or_none()
 
@@ -31,7 +42,7 @@ class DrinkFoodRepository:
     async def add_food_to_drink(
         cls, drink_id: int, food_id: int, session: AsyncSession
     ):
-        association = DrinkFood(drink_id=drink_id, food_id=food_id)
+        association = cls.drink_food_model(drink_id=drink_id, food_id=food_id)
         session.add(association)
         await session.commit()
         # await self.session.refresh()
@@ -42,8 +53,9 @@ class DrinkFoodRepository:
         cls, drink_id: int, food_id: int, session: AsyncSession
     ) -> bool:
         try:
-            stmt = select(DrinkFood).where(
-                DrinkFood.drink_id == drink_id, DrinkFood.food_id == food_id
+            stmt = select(cls.drink_food_model).where(
+                cls.drink_food_model.drink_id == drink_id,
+                cls.drink_food_model.food_id == food_id,
             )
             result = await session.execute(stmt)
             association = result.scalar_one_or_none()
@@ -68,11 +80,14 @@ class DrinkFoodRepository:
         # Non-orm method альтернативный способ удаления записей - быстрее но не поддердивает ORM-логику
         try:
             await session.execute(
-                delete(DrinkFood).where(DrinkFood.drink_id == drink_id)
+                delete(cls.drink_food_model).where(
+                    cls.drink_food_model.drink_id == drink_id
+                )
             )
             # Добавляем новые
             associations = [
-                DrinkFood(drink_id=drink_id, food_id=food_id) for food_id in food_ids
+                cls.drink_food_model(drink_id=drink_id, food_id=food_id)
+                for food_id in food_ids
             ]
             session.add_all(associations)
             await session.commit()

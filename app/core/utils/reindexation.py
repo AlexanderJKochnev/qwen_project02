@@ -148,7 +148,7 @@ async def reindex_items(
     """
     drink_id: int = instance.drink_id
     # 0. получение drink
-    drink = await repository.get_by_id(drink_id, model, session)
+    drink = await repository.get_by_id(drink_id, session)
     drink_dict = drink.to_dict()
     # raw_text: str = extract_text_ultra_fast(drink_dict, skip_keys)
     content: str = tokenized_string(extract_text_optimized(drink_dict, skip_keys))

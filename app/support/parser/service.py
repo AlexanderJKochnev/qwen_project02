@@ -27,11 +27,11 @@ class RegistryService(Service):
         data_dict: dict = data.model_dump(exclude={"status"}, exclude_unset=True)
         if data.status:
             result, _ = await StatusService.get_or_create(
-                data.status, repo.StatusRepository, mode.Status, session
+                data.status, session
             )
             data_dict["status_id"] = result.id
         data_schema = schemas.RegistryCreate(**data_dict)
-        result, _ = await cls.get_or_create(data_schema, repository, model, session)
+        result, _ = await cls.get_or_create(data_schema, session)
         return result
 
 
@@ -50,7 +50,7 @@ class CodeService(Service):
         data_dict: dict = data.model_dump(exclude={"status"}, exclude_unset=True)
         if data.status:
             result, _ = await StatusService.get_or_create(
-                data.status, repo.StatusRepository, mode.Status, session
+                data.status, session
             )
             data_dict["status_id"] = result.id
         if data.registry:
@@ -60,7 +60,7 @@ class CodeService(Service):
             data_dict["registry_id"] = result.id
 
         data_schema = schemas.CodeCreate(**data_dict)
-        result, _ = await cls.get_or_create(data_schema, repository, model, session)
+        result, _ = await cls.get_or_create(data_schema, session)
         return result
 
 
@@ -78,7 +78,7 @@ class NameService(Service):
         )
         if data.status:
             result, _ = await StatusService.get_or_create(
-                data.status, repo.StatusRepository, mode.Status, session
+                data.status, session
             )
             name_data["status_id"] = result.id
         if data.code:
@@ -87,7 +87,7 @@ class NameService(Service):
             )
             name_data["code_id"] = result.id
         name = schemas.NameCreate(**name_data)
-        result, _ = await cls.get_or_create(name, repository, model, session)
+        result, _ = await cls.get_or_create(name, session)
         return result
 
 
@@ -109,7 +109,7 @@ class ImageService(Service):
             )
             image_data["name_id"] = result.id
         image = schemas.ImageCreate(**image_data)
-        result, _ = await cls.get_or_create(image, repository, model, session)
+        result, _ = await cls.get_or_create(image, session)
         return result
 
 
@@ -127,7 +127,7 @@ class RawdataService(Service):
         raw_data: dict = data.model_dump(exclude={"name", "status"}, exclude_unset=True)
         if data.status:
             result, _ = await StatusService.get_or_create(
-                data.status, repo.StatusRepository, mode.Status, session
+                data.status, session
             )
             raw_data["status_id"] = result.id
         if data.name:
@@ -136,7 +136,7 @@ class RawdataService(Service):
             )
             raw_data["name_id"] = result.id
         rawdata = schemas.RawdataCreate(**raw_data)
-        result, _ = await cls.get_or_create(rawdata, repository, model, session)
+        result, _ = await cls.get_or_create(rawdata, session)
 
         return result
 
@@ -155,7 +155,7 @@ class RawdataService(Service):
         """
         skip = (page - 1) * page_size
         items, total = await repository.search_fts(
-            search_str, model, session, skip, page_size
+            search_str, session, skip, page_size
         )
         return make_paginated_response(items, total, page, page_size)
 

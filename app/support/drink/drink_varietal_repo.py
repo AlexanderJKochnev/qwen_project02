@@ -5,20 +5,23 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.support.drink.model import Drink, DrinkVarietal
-from app.support.varietal.model import Varietal
+from app.core.models.base_model import get_model_by_name
+from app.core.types import ModelType
 
 
 class DrinkVarietalRepository:
+    varietal_model: ModelType = get_model_by_name("Varietal")
+    drink_model: ModelType = get_model_by_name("Drink")
+    drink_varietal_model: ModelType = get_model_by_name("DrinkVarietal")
 
     @classmethod
     async def get_drink_with_varietals(cls, drink_id: int, session: AsyncSession):
         result = await session.execute(
-            select(Drink)
-            .where(Drink.id == drink_id)
+            select(cls.drink_model)
+            .where(cls.drink_model.id == drink_id)
             .options(
-                selectinload(Drink.varietal_associations).joinedload(
-                    DrinkVarietal.varietal
+                selectinload(cls.drink_model.varietal_associations).joinedload(
+                    cls.drink_varietal_model.varietal
                 )
             )
         )
@@ -27,11 +30,11 @@ class DrinkVarietalRepository:
     @classmethod
     async def get_varietal_with_drinks(cls, varietal_id: int, session: AsyncSession):
         result = await session.execute(
-            select(Varietal)
-            .where(Varietal.id == varietal_id)
+            select(cls.varietal_model)
+            .where(cls.varietal_model.id == varietal_id)
             .options(
-                selectinload(Varietal.drink_associations).joinedload(
-                    DrinkVarietal.drink
+                selectinload(cls.varietal_model.drink_associations).joinedload(
+                    cls.drink_varietal_model.drink
                 )
             )
         )
@@ -45,7 +48,7 @@ class DrinkVarietalRepository:
         добавление одной записи
         """
         try:
-            association = DrinkVarietal(
+            association = cls.drink_varietal_model(
                 drink_id=drink_id, varietal_id=varietal_id, percentage=percentage
             )
             session.add(association)
@@ -64,8 +67,9 @@ class DrinkVarietalRepository:
         """
         удалеени однйо записи
         """
-        stmt = select(DrinkVarietal).where(
-            DrinkVarietal.drink_id == drink_id, DrinkVarietal.varietal_id == varietal_id
+        stmt = select(cls.drink_varietal_model).where(
+            cls.drink_varietal_model.drink_id == drink_id,
+            cls.drink_varietal_model.varietal_id == varietal_id,
         )
         result = await session.execute(stmt)
         association = result.scalar_one_or_none()
@@ -80,8 +84,9 @@ class DrinkVarietalRepository:
         """
         обновление процентов
         """
-        stmt = select(DrinkVarietal).where(
-            DrinkVarietal.drink_id == drink_id, DrinkVarietal.varietal_id == varietal_id
+        stmt = select(cls.drink_varietal_model).where(
+            cls.drink_varietal_model.drink_id == drink_id,
+            cls.drink_varietal_model.varietal_id == varietal_id,
         )
         result = await session.execute(stmt)
         association = result.scalar_one_or_none()
@@ -102,11 +107,15 @@ class DrinkVarietalRepository:
         # await session.commit()
         # альтернативный способ удаления записей - быстрее но не поддердивает ORM-логику
         await session.execute(
-            delete(DrinkVarietal).where(DrinkVarietal.drink_id == drink_id)
+            delete(cls.drink_varietal_model).where(
+                cls.drink_varietal_model.drink_id == drink_id
+            )
         )
         # Добавляем новые
         associations = [
-            DrinkVarietal(drink_id=drink_id, varietal_id=varietal_id, percentage=0)
+            cls.drink_varietal_model(
+                drink_id=drink_id, varietal_id=varietal_id, percentage=0
+            )
             for varietal_id in varietal_ids
         ]
         session.add_all(associations)
@@ -126,11 +135,15 @@ class DrinkVarietalRepository:
         # альтернативный способ удаления записей - быстрее но не поддердивает ORM-логику
         try:
             await session.execute(
-                delete(DrinkVarietal).where(DrinkVarietal.drink_id == drink_id)
+                delete(cls.drink_varietal_model).where(
+                    cls.drink_varietal_model.drink_id == drink_id
+                )
             )
             # Добавляем новые
             associations = [
-                DrinkVarietal(drink_id=drink_id, varietal_id=key, percentage=val)
+                cls.drink_varietal_model(
+                    drink_id=drink_id, varietal_id=key, percentage=val
+                )
                 for key, val in varietal_dict.items()
             ]
             session.add_all(associations)

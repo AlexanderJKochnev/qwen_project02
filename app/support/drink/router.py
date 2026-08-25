@@ -1,24 +1,22 @@
 # app/support/drink/router.py
 import json
 
-from fastapi import Depends, File, Form, HTTPException, UploadFile, BackgroundTasks
+from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import get_db
+from app.core.routers.base import BaseRouter
 from app.core.services.array_service import ArrayService
 
 # from app.core.config.project_config import settings
 from app.core.utils.exception_handler import ValidationError_handler
-from app.core.routers.base import BaseRouter
-from app.support.drink.drink_food_repo import DrinkFoodRepository
 from app.support.drink.drink_food_service import DrinkFoodService
 from app.support.drink.model import Drink
 from app.support.drink.schemas import (
     DrinkCreate,
     DrinkCreateRelation,
     DrinkFoodLinkUpdate,
-    DrinkUpdate,
 )
 
 # from app.support.drink.service import DrinkService
@@ -45,10 +43,6 @@ class DrinkRouter(BaseRouter):
         #                           openapi_extra={'x-request-schema': None})  # переделать или тоже удалить item api
         # instead
 
-    def get_drink_food_service(session: AsyncSession):
-        repo = DrinkFoodRepository(session)
-        return DrinkFoodService(repo)
-
     async def update_drink_foods(
         self,
         id: int,
@@ -57,8 +51,8 @@ class DrinkRouter(BaseRouter):
         session: AsyncSession = Depends(get_db),
     ):
         """обновление many to many"""
-        service = self.get_drink_food_service(session)
-        await service.set_drink_foods(id, data.food_ids)
+        service = DrinkFoodService
+        await service.set_drink_foods(id, data.food_ids, session)
         return {"status": "success"}
 
     async def create(self, data: DrinkCreate, session: AsyncSession = Depends(get_db)):
@@ -66,9 +60,7 @@ class DrinkRouter(BaseRouter):
         Создание одной записи
         """
         try:
-            obj, created = await self.service.create(
-                data, self.repo, self.model, session
-            )
+            obj, created = await self.service.create(data, session)
             # result = await super().create(data, session)
             return obj
         except ValidationError as exc:
@@ -130,5 +122,5 @@ class DrinkRouter(BaseRouter):
         """
         Получение одной записи по ID
         """
-        obj = await self.service.get_by_id(id, self.repo, self.model, session)
+        obj = await self.service.get_by_id(id, session)
         return obj  # self.read_schema.model_validate(obj)

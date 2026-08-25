@@ -280,6 +280,7 @@ class TranslationService(BaseService):
         """
         Метод группового перевода всех комбинаций (Декартово произведение).
         Порядок обхода: system_prompt -> param -> phrase -> user_prompt
+        translation_hints не используется !!!
         """
         semaphore = asyncio.Semaphore(max_concurrent_requests)
         results = []

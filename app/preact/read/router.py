@@ -47,7 +47,7 @@ class ReadRouter(PreactRouter):
             model = self.source.get(pref)
             repo = self.get_repo(model)
             service = self.get_service(model)
-            obj = await service.get_by_id(id, repo, model, session)
+            obj = await service.get_by_id(id, session)
             result_dict = obj
             # translated_dict = await translation(result_dict)
             return orresponse(result_dict)

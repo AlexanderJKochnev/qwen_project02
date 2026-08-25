@@ -71,7 +71,7 @@ class OrchestratorRouter(LightRouter):
         # Если code_id не задан — берем первую запись со статусом != 'completed'
         if code_id is None:
             status_completed = await StatusRepository.get_by_fields(
-                {"status": "completed"}, Status, session
+                {"status": "completed"}, session
             )
             stmt = select(Code)
             if status_completed:
@@ -117,7 +117,7 @@ class OrchestratorRouter(LightRouter):
         else:
             # Берём первую запись Name со статусом != completed
             status_completed = await StatusRepository.get_by_fields(
-                {"status": "completed"}, Status, session
+                {"status": "completed"}, session
             )
             stmt = select(Name)
             if status_completed:

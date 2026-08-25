@@ -53,7 +53,7 @@ class ItemViewRouter:
         self.tags = tags or ["items_view"]
         # self.router = APIRouter()
         self.router = APIRouter(dependencies=[Depends(get_active_user_or_internal)])
-        self.service = ItemService()
+        self.service = ItemService
         self.paginated_response = PaginatedResponse[ItemListView]
         self.setup_routes()
 
@@ -177,7 +177,7 @@ class ItemViewRouter:
         """Получить список элементов с локализацией"""
 
         result = await self.service.get_list_view(
-            request, lang, ItemRepository, Item, session, limit
+            request, lang, session, limit
         )
         return orresponse(result)
         # return result
@@ -192,7 +192,7 @@ class ItemViewRouter:
     ):
         """Получить список элементов с пагинацией и локализацией"""
         result = await self.service.get_list_view_page(
-            request, page, page_size, ItemRepository, Item, session, lang
+            request, page, page_size, session, lang
         )
         return orresponse(result)
 
@@ -209,7 +209,7 @@ class ItemViewRouter:
         ItemService.get_detail_view -> ItemRepository.get_detail_view -> app.core.utils.alchemy_utils.transform
         """
         item = await self.service.get_detail_view(
-            request, lang, id, ItemRepository, Item, session
+            request, lang, id, session
         )
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
@@ -313,7 +313,7 @@ class ItemViewRouter:
                     # data_dict['image_path'] = image_dict.get('filename')
             item_drink_data = ItemUpdatePreact(**data_dict)
             result = await self.service.update_item_drink(
-                id, item_drink_data, ItemRepository, Item, background_tasks, session
+                id, item_drink_data, background_tasks, session
             )
             if not result.get("success"):
                 print(result, "ошибка обновления")

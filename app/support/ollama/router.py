@@ -9,8 +9,8 @@ from app.core.config.database.db_async import get_db
 from app.core.enum import Categories, Preset, Prompts, Writers
 from app.core.routers.base import BaseRouter
 from app.core.utils.common_utils import compare_lists_compact, jprint
-from app.core.utils.pydantic_utils import inst_dict
-from app.support import Category
+from app.core.utils.pydantic_utils import inst_dict, orresponse
+from app.support import Category, CategoryService
 from app.support.category.repository import CategoryRepository
 from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, WriterRule
 from app.support.ollama.repository import PromptRepository, WriterRuleRepository
@@ -127,7 +127,7 @@ class OllamaRouter(BaseRouter):
                     LlmResponseSchema.model_validate(key).model_dump()
                     for key in response
                 ]
-                result2 = await self.service.get_full(self.repo, self.model, session)
+                result2 = await self.service.get_full(session)
                 result3 = (
                     OllamaCreate(**key.to_dict()).model_dump() for key in result2
                 )
@@ -145,9 +145,7 @@ class OllamaRouter(BaseRouter):
                             if a["model"] == b.model
                         ]
                         resp[key] = x
-                await self.service.maintain_llm_database(
-                    resp, self.repo, self.model, session
-                )
+                await self.service.maintain_llm_database(resp, session)
             error = "база данных ll моделей не может синхронизироваться с реально загруженными ll моделямии"
             logger.error(error)
             # jprint(resp)
@@ -251,7 +249,7 @@ class PromptRouter(BaseRouter):
         super().__init__(model=Prompt, prefix="/prompt")
         # self.LLMservice = LLMService()
         self.service = PromptService
-        self.repo = PromptRepository
+        # self.repo = PromptRepository
         self.model = Prompt
 
     def setup_routes(self):
@@ -277,10 +275,12 @@ class PromptRouter(BaseRouter):
             subcategory_ids=subcategory_ids,
             active=active,
         )
-        return await self.service.create(data, self.repo, self.model, session)
+        result = await self.service.create(data, session)
+        return orresponse(result)
 
     async def patch(
         self,
+        background_tasks: BackgroundTasks,
         system_prompt: str = Body(
             None,
             description="системный промпт должен содержать описание роли",
@@ -293,10 +293,10 @@ class PromptRouter(BaseRouter):
     ):
         """
         ОБНОВЛЕНИЕ
+        проверить и исправить - не должно быть repository только service
         """
-        result: Prompt = await self.repo.get_by_field_v2(
-            {"role": role}, self.model, session
-        )
+        result: dict = await self.service.get_by_field({"role": role}, session)
+        # result: Prompt = await self.repo.get_by_field_v2({"role": role}, session)
         if subcategory_ids:
             subcategory_ids = list(set(subcategory_ids))
         if system_prompt == "sting":
@@ -305,8 +305,11 @@ class PromptRouter(BaseRouter):
             system_prompt=system_prompt, subcategory_ids=subcategory_ids, active=active
         )
         data_dict = data.model_dump(exclude_unset=True, exclude_none=True)
-        response = await self.repo.patch(result, data_dict, session)
-        return inst_dict(response.get("data"))
+        id = result.get("id")
+        response = await self.service.patch(id, data_dict, background_tasks, session)
+        return orresponse(result)
+        # response = await self.repo.patch(result, data_dict, session)
+        # return inst_dict(response.get("data"))
 
 
 class ProptionRouter(BaseRouter):
@@ -360,10 +363,10 @@ class ProptionRouter(BaseRouter):
 
         # Преобразуем stop из строки в список (если строка не пуста)
         # stop_list = [s.strip() for s in stop.split(',') if s.strip()] if stop else []
-        response = await CategoryRepository.get_by_field(
-            "name", category, Category, session
-        )
-        category_id = response.id
+        category_service = CategoryService
+        resp: dict = await category_service.get_by_field({"name": category}, session)
+        # response = await category_repo.get_by_field("name", category, session)
+        category_id = resp.get("id")
         data = ProptionCreate(
             preset=preset,
             category_id=category_id,
@@ -423,11 +426,12 @@ class WriterRuleRouter(BaseRouter):
         data = WriterRuleCreate(
             name=name, prompt=prompt, active=active, subcategory_ids=subcategory_ids
         )
-        return await self.service.create(data, self.repo, self.model, session)
+        return await self.service.create(data, session)
 
     async def patch(
         self,
         request: Request,
+        background_tasks: BackgroundTasks,
         prompt: str = Body(
             None,
             description="промпт должен содержать пласхолдеры "
@@ -444,9 +448,12 @@ class WriterRuleRouter(BaseRouter):
         """
         ОБНОВЛЕНИЕ
         """
-        result: WriterRule = await WriterRuleRepository.get_by_field_v2(
-            {"name": name}, WriterRule, session
-        )
+        write_rule_service = WriterRuleService
+        result: dict = await write_rule_service.get_by_field({"name": name}, session)
+        write_rule_id = result.get("id")
+        # result: WriterRule = await WriterRuleRepository.get_by_field_v2(
+        #     {"name": name}, session
+        # )
         if subcategory_ids:
             subcategory_ids = list(set(subcategory_ids))
         if prompt == "sting":
@@ -455,5 +462,6 @@ class WriterRuleRouter(BaseRouter):
             prompt=prompt, subcategory_ids=subcategory_ids, active=active
         )
         data_dict = data.model_dump(exclude_unset=True, exclude_none=True)
-        response = await self.repo.patch(result, data_dict, session)
-        return inst_dict(response.get("data"))
+        response = await self.service.patch(id, data_dict, background_tasks, session)
+        # response = await self.repo.patch(result, data_dict, session)
+        # return inst_dict(response.get("data"))

@@ -18,7 +18,7 @@ class DrinkVarietalRelation(BaseModel):
         arbitrary_types_allowed=True,
         extra="allow",
         populate_by_name=True,
-        exclude_none=True,
+        # exclude_none=True,
     )
     varietal: VarietalCreateRelation
     percentage: Optional[float] = None
@@ -30,7 +30,7 @@ class DrinkVarietalRelationFlat(BaseModel):
         arbitrary_types_allowed=True,
         extra="allow",
         populate_by_name=True,
-        exclude_none=True,
+        # exclude_none=True,
     )
     varietal: VarietalRead
     percentage: Optional[float]

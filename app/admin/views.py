@@ -116,7 +116,6 @@ class ModelView(CoreModelView):
                         fids: tuple = await service.add_image_to_seawee(
                             value,
                             tag,
-                            self.model,
                             fs_manager,
                             ch_repo,
                             processor_type,

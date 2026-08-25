@@ -58,8 +58,7 @@ class ArrayRepository:
         cls, id: int, arrayName: str, session: AsyncSession
     ) -> List[str]:
         """получение массива по id"""
-        model = cls.model
-        return await cls._get_array_(id, model, arrayName, session)
+        return await cls._get_array_(id, arrayName, session)
 
     @classmethod
     async def add_to_array(
@@ -76,10 +75,9 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        model = cls.model
-        array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session)
         array_list.extend(new_elements)
-        await cls._set_array_(id, model, arrayName, array_list, session)
+        await cls._set_array_(id, arrayName, array_list, session)
         return array_list
 
     @classmethod
@@ -97,11 +95,10 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        model = cls.model
-        array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session)
         if array_list:
             new_elements.extend(array_list)
-        await cls._set_array_(id, model, arrayName, new_elements, session)
+        await cls._set_array_(id, arrayName, new_elements, session)
         return new_elements
 
     @classmethod
@@ -109,7 +106,6 @@ class ArrayRepository:
         cls, id: int, arrayName: str, session: AsyncSession
     ) -> List[str]:
         """очистка массива по id"""
-        model = cls.model
         await cls._set_array_(id, model, arrayName, [], session)
         return await cls._get_array_(id, model, arrayName, session)
 
@@ -128,8 +124,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        model = cls.model
-        await cls._set_array_(id, model, arrayName, new_elements, session)
+        await cls._set_array_(id, arrayName, new_elements, session)
         return new_elements
 
     @classmethod
@@ -149,11 +144,10 @@ class ArrayRepository:
         arrayName:      имя поля
         block:          количество удаляемых элементов (в seaweed это пара: полные изо и его thumb
         """
-        model = cls.model
-        array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session)
         if len(array_list) > 0 and pos <= len(array_list) - block:
             del array_list[pos : pos + block]
-            await cls._set_array_(id, model, arrayName, array_list, session)
+            await cls._set_array_(id, arrayName, array_list, session)
         return array_list
 
     @classmethod
@@ -173,16 +167,15 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        model = cls.model
         a, b, n = pos1, pos2, block
-        array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session)
         if a + n <= b or b + n <= a:
             # Самый быстрый обмен срезов
             array_list[a : a + n], array_list[b : b + n] = (
                 array_list[b : b + n],
                 array_list[a : a + n],
             )
-            await cls._set_array_(id, model, arrayName, array_list, session)
+            await cls._set_array_(id, arrayName, array_list, session)
         else:
             logger.warning("Операция отменена: части списка пересекаются!")
         return array_list
@@ -204,14 +197,13 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        model = cls.model
-        array_list: List[str] = await cls._get_array_(id, model, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session)
         if isinstance(newdata, str):
             newdata = [newdata]
         if len(newdata) < block:
             newdata += [None] * (block - len(newdata))
         array_list[pos : pos + block] = newdata
-        await cls._set_array_(id, model, arrayName, array_list, session)
+        await cls._set_array_(id, arrayName, array_list, session)
         return array_list
 
 

@@ -82,7 +82,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         почему не подходит core get_list?
         """
         try:
-            query = cls.get_query_for_list_view(cls.model).order_by(cls.model.id.asc())
+            query = cls.get_query_for_list_view().order_by(cls.model.id.asc())
             if limit:
                 query = query.limit(limit)
             result = await session.execute(query)
@@ -98,7 +98,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """Получение детального представления элемента для DetailView"""
         try:
             model = cls.model
-            query = cls.get_query(model).where(model.id == id)
+            query = cls.get_query().where(model.id == id)
             result = await session.execute(query)
             item = result.scalar_one_or_none()
             if not item:
@@ -113,7 +113,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     async def get_list_view_page(cls, skip: int, limit: int, session: AsyncSession):
         """Получение списка элементов с плоскими полями для ListView с пагинацией"""
         try:
-            query = cls.get_query_for_list_view(Item).order_by(Item.id.asc())
+            query = cls.get_query_for_list_view().order_by(Item.id.asc())
             count_query = select(func.count()).select_from(Item)
             count_result = await session.execute(count_query)
             total = count_result.scalar()
@@ -294,7 +294,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         model = cls.model
         query = (
-            cls.get_query_for_list_view(model)
+            cls.get_query_for_list_view()
             .where(model.id.in_(ids))
             .order_by(model.id.asc())
         )

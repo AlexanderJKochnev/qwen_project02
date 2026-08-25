@@ -31,23 +31,15 @@ class DeleteRouter(PreactRouter):
         current_path = request.url.path
         pref, _ = self.__path_decoder__(current_path, 2)
         model = self.source.get(pref)
-        repo = self.get_repo(model)
         service = self.get_service(model)
-        result = await service.delete(id, model, repo, background_tasks, session)
-        if not result.get("success"):
-            error_message = result.get("message", "Unknown error")
-            # Для Foreign Key violation возвращаем 400 Bad Request
-            if (
-                "невозможно удалить запись: на неё ссылаются другие объекты"
-                in error_message
-            ):
-                raise HTTPException(status_code=400, detail=error_message)
-            # Для других ошибок базы данных возвращаем 500
-            elif "ошибка базы данных" in error_message.lower():
-                raise HTTPException(status_code=500, detail=error_message)
-            # Для "не найдена" возвращаем 404
-            elif "не найдена" in error_message:
-                raise HTTPException(status_code=404, detail=error_message)
-            else:
-                raise HTTPException(status_code=500, detail=error_message)
-        return DeleteResponse(**result)
+        try:
+            await service.delete(id, background_tasks, session)
+            return DeleteResponse(
+                success=True, deleted_count=1, message=f"record with {id=}"
+            )
+        except ValueError:
+            raise HTTPException(status_code=404, detail=f"record with {id=} not found")
+        except PermissionError as e:
+            raise HTTPException(status_code=409, detail=f"{id=}, {str(e)}")
+        except Exception as e:
+            raise HTTPException(status_code=409, detail=f"{id=}, {str(e)}")

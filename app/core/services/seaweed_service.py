@@ -496,10 +496,3 @@ class SeaweedsService:
         else:
             content: bytes = thumb_data
         return content
-
-
-def create_seaweeds_service():
-    """Создает экземпляр SeaweedsService с реальными зависимостями (для non-FastApi) удалить?"""
-    fs = get_swfs()  # Вызываем ту же функцию, что используется в Depends
-    click_repo_factory = get_clickhouse_repository_factory()
-    return SeaweedsService(fs=fs, click_repo_factory=click_repo_factory)

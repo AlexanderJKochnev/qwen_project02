@@ -51,7 +51,7 @@ class TestSQLAlchemyRepository:
         mock_session.add = MagicMock()
 
         # Выполнение
-        result = await ConcreteRepository.create(mock_user, User, mock_session)
+        result = await ConcreteRepository.create(mock_user, mock_session)
 
         # Проверка
         mock_session.add.assert_called_once_with(mock_user)

@@ -47,7 +47,7 @@ async def test_user_repository_get_user_by_username(
     created_user = await user_repo.create(user_data, test_db_session)
 
     retrieved_user = await user_repo.get_by_field(
-        "username", "testuser_get", User, test_db_session
+        "username", "testuser_get", test_db_session
     )
 
     assert retrieved_user is not None
@@ -70,7 +70,7 @@ async def test_user_repository_get_user_by_email(
     created_user = await user_repo.create(user_data, test_db_session)
 
     retrieved_user = await user_repo.get_by_field(
-        "email", "test_email@example.com", User, test_db_session
+        "email", "test_email@example.com", test_db_session
     )
 
     assert retrieved_user is not None
@@ -120,7 +120,7 @@ async def test_user_repository_delete_user(
 
     # Verify user is deleted
     deleted_user = await user_repo.get_by_field(
-        "username", "testuser_delete", User, test_db_session
+        "username", "testuser_delete", test_db_session
     )
     assert deleted_user is None
 

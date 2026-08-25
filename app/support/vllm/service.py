@@ -156,9 +156,9 @@ class VLLMService:
         # запуск второй сессии
         async with session_factory() as session:
             trservice = TranslateRawDataService
-            trrepo = TranslateRawDataRepository
-            trmodel = TranslateRawData
-            await trservice.create_bulk(result, trrepo, trmodel, session)
+            # trrepo = TranslateRawDataRepository
+            # trmodel = TranslateRawData
+            await trservice.create_bulk(result, session)
             await session.commit()
         duration_s = time.time() - start_time
         logger.info(f"bulk_test in background finished. total duration is {duration_s}")
@@ -292,6 +292,7 @@ class VLLMService:
     ):
         """
         тестирование функции перевода
+        !!!!!!!!!!!
         """
         # получение отфильтрованных списков
 
@@ -643,7 +644,7 @@ class VLLMService:
         # ДОБАВЛЕНИЕ В ТАБЛИЦУ translatehelper
         if isinstance(d, HandbookTranslateData):
             response = await TranslateHelperService.create_bulk(
-                data, TranslateHelperRepository, TranslateHelper, session
+                data, session
             )
             # response = await TranslateHelperRepository.bulk_create_no_return(data, TranslateHelper, session)
             logger.success(f"{response=}")

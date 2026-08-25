@@ -98,7 +98,7 @@ class DrinkTranslateData:
         response = await session.scalars(query)
         subcat_dict = [inst_dict(instance) for instance in response.all()]
         result: Proption = await ProptionRepository.get_by_field_v2(
-            {"preset": proption}, Proption, session
+            {"preset": proption}, session
         )
         params = inst_dict(result)
         # получение двух суффиксов языков сразу
@@ -226,7 +226,7 @@ class HandbookTranslateData:
         descr = HANDBOOKS.get(handbook1)
         # получение params
         result: Proption = await ProptionRepository.get_by_field_v2(
-            {"preset": proption}, Proption, session
+            {"preset": proption}, session
         )
         params = inst_dict(result)
         # получение двух суффиксов языков сразу

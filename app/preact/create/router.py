@@ -62,7 +62,7 @@ class CreateRouter(PreactRouter):
             repo = self.get_repo(model)
             service = self.get_service(model)
             model_data = schema(**data)
-            obj, result = await service.get_or_create(model_data, repo, model, session)
+            obj, result = await service.get_or_create(model_data, session)
             # print(f'{result=}')
             return obj
         except Exception as e:

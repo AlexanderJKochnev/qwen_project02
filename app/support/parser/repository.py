@@ -88,7 +88,7 @@ class RawdataRepository(Repository):
         model = cls.model
         if search_str is None or search_str.strip() == "":
             # Если search_str пустой, возвращаем все записи с пагинацией
-            items, total = await cls.get_all(delta, skip, limit, session)
+            items, total = await cls.get_full_with_pagination(skip, limit, session)
             return items, total
         # определяем язык запроса
         lang = search_local(search_str)

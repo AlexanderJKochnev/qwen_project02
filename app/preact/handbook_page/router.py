@@ -43,9 +43,7 @@ class HandbookRouterPage(PreactRouter):
         repo = self.get_repo(model)
         service = self.get_service(model)
         # print(f'{route.response_model=}, {repo=}')
-        rows = await service.get_list_view_page(
-            search, page, page_size, repo, model, session, lang
-        )
+        rows = await service.get_list_view_page(search, page, page_size, session, lang)
         content = orjson.dumps(rows)
         return Response(content=content, media_type="application/json")
         # return rows

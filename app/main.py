@@ -61,7 +61,6 @@ from app.support.drink.router import DrinkRouter
 from app.support.food.router import FoodRouter
 
 # -------ИМПОРТ РОУТЕРОВ----------
-from app.support.gemma.router import GemmaRouter
 from app.support.item.router import ItemRouter
 from app.support.item.router_item_image import ItemImageRouter
 from app.support.item.router_item_view import ItemViewRouter
@@ -283,7 +282,6 @@ setup_starlette_admin(app, db_manager.engine)
 # log_all_admin_routes(app)
 
 app.include_router(ApiRouter().router)
-app.include_router(GemmaRouter().router)
 app.include_router(LwinRouter().router)
 app.include_router(PromptRouter().router)
 app.include_router(ProptionRouter().router)

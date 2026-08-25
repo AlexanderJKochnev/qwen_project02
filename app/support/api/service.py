@@ -160,7 +160,7 @@ class ApiService(ItemService):
         """
         repository = ItemRepository
         default_image_id = get_default_image(request, 0)
-        item_instance = await repository.get_detail_view(id, Item, session)
+        item_instance = await repository.get_detail_view(id, session)
         if not item_instance:
             return None
         item: dict = inst_dict(item_instance)
@@ -197,7 +197,7 @@ class ApiService(ItemService):
     ):
         """Получение списка элементов для ListView с пагинацией и локализацией"""
         skip = (page - 1) * page_size
-        items, total = await repository.get(ater_date, skip, page_size, model, session)
+        items, total = await repository.get(ater_date, skip, page_size, session)
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
         result = cls.convert_list_api_view(request, items, default_image_id)
         # result = []
@@ -242,7 +242,7 @@ class ApiService(ItemService):
         default_image_id = get_default_image(request, 1)
         # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
         ids: list = await cls.search_fuzzy(
-            request, query, cls.model, ch_repo_factory, limit
+            request, query, ch_repo_factory, limit
         )
         """
         ids: list = await cls.search_items(

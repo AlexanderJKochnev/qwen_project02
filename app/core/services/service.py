@@ -266,12 +266,12 @@ class Service(metaclass=ServiceMeta):
             if not instance:
                 # запись не найдена, добавляем
                 obj = model(**data_dict)
-                instance = await repository.create(obj, model, session)
+                instance = await repository.create(obj, session)
                 await session.commit()
                 return instance, True
             # запись найдена, обновляем
             result = await cls.patch(
-                instance, data, repository, model, background_tasks, session
+                instance, data, background_tasks, session
             )
             if result.get("success"):
                 return inst_dict(result.get("data")), False
@@ -433,12 +433,13 @@ class Service(metaclass=ServiceMeta):
         session: AsyncSession,
     ) -> bool:
         instance = await cls.repository.get_by_id(id, session)
-        resp = await cls.repository.delete(instance, session)
+        response = await cls.repository.delete(instance, session)
         # здесь НЕ запускаем pre_run_background_task потому что
         # если есть зависимые записи - удалить не даст, а если нет - то search_source обновлять не где
         # patch достаточно
         # cls.pre_run_background_task(id, background_tasks, repository, model)
-        return resp
+
+        return response
 
     @classmethod
     async def search(
@@ -480,7 +481,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_list_view_page(
         cls,
-        search: str,
+        search: str | None,
         page: int,
         page_size: int,
         session: AsyncSession,

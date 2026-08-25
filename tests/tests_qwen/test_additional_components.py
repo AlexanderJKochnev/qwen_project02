@@ -127,7 +127,7 @@ async def test_repository_get_by_fields(authenticated_client_with_db, test_db_se
 
     # Test getting user by username
     retrieved_user = await user_repo.get_by_fields(
-        {"username": "field_test_user"}, User, test_db_session
+        {"username": "field_test_user"}, test_db_session
     )
 
     assert retrieved_user is not None
@@ -136,7 +136,7 @@ async def test_repository_get_by_fields(authenticated_client_with_db, test_db_se
 
     # Test getting user by email
     retrieved_user = await user_repo.get_by_fields(
-        {"email": "field_test@example.com"}, User, test_db_session
+        {"email": "field_test@example.com"}, test_db_session
     )
 
     assert retrieved_user is not None
@@ -145,7 +145,7 @@ async def test_repository_get_by_fields(authenticated_client_with_db, test_db_se
 
     # Test getting non-existent user
     non_existent_user = await user_repo.get_by_fields(
-        {"username": "nonexistent"}, User, test_db_session
+        {"username": "nonexistent"}, test_db_session
     )
 
     assert non_existent_user is None
@@ -165,7 +165,7 @@ async def test_repository_get_by_obj(authenticated_client_with_db, test_db_sessi
 
     # Test getting user by username
     retrieved_user = await user_repo.get_by_obj(
-        {"username": "obj_test_user"}, User, test_db_session
+        {"username": "obj_test_user"}, test_db_session
     )
 
     assert retrieved_user is not None
@@ -193,13 +193,13 @@ async def test_repository_get_all_and_count(
         created_users.append(user)
 
     # Test get_all_count
-    count = await user_repo.get_all_count(User, test_db_session)
+    count = await user_repo.get_all_count(test_db_session)
     assert count >= len(created_users)  # At least the users we created
 
     # Test get_count with a date (should include our users)
     from datetime import datetime
 
-    count_with_date = await user_repo.get_count(datetime.min, User, test_db_session)
+    count_with_date = await user_repo.get_count(datetime.min, test_db_session)
     assert count_with_date >= len(created_users)
 
 

@@ -97,7 +97,7 @@ async def on_startup_handle(ctx):
     # Initialize the completed status ID at startup
     async with AsyncSessionLocal() as session:
         status_completed = await StatusRepository.get_by_fields(
-            {"status": "completed"}, Status, session
+            {"status": "completed"}, session
         )
         if status_completed:
             status_completed_id = status_completed.id
