@@ -408,7 +408,11 @@ class Repository(Background, metaclass=RepositoryMeta):
         #     else_=literal_column("999999999"),
         # )
         # logger.warning(f"{order_case=}")
-        stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(func.array_position(ids_sorted, model.id))
+        stmt = (
+            cls.get_query()
+            .where(model.id.in_(ids_sorted))
+            .order_by(func.array_position(ids_sorted, model.id))
+        )
         # stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})

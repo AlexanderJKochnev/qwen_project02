@@ -20,7 +20,7 @@ from app.core.utils.common_utils import (
     flatten_dict_with_localized_fields,
     make_paging_dict,
 )
-from app.core.utils.converters import list_move
+from app.core.utils.converters import list_move, str_to_ids_sorted
 from app.core.utils.pydantic_utils import (
     get_repo,
     inst_dict,
@@ -384,7 +384,7 @@ class Service(metaclass=ServiceMeta):
         """
         получение набора записей по набору ids
         """
-        result = []
+        """
         if ids:
             comma_separator = ","
             ids = tuple(
@@ -392,7 +392,10 @@ class Service(metaclass=ServiceMeta):
                 for a in set(ids.split(comma_separator))
                 if (b := a.strip()).isdigit()
             )
-            result = await cls.repository.get_by_ids(ids, session)
+        """
+        # удаляет повторы сохраняет порядок
+        ids_sorted = str_to_ids_sorted(ids)
+        result = await cls.repository.get_by_ids(ids, session)
         return list_dict(result)
 
     @classmethod
