@@ -2,7 +2,7 @@
 # from pydantic import TypeAdapter
 from decimal import Decimal
 from fastapi import HTTPException, Request
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 from datetime import datetime
 
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
@@ -209,22 +209,20 @@ class ApiService(ItemService):
         cls,
         request: Request,
         ids: str,
-        repository,
-        model,
         session: AsyncSession,
     ):
         """Получение списка элементов для api view"""
         if not ids:
             return []
         comma_separator = ","
-        ids_set = tuple(
+        ids_set: Tuple[int, ...] = tuple(
             int(b)
             for a in set(ids.split(comma_separator))
             if (b := a.strip()).isdigit()
         )
-        items = await repository.get_by_ids(ids_set, model, session)
+        items = await cls.repository.get_by_ids(ids_set, session)
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
-        result = cls.convert_list_api_view(request, items, default_image_id)
+        result = cls.convert_list_api_view(request, items)
         return result
 
     @classmethod
@@ -242,12 +240,10 @@ class ApiService(ItemService):
         ids: list = await cls.search_fuzzy(request, query, ch_repo_factory, limit)
         """
         ids: list = await cls.search_items(
-            request, query, limit, cls.repository, cls.model, session
+            request, query, limit, session
         )
         """
-        items: List[ModelType] = await cls.repository.get_list_view_by_ids(
-            ids, cls.model, session
-        )
+        items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         result = [
             transform_api_list_view(
                 item, def_lang, cls.lang_suffix_list(language), default_image_id

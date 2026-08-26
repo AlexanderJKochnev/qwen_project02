@@ -86,7 +86,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         model = cls.model
         related_model = cls.get_related_model(model)
-        result = None
         new_data_dict: dict = {}
         if not related_model:
             logger.warning(f"{model.__name__} no more related model")
@@ -97,7 +96,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             try:
                 new_data_dict = {foreign_key: id, "name": None}
                 new_data = related_model(**new_data_dict)
-                result: Type[ModelType] = await related_repo.create(new_data, session)
+                result: ModelType = await related_repo.create(new_data, session)
                 if result:
                     logger.success(
                         f"запись {result.id} успешно добавлена в {related_model.__name__}"
@@ -392,7 +391,7 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_by_ids(
-        cls, ids: Tuple[int], session: AsyncSession
+        cls, ids: Tuple[int, ...], session: AsyncSession
     ) -> Optional[List[ModelType]]:
         """
         get records by ids tuple

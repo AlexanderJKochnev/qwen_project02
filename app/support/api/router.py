@@ -41,7 +41,7 @@ class ApiRouter(ItemRouter):
         super().__init__(prefix="/api", auth_dependency=get_current_api_user)
         self.paginated_response = PaginatedResponse[dict]
         self.nonpaginated_response = List[self.read_schema]
-        # self.repo = ItemRepository
+        # service = ApiService определяем в каждом методе использующем ApiService методы, иначе тормозит
         # self.service = ApiService
 
     def setup_routes(self):
@@ -188,10 +188,7 @@ class ApiRouter(ItemRouter):
         """
         try:
             service = ApiService
-            repository = ItemRepository
-            result = await service.get_list_api_view_ids(
-                request, search, repository, self.model, session
-            )
+            result = await service.get_list_api_view_ids(request, search, session)
             return orresponse(result)
         except Exception as e:
             raise HTTPException(status_code=500, detail=e)
@@ -210,7 +207,6 @@ class ApiRouter(ItemRouter):
         try:
             # limit = 20
             service = ApiService
-            # repository = ItemRepository
             response = await service.execute_smart_search(
                 request, search, ch_repo_factory, session, limit
             )
