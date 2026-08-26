@@ -42,7 +42,7 @@ class ApiRouter(ItemRouter):
         self.paginated_response = PaginatedResponse[dict]
         self.nonpaginated_response = List[self.read_schema]
         # service = ApiService определяем в каждом методе использующем ApiService методы, иначе тормозит
-        # self.service = ApiService
+        self.service = ApiService
 
     def setup_routes(self):
         # вывод записей постранично
@@ -137,8 +137,8 @@ class ApiRouter(ItemRouter):
         """
         try:
             after_date = back_to_the_future(after_date)
-            service = ApiService
-            result = await service.get_list_api_view(request, after_date, session)
+            # service = ApiService
+            result = await self.service.get_list_api_view(request, after_date, session)
             return orresponse(result)
             # return result
 

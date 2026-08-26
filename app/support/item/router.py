@@ -55,7 +55,6 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
         super().__init__(
             model=Item,
             prefix=prefix,
-            # repo=ItemRepository,
             auth_dependency=auth_dependency,
             **kwargs,
         )
