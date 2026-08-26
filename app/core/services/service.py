@@ -395,7 +395,7 @@ class Service(metaclass=ServiceMeta):
         """
         # удаляет повторы сохраняет порядок
         ids_sorted = str_to_ids_sorted(ids)
-        result = await cls.repository.get_by_ids(ids, session)
+        result = await cls.repository.get_by_ids(ids_sorted, session)
         return list_dict(result)
 
     @classmethod

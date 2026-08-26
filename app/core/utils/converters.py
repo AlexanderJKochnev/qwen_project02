@@ -691,12 +691,10 @@ def str_to_ids_sorted(id_string: str) -> Tuple[int, ...]:
     удаляет повторы, сохраняет порядок
     """
     raw_ids = (int(x.strip()) for x in id_string.split(",") if x.strip())
-    print(f"{raw_ids=}")
     unique_ids = []
     seen = set()
     for id_val in raw_ids:
         if id_val not in seen:
             unique_ids.append(id_val)
             seen.add(id_val)
-    print(f"{unique_ids=}")
     return tuple(unique_ids)
