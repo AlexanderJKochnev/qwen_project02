@@ -42,7 +42,7 @@ class ApiRouter(ItemRouter):
         self.paginated_response = PaginatedResponse[dict]
         self.nonpaginated_response = List[self.read_schema]
         # self.repo = ItemRepository
-        self.service = ApiService
+        # self.service = ApiService
 
     def setup_routes(self):
         # вывод записей постранично
@@ -114,7 +114,7 @@ class ApiRouter(ItemRouter):
         Получение одной записи по id. !
         """
         service = ApiService
-        result = await self.service.get_item_api_view(request, id, session)
+        result = await service.get_item_api_view(request, id, session)
         # response = result.model_dump(exclude_none=True, exclude_unset=True)
         # validate_result = ItemApi.model_validate(result)
         # print('==========================')
@@ -137,7 +137,8 @@ class ApiRouter(ItemRouter):
         """
         try:
             after_date = back_to_the_future(after_date)
-            result = await self.service.get_list_api_view(request, after_date, session)
+            service = ApiService
+            result = await service.get_list_api_view(request, after_date, session)
             return orresponse(result)
             # return result
 
@@ -164,8 +165,9 @@ class ApiRouter(ItemRouter):
         Получение постранично всех записей после заданной даты.
         """
         # print(f"📥 GET request for {self.model.__name__} from")
+        service = ApiService
         after_date = back_to_the_future(after_date)
-        response = await self.service.get_list_api_view_page(
+        response = await service.get_list_api_view_page(
             request, after_date, page, page_size, session
         )
         # result = self.paginated_response(**response)

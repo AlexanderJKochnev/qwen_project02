@@ -440,7 +440,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         return Tuple[List[instances], int]
         """
         model = cls.model
-        logger.warning(f"{cls.model.__tablename__=}. {cls.chunk=} ")
         stmt = cls.get_query()
         if hasattr(model, "updated_at"):
             stmt = stmt.where(model.updated_at > after_date)
