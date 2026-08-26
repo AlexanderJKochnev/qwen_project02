@@ -7,26 +7,12 @@ from abc import ABCMeta
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
 
-from sqlalchemy.engine import ScalarResult
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
-from sqlalchemy import (
-    and_,
-    case,
-    delete,
-    desc,
-    func,
-    insert,
-    inspect,
-    literal_column,
-    or_,
-    Row,
-    RowMapping,
-    select,
-    Select,
-    update,
-)
+from sqlalchemy import (and_, case, delete, desc, func, insert, inspect, literal_column, or_, Row, RowMapping, select,
+                        Select, update, )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
+from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
@@ -37,10 +23,8 @@ from app.core.models.base_model import get_model_by_name
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
-
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
-from app.core.utils.converters import str_to_ids_sorted
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
@@ -306,7 +290,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 raise HTTPException(status_code=500, detail="No change found")
             query = (
                 update(cls.model)
-                .where(cls.model.id.eq(record_id))
+                .where(cls.model.id == record_id)
                 .values(**updated_data)
             )
             await session.execute(query)
@@ -357,7 +341,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # mtmfileds = cls.get_many_to_many_fields(cls.model)
         # logger.warning(f'{mtmfileds=}')
         model = cls.model
-        stmt = cls.get_query().where(model.id.eq(id))
+        stmt = cls.get_query().where(model.id == id)
         result = await session.execute(stmt)
         obj = result.scalar_one_or_none()
         return obj
@@ -402,7 +386,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
         """
         model = cls.model
-        logger.warning(f"{ids=}")
+        logger.warning(f"{ids_sorted=}")
         # создание условния сортировки по исходному порядку
         order_case = case(
             *({model.id: idx for idx, id_val in enumerate(ids_sorted)}),
