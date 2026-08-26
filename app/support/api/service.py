@@ -47,6 +47,8 @@ itemapilanglocalized = get_field_name(ItemApiLangLocalizedInterim)
 
 
 class ApiService(ItemService):
+    model = Item
+    repository = ItemRepository
 
     @classmethod
     def __api_view__(cls, item: dict) -> dict:
@@ -157,10 +159,10 @@ class ApiService(ItemService):
     async def get_item_api_view(cls, request: Request, id: int, session: AsyncSession):
         """
         Получение представления элемента с локализацией by lang
+        и fid изображения/дефолтного изображения
         """
-        repository = ItemRepository
         default_image_id = get_default_image(request, 0)
-        item_instance = await repository.get_detail_view(id, session)
+        item_instance: ModelType = await cls.repository.get_detail_view(id, session)
         if not item_instance:
             return None
         item: dict = inst_dict(item_instance)
@@ -175,12 +177,10 @@ class ApiService(ItemService):
         cls,
         request: Request,
         after_date: datetime,
-        repository,
-        model,
         session: AsyncSession,
     ):
         """Получение списка элементов для api view"""
-        items = await repository.get_all(after_date, model, session)
+        items = await cls.repository.get_all(after_date, session)
         result = cls.convert_list_api_view(request, items)
         return result
 
@@ -191,15 +191,13 @@ class ApiService(ItemService):
         ater_date: datetime,
         page: int,
         page_size: int,
-        repository: ItemRepository,
-        model: Item,
         session: AsyncSession,
     ):
         """Получение списка элементов для ListView с пагинацией и локализацией"""
         skip = (page - 1) * page_size
-        items, total = await repository.get(ater_date, skip, page_size, session)
+        items, total = await cls.repository.get(ater_date, skip, page_size, session)
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
-        result = cls.convert_list_api_view(request, items, default_image_id)
+        result = cls.convert_list_api_view(request, items)
         # result = []
         # for item in items:
         #     if item_dict := item.to_dict():

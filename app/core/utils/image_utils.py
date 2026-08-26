@@ -7,7 +7,7 @@ from fastapi import UploadFile
 from app.core.config.project_config import settings
 import io
 import magic
-from PIL import Image, ImageOps, ExifTags, IptcImagePlugin, TiffImagePlugin
+from PIL import Image, ImageOps, ExifTags, IptcImagePlugin
 from loguru import logger
 
 _REMBG_SESSION = None

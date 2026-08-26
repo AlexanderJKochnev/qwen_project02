@@ -105,7 +105,8 @@ class Base(AsyncAttrs, DeclarativeBase):
     def __str__(self):
         # переоопределять в особенных формах
         # or "" на всякий случай если обязательное поле вдруг окажется необязательным и пустым
-        return self.name or ""
+        return getattr(self, "name", "")
+        # return self.name or ""
 
     def __repr__(self):
         # return f"<Category(name={self.name})>"

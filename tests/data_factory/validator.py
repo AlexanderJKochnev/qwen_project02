@@ -1,5 +1,3 @@
-from app.support.warehouse.schemas import WarehouseRead
-from app.support.customer.schemas import CustomerCreate
 from app.support.item.schemas import ItemCreateRelation as schema
 
 data = {

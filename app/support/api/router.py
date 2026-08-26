@@ -41,7 +41,7 @@ class ApiRouter(ItemRouter):
         super().__init__(prefix="/api", auth_dependency=get_current_api_user)
         self.paginated_response = PaginatedResponse[dict]
         self.nonpaginated_response = List[self.read_schema]
-        self.repo = ItemRepository
+        # self.repo = ItemRepository
         self.service = ApiService
 
     def setup_routes(self):
@@ -111,10 +111,10 @@ class ApiRouter(ItemRouter):
         self, request: Request, id: int, session: AsyncSession = Depends(get_db)
     ) -> dict:
         """
-        Получение одной записи по id.
+        Получение одной записи по id. !
         """
         service = ApiService
-        result = await service.get_item_api_view(request, id, session)
+        result = await self.service.get_item_api_view(request, id, session)
         # response = result.model_dump(exclude_none=True, exclude_unset=True)
         # validate_result = ItemApi.model_validate(result)
         # print('==========================')
@@ -137,11 +137,7 @@ class ApiRouter(ItemRouter):
         """
         try:
             after_date = back_to_the_future(after_date)
-            service = ApiService
-            repository = ItemRepository
-            result = await service.get_list_api_view(
-                request, after_date, repository, self.model, session
-            )
+            result = await self.service.get_list_api_view(request, after_date, session)
             return orresponse(result)
             # return result
 
@@ -169,9 +165,8 @@ class ApiRouter(ItemRouter):
         """
         # print(f"📥 GET request for {self.model.__name__} from")
         after_date = back_to_the_future(after_date)
-        service = ApiService
-        response = await service.get_list_api_view_page(
-            request, after_date, page, page_size, self.repo, self.model, session
+        response = await self.service.get_list_api_view_page(
+            request, after_date, page, page_size, session
         )
         # result = self.paginated_response(**response)
         return orresponse(response)

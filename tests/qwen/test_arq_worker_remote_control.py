@@ -3,7 +3,6 @@ from httpx import ASGITransport, AsyncClient
 from app.main import app
 from app.core.config.project_config import settings
 from unittest.mock import patch, AsyncMock
-from app.arq_worker_routes import router
 
 
 @pytest.mark.asyncio

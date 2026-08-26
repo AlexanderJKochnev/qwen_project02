@@ -3,6 +3,8 @@
 разные виды хэшей
 """
 
+import asyncio
+
 import xxhash  # pip install xxhash
 import cityhash  # pip install cityhash
 import hashlib

@@ -27,9 +27,15 @@ class DrinkVarietalService:
 
     @classmethod
     async def link_varietal_to_drink(
-        cls, drink_id: int, varietal_id: int, session: AsyncSession
+        cls,
+        drink_id: int,
+        varietal_id: int,
+        session: AsyncSession,
+        percentage: int = None,
     ):
-        return await cls.repo.add_varietal_to_drink(drink_id, varietal_id, session)
+        return await cls.repo.add_varietal_to_drink(
+            drink_id, varietal_id, percentage, session
+        )
 
     @classmethod
     async def unlink_varietal_from_drink(

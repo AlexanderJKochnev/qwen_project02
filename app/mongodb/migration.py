@@ -6,7 +6,8 @@ from motor.motor_asyncio import AsyncIOMotorDatabase, AsyncIOMotorClient
 
 # from app.core.config.project_config import settings
 from app.mongodb.repository import ThumbnailImageRepository
-from app.core.config.database.db_mongo import get_mongodb
+
+# from app.core.config.database.db_mongo import get_mongodb
 
 # from app.mongodb.config import settings
 from app.core.config.project_config import settings

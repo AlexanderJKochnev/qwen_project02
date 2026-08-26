@@ -37,12 +37,12 @@ class ParserOrchestrator:
         default_shortname = "reestrinform_default"
 
         registry = await RegistryRepository.get_by_fields(
-            {"url": default_url}, Registry, self.session
+            {"url": default_url}, self.session
         )
         if not registry:
             # Получаем статус 'new'
             status_new = await StatusRepository.get_by_fields(
-                {"status": "new"}, Status, self.session
+                {"status": "new"}, self.session
             )
             if not status_new:
                 raise RuntimeError("Статус 'new' не найден в базе")
@@ -64,7 +64,7 @@ class ParserOrchestrator:
                 pagination_link_tag="a",
                 pagination_link_attr="href",
             )
-            registry = await RegistryRepository.create(registry, Registry, self.session)
+            registry = await RegistryRepository.create(registry, self.session)
         return registry
 
     async def fetch_html(self, url: str, timeout: int = 10) -> str:
@@ -126,7 +126,7 @@ class ParserOrchestrator:
 
         # Получаем статус 'new'
         status_new = await StatusRepository.get_by_fields(
-            {"status": "new"}, Status, self.session
+            {"status": "new"}, self.session
         )
         if not status_new:
             raise RuntimeError("Статус 'new' не найден")
@@ -134,9 +134,7 @@ class ParserOrchestrator:
         saved_codes = []
         for url in links:
             # Пытаемся найти существующую запись по url
-            existing = await CodeRepository.get_by_fields(
-                {"url": url}, Code, self.session
-            )
+            existing = await CodeRepository.get_by_fields({"url": url}, self.session)
             if existing:
                 continue
 
@@ -152,7 +150,7 @@ class ParserOrchestrator:
                 registry_id=registry.id,
                 status_id=status_new.id,
             )
-            new_code = await CodeRepository.create(new_code, Code, self.session)
+            new_code = await CodeRepository.create(new_code, self.session)
             saved_codes.append(new_code)
 
         return saved_codes
@@ -164,7 +162,7 @@ class ParserOrchestrator:
 
         # Получаем ID статуса "completed" для сравнения
         status_completed = await StatusRepository.get_by_fields(
-            {"status": "completed"}, Status, self.session
+            {"status": "completed"}, self.session
         )
         completed_status_id = status_completed.id if status_completed else None
 
@@ -285,13 +283,13 @@ class ParserOrchestrator:
         self, code: Code, registry: Registry, max_pages: Optional[int] = None
     ) -> dict:
         status_new = await StatusRepository.get_by_fields(
-            {"status": "new"}, Status, self.session
+            {"status": "new"}, self.session
         )
         status_in_progress = await StatusRepository.get_by_fields(
-            {"status": "in progress"}, Status, self.session
+            {"status": "in progress"}, self.session
         )
         status_completed = await StatusRepository.get_by_fields(
-            {"status": "completed"}, Status, self.session
+            {"status": "completed"}, self.session
         )
 
         base_url = code.url
@@ -482,7 +480,7 @@ class ParserOrchestrator:
 
             # 4. Получаем статус "completed"
             status_completed = await StatusRepository.get_by_fields(
-                {"status": "completed"}, Status, self.session
+                {"status": "completed"}, self.session
             )
             if not status_completed:
                 return {"status": "error", "reason": "Status 'completed' not found"}
@@ -533,7 +531,7 @@ class ParserOrchestrator:
 
     async def process_all_names_in_background(self) -> dict:
         status_completed = await StatusRepository.get_by_fields(
-            {"status": "completed"}, Status, self.session
+            {"status": "completed"}, self.session
         )
         if not status_completed:
             return {"error": "Status 'completed' not found"}
@@ -599,11 +597,11 @@ class ParserOrchestrator:
             attachment_url = attachment_tag.get("href") if attachment_tag else None
 
             status_new = await StatusRepository.get_by_fields(
-                {"status": "new"}, Status, self.session
+                {"status": "new"}, self.session
             )
 
             status_completed = await StatusRepository.get_by_fields(
-                {"status": "completed"}, Status, self.session
+                {"status": "completed"}, self.session
             )
 
             # Создаём или обновляем RawData

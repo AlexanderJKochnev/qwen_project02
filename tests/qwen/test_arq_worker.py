@@ -1,7 +1,6 @@
 import asyncio
 import pytest
 from unittest.mock import AsyncMock, patch
-from app.arq_worker import parse_rawdata_task, send_error_notification
 from app.support.parser.service import TaskLogService
 from app.support.parser.model import Name, TaskLog
 from app.support.parser.orchestrator import ParserOrchestrator
