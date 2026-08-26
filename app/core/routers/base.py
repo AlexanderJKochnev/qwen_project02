@@ -119,6 +119,7 @@ class BaseRouter:
             "get": ("", self.get, ["GET"], None),
             "search": ("/search", self.search, ["GET"], None),
             "search_all": ("/search_all", self.search_all, ["GET"], None),
+            "get_by_ids": ("/get_by_ids", self.get_by_ids, ["GET"], None),
             "get_all": ("/all", self.get_all, ["GET"], None),
             "get_full": ("/full", self.get_full, ["GET"], None),
             "list_view": ("/list_view", self.get_list_view_page, ["GET"], None),
@@ -162,6 +163,9 @@ class BaseRouter:
 
     def setup_routes(self):
         """Настраивает маршруты"""
+        endpoints: list = list(self.autoroutes.keys())
+        self.setup_route_adv(*endpoints)
+        return
         # 1. create simple
         self.router.add_api_route(
             "",
@@ -503,6 +507,19 @@ class BaseRouter:
         response_model <>ReadRelatio
         """
         result = await self.service.search_all(request, search, session, limit)
+        return orresponse(result)
+
+    async def get_by_ids(
+        self,
+        request: Request,
+        ids: str = Query(None, description="список id через запятую"),
+        session: AsyncSession = Depends(get_db),
+        limit: int = 20,
+    ) -> List[TReadSchema]:
+        """
+        вывод данных по id отсортированные в порядке списка
+        """
+        result = await self.service.get_by_ids(ids, session)
         return orresponse(result)
 
     async def get_list_view_page(
