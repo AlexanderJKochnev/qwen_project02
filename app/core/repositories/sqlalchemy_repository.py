@@ -9,8 +9,22 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
-from sqlalchemy import (and_, case, delete, desc, func, insert, inspect, literal_column, or_, Row, RowMapping, select,
-                        Select, update, )
+from sqlalchemy import (
+    and_,
+    case,
+    delete,
+    desc,
+    func,
+    insert,
+    inspect,
+    literal_column,
+    or_,
+    Row,
+    RowMapping,
+    select,
+    Select,
+    update,
+)
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +37,7 @@ from app.core.models.base_model import get_model_by_name
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
+
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
 from app.core.utils.pydantic_utils import get_repo
