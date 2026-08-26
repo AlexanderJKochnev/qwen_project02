@@ -216,6 +216,7 @@ class ApiService(ItemService):
         )
         logger.warning(f"список {ids_set=}")
         items = await cls.repository.get_by_ids(ids_set, session)
+        logger.warning(f"after cls.repository.get_by_ids {items=}")
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
         result = cls.convert_list_api_view(request, items)
         return result

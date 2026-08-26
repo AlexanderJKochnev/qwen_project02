@@ -137,8 +137,8 @@ class ApiRouter(ItemRouter):
         """
         try:
             after_date = back_to_the_future(after_date)
-            # service = ApiService
-            result = await self.service.get_list_api_view(request, after_date, session)
+            service = ApiService
+            result = await service.get_list_api_view(request, after_date, session)
             return orresponse(result)
             # return result
 
