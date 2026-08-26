@@ -402,18 +402,18 @@ class Repository(Background, metaclass=RepositoryMeta):
         СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
         """
         model = cls.model
-        logger.warning(f'{ids=}')
+        logger.warning(f"{ids=}")
         # создание условния сортировки по исходному порядку
         order_case = case(
             *({model.id: idx for idx, id_val in enumerate(ids_sorted)}),
             else_=literal_column("999999999"),
         )
-        logger.warning(f'{order_case=}')
+        logger.warning(f"{order_case=}")
         stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(order_case)
         # stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-        logger.error('=============================')
+        logger.error("=============================")
         result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
         return result
 

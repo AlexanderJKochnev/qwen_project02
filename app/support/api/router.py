@@ -176,9 +176,9 @@ class ApiRouter(ItemRouter):
     async def search_by_ids(
         self,
         request: Request,
-        search: str = Query(
+        ids: str = Query(
             None,
-            description="Поисковый запрос. В случае пустого запроса будут выведены все данные ",
+            description="список ids через запятую в требуемом порядке ",
         ),
         session: AsyncSession = Depends(get_db),
     ):
@@ -188,7 +188,7 @@ class ApiRouter(ItemRouter):
         """
         try:
             service = ApiService
-            result = await service.get_list_api_view_ids(request, search, session)
+            result = await service.get_list_api_view_ids(request, ids, session)
             return orresponse(result)
         except Exception as e:
             raise HTTPException(status_code=500, detail=e)

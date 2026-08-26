@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Tuple
 
 from fastapi import HTTPException, Request
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.project_config import settings
@@ -206,12 +207,14 @@ class ApiService(ItemService):
         """Получение списка элементов для api view"""
         if not ids:
             return []
+        logger.warning(f"список {ids=}")
         comma_separator = ","
         ids_set: Tuple[int, ...] = tuple(
             int(b)
             for a in set(ids.split(comma_separator))
             if (b := a.strip()).isdigit()
         )
+        logger.warning(f"список {ids_set=}")
         items = await cls.repository.get_by_ids(ids_set, session)
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
         result = cls.convert_list_api_view(request, items)
