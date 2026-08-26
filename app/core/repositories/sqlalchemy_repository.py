@@ -12,11 +12,13 @@ from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
 from sqlalchemy import (
     and_,
+    case,
     delete,
     desc,
     func,
     insert,
     inspect,
+    literal_column,
     or_,
     Row,
     RowMapping,
@@ -38,6 +40,7 @@ from app.core.types import ModelType
 
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
+from app.core.utils.converters import str_to_ids_sorted
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
@@ -391,13 +394,21 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_by_ids(
-        cls, ids: Tuple[int, ...], session: AsyncSession
+        cls, ids_sorted: Tuple[int, ...], session: AsyncSession
     ) -> Optional[List[ModelType]]:
         """
         get records by ids tuple
+        получение с сортировкой по списку ids_sorted (должен содержать только уникальные элементы)
+        СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
         """
         model = cls.model
-        stmt = cls.get_query().where(model.id.in_(ids)).order_by(model.id.asc())
+        # создание условния сортировки по исходному порядку
+        order_case = case(
+            *({model.id: idx for idx, id_val in enumerate(ids_sorted)}),
+            else_=literal_column("999999999"),
+        )
+        stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(order_case)
+        # stmt = cls.get_query().where(model.id.in_(ids_sorted)).order_by(model.id.asc())
         # from sqlalchemy.dialects import postgresql
         # compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
         # logger.error(compiled_pg)

@@ -1,7 +1,7 @@
 # app/core/utils/converters.py
 import re
 from copy import deepcopy
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Tuple, Union
 import ijson
 from pydantic import ValidationError
 from app.core.utils.io_utils import get_filepath_from_dir_by_name
@@ -682,3 +682,20 @@ def color_converter(value: str, opacity: int, tp: int = 0):
             alpha_hex_str = f"{alpha_hex_int:02X}"
             rgba_hex_string = f"{value}{alpha_hex_str}"
             return rgba_hex_string
+
+
+def str_to_ids_sorted(id_string: str) -> Tuple[int, ...]:
+    """
+    преобразует строку типа "144, 2, 23, 2, 35" в кортеж:
+    (144, 2, 23, 35)
+    удаляет повторы, сохраняет порядок
+    """
+    raw_ids = (int(x.strip()) for x in id_string.split(",") if x.strip())
+
+    unique_ids = []
+    seen = set()
+    for id_val in raw_ids:
+        if id_val not in seen:
+            unique_ids.append(id_val)
+            seen.add(id_val)
+    return tuple(unique_ids)

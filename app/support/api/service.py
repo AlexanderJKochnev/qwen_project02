@@ -1,40 +1,32 @@
 # app.support.api.service.py
 # from pydantic import TypeAdapter
-from decimal import Decimal
-from fastapi import HTTPException, Request
-from typing import List, Dict, Any, Tuple
 from datetime import datetime
+from decimal import Decimal
+from typing import Any, Dict, List, Tuple
 
+from fastapi import HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config.project_config import settings
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
-
-# from sqlalchemy.sql.elements import Label
-# from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
+from app.core.utils.alchemy_utils import transform_api_list_view
+from app.core.utils.common_utils import camel_to_enum, localized_field_with_replacement
 from app.core.utils.image_utils import get_default_image
-
-# from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.utils.pydantic_utils import (
     get_field_name,
-    make_paginated_response,
     inst_dict,
     list_dict,
+    make_paginated_response,
 )
-from app.core.utils.common_utils import camel_to_enum
-from app.support.item.service import ItemService
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.support.item.repository import ItemRepository
 from app.support.item.model import Item
-from app.core.utils.common_utils import localized_field_with_replacement
-
-# from app.core.utils.converters import lang_suffix_list, lang_suffix_dict
-from app.core.utils.alchemy_utils import transform_api_list_view
-from app.core.config.project_config import settings
+from app.support.item.repository import ItemRepository
 from app.support.item.schemas import (
-    ItemApiLangNonLocalized,
     ItemApiLangLocalizedInterim,
+    ItemApiLangNonLocalized,
 )
+from app.support.item.service import ItemService
 
-# ItemApiAdapter: TypeAdapter = TypeAdapter(List[ItemApi])
 language: list = settings.LANGUAGES
 # список языковых суффиксов
 # lang_prefixes: list = cls.lang_suffix_list(language)
