@@ -46,6 +46,14 @@ class ApiRouter(ItemRouter):
 
     def setup_routes(self):
         # вывод записей постранично
+        self.setup_route_adv("get", "get_all", "get_by_ids")
+        self.setup_route_custom("/search_all", self.smart_search_all, "GET")
+        self.setup_route_custom("/{id}", self.get_api, "GET")
+        self.setup_route_custom("/image/{id}", self.get_image_by_id, "GET")
+        self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
+        self.setup_route_custom("/insert_image", self.insert_image_by_id, "POST")
+        self.setup_route_custom("/extend_image", self.extend_image_by_id, "POST")
+        return
         self.router.add_api_route(
             "", self.get, methods=["GET"], openapi_extra={"x-request-schema": None}
         )
