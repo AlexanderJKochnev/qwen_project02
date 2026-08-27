@@ -6,6 +6,7 @@
 from typing import List, NamedTuple, Optional
 
 from fastapi import Request
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories.clickhouse_repository import (
@@ -452,9 +453,9 @@ class SearchCHService:
     ) -> List:
         # search_norm = cls._prepare_words(search_phrase)
         raw_sql = cls.__make_raw__(search_phrase, limit, 2)
-        print(raw_sql)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response = await ch_repo.run_raw_sql(raw_sql)
         result = [row["id"] for row in response]
+        logger.warning(f'{result=}')
         return result
