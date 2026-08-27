@@ -450,10 +450,10 @@ class SearchCHService:
         ch_repo_factory: ClickHouseRepositoryFactory,
         limit: int = 10,
     ) -> List:
-        search_norm = cls._prepare_words(search_phrase)
-        raw_sql = cls.__make_raw__(search_norm, 2)
+        # search_norm = cls._prepare_words(search_phrase)
+        raw_sql = cls.__make_raw__(search_phrase, 2)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response = await ch_repo.run_raw_sql(raw_sql)
-        result = [row['id'] for row in response]
+        result = [row["id"] for row in response]
         return result
