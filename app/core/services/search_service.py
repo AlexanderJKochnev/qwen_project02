@@ -195,6 +195,130 @@ class SearchCHService:
             )
         return prepared
 
+    @staticmethod
+    def __make_raw__(
+        search_normalized: str, limit: int = 20, levenshtein_dict: int = 2
+    ) -> str:
+        """
+        на основании нормализованной поисковой строки и расстояния левенштейна
+        формирует сырой запрос для clickhuse для поиска с ранжированием результата
+
+        ПРИМЕР РЕЗУЛЬТАТА НА ПАМЯТЬ:
+        WITH
+        -- Разбиваем запрос на токены
+        search_tokens AS (
+            SELECT ['coppersea', 'excelsior', 'bourbon',  'whis'] AS tokens
+        ),
+        -- Базовый фильтр через инвертированный индекс
+        filtered AS (
+            SELECT
+                id,
+                search_content,
+                splitByNonAlpha(lower(search_content)) AS content_tokens
+            FROM items_fuzzy
+            CROSS JOIN search_tokens
+            WHERE hasAnyTokens(search_content, 'Coppersea Excelsior Bourbon Whiskey')
+        ),
+        -- Считаем пересечения
+        ranked AS (
+            SELECT
+                id,
+                search_content,
+                -- Количество совпавших ТОЧНЫХ токенов
+                length(arrayIntersect(content_tokens, tokens)) AS exact_match_count,
+                -- Количество токенов с опечатками (через fuzzy)
+                length(multiFuzzyMatchAllIndices(search_content, 2, tokens)) AS fuzzy_match_count
+            FROM filtered
+            CROSS JOIN search_tokens
+        )
+        SELECT
+            id,
+            -- Основной приоритет: больше точных совпадений
+            exact_match_count AS rank_priority,
+            fuzzy_match_count
+        FROM ranked
+        WHERE exact_match_count >= 1  -- Хотя бы один токен
+        ORDER BY exact_match_count DESC, fuzzy_match_count DESC
+        LIMIT 20;
+        """
+        # Экранируем кавычки в поисковой строке
+        escaped_query = search_normalized.replace("'", "''")
+
+        # Разбиваем на токены
+        tokens = search_normalized.split()
+        token_count = len(tokens)
+
+        # Формируем массив токенов для SQL (в нижнем регистре)
+        tokens_lower = [t.lower() for t in tokens]
+        tokens_array = "', '".join(tokens_lower)
+
+        # Если один токен - упрощаем запрос
+        if token_count == 1:
+            token = tokens_lower[0]
+            return f"""
+                WITH search_tokens AS (SELECT ['{token}'] AS tokens)
+                SELECT
+                    id,
+                    1 AS rank_priority,
+                    multiFuzzyMatchAnyIndex(search_content, {levenshtein_dict}, ['{token}']) AS fuzzy_boost
+                FROM items_fuzzy
+                CROSS JOIN search_tokens
+                WHERE hasAnyTokens(search_content, '{escaped_query}')
+                  AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dict}, ['{token}']) > 0
+                ORDER BY fuzzy_boost DESC
+                LIMIT {limit}
+                """
+
+        # Многословный запрос с ранжированием
+        return f"""
+            WITH
+            -- Токены поискового запроса (в нижнем регистре)
+            search_tokens AS (SELECT ['{tokens_array}'] AS tokens),
+
+            -- Фильтрация через инвертированный индекс + токенизация контента
+            filtered AS (
+                SELECT
+                    id,
+                    search_content,
+                    splitByNonAlpha(lower(search_content)) AS content_tokens
+                FROM items_fuzzy
+                CROSS JOIN search_tokens
+                WHERE hasAnyTokens(search_content, '{escaped_query}')
+            ),
+
+            -- Вычисление метрик ранжирования
+            ranked AS (
+                SELECT
+                    id,
+                    search_content,
+                    -- Ранг по точным совпадениям (основной приоритет)
+                    length(arrayIntersect(content_tokens, tokens)) AS rank_priority,
+
+                    -- Fuzzy-буст: сколько токенов найдено с опечатками
+                    length(multiFuzzyMatchAllIndices(search_content, {levenshtein_dict}, tokens)) AS fuzzy_boost,
+
+                    -- Дополнительные метрики для отладки
+                    content_tokens,
+                    tokens
+                FROM filtered
+                CROSS JOIN search_tokens
+            )
+
+            SELECT
+                id,
+                search_content,
+                rank_priority,
+                fuzzy_boost
+            FROM ranked
+            WHERE rank_priority >= 1  -- Хотя бы одно точное совпадение
+               OR fuzzy_boost >= 1     -- Или хотя бы одно fuzzy-совпадение
+            ORDER BY
+                rank_priority DESC,   -- Сначала больше точных совпадений
+                fuzzy_boost DESC,     -- Потом больше fuzzy-совпадений
+                search_content
+            LIMIT {limit}
+            """
+
     @classmethod
     async def init_insert(
         cls,
@@ -211,7 +335,7 @@ class SearchCHService:
         return result
 
     @classmethod
-    async def search_fuzzy(
+    async def search_fuzzy2(
         cls,
         request: Request,
         search_phrase: str,
@@ -225,7 +349,7 @@ class SearchCHService:
         """
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
-        # 1. подготовка запроса
+        # 1. подготовка запроса (нормализация фразы запроса)
         words = cls._prepare_words(search_phrase)
         if not words:
             return []
@@ -317,3 +441,19 @@ class SearchCHService:
                 results.append(row)
         res = [x.get("id") for x in results[:limit]]
         return res
+
+    @classmethod
+    async def search_fuzzy(
+        cls,
+        request: Request,
+        search_phrase: str,
+        ch_repo_factory: ClickHouseRepositoryFactory,
+        limit: int = 10,
+    ) -> List:
+        search_norm = cls._prepare_words(search_phrase)
+        raw_sql = cls.__make_raw__(search_norm, 2)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
+        table_name: str = ch_repo.table_name
+        response = await ch_repo.run_raw_sql(raw_sql)
+        result = [row['id'] for row in response]
+        return result
