@@ -166,6 +166,7 @@ class BaseRouter:
         endpoints: list = list(self.autoroutes.keys())
         self.setup_route_adv(*endpoints)
         return
+        """
         # 1. create simple
         self.router.add_api_route(
             "",
@@ -248,6 +249,7 @@ class BaseRouter:
             methods=["DELETE"],
             openapi_extra={"x-request-schema": None},
         )
+    """
 
     async def create(
         self, data: TCreateSchema, session: AsyncSession = Depends(get_db)

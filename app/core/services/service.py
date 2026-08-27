@@ -144,6 +144,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def search_content_filling(cls, obj: Type[ModelType]) -> Type[ModelType]:
         """
+        ЗАГЛУШКА
         при наличии поля search_content
         собирает все тектовые поля в текущей модели и всех связанных
         склеивает, удаляет повторы, заменяет умляуты

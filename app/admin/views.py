@@ -903,6 +903,7 @@ class DrinkView(ModelView):
         "scale": Scale.name,
         "body": Body.name,
     }
+    filterable_fields = ["id"]
 
 
 class ItemView(ModelView):

@@ -220,6 +220,8 @@ class SearchCHService:
     ) -> List:
         """
         поиск по clickhouse inverted index
+        логика:
+
         """
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
