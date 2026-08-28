@@ -18,7 +18,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.image_utils import get_default_image
-from app.core.utils.pydantic_utils import list_dict
+from app.core.utils.pydantic_utils import list_dict, make_paginated_response
 from app.dependencies import get_clickhouse_repository_factory
 
 
@@ -497,7 +497,7 @@ class SearchCHService:
         page: int,
         page_size: int,
         session: AsyncSession,
-    ) -> Optional[List[ModelType]]:
+    ) -> dict:
         """
         переопределяеи стандартный метод поиска
         поиск по clickhouse index
@@ -505,6 +505,9 @@ class SearchCHService:
         """
         skip = (page - 1) * page_size
         ids, total = await cls.search_fuzzy(request, search, page_size, skip)
-        items: List[ModelType] = await cls.repository.get_by_ids(ids, session)
-        return items
-        result = make_paginated_response(items, total, page, page_size)
+        result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+        if result:
+            return make_paginated_response(result, total, page, page_size)
+        else:
+            return []
+        
