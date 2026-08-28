@@ -60,13 +60,6 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
         )
 
     def setup_routes(self):
-        self.router.add_api_route(
-            "/clicksearch",
-            self.clicksearch,
-            status_code=status.HTTP_200_OK,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
         super().setup_routes()
         # Добавляем маршруты для ListView и DetailView
 
@@ -360,38 +353,6 @@ class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseR
             return result
         except Exception as e:
             raise HTTPException(status_code=422, detail=e)
-
-    async def clicksearch(
-        self,
-        q: str = Query(..., min_length=3),
-        mode: CliSearchMode = Query(None, description="Типовые правила поиска"),
-        page: int = Query(1, ge=1),
-        page_size: int = Query(
-            paging.get("def", 20), ge=paging.get("min", 1), le=paging.get("max", 1000)
-        ),
-        ch_client=Depends(get_ch_client),
-        session=Depends(get_db),
-    ):
-        table_name = "items_search"
-        result = await self.service.clicksearch(
-            q,
-            mode,
-            page,
-            page_size,
-            session,
-            ch_client,
-            table_name,
-        )
-        return result
-        """
-        click_tier = await ch_client.query(
-            "SELECT id FROM items_search FINAL WHERE search_content LIKE {query:String} LIMIT 50",
-            parameters={'query': f'%{q.lower()}%'}
-        )
-        ids = tuple(row[0] for row in click_tier.result_rows)
-        result = await self.service.get_by_ids(ids, ItemRepository, Item, session)
-        return result
-"""
 
     async def get_thumbnail_by_id(
         self,

@@ -205,9 +205,9 @@ class ApiRouter(ItemRouter):
         self,
         request: Request,
         search: str = Query(None, description="Поисковый запрос"),
-        ch_repo_factory=Depends(get_clickhouse_repository_factory),
         session: AsyncSession = Depends(get_db),
         limit: int = 20,
+        ch_repo_factory=Depends(get_clickhouse_repository_factory),
     ):
         """
         поисковый запрос по хэш индексу

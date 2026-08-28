@@ -228,10 +228,8 @@ class ApiService(ItemService):
         query: str,
         ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
-        lang: str,  # заглушка для совместимости с родителем
         limit: int = 20,
     ):
-        default_image_id = get_default_image(request, 1)
         # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
         ids: list = await cls.search_fuzzy(request, query, ch_repo_factory, limit)
         """
@@ -240,6 +238,8 @@ class ApiService(ItemService):
         )
         """
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
+
+        default_image_id = get_default_image(request, 1)
         result = [
             transform_api_list_view(
                 item, def_lang, cls.lang_suffix_list(language), default_image_id

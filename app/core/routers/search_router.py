@@ -1,5 +1,5 @@
 # app/core/routers/search_router.py
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -131,7 +131,10 @@ class SearchCHRouter:
         ch_repo_factory=Depends(get_clickhouse_repository_factory),
         # session: AsyncSession = Depends(get_db),
         limit: int = 10,
-    ):
+    ) -> List[int]:
+        """
+        для тестирования - возвращает ранжированный список ids
+        """
         model = self.model
         service: SearchCHService = self.service
         result = await service.search_fuzzy(request, search, ch_repo_factory, limit)

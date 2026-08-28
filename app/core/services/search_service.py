@@ -17,6 +17,8 @@ from app.core.repositories.search_repository import SearchCHRepository, SearchRe
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
+from app.core.utils.image_utils import get_default_image
+from app.dependencies import get_clickhouse_repository_factory
 
 
 class CleanedSearchQuery(NamedTuple):
@@ -134,9 +136,11 @@ class SearchService:
 class SearchCHService:
     """
     класс для нечеткого поиска по инвертированному индексу в ClickHouse
+    заменяет стандартные search & search_all
     1. initial mass load
     2. single update
     3. search request
+
     """
 
     model: ModelType
@@ -198,7 +202,10 @@ class SearchCHService:
 
     @staticmethod
     def __make_raw__(
-        search_normalized: str, limit: int = 20, levenshtein_dict: int = 2
+        search_normalized: str,
+        limit: int = 20,
+        offset: int = 0,
+        levenshtein_dict: int = 2,
     ) -> str:
         """
         на основании нормализованной поисковой строки и расстояния левенштейна
@@ -240,7 +247,7 @@ class SearchCHService:
         FROM ranked
         WHERE exact_match_count >= 1  -- Хотя бы один токен
         ORDER BY exact_match_count DESC, fuzzy_match_count DESC
-        LIMIT 20;
+        LIMIT 20 OFFSET 0;
         """
         # Экранируем кавычки в поисковой строке
         escaped_query = search_normalized.replace("'", "''")
@@ -267,7 +274,7 @@ class SearchCHService:
                 WHERE hasAnyTokens(search_content, '{escaped_query}')
                   AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dict}, ['{token}']) > 0
                 ORDER BY fuzzy_boost DESC
-                LIMIT {limit}
+                LIMIT {limit} OFFSET {offset}
                 """
 
         # Многословный запрос с ранжированием
@@ -317,7 +324,7 @@ class SearchCHService:
                 rank_priority DESC,   -- Сначала больше точных совпадений
                 fuzzy_boost DESC,     -- Потом больше fuzzy-совпадений
                 search_content
-            LIMIT {limit}
+            LIMIT {limit} OFFSET {offset}
             """
 
     @classmethod
@@ -448,14 +455,49 @@ class SearchCHService:
         cls,
         request: Request,
         search_phrase: str,
-        ch_repo_factory: ClickHouseRepositoryFactory,
         limit: int = 10,
-    ) -> List:
-        # search_norm = cls._prepare_words(search_phrase)
-        raw_sql = cls.__make_raw__(search_phrase, limit, 2)
+        offset: int = 0,  # отсчет начинается с 1 страницы
+    ) -> List[int]:
+        """
+        поиск по инвертированному индексу в clickhouse
+
+        """
+        ch_repo_factory = get_clickhouse_repository_factory(request)
+        raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response = await ch_repo.run_raw_sql(raw_sql)
-        result = [row["id"] for row in response]
-        logger.warning(f'{result=}')
+        result: List[int] = [row["id"] for row in response]
         return result
+
+    @classmethod
+    async def search_all(
+        cls, request: Request, search: str, session: AsyncSession, limit: int
+    ) -> Optional[List[ModelType]]:
+        """
+        переопределяеи стандартный метод поиска
+        поиск по clickhouse index
+        возвращает список отранжированных по релевантности инстансов - если нужно что-то другое
+        """
+        ids: list = await cls.search_fuzzy(request, search, limit)
+        items: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+        return items
+
+    @classmethod
+    async def search(
+        cls,
+        request: Request,
+        search: str,
+        page: int,
+        page_size: int,
+        session: AsyncSession,
+    ) -> Optional[List[ModelType]]:
+        """
+        переопределяеи стандартный метод поиска
+        поиск по clickhouse index
+        возвращает список отранжированных по релевантности инстансов - если нужно что-то другое
+        """
+        skip = (page - 1) * page_size
+        ids: list = await cls.search_fuzzy(request, search, page_size, skip)
+        items: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+        return items

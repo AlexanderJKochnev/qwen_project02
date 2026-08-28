@@ -287,7 +287,9 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         # return list_dict(res.unique().scalars().all())
 
     @classmethod
-    async def get_list_view_by_ids(cls, ids: list, session: AsyncSession):
+    async def get_list_view_by_ids(
+        cls, ids: list, session: AsyncSession
+    ) -> Optional[List[ModelType]]:
         """
         получение списка элементов с плоскими полями для ListView
         по списку ids
