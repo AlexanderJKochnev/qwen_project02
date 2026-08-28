@@ -459,7 +459,7 @@ class SearchCHService:
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
-    ) -> Tuple[tuple[int, ...], int]:
+    ) -> Tuple[Tuple[int, ...], int]:
         """
         поиск по инвертированному индексу в clickhouse
 
@@ -468,10 +468,10 @@ class SearchCHService:
         raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
-        response, total = await ch_repo.run_raw_sql2(raw_sql)
+        response = await ch_repo.run_raw_sql2(raw_sql)
         # общее кол-во записей удовлетворяющих условию
-        logger.warning(f"{total=}")
         result: tuple[int, ...] = tuple(row["id"] for row in response)
+        total = response[-1].get("total_count", 0)
         return result, total
 
     @classmethod
@@ -506,10 +506,10 @@ class SearchCHService:
         """
         skip = (page - 1) * page_size
         ids, total = await cls.search_fuzzy(request, search, page_size, skip)
+        logger.warning(f'{total=}')
         result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
         if result:
             items = list_dict(result)
-            logger.warning(items)
-            return make_paginated_response(items, 100, page, page_size)
+            return make_paginated_response(items, total, page, page_size)
         else:
             return []

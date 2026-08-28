@@ -416,13 +416,12 @@ class ClickHouseRepository:
         кортеж instances + total_count
         """
         result = await self.client.query(raw_sql)
-        total_count = result.summary.get("rows_before_limit_at_least", 0)
         if result.row_count == 0:
             return []
         data: List[dict] = [
             dict(zip(result.column_names, row)) for row in result.result_rows
         ]
-        return data, total_count
+        return data
 
 
 # ============================================================
