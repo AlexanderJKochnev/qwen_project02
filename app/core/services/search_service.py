@@ -6,7 +6,6 @@
 from typing import List, NamedTuple, Optional, Tuple
 
 from fastapi import Request
-from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories.clickhouse_repository import (
@@ -340,7 +339,9 @@ class SearchCHService:
 
         search_field = "search_content"
         """
+        # создание таблиы в clickhouse
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
+        # заполнение таблицы данными
         result = await cls.repository.init_insert(ch_repo, session)
         return result
 
@@ -506,7 +507,6 @@ class SearchCHService:
         """
         skip = (page - 1) * page_size
         ids, total = await cls.search_fuzzy(request, search, page_size, skip)
-        logger.warning(f'{total=}')
         result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
         if result:
             items = list_dict(result)

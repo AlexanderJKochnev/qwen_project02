@@ -121,6 +121,14 @@ class SearchCHRouter:
         ch_repo_factory=Depends(get_clickhouse_repository_factory),
         session: AsyncSession = Depends(get_db),
     ):
+        """
+        инициирует поиск по инвертированному индексу:
+        создает таблицу в clickhouse,
+        создает инвертированный индекс
+        заполняет таблицу данными.
+        ПРОСТО ТАК НЕ ТЫКАТЬ - ВЫПОЛНЯТЬ ОДИН РАЗ
+
+        """
         model = self.model
         result = await self.service.init_insert(ch_repo_factory, session)
         return {"total_count": result}
@@ -134,7 +142,7 @@ class SearchCHRouter:
         limit: int = 10,
     ) -> List[int]:
         """
-        для тестирования - возвращает ранжированный список ids
+        для тестирования - возвращает ранжированный список ids - только для проверки
         """
         model = self.model
         service: SearchCHService = self.service
