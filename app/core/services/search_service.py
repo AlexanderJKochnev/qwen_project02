@@ -315,9 +315,10 @@ class SearchCHService:
 
             SELECT
                 id,
-                search_content,
-                rank_priority,
-                fuzzy_boost
+                count(*) OVER() as total_count
+                -- search_content,
+                -- rank_priority,
+                -- fuzzy_boost
             FROM ranked
             WHERE rank_priority >= 1  -- Хотя бы одно точное совпадение
                OR fuzzy_boost >= 1     -- Или хотя бы одно fuzzy-совпадение
@@ -464,7 +465,7 @@ class SearchCHService:
 
         """
         ch_repo_factory = get_clickhouse_repository_factory(request)
-        raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2) + f" LIMIT {limit} OFFSET {offset}"
+        raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response, total = await ch_repo.run_raw_sql2(raw_sql)
