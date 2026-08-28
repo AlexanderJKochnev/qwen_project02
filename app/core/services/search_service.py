@@ -508,6 +508,7 @@ class SearchCHService:
         result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
         if result:
             items = list_dict(result)
+            logger.warning(items)
             return make_paginated_response(items, total, page, page_size)
         else:
             return []
