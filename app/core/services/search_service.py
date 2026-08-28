@@ -509,6 +509,6 @@ class SearchCHService:
         if result:
             items = list_dict(result)
             logger.warning(items)
-            return make_paginated_response(items, total, page, page_size)
+            return make_paginated_response(items, 100, page, page_size)
         else:
             return []
