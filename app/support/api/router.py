@@ -210,10 +210,10 @@ class ApiRouter(ItemRouter):
         ch_repo_factory=Depends(get_clickhouse_repository_factory),
     ):
         """
-        поисковый запрос по хэш индексу
+        поисковый запрос c ранжированием
+        результат должен выдавать список словарей отражированный по релевантности
         """
         try:
-            # limit = 20
             service = ApiService
             response = await service.execute_smart_search(
                 request, search, ch_repo_factory, session, limit
