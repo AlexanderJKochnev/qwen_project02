@@ -3,7 +3,7 @@
 базовый класс для полнотекстового поиска
 """
 
-from typing import List, NamedTuple, Optional
+from typing import List, NamedTuple, Optional, Tuple
 
 from fastapi import Request
 from loguru import logger
@@ -18,6 +18,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.image_utils import get_default_image
+from app.core.utils.pydantic_utils import list_dict
 from app.dependencies import get_clickhouse_repository_factory
 
 
@@ -457,7 +458,7 @@ class SearchCHService:
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
-    ) -> List[int]:
+    ) -> Tuple[tuple[int, ...], int]:
         """
         поиск по инвертированному индексу в clickhouse
 
@@ -466,22 +467,27 @@ class SearchCHService:
         raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
-        response = await ch_repo.run_raw_sql(raw_sql)
-        result: List[int] = [row["id"] for row in response]
-        return result
+        response, total = await ch_repo.run_raw_sql2(raw_sql)
+        # общее кол-во записей удовлетворяющих условию
+        logger.warning(f"{total=}")
+        result: tuple[int, ...] = tuple(row["id"] for row in response)
+        return result, total
 
     @classmethod
     async def search_all(
         cls, request: Request, search: str, session: AsyncSession, limit: int
-    ) -> Optional[List[ModelType]]:
+    ) -> Optional[List[dict]]:
         """
         переопределяеи стандартный метод поиска
         поиск по clickhouse index
         возвращает список отранжированных по релевантности инстансов - если нужно что-то другое
         """
-        ids: list = await cls.search_fuzzy(request, search, limit)
-        items: List[ModelType] = await cls.repository.get_by_ids(ids, session)
-        return items
+        ids, _ = await cls.search_fuzzy(request, search, limit)
+        result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+        if result:
+            return list_dict(result)
+        else:
+            return []
 
     @classmethod
     async def search(
@@ -498,6 +504,7 @@ class SearchCHService:
         возвращает список отранжированных по релевантности инстансов - если нужно что-то другое
         """
         skip = (page - 1) * page_size
-        ids: list = await cls.search_fuzzy(request, search, page_size, skip)
+        ids, total = await cls.search_fuzzy(request, search, page_size, skip)
         items: List[ModelType] = await cls.repository.get_by_ids(ids, session)
         return items
+        result = make_paginated_response(items, total, page, page_size)
