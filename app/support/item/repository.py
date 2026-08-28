@@ -94,7 +94,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             )
 
     @classmethod
-    async def get_detail_view(cls, id: int, session: AsyncSession) -> ModelType:
+    async def get_detail_view(cls, id: int, session: AsyncSession) -> ModelType | None:
         """Получение детального представления элемента для DetailView"""
         try:
             model = cls.model
@@ -298,7 +298,8 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         query = (
             cls.get_query_for_list_view()
             .where(model.id.in_(ids))
-            .order_by(model.id.asc())
+            .order_by(func.array_position(ids, model.id))
+            # .order_by(model.id.asc())
         )
         result = await session.execute(query)
         items = result.scalars().all()
@@ -361,3 +362,22 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         items_list = result.mappings().all()
         # id, fid
         return items_list
+
+    @classmethod
+    async def get_by_ids(
+        cls, ids_sorted: Tuple[int, ...], session: AsyncSession
+    ) -> Optional[List[ModelType]]:
+        """
+        get records by ids tuple
+        получение с сортировкой по списку ids_sorted (должен содержать только уникальные элементы)
+        СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
+        получение списка элементов с плоскими полями для ListView
+        """
+        model = cls.model
+        stmt = (
+            cls.get_query_for_list_view()
+            .where(model.id.in_(ids_sorted))
+            .order_by(func.array_position(ids_sorted, model.id))
+        )
+        result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
+        return result

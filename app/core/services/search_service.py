@@ -463,7 +463,6 @@ class SearchCHService:
     ) -> Tuple[Tuple[int, ...], int]:
         """
         поиск по инвертированному индексу в clickhouse
-
         """
         ch_repo_factory = get_clickhouse_repository_factory(request)
         raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
@@ -480,7 +479,7 @@ class SearchCHService:
         cls, request: Request, search: str, session: AsyncSession, limit: int
     ) -> Optional[List[dict]]:
         """
-        переопределяеи стандартный метод поиска
+        переопределяет стандартный метод поиска
         поиск по clickhouse index
         возвращает список отранжированных по релевантности инстансов - если нужно что-то другое
         """

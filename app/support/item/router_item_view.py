@@ -267,7 +267,8 @@ class ItemViewRouter:
         boost: float = Query(15.0, description="заглушка"),
         session: AsyncSession = Depends(get_db),
     ):
-        """USED ONLY FOR ITEMS_PREACT! IT IS VERY IMPORTANT! FTS SEARCH
+        """
+        USED ONLY FOR ITEMS_PREACT! IT IS VERY IMPORTANT! FTS SEARCH!
         ItemService.execute_smart_search_page -> app.core.utils.alchemy_utils.transform_list_view
         """
         result = await self.service.execute_smart_search_page(

@@ -231,7 +231,7 @@ class ApiService(ItemService):
         limit: int = 20,
     ):
         # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
-        ids: list = await cls.search_fuzzy(request, query, ch_repo_factory, limit)
+        ids, _ = await cls.search_fuzzy(request, query, limit)
         """
         ids: list = await cls.search_items(
             request, query, limit, session
