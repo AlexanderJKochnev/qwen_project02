@@ -465,7 +465,6 @@ class SearchCHService:
         """
         ch_repo_factory = get_clickhouse_repository_factory(request)
         raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
-        logger.warning(raw_sql)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response, total = await ch_repo.run_raw_sql2(raw_sql)
@@ -508,6 +507,7 @@ class SearchCHService:
         ids, total = await cls.search_fuzzy(request, search, page_size, skip)
         result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
         if result:
-            return make_paginated_response(result, total, page, page_size)
+            items = list_dict(result)
+            return make_paginated_response(items, total, page, page_size)
         else:
             return []
