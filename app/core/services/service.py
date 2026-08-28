@@ -458,12 +458,13 @@ class Service(metaclass=ServiceMeta):
         базовый поиск
         """
         skip = (page - 1) * page_size
-        items, total = await cls.repository.search(search, skip, page_size, session)
-        if total == 0:
-            return {"result": "Not found"}
-        items = list_dict(items)
-        result = make_paginated_response(items, total, page, page_size)
-        return result
+        ids, total = await cls.search_fuzzy(request, search, page_size, skip)
+        if ids:
+            result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+            items = list_dict(result)
+            return make_paginated_response(items, total, page, page_size)
+        else:
+            return []
 
     @classmethod
     async def search_all(
@@ -472,15 +473,16 @@ class Service(metaclass=ServiceMeta):
         search: str,
         session: AsyncSession,
         limit: int = 20,
-    ) -> List[Dict]:
+    ) -> Optional[List[Dict]]:
         """
         базовый поиск без пагинации
         """
-        result = await cls.repository.search_all(search, session, limit)
-        if result:
+        ids, _ = await cls.search_fuzzy(request, search, limit)
+        if ids:
+            result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             return list_dict(result)
         else:
-            return {"result": "Not found"}
+            return []
 
     @classmethod
     async def get_list_view_page(
@@ -738,3 +740,17 @@ class Service(metaclass=ServiceMeta):
         if not response:
             raise ValueError(f'LLM model "{search}" not found')
         return response
+
+    @classmethod
+    async def search_fuzzy(
+        cls,
+        request: Request,
+        search_phrase: str,
+        limit: int = 10,
+        offset: int = 0,  # отсчет начинается с 1 страницы
+    ) -> Tuple[Tuple[int, ...], int]:
+        """
+        это поисковый двигатель: должен быть переопеределен.
+        возвращает список ids и total_count
+        """
+        return None, 0
