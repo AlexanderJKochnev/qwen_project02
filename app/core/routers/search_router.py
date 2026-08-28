@@ -96,6 +96,7 @@ class SearchCHRouter:
     search_field = "search_content"
 
     def setup_routes(self):
+
         self.router.add_api_route(
             "/ch_search/init",
             self.init_insert,

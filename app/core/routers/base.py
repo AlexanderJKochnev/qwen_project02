@@ -481,8 +481,6 @@ class BaseRouter:
             paging.get("def", 20), ge=paging.get("min", 1), le=paging.get("max", 1000)
         ),
         session: AsyncSession = Depends(get_db),
-        *args,
-        **kwargs,  # для перегрузки
     ) -> dict:
         """
         Поиск по всем текстовым полям основной таблицы
@@ -504,8 +502,6 @@ class BaseRouter:
         ),
         session: AsyncSession = Depends(get_db),
         limit: int = 20,
-        *args,
-        **kwargs,
     ) -> List[TReadSchema]:
         """
         Поиск по всем текстовым полям основной таблицы БЕЗ пагинации

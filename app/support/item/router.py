@@ -45,7 +45,13 @@ from app.support.item.schemas import (
 paging = get_paging
 
 
-class ItemRouter(ArrayRouter, SearchRouter, SearchCHRouter, ChimeraRouter, BaseRouter):
+class ItemRouter(
+    ArrayRouter,
+    # SearchRouter,
+    SearchCHRouter,
+    ChimeraRouter,
+    BaseRouter,
+):
     def __init__(
         self,
         prefix: str = "/items",
