@@ -48,6 +48,8 @@ class ApiRouter(ItemRouter):
         # вывод записей постранично
         self.setup_route_adv("get", "get_all", "get_by_ids")
         self.setup_route_custom("/search_all", self.smart_search_all, "GET")
+        self.setup_route_custom("/search_all1", self.search_all, "GET")
+        self.setup_route_custom("/get_by_ids1", self.search_by_ids, "GET")
         self.setup_route_custom("/{id}", self.get_api, "GET")
         self.setup_route_custom("/image/{id}", self.get_image_by_id, "GET")
         self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
@@ -207,7 +209,7 @@ class ApiRouter(ItemRouter):
         search: str = Query(None, description="Поисковый запрос"),
         session: AsyncSession = Depends(get_db),
         limit: int = 20,
-        ch_repo_factory=Depends(get_clickhouse_repository_factory),
+        # ch_repo_factory=Depends(get_clickhouse_repository_factory),
     ):
         """
         поисковый запрос c ранжированием
@@ -216,7 +218,7 @@ class ApiRouter(ItemRouter):
         try:
             service = ApiService
             response = await service.execute_smart_search(
-                request, search, ch_repo_factory, session, limit
+                request, search, session, limit  # ch_repo_factory,
             )
             return orresponse(response)
         except Exception as e:

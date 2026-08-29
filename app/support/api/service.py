@@ -2,7 +2,7 @@
 # from pydantic import TypeAdapter
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import HTTPException, Request
 from loguru import logger
@@ -226,10 +226,13 @@ class ApiService(ItemService):
         cls,
         request: Request,
         query: str,
-        ch_repo_factory: ClickHouseRepositoryFactory,
+        # ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
         limit: int = 20,
     ):
+        """
+        удалить. вместо него search_all
+        """
         # список ВОТ СЮДА ВТЫКАЕМ НОВЫЙ ПОИСКОВИК !!!
         ids, _ = await cls.search_fuzzy(request, query, limit)
         """
@@ -252,3 +255,26 @@ class ApiService(ItemService):
         # result = [transform_api_list_view(item, def_lang, cls.lang_suffix_list(
         #     language), default_image_id) for item in items]
         # return result
+
+    @classmethod
+    async def search_all(
+        cls,
+        request: Request,
+        search: str,
+        session: AsyncSession,
+        limit: int = 20,
+    ) -> Optional[List[Dict]]:
+        """
+        стандартный поиск с надстройками НА ЗАМЕНУ execute_smart_search
+        """
+        items = await cls.search_all(request, search, session, limit)
+        # дефолтное изображение
+        default_image_id = get_default_image(request, 1)
+        # преобращование результата
+        result = [
+            transform_api_list_view(
+                item, def_lang, cls.lang_suffix_list(language), default_image_id
+            )
+            for item in list_dict(items)
+        ]
+        return result

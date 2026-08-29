@@ -455,7 +455,11 @@ class Service(metaclass=ServiceMeta):
         session: AsyncSession,
     ) -> Dict[str, Any]:
         """
-        базовый поиск
+        базовый поиск с пагинацией
+        1. search_fuzzy - собственно поиск и получение списка ids
+        2. repository.get_by_ids - получение списка instances - при необходимости может быть переопределен если нужны
+        данные из связанных таблиц например
+        3. если результаты методы также должны быть изменены - переопределить с вызовом super().
         """
         skip = (page - 1) * page_size
         ids, total = await cls.search_fuzzy(request, search, page_size, skip)

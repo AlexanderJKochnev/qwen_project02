@@ -292,7 +292,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     ) -> Optional[List[ModelType]]:
         """
         получение списка элементов с плоскими полями для ListView
-        по списку ids
+        по списку ids - УДАЛИТЬ - ЗАМЕНА get_by_ids
         """
         model = cls.model
         query = (
