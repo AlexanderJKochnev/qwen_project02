@@ -40,6 +40,7 @@ from app.core.config.database.click_async import (
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
+from app.core.config.routes_whitelist import generate_nginx_whitelist
 from app.core.exceptions import AppBaseException
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.translate_service import TranslationService
@@ -143,7 +144,7 @@ async def lifespan(app: FastAPI):
     logger.success("logger инициализирован")
     # db_manager = DatabaseManager()
     logger.info("Lifespan: Инициализация ресурсов...")
-
+    generate_nginx_whitelist(app)
     try:
         await db_manager.check_connection()
         logger.success(
