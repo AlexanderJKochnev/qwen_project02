@@ -63,7 +63,8 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                 selectinload(Drink.subcategory).selectinload(Subcategory.category),
                 selectinload(Drink.sweetness),
                 selectinload(Drink.food_associations),
-                selectinload(Drink.varietal_associations), selectinload(Drink.source),
+                selectinload(Drink.varietal_associations),
+                selectinload(Drink.source),
                 selectinload(Drink.producer).selectinload(Producer.producertitle),
                 selectinload(Drink.parcel),
                 selectinload(Drink.designation),
@@ -71,7 +72,8 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                 selectinload(Drink.vintageconfig),
             )
         )
-        return query
+        return cls.get_query()
+        # return query
 
     @classmethod
     async def get_list_view(

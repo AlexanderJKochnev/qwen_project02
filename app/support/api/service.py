@@ -208,7 +208,7 @@ class ApiService(ItemService):
         """Получение списка элементов для api view"""
         if not ids:
             return []
-        logger.warning(f"список {ids=}")
+        # logger.warning(f"список {ids=}")
         """
         comma_separator = ","
         ids_set: Tuple[int, ...] = tuple(
@@ -218,7 +218,7 @@ class ApiService(ItemService):
         )
         """
         ids_set = str_to_ids_sorted(ids)
-        logger.warning(f"список {ids_set=}")
+        # logger.warning(f"список {ids_set=}")
         items = await cls.repository.get_by_ids(ids_set, session)
         # logger.warning(f"after cls.repository.get_by_ids {items=}")
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
