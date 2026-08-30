@@ -275,6 +275,6 @@ class ApiService(ItemService):
             transform_api_list_view(
                 item, def_lang, cls.lang_suffix_list(language), default_image_id
             )
-            for item in list_dict(items)
+            for item in items
         ]
         return result
