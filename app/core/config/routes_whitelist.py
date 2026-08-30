@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 # Функция генерации белого списка для Nginx
 def generate_nginx_whitelist(app: FastAPI):
-    output_path = "/shared_nginx_config/auto_routes.conf"
+    output_path = "app/shared_nginx_config/auto_routes.conf"
     routes_first_level = set()
 
     # Собираем все роуты первого уровня
