@@ -395,9 +395,9 @@ class Service(metaclass=ServiceMeta):
             )
         """
         # удаляет повторы сохраняет порядок
-        logger.warning(f"{ids=}")
+        # logger.warning(f"{ids=}")
         ids_sorted = str_to_ids_sorted(ids)
-        logger.warning(f"{ids_sorted=}")
+        # logger.warning(f"{ids_sorted=}")
         result = await cls.repository.get_by_ids(ids_sorted, session)
         return list_dict(result)
 
