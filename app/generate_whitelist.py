@@ -7,7 +7,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 try:
     # Импортируем объект FastAPI (замените 'app', если в main.py он назван по-другому, например 'api')
-    from main import app
+    from app.main import app
 except ImportError as e:
     print(f"Ошибка импорта main.py: {e}")
     sys.exit(1)
