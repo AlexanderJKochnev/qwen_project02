@@ -13,6 +13,7 @@ from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFact
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform_api_list_view
 from app.core.utils.common_utils import camel_to_enum, localized_field_with_replacement
+from app.core.utils.converters import str_to_ids_sorted
 from app.core.utils.image_utils import get_default_image
 from app.core.utils.pydantic_utils import (
     get_field_name,
@@ -208,12 +209,15 @@ class ApiService(ItemService):
         if not ids:
             return []
         logger.warning(f"список {ids=}")
+        """
         comma_separator = ","
         ids_set: Tuple[int, ...] = tuple(
             int(b)
             for a in set(ids.split(comma_separator))
             if (b := a.strip()).isdigit()
         )
+        """
+        ids_set = str_to_ids_sorted(ids)
         logger.warning(f"список {ids_set=}")
         items = await cls.repository.get_by_ids(ids_set, session)
         logger.warning(f"after cls.repository.get_by_ids {items=}")
