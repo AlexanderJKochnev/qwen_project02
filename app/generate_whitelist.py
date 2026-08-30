@@ -1,6 +1,14 @@
 import os
 import sys
 
+# Находим путь к папке, которая на один уровень выше самого скрипта
+# Если скрипт лежит в /app/app/generate_whitelist.py, то parent_dir будет /app
+script_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(script_dir)
+
+# Принудительно добавляем её в пути поиска модулей Python
+sys.path.insert(0, parent_dir)
+sys.path.insert(0, script_dir)
 # docker exec prod-app-1 python3 /app/generate_whitelist.py && docker exec prod-nginx nginx -s reload
 # Добавляем текущую директорию в пути, чтобы Python мог импортировать main.py
 # sys.path.append(os.path.dirname(os.path.abspath(__file__)))
