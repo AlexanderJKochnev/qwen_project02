@@ -3,7 +3,7 @@ import sys
 
 # docker exec prod-app-1 python3 /app/generate_whitelist.py && docker exec prod-nginx nginx -s reload
 # Добавляем текущую директорию в пути, чтобы Python мог импортировать main.py
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 try:
     # Импортируем объект FastAPI (замените 'app', если в main.py он назван по-другому, например 'api')
