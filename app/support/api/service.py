@@ -199,23 +199,6 @@ class ApiService(ItemService):
         return make_paginated_response(result, total, page, page_size)
 
     @classmethod
-    async def get_list_api_view_ids(
-        cls,
-        request: Request,
-        ids: str,
-        session: AsyncSession,
-    ):
-        """Получение списка элементов для api view"""
-        if not ids:
-            return []
-
-        ids_set = str_to_ids_sorted(ids)
-        items = await cls.repository.get_by_ids(ids_set, session)
-        default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
-        result = cls.convert_list_api_view(request, items)
-        return result
-
-    @classmethod
     async def execute_smart_search(
         cls,
         request: Request,

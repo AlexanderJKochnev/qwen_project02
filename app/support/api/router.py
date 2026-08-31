@@ -56,7 +56,7 @@ class ApiRouter(ItemRouter):
         self.setup_route_adv("get", "get_all", "get_by_ids")
         # self.setup_route_custom("/search_all_old", self.smart_search_all, "GET")
         self.setup_route_custom("/search_all", self.search_all, "GET")
-        self.setup_route_custom("/search_by_ids_old", self.search_by_ids, "GET")
+        # self.setup_route_custom("/search_by_ids_old", self.search_by_ids, "GET")
         self.setup_route_custom("/{id}", self.get_api, "GET")
         self.setup_route_custom("/image/{id}", self.get_image_by_id, "GET")
         self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
@@ -190,26 +190,6 @@ class ApiRouter(ItemRouter):
         )
         # result = self.paginated_response(**response)
         return orresponse(response)
-
-    async def search_by_ids(
-        self,
-        request: Request,
-        ids: str = Query(
-            None,
-            description="список ids через запятую в требуемом порядке ",
-        ),
-        session: AsyncSession = Depends(get_db),
-    ):
-        """
-        Получение записей по ids.
-        Может быть очень тяжелым запросом
-        """
-        try:
-            service = ApiService
-            result = await service.get_list_api_view_ids(request, ids, session)
-            return orresponse(result)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=e)
 
     async def smart_search_all(
         self,
