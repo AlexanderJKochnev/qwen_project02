@@ -35,6 +35,9 @@ paging = get_paging
 class ApiRouter(ItemRouter):
     """
     роутер для связи с приложением - не трогать ничего - выход неизменный
+    endpoints:
+
+
     """
 
     def __init__(self):
@@ -46,7 +49,7 @@ class ApiRouter(ItemRouter):
 
     def setup_routes(self):
         # вывод записей постранично
-        self.setup_route_adv("get", "get_all", "get_by_ids")
+        self.setup_route_adv("get", "get_all", "get_by_ids", "get_one")
         # self.setup_route_custom("/search_all_old", self.smart_search_all, "GET")
         self.setup_route_custom("/search_all", self.search_all, "GET")
         self.setup_route_custom("/search_by_ids_new", self.search_by_ids, "GET")

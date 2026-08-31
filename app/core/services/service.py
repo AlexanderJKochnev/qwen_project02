@@ -366,14 +366,13 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_by_id(
         cls,
+        request: Request,
         id: int,
         session: AsyncSession,
     ) -> Optional[Dict]:
         """Получение записи по ID с автоматическим переводом недостающих локализованных полей"""
         result = await cls.repository.get_by_id(id, session)
         res = inst_dict(result)
-        # res1 = result.to_dict()
-        # from app.core.utils.common_utils import jprint
         return res
 
     @classmethod

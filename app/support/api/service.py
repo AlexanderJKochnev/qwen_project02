@@ -282,3 +282,26 @@ class ApiService(ItemService):
             for item in items
         ]
         return result
+
+    @classmethod
+    async def get_by_id(
+        cls,
+        request: Request,
+        id: int,
+        session: AsyncSession,
+    ) -> Optional[Dict]:
+        """
+        ЗАМЕНЯЕТ get_item_api_view
+        """
+
+        item_instance: ModelType = await cls.repository.get_by_id(id, session)
+        if not item_instance:
+            return None
+        default_image_id = get_default_image(request, 0)
+
+        item: dict = inst_dict(item_instance)
+        # result: dict = cls.__api_view__(item)
+        result: dict = transform_api_list_view(
+            item, def_lang, cls.lang_suffix_list(language), default_image_id
+        )
+        return result

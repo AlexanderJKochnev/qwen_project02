@@ -109,14 +109,14 @@ class BaseRouter:
             action: (path, func, methods: list, schema_name
         """
         self.autoroutes: dict = {
-            "create": ("", self.create, ["POST"], self.create_schema.__name__),
+            "create": ("/", self.create, ["POST"], self.create_schema.__name__),
             "create_hierarchy": (
                 "/hierarchy",
                 self.create_relation,
                 ["POST"],
                 self.create_schema_relation.__name__,
             ),
-            "get": ("", self.get, ["GET"], None),
+            "get": ("/", self.get, ["GET"], None),
             "search": ("/search", self.search, ["GET"], None),
             "search_all": ("/search_all", self.search_all, ["GET"], None),
             "get_by_ids": ("/get_by_ids", self.get_by_ids, ["GET"], None),
@@ -356,13 +356,13 @@ class BaseRouter:
         except Exception as e:
             raise HTTPException(status_code=409, detail=f"{id=}, {str(e)}")
 
-    async def get_one(self, id: int, session: AsyncSession = Depends(get_db)):
+    async def get_one(
+        self, request: Request, id: int, session: AsyncSession = Depends(get_db)
+    ):
         """
         Получение одной записи по ID
-        input_valudation_chema <>CreateRelation
-        response_model <>ReadRelatio
         """
-        response = await self.service.get_by_id(id, session)
+        response = await self.service.get_by_id(request, id, session)
         return orresponse(response)
 
     async def get_by_field(
