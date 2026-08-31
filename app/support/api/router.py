@@ -205,6 +205,7 @@ class ApiRouter(ItemRouter):
         """
         try:
             service = ApiService
+            print(f'==============={ids=}============={type(ids)=}')
             result = await service.get_list_api_view_ids(request, ids, session)
             return orresponse(result)
         except Exception as e:
