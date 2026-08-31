@@ -62,6 +62,7 @@ class ApiRouter(ItemRouter):
         self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
         self.setup_route_custom("/insert_image", self.insert_image_by_id, "POST")
         self.setup_route_custom("/extend_image", self.extend_image_by_id, "POST")
+        self.setup_route_adv("get_one")
         return
         self.router.add_api_route(
             "", self.get, methods=["GET"], openapi_extra={"x-request-schema": None}
@@ -205,7 +206,6 @@ class ApiRouter(ItemRouter):
         """
         try:
             service = ApiService
-            print(f"==============={ids=}============={type(ids)=}")
             result = await service.get_list_api_view_ids(request, ids, session)
             return orresponse(result)
         except Exception as e:

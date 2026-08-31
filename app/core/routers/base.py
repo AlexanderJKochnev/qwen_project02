@@ -521,7 +521,7 @@ class BaseRouter:
         """
         вывод данных по id отсортированные в порядке списка
         """
-        result = await self.service.get_by_ids(ids, session)
+        result = await self.service.get_by_ids(request, ids, session)
         return orresponse(result)
 
     async def get_list_view_page(

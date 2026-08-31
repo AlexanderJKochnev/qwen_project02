@@ -379,25 +379,15 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_by_ids(
         cls,
+        request: Request,
         ids: str | List[int],
         session: AsyncSession,
     ) -> Optional[List[Dict]]:
         """
         получение набора записей по набору ids
         """
-        """
-        if ids:
-            comma_separator = ","
-            ids = tuple(
-                int(b)
-                for a in set(ids.split(comma_separator))
-                if (b := a.strip()).isdigit()
-            )
-        """
         # удаляет повторы сохраняет порядок
-        # logger.warning(f"{ids=}")
         ids_sorted = str_to_ids_sorted(ids)
-        # logger.warning(f"{ids_sorted=}")
         result = await cls.repository.get_by_ids(ids_sorted, session)
         return list_dict(result)
 

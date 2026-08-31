@@ -208,23 +208,11 @@ class ApiService(ItemService):
         """Получение списка элементов для api view"""
         if not ids:
             return []
-        # logger.warning(f"список {ids=}")
-        """
-        comma_separator = ","
-        ids_set: Tuple[int, ...] = tuple(
-            int(b)
-            for a in set(ids.split(comma_separator))
-            if (b := a.strip()).isdigit()
-        )
-        logger.warning(f"список {ids=}"
-        """
+
         ids_set = str_to_ids_sorted(ids)
-        logger.warning(f"список {ids_set=}")
         items = await cls.repository.get_by_ids(ids_set, session)
-        logger.warning(f"after cls.repository.get_by_ids {items=}")
         default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
         result = cls.convert_list_api_view(request, items)
-        logger.warning(f"after cls.convert_list_api_view")
         return result
 
     @classmethod
@@ -306,4 +294,23 @@ class ApiService(ItemService):
         result: dict = transform_api_list_view(
             item, def_lang, cls.lang_suffix_list(language), default_image_id
         )
+        return result
+
+    @classmethod
+    async def get_by_ids(
+        cls,
+        request: Request,
+        ids: str,
+        session: AsyncSession,
+    ):
+        """Переопределение стандартного метода. Получение списка элементов для api view
+        super  не похоодит потому что здесь другое предобразование в словарь
+        """
+        if not ids:
+            return []
+
+        ids_set = str_to_ids_sorted(ids)
+        items = await cls.repository.get_by_ids(ids_set, session)
+        default_image_id = get_default_image(request, 1)  # заглушка для thumbnails
+        result = cls.convert_list_api_view(request, items)
         return result
