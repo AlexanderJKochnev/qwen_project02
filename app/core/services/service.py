@@ -416,7 +416,7 @@ class Service(metaclass=ServiceMeta):
         logger.warning("core service patch started")
         if isinstance(id, int):
             # Получаем существующую запись
-            existing_item: ModelType = await cls.repository.get_by_id(id, session)
+            existing_item: Type[ModelType] = await cls.repository.get_by_id(id, session)
         else:
             # вместо id передан instance
             existing_item: ModelType = id

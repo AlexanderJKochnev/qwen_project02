@@ -293,6 +293,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             # 0. obj -> dict
+            logger.warning(f'{type(data)=}')
             record_id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения
@@ -312,9 +313,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             await session.commit()
             return {"success": True, "data": obj}
         except IntegrityError as e:
-
+            logger.error(f"repository.path IntegrityError. {e}")
             raise AppBaseException(message=str(e.orig), status_code=404)
         except Exception as e:
+            logger.error(f"repository.path error. {e}")
             raise AppBaseException(message=str(e), status_code=405)
 
     @classmethod
