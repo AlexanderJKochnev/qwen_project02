@@ -414,6 +414,7 @@ class Service(metaclass=ServiceMeta):
         Возвращает dict с результатом операции
         """
         logger.warning("core service patch started")
+        logger.warning(f'{type(data_dict)=}')
         if isinstance(id, int):
             # Получаем существующую запись
             existing_item: Type[ModelType] = await cls.repository.get_by_id(id, session)
@@ -424,7 +425,6 @@ class Service(metaclass=ServiceMeta):
         # logger.warning(f'{existing_item.to_dict_fast().keys()=}')
         # logger.warning(f'{existing_item.to_dict().keys()=}')
         # Выполняем обновление
-        logger.warning(f"{existing_item=}")
         result = await cls.repository.patch(existing_item, data_dict, session)
         await cls.pre_run_background_task(id, background_tasks)
         result["data"] = inst_dict(result.get("data"))
