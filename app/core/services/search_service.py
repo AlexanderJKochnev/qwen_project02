@@ -6,6 +6,7 @@
 from typing import List, NamedTuple, Optional, Tuple
 
 from fastapi import Request
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories.clickhouse_repository import (
@@ -250,6 +251,7 @@ class SearchCHService:
         LIMIT 20 OFFSET 0;
         """
         # Экранируем кавычки в поисковой строке
+        logger.warning(f"{search_normalized=}")
         escaped_query = search_normalized.replace("'", "''")
 
         # Разбиваем на токены
@@ -466,6 +468,7 @@ class SearchCHService:
         """
         ch_repo_factory = get_clickhouse_repository_factory(request)
         raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
+        logger.info(raw_sql)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name
         response = await ch_repo.run_raw_sql2(raw_sql)

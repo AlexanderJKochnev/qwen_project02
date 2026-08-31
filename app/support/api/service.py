@@ -247,7 +247,7 @@ class ApiService(ItemService):
         items = await super().search_all(request, search, session, limit)
         # дефолтное изображение
         default_image_id = get_default_image(request, 1)
-        # преобращование результата
+        # преобразование результата
         result = [
             transform_api_list_view(
                 item, def_lang, cls.lang_suffix_list(language), default_image_id
