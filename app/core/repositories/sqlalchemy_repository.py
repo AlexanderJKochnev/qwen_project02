@@ -293,7 +293,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             # 0. obj -> dict
-            logger.warning(f'{type(data)=}')
+            logger.warning(f"{type(data)=}")
             record_id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения
@@ -304,6 +304,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             }
             if not updated_data:
                 raise HTTPException(status_code=500, detail="No change found")
+            logger.warning(f"{updated_data=}")
             query = (
                 update(cls.model)
                 .where(cls.model.id == record_id)
