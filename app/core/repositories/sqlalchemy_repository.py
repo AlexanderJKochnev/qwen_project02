@@ -294,6 +294,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         try:
             # 0. obj -> dict
             logger.warning(f"{type(data)=}")
+            logger.warning(f"{data=}")
             record_id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения

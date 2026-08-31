@@ -405,7 +405,7 @@ class Service(metaclass=ServiceMeta):
     async def patch(
         cls,
         id: Union[int, Any],
-        data_dict: dict,
+        data_dict: dict | BaseModel,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> Dict:
@@ -413,8 +413,8 @@ class Service(metaclass=ServiceMeta):
         Редактирование записи по ID или instance
         Возвращает dict с результатом операции
         """
-        logger.warning("core service patch started")
-        logger.warning(f'{type(data_dict)=}')
+        if not isinstance(data_dict, dict):
+            data_dict = data_dict.model_dump(exclude_unset=True)
         if isinstance(id, int):
             # Получаем существующую запись
             existing_item: Type[ModelType] = await cls.repository.get_by_id(id, session)
