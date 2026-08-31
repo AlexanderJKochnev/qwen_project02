@@ -56,7 +56,7 @@ class ApiRouter(ItemRouter):
         self.setup_route_adv("get", "get_all", "get_by_ids", "get_one")
         # self.setup_route_custom("/search_all_old", self.smart_search_all, "GET")
         self.setup_route_custom("/search_all", self.search_all, "GET")
-        self.setup_route_custom("/search_by_ids_new", self.search_by_ids, "GET")
+        self.setup_route_custom("/search_by_ids_old", self.search_by_ids, "GET")
         self.setup_route_custom("/{id}", self.get_api, "GET")
         self.setup_route_custom("/image/{id}", self.get_image_by_id, "GET")
         self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
