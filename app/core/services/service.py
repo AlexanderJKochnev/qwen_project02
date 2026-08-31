@@ -424,6 +424,7 @@ class Service(metaclass=ServiceMeta):
         # logger.warning(f'{existing_item.to_dict_fast().keys()=}')
         # logger.warning(f'{existing_item.to_dict().keys()=}')
         # Выполняем обновление
+        logger.warning(f"{existing_item=}")
         result = await cls.repository.patch(existing_item, data_dict, session)
         await cls.pre_run_background_task(id, background_tasks)
         result["data"] = inst_dict(result.get("data"))
