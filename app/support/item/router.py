@@ -20,16 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import get_active_user_or_internal
 from app.core.config.database.db_async import get_db
 from app.core.config.project_config import get_paging
-from app.core.enum import CliSearchMode
 from app.core.routers.base import BaseRouter
 from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
-from app.core.routers.search_router import SearchCHRouter, SearchRouter
+from app.core.routers.search_router import SearchCHRouter
 from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import SeaweedsService
 
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
-from app.dependencies import get_ch_client
 from app.support.item.model import Item
 from app.support.item.repository import ItemRepository
 from app.support.item.schemas import (
@@ -38,7 +36,6 @@ from app.support.item.schemas import (
     ItemCreatePreact,
     ItemCreateRelation,
     ItemCreateResponseSchema,
-    ItemUpdate,
     ItemUpdatePreact,
 )
 
@@ -144,7 +141,6 @@ class ItemRouter(
         result = await self.service.get_list_view_page(
             None, page, page_size, session, lang
         )
-        # result = await self.service.get_list_view_page(lang, page, page_size, ItemRepository, Item, session)
         return result
 
     async def get_detail_view(
@@ -313,7 +309,7 @@ class ItemRouter(
                 data_dict["image_path"] = image_dict.get("filename")
             item_drink_data = ItemUpdatePreact(**data_dict)
             result = await self.service.update_item_drink(
-                id, item_drink_data, ItemRepository, Item, background_tasks, session
+                id, item_drink_data, background_tasks, session
             )
             if not result.get("success"):
                 print(result, "ошибка обновления")

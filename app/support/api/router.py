@@ -36,6 +36,10 @@ class ApiRouter(ItemRouter):
     """
     роутер для связи с приложением - не трогать ничего - выход неизменный
     endpoints:
+    get
+    get_all
+    get_by_ids
+    get_one
 
 
     """
