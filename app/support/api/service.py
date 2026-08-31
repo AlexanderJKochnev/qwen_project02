@@ -216,6 +216,7 @@ class ApiService(ItemService):
             for a in set(ids.split(comma_separator))
             if (b := a.strip()).isdigit()
         )
+        logger.warning(f"список {ids=}"
         """
         ids_set = str_to_ids_sorted(ids)
         logger.warning(f"список {ids_set=}")
