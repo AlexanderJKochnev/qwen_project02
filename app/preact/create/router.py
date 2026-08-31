@@ -1,5 +1,8 @@
 # app/preact/create/router.py
 from typing import Any, Dict, Type
+
+from loguru import logger
+
 from app.core.models.base_model import DeclarativeBase
 from fastapi import Body, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,7 +66,7 @@ class CreateRouter(PreactRouter):
             service = self.get_service(model)
             model_data = schema(**data)
             obj, result = await service.get_or_create(model_data, session)
-            # print(f'{result=}')
             return obj
         except Exception as e:
+            logger.error(f"Create Fault, {e}")
             raise HTTPException(status_code=500, detail=f"Create Fault, {e}")
