@@ -16,18 +16,9 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.base import BaseModel
 from app.core.services.click_service import FullTextSearch
 from app.core.types import ModelType
-from app.core.utils.common_utils import (
-    flatten_dict_with_localized_fields,
-    make_paging_dict,
-)
+from app.core.utils.common_utils import (flatten_dict_with_localized_fields, make_paging_dict, )
 from app.core.utils.converters import list_move, str_to_ids_sorted
-from app.core.utils.pydantic_utils import (
-    get_repo,
-    inst_dict,
-    list_dict,
-    make_paginated_response,
-)
-from app.core.utils.reindexation import reindex_items
+from app.core.utils.pydantic_utils import (inst_dict, list_dict, make_paginated_response, )
 from app.service_registry import get_search_dependencies, register_service
 
 # from app.core.utils.common_utils import jprint
@@ -211,7 +202,7 @@ class Service(metaclass=ServiceMeta):
         session: AsyncSession,
         default: List[str] = None,
         **kwargs,
-    ) -> Tuple[Type[ModelType], bool]:
+    ) -> Tuple[dict, bool]:
         """
         находит или создaет запись
         возвращает instance и True (запись создана) или False (запись существует)
@@ -236,8 +227,11 @@ class Service(metaclass=ServiceMeta):
             if instance:  # запись найдена
                 return inst_dict(instance), False
             # запись не найдена - создаем
-            instance = await cls.create(data_dict, session)
-            return inst_dict(instance), True
+            instance: dict | Type[ModelType] = await cls.create(data_dict, session)
+            if isinstance(instance, dict):
+                return instance, True
+            else:
+                return inst_dict(instance), True
         except IntegrityError as e:
             await session.rollback()
             raise Exception(f"Integrity error: {e}")
@@ -286,7 +280,7 @@ class Service(metaclass=ServiceMeta):
         data: BaseModel,
         session: AsyncSession,
         **kwargs,
-    ) -> Type[ModelType]:
+    ) -> dict:
         """
         создание записей из json - со связями, если нет связей - просто get_or_create
         """
