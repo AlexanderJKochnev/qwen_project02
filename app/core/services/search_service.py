@@ -9,16 +9,11 @@ from fastapi import Request
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repositories.clickhouse_repository import (
-    ClickHouseRepository,
-    ClickHouseRepositoryFactory,
-)
+from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
-from app.core.utils.image_utils import get_default_image
-from app.core.utils.pydantic_utils import list_dict, make_paginated_response
 from app.dependencies import get_clickhouse_repository_factory
 
 
@@ -202,11 +197,20 @@ class SearchCHService:
         return prepared
 
     @staticmethod
+    def _prepare_phrase_(search_phrase: str, levenstein_dist: int = 2) -> str:
+        """
+        очищает строку от мусора и заменяет апокрифы
+        """
+        raw_words: list = tokenized_string(search_phrase).split()
+        return ' '.join((x for x in raw_words if len(x) > levenstein_dist))
+        
+
+    @staticmethod
     def __make_raw__(
         search_normalized: str,
         limit: int = 20,
         offset: int = 0,
-        levenshtein_dict: int = 2,
+        levenshtein_dist: int = 2,
     ) -> str:
         """
         на основании нормализованной поисковой строки и расстояния левенштейна
@@ -270,11 +274,11 @@ class SearchCHService:
                 SELECT
                     id,
                     1 AS rank_priority,
-                    multiFuzzyMatchAnyIndex(search_content, {levenshtein_dict}, ['{token}']) AS fuzzy_boost
+                    multiFuzzyMatchAnyIndex(search_content, {levenshtein_dist}, ['{token}']) AS fuzzy_boost
                 FROM items_fuzzy
                 CROSS JOIN search_tokens
                 WHERE hasAnyTokens(search_content, '{escaped_query}')
-                  AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dict}, ['{token}']) > 0
+                  AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dist}, ['{token}']) > 0
                 ORDER BY fuzzy_boost DESC
                 LIMIT {limit} OFFSET {offset}
                 """
@@ -305,7 +309,7 @@ class SearchCHService:
                     length(arrayIntersect(content_tokens, tokens)) AS rank_priority,
 
                     -- Fuzzy-буст: сколько токенов найдено с опечатками
-                    length(multiFuzzyMatchAllIndices(search_content, {levenshtein_dict}, tokens)) AS fuzzy_boost,
+                    length(multiFuzzyMatchAllIndices(search_content, {levenshtein_dist}, tokens)) AS fuzzy_boost,
 
                     -- Дополнительные метрики для отладки
                     content_tokens,
@@ -462,12 +466,17 @@ class SearchCHService:
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
+        levenstein: int = 2  # расстояние левенштейна для оцени схожести 2
     ) -> Tuple[Tuple[int, ...], int]:
         """
         поиск по инвертированному индексу в clickhouse
         """
+        # нормализация search_phrase
+        words = cls._prepare_phrase_(search_phrase, levenstein)
+        if not words:
+            return []
         ch_repo_factory = get_clickhouse_repository_factory(request)
-        raw_sql = cls.__make_raw__(search_phrase, limit, offset, 2)
+        raw_sql = cls.__make_raw__(words, limit, offset, levenstein)
         print(raw_sql)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
         table_name: str = ch_repo.table_name

@@ -237,7 +237,7 @@ class Background:
                 logger.debug(f"⚠️ Drink {drink_id} не найден для Item {item_id}")
                 continue
 
-            # Извлекаем текст
+            # Извлекаем текст, удаляем мусор / токенизируем
             try:
                 # content = extract_text_ultra_fast(drink_dict, skip_keys)
                 content: str = tokenized_string(

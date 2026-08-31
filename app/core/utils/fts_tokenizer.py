@@ -61,8 +61,12 @@ def is_valid_token(t: str) -> bool:
     return True
 
 
-def tokenizer(text: str) -> Tuple[str] | None:
-    """Превращает сырой текст в список чистых слов (удаляет/сохраняет сохранением повторов)."""
+def tokenizer(text: str) -> Tuple[str, ...] | None:
+    """
+    Превращает сырой текст в кортеж чистых слов (удаляет/сохраняет сохранением повторов).
+    заменяет умляуты
+    переводит в нижний регистр
+    """
     if not text:
         return None
     return tuple(
@@ -77,6 +81,9 @@ def tokenizer(text: str) -> Tuple[str] | None:
 def tokenized_string(text: str) -> str:
     """
     очищаем строку от мусора -> нижний регистр
+    заменяет умляуты
+    переводит в нижний регистр.
+    НЕ УДАЛЯЕТ
     """
     return " ".join(tokenizer(text))
 

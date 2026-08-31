@@ -1,9 +1,10 @@
 # app.core.utils.reindexation.py
 from __future__ import annotations
-from array import array
+
+from typing import Any, Type, TYPE_CHECKING
+
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Any, TYPE_CHECKING, Type
-from app.core.hash_norm import get_hashes_for_item
+
 from app.core.utils.fts_tokenizer import tokenized_string
 
 if TYPE_CHECKING:
@@ -13,8 +14,10 @@ if TYPE_CHECKING:
 
 def extract_text_optimized(data: dict, skip_keys: set = None) -> str:
     """
+    извлекает текст из вложенного словаря и собирает в строку
     Оптимизированная версия для больших данных
     Работает напрямую со словарем без рекурсии
+
     """
     if skip_keys is None:
         skip_keys = {
@@ -55,7 +58,10 @@ def extract_text_optimized(data: dict, skip_keys: set = None) -> str:
 
 
 def extract_text_fastest(data: dict, skip_keys: set = None) -> str:
-    """Максимально быстрая версия с минимальными проверками"""
+    """
+    извлекает текст из вложенного словаря и собирает в строку
+    Максимально быстрая версия с минимальными проверками
+    """
     if skip_keys is None:
         skip_keys = {
             "id",
