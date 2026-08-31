@@ -53,7 +53,7 @@ class ApiRouter(ItemRouter):
 
     def setup_routes(self):
         # вывод записей постранично
-        self.setup_route_adv("get", "get_all", "get_by_ids", "get_one")
+        self.setup_route_adv("get", "get_all", "get_by_ids")
         # self.setup_route_custom("/search_all_old", self.smart_search_all, "GET")
         self.setup_route_custom("/search_all", self.search_all, "GET")
         self.setup_route_custom("/search_by_ids_old", self.search_by_ids, "GET")
@@ -205,7 +205,7 @@ class ApiRouter(ItemRouter):
         """
         try:
             service = ApiService
-            print(f'==============={ids=}============={type(ids)=}')
+            print(f"==============={ids=}============={type(ids)=}")
             result = await service.get_list_api_view_ids(request, ids, session)
             return orresponse(result)
         except Exception as e:
