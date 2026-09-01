@@ -291,14 +291,14 @@ class BackRelation:
     def items(cls) -> Mapped[List["Item"]]:
         return relationship(back_populates="drink", cascade=cascade, lazy=lazy)
 
-    """@declared_attr
+    @declared_attr
     def food_associations(cls) -> Mapped[List["DrinkFood"]]:
         return relationship(
             "DrinkFood",
             back_populates="drink",
             cascade="all, delete-orphan",
             lazy="selectin",
-        )"""
+        )
 
     @declared_attr
     def foods(cls) -> Mapped[List["Food"]]:
@@ -475,12 +475,12 @@ class DrinkFood(Base):
     food_id: Mapped[int] = mapped_column(ForeignKey("foods.id"), primary_key=True)
 
     # Связи с конкретными объектами
-    # drink: Mapped["Drink"] = relationship(
-    #     back_populates="food_associations", overlaps="foods"
-    # )
-    # food: Mapped["Food"] = relationship(
-    #     back_populates="drink_associations", overlaps="drinks,foods"
-    # )
+    drink: Mapped["Drink"] = relationship(
+        back_populates="food_associations", overlaps="foods"
+    )
+    food: Mapped["Food"] = relationship(
+        back_populates="drink_associations", overlaps="drinks,foods"
+    )
 
     # --- PREVIOUS MESSAGE ---
     # drink_id = Column(Integer, ForeignKey("drinks.id"), primary_key=True)
