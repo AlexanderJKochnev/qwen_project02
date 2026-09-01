@@ -833,7 +833,7 @@ class DrinkFoodView(ModelView):
     pk_attr = "id"
     identity = "drink_food"
     label = "Связи Напиток-Еда"
-    fields = ["drink_id", "food_id", "drink", "food"]
+    fields = ["drink_id", "food_id"]  # , "drink", "food"]
 
 
 class DrinkView(ModelView):
