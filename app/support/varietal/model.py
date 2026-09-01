@@ -24,14 +24,14 @@ class Varietal(BaseFull):
         "DrinkVarietal",
         back_populates="varietal",
         cascade="all, delete-orphan",
-        overlaps="drinks,varietals",
+        overlaps="drinks, varietals",
     )
     drinks = relationship(
         "Drink",
         secondary="drink_varietal_associations",
         back_populates="varietals",
         lazy="selectin",
-        overlaps="drink_associations,varietal,drink,varietal_associations",
+        overlaps="drink_associations, varietal, drink, varietal_associations",
     )
 
     """ alternative version
