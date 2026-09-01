@@ -9,7 +9,10 @@ from fastapi import Request
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
@@ -202,8 +205,7 @@ class SearchCHService:
         очищает строку от мусора и заменяет апокрифы
         """
         raw_words: list = tokenized_string(search_phrase).split()
-        return ' '.join((x for x in raw_words if len(x) > levenstein_dist))
-        
+        return " ".join((x for x in raw_words if len(x) > levenstein_dist))
 
     @staticmethod
     def __make_raw__(
@@ -466,7 +468,7 @@ class SearchCHService:
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
-        levenstein: int = 2  # расстояние левенштейна для оцени схожести 2
+        levenstein: int = 2,  # расстояние левенштейна для оцени схожести 2
     ) -> Tuple[Tuple[int, ...], int]:
         """
         поиск по инвертированному индексу в clickhouse

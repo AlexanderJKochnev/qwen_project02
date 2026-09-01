@@ -53,6 +53,8 @@ class Background:
         """Точка входа для фоновой синхронизации поля search_content
         если start_model = None: полная реиндексация
         СЮДА ВРЕЗАТЬ ВСЕ ЧТО ЗАВИСИТ ОТ ПОЛЯ
+
+        skip_keys: список полей не участвующих в индексе
         """
         if start_model:
             task_name = f"{start_model.__name__}_{start_id}"
@@ -62,7 +64,7 @@ class Background:
 
         async with session_factory() as session:
             try:
-                # Получаем ID пар для обработки (индекс hash)
+                # Получаем ID пар для обработки.
                 pairs = await cls._get_item_drink_pairs(
                     session, start_model, start_id, path_str
                 )
@@ -145,6 +147,8 @@ class Background:
         _bulk_update_items
         Обрабатывает пары (item_id, drink_id) с логированием прогресса
         pairs = [(item_id, drink_id), ...]
+
+        skip_keys: список полей не участвующих в индексе
         """
         chunk_size = 1500
         total = len(pairs)
@@ -172,6 +176,7 @@ class Background:
                 # await cls.update_bulk(chunk_updates, session)
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
+                # обновление в clickhouse
                 ch_count = await ch_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
@@ -227,6 +232,7 @@ class Background:
     ) -> tuple[list, dict]:
         """
         Обрабатывает чанк пар
+        skip_keys: список полей не участвующих в индексе
         """
         updates = []
 

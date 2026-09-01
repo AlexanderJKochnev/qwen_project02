@@ -265,9 +265,10 @@ class ItemService(
         """
         data_dict = data.model_dump()
         item_id = id
+        drink_service = DrinkService
         if data.drink_action == "create":
             drink = DrinkCreate(**data_dict)
-            result, created = await DrinkService.create(drink, session)
+            result, created = await drink_service.create(drink, session)
             data_dict["drink_id"] = result.id
         else:
             query = text("SELECT drink_id FROM items WHERE id = :id")
@@ -275,7 +276,7 @@ class ItemService(
             drink_id = res.scalar()
             data_dict["drink_id"] = drink_id
             drink = DrinkUpdate(**data_dict)
-            result = await DrinkService.patch(
+            result = await drink_service.patch(
                 drink_id, drink, background_tasks, session
             )
             if not result.get("success"):

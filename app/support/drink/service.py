@@ -144,11 +144,13 @@ class DrinkService(Service):
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> dict:
+        logger.warning("tier1_drinkservice.patch")
         obj = await cls.repository.get_by_id(id, session)
         if not obj:
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
             )
+        logger.warning("tier2_drinkservice.patch")
         data_dict = data.model_dump()
         varietals = data_dict.pop("varietals", None)
         foods = data_dict.pop("food_associations", None)
@@ -173,7 +175,7 @@ class DrinkService(Service):
             )
             if not result:
                 raise HTTPException(
-                    status_code=500,
+                    status_code=501,
                     detail=f"не удалось обновить varietals для drink {id=}",
                 )
         if foods and isinstance(foods, list):
@@ -182,7 +184,7 @@ class DrinkService(Service):
             result = await DrinkFoodRepository.set_drink_foods(id, food_ids, session)
             if not result:
                 raise HTTPException(
-                    status_code=500, detail=f"не удалось обновить foods для drink {id=}"
+                    status_code=502, detail=f"не удалось обновить foods для drink {id=}"
                 )
         result = await cls.repository.patch(obj, filtered_data_dict, session)
         # await cls.run_backgound_task(id, background_tasks, True, repository, model, session)
