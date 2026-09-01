@@ -298,7 +298,9 @@ class ItemRouter(
         Обновляет или создает Drink в зависимости от drink_action
         """
         try:
+            logger.warning("0.")
             data_dict = json.loads(data)
+            logger.warning("0.1.")
             data_dict["drink_action"] = "update"
             logger.warning("1.")
             if file:
