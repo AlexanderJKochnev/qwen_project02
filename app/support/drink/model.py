@@ -479,7 +479,10 @@ class DrinkFood(Base):
         back_populates="food_associations", overlaps="foods", viewonly=True
     )
     food: Mapped["Food"] = relationship(
-        back_populates="drink_associations", overlaps="drinks,foods", viewonly=True, innerjoin=True
+        back_populates="drink_associations",
+        overlaps="drinks,foods",
+        viewonly=True,
+        innerjoin=True,
     )
 
     # --- PREVIOUS MESSAGE ---
