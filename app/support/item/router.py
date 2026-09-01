@@ -300,22 +300,26 @@ class ItemRouter(
         try:
             data_dict = json.loads(data)
             data_dict["drink_action"] = "update"
-
+            logger.warning("1.")
             if file:
                 image_dict = await image_service.upload_image(
                     file, description=data_dict.get("title")
                 )
                 data_dict["image_id"] = image_dict.get("id")
                 data_dict["image_path"] = image_dict.get("filename")
+            logger.warning("2.")
             item_drink_data = ItemUpdatePreact(**data_dict)
+            logger.warning("3.")
             result = await self.service.update_item_drink(
                 id, item_drink_data, background_tasks, session
             )
+            logger.warning("4.")
             if not result.get("success"):
                 print(result, "ошибка обновления")
                 raise HTTPException(
                     status_code=500, detail=result.get("message", "ошибка обновления")
                 )
+            logger.warning("5.")
             return result.get("data")
         except json.JSONDecodeError as e:
             if file and image_dict:
