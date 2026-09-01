@@ -375,6 +375,7 @@ class ItemService(
         logger.critical("befor =============")
         item_dict: dict = instance.to_dict()
         logger.critical("after =============")
+        return None
         drink: dict = item_dict.pop("drink")
         item_dict["drink_id"] = drink.pop("id")
         varietal_associations = drink.pop("varietal_associations", [])
