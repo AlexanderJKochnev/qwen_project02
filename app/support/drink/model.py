@@ -308,7 +308,8 @@ class BackRelation:
             back_populates="drinks",
             lazy="selectin",
             # viewonly=False,
-            overlaps="drink_associations,food_associations,drink,food",
+            # overlaps="drink_associations,food_associations,drink,food",
+            overlaps="drink_associations, drink, food",
         )
 
     @declared_attr
@@ -328,7 +329,7 @@ class BackRelation:
             back_populates="drinks",
             lazy="selectin",
             # viewonly=False,
-            overlaps="varietal_associations,drink, varietal",
+            overlaps="varietal_associations, drink, varietal",
         )
 
     @declared_attr
