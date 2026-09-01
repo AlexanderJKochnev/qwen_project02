@@ -365,7 +365,8 @@ class ItemService(
         """
         Получение одной записи по ID
         """
-        logger.critical('----------------------------------------------------')
+        logger.critical("----------------------------------------------------")
+        return None
         instance = await cls.repository.get_by_id(id, session)
         if instance is None:
             raise HTTPException(
