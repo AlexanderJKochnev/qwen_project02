@@ -365,15 +365,14 @@ class ItemService(
         """
         Получение одной записи по ID
         """
-        logger.critical("----------------------------------------------------")
-        return None
         instance = await cls.repository.get_by_id(id, session)
         if instance is None:
             raise HTTPException(
                 status_code=404, detail=f"Запрашиваемый файл {id} не найден на сервере"
             )
         # item_dict: dict = obj.to_dict()
-        item_dict: dict = instance.to_dict_fast()
+        # item_dict: dict = instance.to_dict_fast()
+        item_dict: dict = instance.to_dict()
         drink: dict = item_dict.pop("drink")
         item_dict["drink_id"] = drink.pop("id")
         varietal_associations = drink.pop("varietal_associations", [])
