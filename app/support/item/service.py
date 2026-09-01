@@ -264,6 +264,8 @@ class ItemService(
         обновление item, включая drink
         """
         data_dict = data.model_dump()
+        logger.warning(f"{data_dict=}")
+        return None
         item_id = id
         drink_service = DrinkService
         if data.drink_action == "create":
