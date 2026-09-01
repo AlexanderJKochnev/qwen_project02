@@ -145,7 +145,8 @@ class DrinkService(Service):
         session: AsyncSession,
     ) -> dict:
         logger.warning("tier1_drinkservice.patch")
-        obj = await cls.repository.get_by_id(id, session)
+        repository = DrinkRepository
+        obj = await repository.get_by_id(id, session)
         if not obj:
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
