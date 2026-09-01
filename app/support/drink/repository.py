@@ -31,7 +31,8 @@ class DrinkRepository(Repository):
             selectinload(Drink.subcategory).selectinload(Subcategory.category),
             selectinload(Drink.sweetness),
             selectinload(Drink.food_associations)
-            .selectinload(DrinkFood.food).options(load_only(Food.id, Food.name, Food.superfood))
+            .selectinload(DrinkFood.food)
+            .options(load_only(Food.id, Food.name, Food.superfood_id))
             .selectinload(Food.superfood),
             selectinload(Drink.varietal_associations).selectinload(
                 DrinkVarietal.varietal
