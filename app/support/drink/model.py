@@ -308,8 +308,8 @@ class BackRelation:
             back_populates="drinks",
             lazy="selectin",
             # viewonly=False,
-            # overlaps="drink_associations,food_associations,drink,food",
-            overlaps="drink_associations, drink, food",
+            overlaps="drink_associations,food_associations,drink,food",
+            # overlaps="drink_associations, drink, food",
         )
 
     @declared_attr
@@ -476,10 +476,10 @@ class DrinkFood(Base):
 
     # Связи с конкретными объектами
     drink: Mapped["Drink"] = relationship(
-        back_populates="food_associations", overlaps="foods"
+        back_populates="food_associations", overlaps="foods", viewonly=True
     )
     food: Mapped["Food"] = relationship(
-        back_populates="drink_associations", overlaps="drinks,foods"
+        back_populates="drink_associations", overlaps="drinks,foods", viewonly=True, innerjoin=True
     )
 
     # --- PREVIOUS MESSAGE ---
