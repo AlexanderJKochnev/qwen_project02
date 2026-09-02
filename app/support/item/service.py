@@ -264,7 +264,6 @@ class ItemService(
         обновление item, включая drink
         """
         data_dict = data.model_dump()
-        logger.warning(f"{data_dict=}")
         item_id = id
         drink_service = DrinkService
         if data.drink_action == "create":
@@ -276,9 +275,7 @@ class ItemService(
             res = await session.execute(query, {"id": item_id})
             drink_id = res.scalar()
             data_dict["drink_id"] = drink_id
-            logger.warning("before DrinkUpdate")
             drink = DrinkUpdate(**data_dict)
-            logger.warning("after DrinkUpdate")
             result = await drink_service.patch(
                 drink_id, drink, background_tasks, session
             )

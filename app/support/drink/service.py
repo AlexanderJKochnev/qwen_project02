@@ -144,13 +144,11 @@ class DrinkService(Service):
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> dict:
-        logger.warning("tier1.drinkservice.patch")
         obj = await cls.repository.get_by_id(id, session)
         if not obj:
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
             )
-        logger.warning("tier2_drinkservice.patch")
         data_dict = data.model_dump()
         varietals = data_dict.pop("varietals", None)
         foods = data_dict.pop("food_associations", None)
