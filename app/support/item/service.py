@@ -388,12 +388,11 @@ class ItemService(
             drink["varietals"] = varietals
         logger.critical("after 4 =============")
         food_associations = drink.pop("food_associations", [])
-        logger.critical("after 5 =============")
-        return None
         if food_associations:
             foods = [{"id": item.get("food_id")} for item in food_associations if item]
             drink["foods"] = foods
         logger.critical("after 6 =============")
+        return None
         item_dict.update(drink)
         logger.critical("after 7 =============")
         return item_dict
