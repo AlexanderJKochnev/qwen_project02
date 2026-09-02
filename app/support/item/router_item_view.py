@@ -162,6 +162,7 @@ class ItemViewRouter:
         """
         # repo = ItemRepository
         item_dict = await self.service.get_one(id, session)
+        logger.warning('hi')
         # item_py = ItemReadPreactForUpdate.validate(item_dict)
         # item_dict = item_py.model_dump(exclude_unset=False, exclude_none=False)
         translated_dict = item_dict  # await translation(item_dict)
