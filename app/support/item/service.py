@@ -372,13 +372,13 @@ class ItemService(
             )
         # item_dict: dict = obj.to_dict()
         item_dict: dict = instance.to_dict_fast()
-        # logger.critical("befor =============")
-        # item_dict: dict = instance.to_dict()
         logger.critical("after =============")
-        return None
         drink: dict = item_dict.pop("drink")
+        logger.warning(drink)
         item_dict["drink_id"] = drink.pop("id")
+        logger.critical("after 2 =============")
         varietal_associations = drink.pop("varietal_associations", [])
+        logger.critical("after 3 =============")
         if varietal_associations:
             varietals = [
                 {"id": item.get("varietal_id"), "percentage": item.get("percentage")}
@@ -386,11 +386,15 @@ class ItemService(
                 if item
             ]
             drink["varietals"] = varietals
+        logger.critical("after 4 =============")
         food_associations = drink.pop("food_associations", [])
+        logger.critical("after 5 =============")
         if food_associations:
             foods = [{"id": item.get("food_id")} for item in food_associations if item]
             drink["foods"] = foods
+        logger.critical("after 6 =============")
         item_dict.update(drink)
+        logger.critical("after 7 =============")
         return item_dict
 
     @classmethod

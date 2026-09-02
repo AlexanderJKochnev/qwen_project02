@@ -149,10 +149,10 @@ class ItemViewRouter:
             openapi_extra={"x-request-schema": None},
         )
 
-    async def get_one(
+    async def get_one1(
         self,
         id: int,
-        translation: Annotated[Callable, Depends(get_translator_func)],
+        # translation: Annotated[Callable, Depends(get_translator_func)],
         session: AsyncSession = Depends(get_db),
     ):
         """
