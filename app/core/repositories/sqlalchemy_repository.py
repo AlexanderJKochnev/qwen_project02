@@ -219,9 +219,11 @@ class Repository(Background, metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=unique_fields)
             .returning(cls.model)
         )
-        result = await session.execute(stmt).scalars().first()
+        response = await session.execute(stmt)
         # Если результат есть, значит строка успешно создалась
-        if result is not None:
+        if response is not None:
+            result: Type[ModelType] = response.scalars().first()
+            id = result.id
             await cls.get_related_model_instances(id, session)
             return result, True
         # 2. Если result — None, значит произошел конфликт.
@@ -230,7 +232,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         for field in unique_fields:
             select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
 
-        existing_obj = await session.execute(select_stmt).scalars().first()
+        response = await session.execute(select_stmt)
+        existing_obj = response.scalars().first()
         return existing_obj, False
 
     @classmethod
