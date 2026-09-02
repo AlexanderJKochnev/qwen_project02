@@ -331,7 +331,7 @@ class ItemViewRouter:
                 image_id = image_dict.get("id")
                 await image_service.delete_image(image_id)
             detail = f"{str(e)}, {data=}"
-            print("3rd error", detail)
+            print("4rd error", detail)
             raise HTTPException(status_code=500, detail=detail)
 
     async def add_image_by_fid(

@@ -265,7 +265,6 @@ class ItemService(
         """
         data_dict = data.model_dump()
         logger.warning(f"{data_dict=}")
-        return None
         item_id = id
         drink_service = DrinkService
         if data.drink_action == "create":
@@ -373,7 +372,6 @@ class ItemService(
         # item_dict: dict = obj.to_dict()
         item_dict: dict = instance.to_dict_fast()
         drink: dict = item_dict.pop("drink")
-        logger.warning(drink)
         item_dict["drink_id"] = drink.pop("id")
         varietal_associations = drink.pop("varietal_associations", [])
         if varietal_associations:
