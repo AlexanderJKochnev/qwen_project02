@@ -391,10 +391,9 @@ class ItemService(
         if food_associations:
             foods = [{"id": item.get("food_id")} for item in food_associations if item]
             drink["foods"] = foods
-        logger.critical("after 6 =============")
-        return None
         item_dict.update(drink)
         logger.critical("after 7 =============")
+        return None
         return item_dict
 
     @classmethod
