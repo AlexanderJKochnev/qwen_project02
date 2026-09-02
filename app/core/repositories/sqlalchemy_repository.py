@@ -213,6 +213,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         добавляет или находит элемент в базе данных
         """
         # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
+        logger.critical(f"{unique_fields=}")
         stmt = (
             pg_insert(cls.model)
             .values(**data)
