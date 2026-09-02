@@ -27,6 +27,7 @@ from app.core.utils.alchemy_utils import transform, transform_list_view
 from app.core.utils.backgound_tasks import background
 from app.core.utils.common_utils import (
     flatten_dict_with_localized_fields,
+    jprint,
     localized_field_with_replacement,
 )  # , delta_data
 from app.core.utils.image_utils import get_default_image
@@ -63,7 +64,7 @@ ItemListViewAdapter: TypeAdapter = TypeAdapter(List[ItemListView])
 class ItemService(
     ArrayService, SearchService, SearchCHService, ChimeraService, Service
 ):
-    default = ["vol", "drink_id", "image_id"]
+    default = ["vol", "drink_id"]
     repository = ItemRepository
     model = Item
     BATCH_SIZE = 1500  # Оптимально для баланса память/скорость
@@ -243,8 +244,11 @@ class ItemService(
         """
         try:
             data_dict = data.model_dump(exclude_unset=True)
-            # drink = DrinkCreate(**data_dict)
-            result, created = await DrinkService.create(data_dict, session)
+            drink_service = DrinkService
+            jprint(data_dict)
+            logger.critical("1==================")
+
+            result, created = await drink_service.create(data_dict, session)
             data_dict["drink_id"] = result.id
             item = ItemCreate(**data_dict)
             item_instance, new = await cls.get_or_create(item, session)
@@ -275,6 +279,7 @@ class ItemService(
             res = await session.execute(query, {"id": item_id})
             drink_id = res.scalar()
             data_dict["drink_id"] = drink_id
+            # update drink
             drink = DrinkUpdate(**data_dict)
             result = await drink_service.patch(
                 drink_id, drink, background_tasks, session

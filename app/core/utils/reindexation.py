@@ -17,7 +17,6 @@ def extract_text_optimized(data: dict, skip_keys: set = None) -> str:
     извлекает текст из вложенного словаря и собирает в строку
     Оптимизированная версия для больших данных
     Работает напрямую со словарем без рекурсии
-
     """
     if skip_keys is None:
         skip_keys = {

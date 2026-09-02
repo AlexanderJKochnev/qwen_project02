@@ -26,6 +26,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,7 +70,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     def get_related_model(model):
         """
         статический метод - модель передавать обязательно
-        получение связанной модели
+        получение связанной модели. актуально для всех моделей кроме Item, Drink
         """
         related_model_name = get_child(model)
         if not related_model_name:
@@ -85,6 +86,9 @@ class Repository(Background, metaclass=RepositoryMeta):
     ) -> List[ModelType] | None:
         """
         получение связанных завписей из related model
+        для каждой модели имеющей child model и составной индекс id, child_id
+        при добавлении новой записи в child model добавляется запись parent_id: id, name: None
+        НЕ ТРОГАТЬ И НЕ ИЗМЕНИТЬ НИ ПРИ КАКИХ УСЛОВИЯХ!!!
         """
         model = cls.model
         related_model = cls.get_related_model(model)
@@ -197,8 +201,37 @@ class Repository(Background, metaclass=RepositoryMeta):
         await session.flush()
         await session.refresh(obj)
         id = obj.id
+        # добавляет нулевую зависимую запись в дочернюю таблицу если она есть
         await cls.get_related_model_instances(id, session)
         return obj
+
+    @classmethod
+    async def get_or_create(
+        cls, data: dict, unique_fields: list, session: AsyncSession
+    ) -> Tuple[Type[ModelType], bool]:
+        """
+        добавляет или находит элемент в базе данных
+        """
+        # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
+        stmt = (
+            pg_insert(cls.model)
+            .values(**data)
+            .on_conflict_do_nothing(index_elements=unique_fields)
+            .returning(cls.model)
+        )
+        result = session.execute(stmt).scalars().first()
+        # Если результат есть, значит строка успешно создалась
+        if result is not None:
+            await cls.get_related_model_instances(id, session)
+            return result, True
+        # 2. Если result — None, значит произошел конфликт.
+        # Делаем быстрый SELECT по уникальным полям.
+        select_stmt = select(cls.model)
+        for field in unique_fields:
+            select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
+
+        existing_obj = session.execute(select_stmt).scalars().first()
+        return existing_obj, False
 
     @classmethod
     async def bulk_create(cls, data: List[Dict], session: AsyncSession) -> dict:
@@ -223,7 +256,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 logger.info("there is nothing to create")
                 return {
                     "total_records": 0,
-                    "updated": 0,
+                    "created": 0,
                     "result": True,
                 }
             total_items: int = len(data)  # кол-во записей для обновления

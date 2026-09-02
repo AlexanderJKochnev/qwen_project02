@@ -267,7 +267,7 @@ class BaseRouter:
                 f"ошибка создания записи {e}, model = {self.model}, "
                 f"create_schema = {self.create_schema}"
             )
-            print(detail)
+            logger.error(detail)
             raise HTTPException(status_code=500, detail=detail)
 
     async def create_relation(

@@ -464,15 +464,3 @@ class Background:
             fid, fid_thumb, tags = res.values()
             return fid, fid_thumb
         return None
-
-
-class BackgroundNew:
-    """
-    mixin для запуска методов репозитория в background.
-    запускает свою собственную фабрику сессий для длящихся процедур
-    0. входная точка
-    1. логирование и вывод хода выполнения
-    2. Даем время другим задачам: await asyncio.sleep(0.01)
-    """
-
-    model = ModelType

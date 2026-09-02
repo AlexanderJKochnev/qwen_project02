@@ -7,8 +7,8 @@ from app.core.config.project_config import settings
 class ImageUrlMixin(BaseModel):
     """добавляет поле для image_id"""
 
-    image_id: Optional[str] = Field(default=None)  # DEPRECATED
-    image_path: Optional[str] = Field(default=None)  # DEPRECATED
+    # image_id: Optional[str] = Field(default=None)  # DEPRECATED
+    # image_path: Optional[str] = Field(default=None)  # DEPRECATED
     seaweed_fids: Optional[List[str]] = Field(default=[])
 
 

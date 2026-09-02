@@ -166,15 +166,6 @@ class Service(metaclass=ServiceMeta):
         else:
             data_dict = data.model_dump(exclude_unset=True)
         obj = model(**data_dict)
-        """
-        if model.__name__ == "Item":
-            drink_model = get_model_by_name("Drink")
-            drink_repo = get_repo("Drink")
-            # создание индекса налету
-            obj = await reindex_items(
-                obj, drink_model, drink_repo, cls.skip_keys, session
-            )
-        """
         result: Type[ModelType] = await cls.repository.create(obj, session)
         # обновляет поле search_content
         result: Type[ModelType] = await cls.search_content_filling(obj)
@@ -204,6 +195,20 @@ class Service(metaclass=ServiceMeta):
 
     @classmethod
     async def get_or_create(
+        cls, data_dict: Union[BaseModel, dict], session: AsyncSession
+    ) -> Tuple[dict, bool]:
+        """
+        создание или получение записи соотвествующей полученным данным (уникальные поля/соствной индекс)
+        """
+        if not isinstance(data_dict, dict):
+            data_dict = data_dict.model_dump(exclude_unset=True)
+        result, created = await cls.repository.get_or_create(
+            data_dict, cls.default, session
+        )
+        return inst_dict(result), created
+
+    @classmethod
+    async def get_or_create1(
         cls,
         data_dict: Union[BaseModel, dict],
         session: AsyncSession,
