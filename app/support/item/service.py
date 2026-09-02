@@ -371,9 +371,9 @@ class ItemService(
                 status_code=404, detail=f"Запрашиваемый файл {id} не найден на сервере"
             )
         # item_dict: dict = obj.to_dict()
-        # item_dict: dict = instance.to_dict_fast()
-        logger.critical("befor =============")
-        item_dict: dict = instance.to_dict()
+        item_dict: dict = instance.to_dict_fast()
+        # logger.critical("befor =============")
+        # item_dict: dict = instance.to_dict()
         logger.critical("after =============")
         return None
         drink: dict = item_dict.pop("drink")
