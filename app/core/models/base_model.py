@@ -167,7 +167,7 @@ class Base(AsyncAttrs, DeclarativeBase):
 
         return result
 
-    def to_dict_fast(self, exclude=None, skip_empty=True):
+    def to_dict_fast1(self, exclude=None, skip_empty=True):
         """
         Быстрая версия с пропуском пустых значений
         exclude - список полей которые должны быть исключены из вывода
@@ -229,7 +229,9 @@ class Base(AsyncAttrs, DeclarativeBase):
                 converted_list = []
                 for item in value:
                     if hasattr(item, "to_dict_fast"):
-                        converted_item = item.to_dict_fast(exclude, skip_empty)
+                        converted_item = item.to_dict_fast(
+                            exclude, skip_empty
+                        )  # ! проблема
                         # Добавляем только если converted_item не пустой (при skip_empty=True)
                         if not skip_empty or converted_item:
                             converted_list.append(converted_item)
@@ -248,7 +250,7 @@ class Base(AsyncAttrs, DeclarativeBase):
 
             # Обработка одиночного связанного объекта
             elif hasattr(value, "to_dict_fast"):
-                converted = value.to_dict_fast(exclude, skip_empty)
+                converted = value.to_dict_fast(exclude, skip_empty)  # ! проблема
                 if not skip_empty or converted:
                     result[key] = converted
             elif hasattr(value, "to_dict"):
@@ -257,6 +259,110 @@ class Base(AsyncAttrs, DeclarativeBase):
                     result[key] = converted
             else:
                 # Если объект не имеет методов to_dict, добавляем как есть
+                if not skip_empty or value:
+                    result[key] = value
+
+        return result
+
+    def to_dict_fast(self, exclude=None, skip_empty=True, _visited=None):
+        """
+        Быстрая версия с пропуском пустых значений
+        exclude - список полей которые должны быть исключены из вывода
+        _visited - внутренний параметр для отслеживания уже обработанных объектов
+        """
+        if exclude is None:
+            exclude = set()
+
+        # Инициализируем множество посещённых объектов
+        if _visited is None:
+            _visited = set()
+
+        # Проверяем, не обрабатывали ли мы уже этот объект
+        obj_id = id(self)
+        if obj_id in _visited:
+            return (
+                None  # или вернуть специальный маркер, чтобы не добавлять в результат
+            )
+        _visited.add(obj_id)
+
+        state = inspect(self)
+        cls = self.__class__
+
+        if not hasattr(cls, "_fast_cols"):
+            cls._fast_cols = {
+                "cols": [c.key for c in state.mapper.column_attrs],
+                "rels": [r.key for r in state.mapper.relationships],
+            }
+
+        result = {}
+        loaded = state.dict
+
+        # Колонки
+        for key in cls._fast_cols["cols"]:
+            if key in exclude or key in state.unloaded:
+                continue
+            value = loaded.get(key)
+
+            if skip_empty and value in (None, "", [], {}, set()):
+                continue
+
+            if value is not None:
+                if isinstance(value, (datetime, date)):
+                    result[key] = value.isoformat()
+                elif isinstance(value, Decimal):
+                    result[key] = float(value)
+                else:
+                    result[key] = value
+            elif not skip_empty:
+                result[key] = None
+
+        # Связи
+        for key in cls._fast_cols["rels"]:
+            if key in exclude:
+                continue
+
+            if key not in loaded:
+                continue
+
+            value = loaded[key]
+
+            if value is None:
+                if not skip_empty:
+                    result[key] = None
+                continue
+
+            # Обработка списка объектов
+            if isinstance(value, list):
+                converted_list = []
+                for item in value:
+                    if hasattr(item, "to_dict_fast"):
+                        # Передаём _visited дальше
+                        converted_item = item.to_dict_fast(
+                            exclude, skip_empty, _visited
+                        )
+                        if not skip_empty or converted_item:
+                            converted_list.append(converted_item)
+                    elif hasattr(item, "to_dict"):
+                        converted_item = item.to_dict()
+                        if not skip_empty or converted_item:
+                            converted_list.append(converted_item)
+                    else:
+                        if not skip_empty or item:
+                            converted_list.append(item)
+
+                if not skip_empty or converted_list:
+                    result[key] = converted_list
+
+            # Обработка одиночного связанного объекта
+            elif hasattr(value, "to_dict_fast"):
+                converted = value.to_dict_fast(exclude, skip_empty, _visited)
+                if not skip_empty or converted:
+                    result[key] = converted
+            elif hasattr(value, "to_dict"):
+                converted = value.to_dict()
+                if not skip_empty or converted:
+                    result[key] = converted
+            else:
                 if not skip_empty or value:
                     result[key] = value
 
