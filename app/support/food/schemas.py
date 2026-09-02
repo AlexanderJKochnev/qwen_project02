@@ -68,6 +68,6 @@ class FoodDetailView(DetailView):
     pass
 
 
-class FoodListView(ListView):
-    # superfood: Optional[ListView] = None
-    pass
+# class FoodListView(ListView):
+      # superfood: Optional[ListView] = None
+#     pass
