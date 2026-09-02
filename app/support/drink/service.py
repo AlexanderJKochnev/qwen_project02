@@ -55,8 +55,8 @@ from app.support.vintage.service import (
 
 
 class DrinkService(Service):
-    model: Drink
-    repository: DrinkRepository
+    model = Drink
+    repository = DrinkRepository
     """переписываем методы для обрабоки manytomany relationships"""
 
     __abstract__ = False
@@ -144,9 +144,8 @@ class DrinkService(Service):
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> dict:
-        logger.warning("tier1_drinkservice.patch")
-        repository = DrinkRepository
-        obj = await repository.get_by_id(id, session)
+        logger.warning("tier1.drinkservice.patch")
+        obj = await cls.repository.get_by_id(id, session)
         if not obj:
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
