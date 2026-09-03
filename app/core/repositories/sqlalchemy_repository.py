@@ -180,6 +180,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         filter: list = []
         # 0.1. поиск имени простого поля из составного индекса
         if fk_field_name := getattr(cls.model, "__composite_fk_field__", None):
+            logger.critical(f'{fk_field_name=}')
             field: Column = getattr(cls.model, fk_field_name)
             logger.warning(f"1. {field=}")
             value = data.get(fk_field_name, None)

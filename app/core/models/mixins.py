@@ -100,15 +100,6 @@ class UniqueNormalizedNameMixin(GeneralMixin):
     name: Mapped[str] = mapped_column(String, nullable=False)
 
     @classmethod
-    def unique_index_expression(cls, value: Any = None):
-        """
-        УДАЛИТЬ
-        """
-        if not value:
-            value = cls.name
-        return [func.public.immutable_unaccent(func.lower(value))]
-
-    @classmethod
     def __extra_indices__(cls):
         """в случае изменения в индексе - изменить суффикс _м1 на следубщи1/другйо иначе
         alembic не увидит изменения
@@ -121,7 +112,6 @@ class UniqueNormalizedNameMixin(GeneralMixin):
             Index(
                 index_name,
                 func.immutable_unaccent(func.lower(text("name"))),
-                # *cls.unique_index_expression(),
                 unique=True,
             )
         ]
@@ -146,14 +136,6 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
 
     __tablename__: str
     name: Mapped[str] = mapped_column(String, nullable=True)
-
-    @classmethod
-    def unique_index_expression(cls, value1: Any, value2: Any):
-        """УДАЛИТЬ"""
-        # fk_field_name = getattr(cls, "__composite_fk_field__", None)
-        # if not fk_field_name:
-        #     return None
-        return text(value1), func.public.immutable_unaccent(func.lower(text(value2)))
 
     @classmethod
     def __extra_indices__(cls):
