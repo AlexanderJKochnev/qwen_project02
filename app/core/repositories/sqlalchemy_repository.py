@@ -311,9 +311,9 @@ class Repository(Background, metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        result = await session.execute(stmt)
-        response = result.scalar_one_or_none()
-        # response = await cls.get_one_or_none(stmt, session)
+        # result = await session.execute(stmt)
+        # response = result.scalar_one_or_none()
+        response = await cls.get_one_or_none(stmt, session)
         logger.warning(f"{response=}")
         if response is not None:  # запись добавлена
             id = response.id
@@ -322,10 +322,12 @@ class Repository(Background, metaclass=RepositoryMeta):
             return response, True
         # 2. Если result — None, значит произошел конфликт.
         logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        filter = cls.get_filter(data)
+        filter: list = cls.get_filter(data)
 
         logger.warning(f"{filter}")
-        return None, False
+        smtp = select(cls.model).where(*filter)
+        response = await cls.get_one_or_none(smtp, session)
+        return response, False
 
         for idx_element in index_elements:
             # Если элемент индекса — это прямая колонка таблицы
