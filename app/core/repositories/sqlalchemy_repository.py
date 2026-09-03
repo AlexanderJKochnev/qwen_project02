@@ -298,7 +298,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
         # logger.critical(f"{unique_fields=}")
         index_elements = cls.get_conflict_targets_from_model("uq_")
-        logger.warning(f"{index_elements=}")
         stmt = (
             pg_insert(cls.model)
             .values(**data)
@@ -306,8 +305,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        response = await cls.get_one_or_none(stmt, session)
-
+        result = await session.execute(stmt)
+        response = result.scalar_one_or_none()
+        # response = await cls.get_one_or_none(stmt, session)
+        logger.warning(f'{response=}')
         if response is not None:  # запись добавлена
             id = response.id
             # добавляем дефолтное значение name = None в child таблицу
@@ -316,6 +317,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # 2. Если result — None, значит произошел конфликт.
         logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         filter = cls.get_filter(data)
+
         logger.warning(f"{filter}")
         return None, False
 
