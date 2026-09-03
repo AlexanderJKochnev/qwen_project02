@@ -144,6 +144,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             (idx for idx in table.indexes if idx.name.startswith(index_name_start)),
             None,
         )
+        logger.warning(f"{target_index=}")
 
         if not target_index:
             raise ValueError(
