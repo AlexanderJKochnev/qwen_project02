@@ -1,5 +1,5 @@
 # app.core.model.mixins.py
-from typing import Optional
+from typing import Any, Optional
 from sqlalchemy import String, Index, func, text, Text
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import declared_attr, Mapped, mapped_column
@@ -96,7 +96,17 @@ class UniqueNormalizedNameMixin(GeneralMixin):
     по нижнему регистру без диакритики для поля 'name'.
     """
 
+    __tablename__: str
     name: Mapped[str] = mapped_column(String, nullable=False)
+
+    @classmethod
+    def unique_index_expression(cls, value: Any = None):
+        """
+        value - значение индексируемого поля
+        """
+        if not value:
+            value = cls.name
+        return [func.public.immutable_unaccent(func.lower(value))]
 
     @classmethod
     def __extra_indices__(cls):
@@ -110,8 +120,8 @@ class UniqueNormalizedNameMixin(GeneralMixin):
         return [
             Index(
                 index_name,
-                # func.unaccent(func.lower(text("name"))),
-                func.public.immutable_unaccent(func.lower(cls.name)),
+                func.unaccent(func.lower(text("name"))),
+                # *cls.unique_index_expression(),
                 unique=True,
             )
         ]
@@ -134,7 +144,15 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
         alcohol = Column(Integer)
     """
 
+    __tablename__: str
     name: Mapped[str] = mapped_column(String, nullable=True)
+
+    @classmethod
+    def unique_index_expression(cls, value1: Any, value2: Any):
+        # fk_field_name = getattr(cls, "__composite_fk_field__", None)
+        # if not fk_field_name:
+        #     return None
+        return text(value1), func.public.immutable_unaccent(func.lower(text(value2)))
 
     @classmethod
     def __extra_indices__(cls):
@@ -146,9 +164,9 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
         return [
             Index(
                 index_name,
-                text(fk_field_name),  # Динамическое поле (например, country_id)
-                # func.unaccent(func.lower(text("name"))),      # Нормализованное имя
-                func.public.immutable_unaccent(func.lower(text("name"))),
+                # text(fk_field_name),
+                # func.public.immutable_unaccent(func.lower(text("name"))),
+                *cls.unique_index_expression(fk_field_name, "name"),
                 unique=True,
                 postgresql_nulls_not_distinct=True,  # Обработка NULL как идентичных (PG 15+)
             )

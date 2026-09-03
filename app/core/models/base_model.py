@@ -81,7 +81,7 @@ class Base(AsyncAttrs, DeclarativeBase):
     # Кэш атрибутов для каждого класса (чтобы не вызывать inspect постоянно)
     _cached_cols = None
     _cached_rels = None
-    table_description = "это относится к общим областм знаний"
+    table_description = "это относится к общим областям знаний"
     id: Mapped[int_pk]
 
     @declared_attr.directive

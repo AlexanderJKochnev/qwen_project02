@@ -9,22 +9,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
-from sqlalchemy import (
-    and_,
-    case,
-    delete,
-    desc,
-    func,
-    insert,
-    inspect,
-    literal_column,
-    or_,
-    Row,
-    RowMapping,
-    select,
-    Select,
-    update,
-)
+from sqlalchemy import (and_, delete, desc, func, Index, insert, inspect, or_, Row, RowMapping, select, Select,
+                        update, )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import ScalarResult
@@ -35,10 +21,10 @@ from sqlalchemy.orm import aliased, load_only
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException, BulkUpdateError
 from app.core.models.base_model import get_model_by_name
+from app.core.models.mixins import (DynamicCompositeUniqueMixin, UniqueNormalizedNameMixin, )
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
-
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
 from app.core.utils.pydantic_utils import get_repo
@@ -63,7 +49,7 @@ class RepositoryMeta(ABCMeta):
 
 class Repository(Background, metaclass=RepositoryMeta):
     __abstract__ = True
-    model: ModelType
+    model: Optional[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
 
     @staticmethod
@@ -102,7 +88,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             try:
                 new_data_dict = {foreign_key: id, "name": None}
                 new_data = related_model(**new_data_dict)
-                result: ModelType = await related_repo.create(new_data, session)
+                result: Type[ModelType] = await related_repo.create(new_data, session)
                 if result:
                     logger.success(
                         f"запись {result.id} успешно добавлена в {related_model.__name__}"
@@ -126,6 +112,31 @@ class Repository(Background, metaclass=RepositoryMeta):
                             f"ошибка удаления записи {related_model.__name__} {instance.id}, {e}"
                         )
         return result
+
+    @classmethod
+    def get_conflict_targets_from_model(cls, index_name_start: str) -> list:
+        """
+        Находит индекс по имени в метаданных модели (в памяти Python)
+        и извлекает готовые элементы для index_elements.
+        """
+        # 1. Получаем доступ к скомпилированной таблице модели
+        table = cls.model.__table__
+
+        # 2. Ищем индекс по имени во множестве table.indexes
+        target_index: Index = next(
+            (idx for idx in table.indexes if idx.name.startswith(index_name_start)),
+            None,
+        )
+
+        if not target_index:
+            raise ValueError(
+                f"Индекс '{index_name_start}*' не найден в модели '{cls.model.__name__}'. "
+                f"Проверьте правильность имени или __table_args__."
+            )
+
+        # 3. Возвращаем оригинальные объекты выражений (колонки и функции)
+        # Свойство .expressions возвращает итератор по элементам индекса
+        return list(target_index.expressions)
 
     @classmethod
     async def get_count(cls, query: Select, session: AsyncSession) -> int:
@@ -217,7 +228,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         stmt = (
             pg_insert(cls.model)
             .values(**data)
-            .on_conflict_do_nothing(index_elements=unique_fields)
+            # .on_conflict_do_nothing(index_elements=unique_fields)
+            .on_conflict_do_nothing(index_elements=cls.model.unique_index_expression())
             .returning(cls.model)
         )
         response = await session.execute(stmt)
@@ -229,6 +241,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             return result, True
         # 2. Если result — None, значит произошел конфликт.
         # Делаем быстрый SELECT по уникальным полям.
+        # select_stmt = select(cls.model).where(
+        #     conflict_expr == func.immutable_unaccent(func.lower(data["name"]))
+        # )
+
         select_stmt = select(cls.model)
         for field in unique_fields:
             select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
@@ -484,6 +500,8 @@ class Repository(Background, metaclass=RepositoryMeta):
         Запрос с загрузкой связей и пагинацией
         return Tuple[List[instances], int]
         """
+        cocm = cls.get_conflict_targets_from_model("uq_")
+        logger.warning(f"cocm=")
         model = cls.model
         stmt = cls.get_query()
         if hasattr(model, "updated_at"):
