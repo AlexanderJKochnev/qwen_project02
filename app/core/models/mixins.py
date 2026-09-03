@@ -102,7 +102,7 @@ class UniqueNormalizedNameMixin(GeneralMixin):
     @classmethod
     def unique_index_expression(cls, value: Any = None):
         """
-        value - значение индексируемого поля
+        УДАЛИТЬ
         """
         if not value:
             value = cls.name
@@ -120,7 +120,7 @@ class UniqueNormalizedNameMixin(GeneralMixin):
         return [
             Index(
                 index_name,
-                func.unaccent(func.lower(text("name"))),
+                func.immutable_unaccent(func.lower(text("name"))),
                 # *cls.unique_index_expression(),
                 unique=True,
             )
@@ -149,6 +149,7 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
 
     @classmethod
     def unique_index_expression(cls, value1: Any, value2: Any):
+        """  УДАЛИТЬ """
         # fk_field_name = getattr(cls, "__composite_fk_field__", None)
         # if not fk_field_name:
         #     return None
@@ -164,9 +165,8 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
         return [
             Index(
                 index_name,
-                # text(fk_field_name),
-                # func.public.immutable_unaccent(func.lower(text("name"))),
-                *cls.unique_index_expression(fk_field_name, "name"),
+                text(fk_field_name),
+                func.public.immutable_unaccent(func.lower(text("name"))),
                 unique=True,
                 postgresql_nulls_not_distinct=True,  # Обработка NULL как идентичных (PG 15+)
             )
