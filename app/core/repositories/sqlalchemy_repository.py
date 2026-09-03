@@ -151,10 +151,11 @@ class Repository(Background, metaclass=RepositoryMeta):
                 f"Индекс '{index_name_start}*' не найден в модели '{cls.model.__name__}'. "
                 f"Проверьте правильность имени или __table_args__."
             )
-        logger.warning(f"{target_index.expressions=}, {target_index.name=}")
+        result = target_index.expressions
+        logger.warning(f"{result=}, {target_index.name=}")
         # 3. Возвращаем оригинальные объекты выражений (колонки и функции)
         # Свойство .expressions возвращает итератор по элементам индекса
-        return target_index.expressions
+        return result
 
     @classmethod
     async def get_count(cls, query: Select, session: AsyncSession) -> int:
