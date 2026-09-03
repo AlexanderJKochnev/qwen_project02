@@ -275,7 +275,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        response = cls.get_one_or_none(stmt, session)
+        response = await cls.get_one_or_none(stmt, session)
 
         if response is not None:  # запись добавлена
             id = response.id
@@ -294,9 +294,9 @@ class Repository(Background, metaclass=RepositoryMeta):
             else:
                 # Находим, какие колонки участвуют внутри этой функции
                 # (в вашем случае это name)
-                logger.warning(f'{idx_element=}, {idx_element.c=}')
+                logger.warning(f"{idx_element=}, {idx_element.c=}")
                 for column in idx_element.c:
-                    logger(f'          {column=}')
+                    logger(f"          {column=}")
                     if column.name in data:
                         val = data[column.name]
                         # Подменяем саму колонку внутри выражения пришедшим значением
@@ -309,7 +309,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         existing_instance = existing_result.scalar_one_instance()
 
         return existing_instance, False
-        
+
         select_stmt = select(cls.model)
         for field in unique_fields:
             select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
