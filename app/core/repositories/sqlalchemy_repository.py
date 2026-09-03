@@ -2,7 +2,7 @@
 """
 ,fpjdsq  sqlalchemy repository
 """
-
+import re
 from abc import ABCMeta
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
@@ -21,7 +21,9 @@ from sqlalchemy import (
     Row,
     RowMapping,
     select,
-    Select, text, update,
+    Select,
+    text,
+    update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -151,13 +153,13 @@ class Repository(Background, metaclass=RepositoryMeta):
                 f"Проверьте правильность имени или __table_args__."
             )
         cleaned_elements = []
-        
+
         for expr in target_index.expressions:
             # Компилируем выражение в строку, чтобы понять его тип
             compiled_expr = str(expr.compile(compile_kwargs={"literal_binds": True}))
-            
+
             # Если это просто имя колонки (состоит только из букв, цифр и подчеркиваний)
-            if re.match(r'^\w+$', compiled_expr):
+            if re.match(r"^\w+$", compiled_expr):
                 cleaned_elements.append(compiled_expr)
             else:
                 # Если это функция (lower, unaccent), PostgreSQL требует обернуть ее в скобки: (функция)
