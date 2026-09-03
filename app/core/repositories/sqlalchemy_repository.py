@@ -265,7 +265,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             .returning(cls.model)
         )
         response = await session.execute(stmt)
-        resp = objects_list = list(response.scalars().all())
+        resp = response.scalar_one_or_none()
         logger.warning(f"1. {resp=}")
         # Если результат есть, значит строка успешно создалась
         if response is not None:
