@@ -149,7 +149,7 @@ class DynamicCompositeUniqueMixin(GeneralMixin):
 
     @classmethod
     def unique_index_expression(cls, value1: Any, value2: Any):
-        """  УДАЛИТЬ """
+        """УДАЛИТЬ"""
         # fk_field_name = getattr(cls, "__composite_fk_field__", None)
         # if not fk_field_name:
         #     return None

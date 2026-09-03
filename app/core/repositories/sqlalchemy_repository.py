@@ -265,8 +265,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             .returning(cls.model)
         )
         response = await session.execute(stmt)
+        logger.warning(f'1. {response=}')
         # Если результат есть, значит строка успешно создалась
         if response is not None:
+            logger.warning(f'2. {response=}')
             result: Type[ModelType] = response.scalars().first()
             id = result.id
             await cls.get_related_model_instances(id, session)
