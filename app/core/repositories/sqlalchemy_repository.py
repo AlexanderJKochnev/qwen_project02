@@ -193,7 +193,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         field: Column = getattr(cls.model, "name", None)
         logger.warning(f"4. {field=}")
         if field:
-            value = data.get(fk_field_name, None)
+            value = data.get("name", None)
             logger.warning(f"5. {value=}")
             if value is None:
                 filter.append(field.is_(None))
