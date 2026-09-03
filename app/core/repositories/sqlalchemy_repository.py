@@ -181,27 +181,28 @@ class Repository(Background, metaclass=RepositoryMeta):
         # 0.1. поиск имени простого поля из составного индекса
         if fk_field_name := getattr(cls.model, "__composite_fk_field__", None):
             field: Column = getattr(cls.model, fk_field_name)
-            logger.warning(f'1. {field=}')
+            logger.warning(f"1. {field=}")
             value = getattr(data, fk_field_name, None)
-            logger.warning(f'2. {value=}')
+            logger.warning(f"2. {value=}")
             if value is None:
                 filter.append(field.is_(None))
             else:
                 filter.append(field == value)
-            logger.warning(f'3. {filter=}')
+            logger.warning(f"3. {filter=}")
         # 0.2. создание фильтра по фунциональному индексу
         field: Column = getattr(cls.model, "name", None)
-        logger.warning(f'4. {field=}')
+        logger.warning(f"4. {field=}")
         if field:
             value = getattr(data, fk_field_name, None)
-            logger.warning(f'5. {value=}')
+            logger.warning(f"5. {value=}")
             if value is None:
                 filter.append(field.is_(None))
             else:
                 filter.append(
                     func.public.immutable_unaccent(func.lower(field))
-                    == func.public.immutable_unaccent(value.lower()))
-        logger.warning(f'6. {filter=}')
+                    == func.public.immutable_unaccent(value.lower())
+                )
+        logger.warning(f"6. {filter=}")
         return filter
 
     @classmethod
