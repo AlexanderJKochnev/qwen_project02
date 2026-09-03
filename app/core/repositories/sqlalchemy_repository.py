@@ -234,6 +234,17 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result.all()
 
     @classmethod
+    async def get_one_or_none(
+        cls, stmt: Select, session: AsyncSession
+    ) -> Union[Type[ModelType], None, str]:
+        """
+        получает запрос
+        возвращает один instance или None
+        """
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @classmethod
     async def create(
         cls, obj: Type[ModelType], session: AsyncSession
     ) -> Type[ModelType]:
@@ -264,23 +275,41 @@ class Repository(Background, metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        response = await session.execute(stmt)
-        resp = response.scalar_one_or_none()
-        logger.warning(f"1. {resp=}")
-        # Если результат есть, значит строка успешно создалась
-        if response is not None:
-            logger.warning(f"2. {response=}")
-            result: Type[ModelType] = response.scalars().first()
-            id = result.id
+        response = cls.get_one_or_none(stmt, session)
+
+        if response is not None:  # запись добавлена
+            id = response.id
+            # добавляем дефолтное значение name = None в child таблицу
             await cls.get_related_model_instances(id, session)
-            return result, True
+            return response, True
         # 2. Если result — None, значит произошел конфликт.
-        # Делаем быстрый SELECT по уникальным полям.
-        # select_stmt = select(cls.model).where(
-        #     conflict_expr == func.immutable_unaccent(func.lower(data["name"]))
-        # )
         logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        return None, False
+        for idx_element in index_elements:
+            # Если элемент индекса — это прямая колонка таблицы
+            logger.warning(f"{idx_element=}")
+            if idx_element.name in data:
+                val = data[idx_element.name]
+                select_stmt = select_stmt.where(idx_element == val)
+            # Если элемент индекса — это выражение/функция (например, immutable_unaccent(lower(name)))
+            else:
+                # Находим, какие колонки участвуют внутри этой функции
+                # (в вашем случае это name)
+                logger.warning(f'{idx_element=}, {idx_element.c=}')
+                for column in idx_element.c:
+                    logger(f'          {column=}')
+                    if column.name in data:
+                        val = data[column.name]
+                        # Подменяем саму колонку внутри выражения пришедшим значением
+                        # и сравниваем оригинальное выражение из индекса с вычисленным значением
+                        bound_expr = idx_element.bindparams(**{column.name: val})
+                        select_stmt = select_stmt.where(idx_element == bound_expr)
+
+            # 6. Получаем существующую запись из БД
+        existing_result = await session.execute(select_stmt)
+        existing_instance = existing_result.scalar_one_instance()
+
+        return existing_instance, False
+        
         select_stmt = select(cls.model)
         for field in unique_fields:
             select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
@@ -450,9 +479,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # logger.warning(f'{mtmfileds=}')
         model = cls.model
         stmt = cls.get_query().where(model.id == id)
-        result = await session.execute(stmt)
-        obj = result.scalar_one_or_none()
-        return obj
+        return await cls.get_one_or_none(stmt, session)
 
     @classmethod
     async def get_field_by_id(
@@ -468,8 +495,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 f"Поле '{field_name}' не найдено в модели {model.__name__}"
             )
         stmt = select(column).where(model.id == id)
-        result = await session.execute(stmt)
-        return result.scalar_one_or_none()
+        return await cls.get_one_or_none(stmt, session)
 
     @classmethod
     async def get_repr_by_id(cls, id: int, session: AsyncSession) -> str | None:
@@ -520,9 +546,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         if not valid_fields:
             return None
         stmt = select(model).filter_by(**valid_fields)
-        result = await session.execute(stmt)
-        item = result.scalar_one_or_none()
-        return item
+        return await cls.get_one_or_none(stmt, session)
 
     @classmethod
     async def get(
@@ -593,9 +617,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 else:
                     stmt = stmt.order_by(desc(orderby))
             stmt = stmt.limit(1)
-            # stmt = select(model).where(getattr(model, field_name) == field_value)
-            result = await session.execute(stmt)
-            return result.scalar_one_or_none()
+            return await cls.get_one_or_none(stmt, session)
         except Exception as e:
             raise AppBaseException(message=str(e), status_code=404)
 
@@ -628,7 +650,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         return await cls.nonpagination(stmt, session)
 
     @classmethod
-    async def get_by_fields(cls, filter: dict, session: AsyncSession):
+    async def get_by_fields(
+        cls, filter: dict, session: AsyncSession
+    ) -> Union[Type[ModelType], None]:
         """
         фильтр по нескольким полям
         filter = {<имя поля>: <искомое значение>, ...},
@@ -644,9 +668,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 else:
                     conditions.append(column == value)
             stmt = select(model).where(and_(*conditions))
-            result = await session.execute(stmt)
-            # возвращает  instance
-            return result.scalar_one_or_none()
+            return await cls.get_one_or_none(stmt, session)
         except Exception as e:
             raise AppBaseException(message=str(e), status_code=404)
 
@@ -814,8 +836,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         model = cls.model
         # проверка наличия поля image_id
         stmt = select(model.image_id).where(model.id == id)
-        result = await session.execute(stmt)
-        return result.scalar_one_or_none()
+        await cls.get_one_or_none(stmt, session)
 
     @classmethod
     async def get_full_with_pagination(
