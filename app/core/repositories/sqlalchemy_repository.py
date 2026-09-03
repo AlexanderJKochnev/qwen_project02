@@ -9,8 +9,21 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
-from sqlalchemy import (and_, delete, desc, func, Index, insert, inspect, or_, Row, RowMapping, select, Select,
-                        update, )
+from sqlalchemy import (
+    and_,
+    delete,
+    desc,
+    func,
+    Index,
+    insert,
+    inspect,
+    or_,
+    Row,
+    RowMapping,
+    select,
+    Select,
+    update,
+)
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import ScalarResult
@@ -21,10 +34,14 @@ from sqlalchemy.orm import aliased, load_only
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException, BulkUpdateError
 from app.core.models.base_model import get_model_by_name
-from app.core.models.mixins import (DynamicCompositeUniqueMixin, UniqueNormalizedNameMixin, )
+from app.core.models.mixins import (
+    DynamicCompositeUniqueMixin,
+    UniqueNormalizedNameMixin,
+)
 from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
+
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
 from app.core.utils.pydantic_utils import get_repo
@@ -49,7 +66,7 @@ class RepositoryMeta(ABCMeta):
 
 class Repository(Background, metaclass=RepositoryMeta):
     __abstract__ = True
-    model: Optional[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
+    model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
 
     @staticmethod
