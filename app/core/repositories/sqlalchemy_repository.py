@@ -308,7 +308,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         result = await session.execute(stmt)
         response = result.scalar_one_or_none()
         # response = await cls.get_one_or_none(stmt, session)
-        logger.warning(f'{response=}')
+        logger.warning(f"{response=}")
         if response is not None:  # запись добавлена
             id = response.id
             # добавляем дефолтное значение name = None в child таблицу
