@@ -12,6 +12,7 @@ from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
 from sqlalchemy import (
     and_,
+    Column,
     delete,
     desc,
     func,
@@ -121,7 +122,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         else:  # если вызов из метода delete - пытаемся удалить записи из связанных таблиц (а те в свою очередь из)
             filter = {foreign_key: id}
             stmt = select(related_model).filter_by(**filter)
-            result = await cls.nonpagination(stmt, session)
+            result: List[Type[ModelType]] = await cls.nonpagination(stmt, session)
             if result:
                 for instance in result:
                     try:
@@ -167,6 +168,36 @@ class Repository(Background, metaclass=RepositoryMeta):
                 # Мы формируем text("(выражение)")
                 cleaned_elements.append(text(f"({compiled_expr})"))
         return cleaned_elements
+
+    @classmethod
+    def get_filter(cls, data: dict) -> List:
+        """
+        создание фильтра по составным и фуекциональным индексам
+        СОГЛАШЕНИЕ: индекс составной функционаьный состоит из
+        1. Опционально - поля
+        2. функции func.public.immutable_unaccent(func.lower(text("name"))) по полю 'name'
+        """
+        filter: list = []
+        # 0.1. поиск имени простого поля из составного индекса
+        if fk_field_name := getattr(cls.model, "__composite_fk_field__", None):
+            field: Column = getattr(cls.model, fk_field_name)
+            value = getattr(data, fk_field_name, None)
+            if value is None:
+                filter.append(field.is_(None))
+            else:
+                filter.append(field == value)
+        # 0.2. создание фильтра по фунциональному индексу
+        field: Column = getattr(cls.model, "name", None)
+        if field:
+            value = getattr(data, fk_field_name, None)
+            if value is None:
+                filter.append(field.is_(None))
+            else:
+                filter.append(
+                    func.public.immutable_unaccent(func.lower(field))
+                    == func.public.immutable_unaccent(value.lower())
+                )
+        return filter
 
     @classmethod
     async def get_count(cls, query: Select, session: AsyncSession) -> int:
@@ -284,6 +315,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             return response, True
         # 2. Если result — None, значит произошел конфликт.
         logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+        filter = cls.get_filter(data)
+        logger.warning(f"{filter}")
+        return None, False
+
         for idx_element in index_elements:
             # Если элемент индекса — это прямая колонка таблицы
             logger.warning(f"{idx_element=}, {dir(idx_element)=}")
