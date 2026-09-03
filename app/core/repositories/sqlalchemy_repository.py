@@ -21,8 +21,7 @@ from sqlalchemy import (
     Row,
     RowMapping,
     select,
-    Select,
-    update,
+    Select, text, update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -151,10 +150,20 @@ class Repository(Background, metaclass=RepositoryMeta):
                 f"Индекс '{index_name_start}*' не найден в модели '{cls.model.__name__}'. "
                 f"Проверьте правильность имени или __table_args__."
             )
-        result = target_index.expressions
-        # 3. Возвращаем оригинальные объекты выражений (колонки и функции)
-        # Свойство .expressions возвращает итератор по элементам индекса
-        return result
+        cleaned_elements = []
+        
+        for expr in target_index.expressions:
+            # Компилируем выражение в строку, чтобы понять его тип
+            compiled_expr = str(expr.compile(compile_kwargs={"literal_binds": True}))
+            
+            # Если это просто имя колонки (состоит только из букв, цифр и подчеркиваний)
+            if re.match(r'^\w+$', compiled_expr):
+                cleaned_elements.append(compiled_expr)
+            else:
+                # Если это функция (lower, unaccent), PostgreSQL требует обернуть ее в скобки: (функция)
+                # Мы формируем text("(выражение)")
+                cleaned_elements.append(text(f"({compiled_expr})"))
+        return cleaned_elements
 
     @classmethod
     async def get_count(cls, query: Select, session: AsyncSession) -> int:
@@ -242,7 +251,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         добавляет или находит элемент в базе данных
         """
         # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
-        logger.critical(f"{unique_fields=}")
+        # logger.critical(f"{unique_fields=}")
         index_elements = cls.get_conflict_targets_from_model("uq_")
         logger.warning(f"{index_elements=}")
         stmt = (
