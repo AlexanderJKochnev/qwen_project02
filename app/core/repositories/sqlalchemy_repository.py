@@ -286,7 +286,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         for idx_element in index_elements:
             # Если элемент индекса — это прямая колонка таблицы
-            logger.warning(f"{idx_element=}")
+            logger.warning(f"{idx_element=}, {dir(idx_element)=}")
             if idx_element.name in data:
                 val = data[idx_element.name]
                 select_stmt = select_stmt.where(idx_element == val)
