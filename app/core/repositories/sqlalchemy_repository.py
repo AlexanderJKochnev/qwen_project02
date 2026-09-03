@@ -2,6 +2,7 @@
 """
 ,fpjdsq  sqlalchemy repository
 """
+
 import re
 from abc import ABCMeta
 from datetime import datetime
