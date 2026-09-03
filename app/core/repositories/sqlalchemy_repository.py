@@ -182,7 +182,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         if fk_field_name := getattr(cls.model, "__composite_fk_field__", None):
             field: Column = getattr(cls.model, fk_field_name)
             logger.warning(f"1. {field=}")
-            value = getattr(data, fk_field_name, None)
+            value = data.get(fk_field_name, None)
             logger.warning(f"2. {value=}")
             if value is None:
                 filter.append(field.is_(None))
@@ -193,7 +193,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         field: Column = getattr(cls.model, "name", None)
         logger.warning(f"4. {field=}")
         if field:
-            value = getattr(data, fk_field_name, None)
+            value = data.get(fk_field_name, None)
             logger.warning(f"5. {value=}")
             if value is None:
                 filter.append(field.is_(None))
