@@ -5,7 +5,7 @@
 
 from abc import ABCMeta
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Tuple, Type, Union
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
@@ -131,7 +131,9 @@ class Repository(Background, metaclass=RepositoryMeta):
         return result
 
     @classmethod
-    def get_conflict_targets_from_model(cls, index_name_start: str) -> list:
+    def get_conflict_targets_from_model(
+        cls, index_name_start: str
+    ) -> Union[List, Sequence]:
         """
         Находит индекс по имени в метаданных модели (в памяти Python)
         и извлекает готовые элементы для index_elements.
@@ -144,15 +146,12 @@ class Repository(Background, metaclass=RepositoryMeta):
             (idx for idx in table.indexes if idx.name.startswith(index_name_start)),
             None,
         )
-        logger.warning(f"{target_index=}")
-
         if not target_index:
             raise ValueError(
                 f"Индекс '{index_name_start}*' не найден в модели '{cls.model.__name__}'. "
                 f"Проверьте правильность имени или __table_args__."
             )
         result = target_index.expressions
-        logger.warning(f"{result=}, {target_index.name=}")
         # 3. Возвращаем оригинальные объекты выражений (колонки и функции)
         # Свойство .expressions возвращает итератор по элементам индекса
         return result
@@ -244,11 +243,13 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
         logger.critical(f"{unique_fields=}")
+        index_elements = cls.get_conflict_targets_from_model("uq_")
+        logger.warning(f"{index_elements=}")
         stmt = (
             pg_insert(cls.model)
             .values(**data)
             # .on_conflict_do_nothing(index_elements=unique_fields)
-            .on_conflict_do_nothing(index_elements=cls.model.unique_index_expression())
+            .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
         response = await session.execute(stmt)
@@ -519,8 +520,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         Запрос с загрузкой связей и пагинацией
         return Tuple[List[instances], int]
         """
-        cocm = cls.get_conflict_targets_from_model("uq_")
-        logger.warning(f"cocm=")
         model = cls.model
         stmt = cls.get_query()
         if hasattr(model, "updated_at"):
