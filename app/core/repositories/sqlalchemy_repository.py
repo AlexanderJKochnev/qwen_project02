@@ -264,7 +264,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # select_stmt = select(cls.model).where(
         #     conflict_expr == func.immutable_unaccent(func.lower(data["name"]))
         # )
-        logger.warning('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!')
+        logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         return None, False
         select_stmt = select(cls.model)
         for field in unique_fields:
