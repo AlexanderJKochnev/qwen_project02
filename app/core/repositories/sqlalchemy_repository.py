@@ -442,6 +442,10 @@ class Repository(Background, metaclass=RepositoryMeta):
                 .values(update_values)  # Передаем динамический словарь
                 .execution_options(synchronize_session=False)
             )
+            compiled_pg = stmt.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+            logger.warning(compiled_pg)
             try:
                 await session.execute(stmt, chunk)
                 await session.commit()
