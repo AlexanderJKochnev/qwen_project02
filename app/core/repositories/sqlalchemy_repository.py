@@ -451,7 +451,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 logger.error(
                     f"ошибка обновления записей в таблице {model.__tablename__}. {e}"
                 )
-                raise BulkUpdateError(message=str(e)) from e
+                raise e  # BulkUpdateError(message=str(e)) from e
         return {
             "total_records": total_items,
             "updated": total_updated,
