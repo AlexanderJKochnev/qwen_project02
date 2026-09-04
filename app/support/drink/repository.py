@@ -1,7 +1,7 @@
 # app/support/drink/repository.py
 from typing import List, Optional, Type
 from loguru import logger
-from sqlalchemy import func, select, or_
+from sqlalchemy import Column, func, select, or_
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, joinedload, load_only
@@ -207,6 +207,45 @@ class DrinkRepository(Repository):
             raise AppBaseException(
                 message=f"core.repository.error: {str(e)}", status_code=404
             )
+
+    @classmethod
+    def get_filter(cls, data: dict) -> List:
+        """
+        создание фильтра по составным индексам для Drink
+        override core method
+        СОГЛАШЕНИЕ: индекс составной функционаьный состоит из
+        "title",
+        "subtitle",
+        "producer_id",
+        "site_id",
+        "parcel_id",
+        "lwin",
+        "anno",
+        "display_name",
+        """
+        filter: list = []
+        # 0.0. список полей входящих в уникальный индекс
+        unique_fields = (
+            "title",
+            "subtitle",
+            "producer_id",
+            "site_id",
+            "parcel_id",
+            "lwin",
+            "anno",
+            "display_name",
+        )
+        # 0.1. поиск имени простого поля из составного индекса
+        for field_name in unique_fields:
+            field: Column = getattr(cls.model, field_name)
+            value = data.get(field_name, None)
+            if value is None:
+                filter.append(field.is_(None))
+            else:
+                filter.append(field == value)
+        # 0.2. создание фильтра по фунциональному индексу
+        # Этого пока нет но нужно добавить для тестовых полей - структуру см в core
+        return filter
 
 
 def get_drink_search_expression(cls):

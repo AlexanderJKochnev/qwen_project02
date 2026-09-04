@@ -64,6 +64,7 @@ class ApiRouter(ItemRouter):
         self.setup_route_custom("/extend_image", self.extend_image_by_id, "POST")
         self.setup_route_adv("get_one")
         return
+        """
         self.router.add_api_route(
             "", self.get, methods=["GET"], openapi_extra={"x-request-schema": None}
         )
@@ -124,6 +125,7 @@ class ApiRouter(ItemRouter):
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        """
 
     async def get_api(
         self, request: Request, id: int, session: AsyncSession = Depends(get_db)

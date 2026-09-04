@@ -433,6 +433,7 @@ class SetArrayService:
         """
         получает Create
         возвращает соотвествующий instance и словать с array set
+        ИЗ ИСХОДНЫХ ДАННЫХ
         """
         data_dict = data.model_dump()
         filter: dict = cls.__filter__(data_dict)
@@ -448,14 +449,15 @@ class SetArrayService:
         data: Update pydantic model
         """
         instance, validated_array = await cls.__preparation__(session, data)
-        if not instance:
-            response: ModelType = await cls.repository.create(
+        if not instance:  # запись не существует. добавлем
+            response: Type[ModelType] = await cls.repository.create(
                 cls.model(**data.model_dump()), session
             )
             result = inst_dict(response)
-        else:
-            current_dict: dict = inst_dict(instance)
-            for key, val in validated_array.items():
+        else:  # запись существует. обновляем
+            id = instance.id
+            current_dict: dict = inst_dict(instance)  # преобразует instance в словарь
+            for key, val in validated_array.items():  # перебор
                 x = set(current_dict.get(key, []))
                 x.update(val)
                 validated_array[key] = x

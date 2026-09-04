@@ -47,7 +47,7 @@ from app.core.types import ModelType
 
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import get_field_list, get_sql_search
-from app.core.utils.pydantic_utils import get_repo, inst_dict
+from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
 
@@ -172,7 +172,7 @@ class Repository(Background, metaclass=RepositoryMeta):
     @classmethod
     def get_filter(cls, data: dict) -> List:
         """
-        создание фильтра по составным и фуекциональным индексам
+        создание фильтра по составным и функциональным индексам
         СОГЛАШЕНИЕ: индекс составной функционаьный состоит из
         1. Опционально - поля
         2. функции func.public.immutable_unaccent(func.lower(text("name"))) по полю 'name'
@@ -180,22 +180,16 @@ class Repository(Background, metaclass=RepositoryMeta):
         filter: list = []
         # 0.1. поиск имени простого поля из составного индекса
         if fk_field_name := getattr(cls.model, "__composite_fk_field__", None):
-            logger.critical(f"{fk_field_name=}")
             field: Column = getattr(cls.model, fk_field_name)
-            logger.warning(f"1. {field=}")
             value = data.get(fk_field_name, None)
-            logger.warning(f"2. {value=}")
             if value is None:
                 filter.append(field.is_(None))
             else:
                 filter.append(field == value)
-            logger.warning(f"3. {filter=}")
         # 0.2. создание фильтра по фунциональному индексу
         field: Column = getattr(cls.model, "name", None)
-        logger.warning(f"4. {field=}")
         if field:
             value = data.get("name", None)
-            logger.warning(f"5. {value=}")
             if value is None:
                 filter.append(field.is_(None))
             else:
@@ -203,7 +197,6 @@ class Repository(Background, metaclass=RepositoryMeta):
                     func.public.immutable_unaccent(func.lower(field))
                     == func.public.immutable_unaccent(value.lower())
                 )
-        logger.warning(f"6. {filter=}")
         return filter
 
     @classmethod
@@ -303,7 +296,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         добавляет или находит элемент в базе данных
         """
         # 1. Пытаемся вставить запись. Если конфликт — ничего не делаем.
-        # logger.critical(f"{unique_fields=}")
         index_elements = cls.get_conflict_targets_from_model("uq_")
         stmt = (
             pg_insert(cls.model)
@@ -315,54 +307,17 @@ class Repository(Background, metaclass=RepositoryMeta):
         # result = await session.execute(stmt)
         # response = result.scalar_one_or_none()
         response = await cls.get_one_or_none(stmt, session)
-        logger.warning(f"{response=}")
         if response is not None:  # запись добавлена
             id = response.id
             # добавляем дефолтное значение name = None в child таблицу
             await cls.get_related_model_instances(id, session)
             return response, True
         # 2. Если result — None, значит произошел конфликт.
-        logger.warning("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+        # 2.1. Ищем конфликтующую запись и возвращаем ее
         filter: list = cls.get_filter(data)
-
-        logger.warning(f"{filter}")
         smtp = select(cls.model).where(*filter)
         response = await cls.get_one_or_none(smtp, session)
         return response, False
-
-        for idx_element in index_elements:
-            # Если элемент индекса — это прямая колонка таблицы
-            logger.warning(f"{idx_element=}, {dir(idx_element)=}")
-            if idx_element.name in data:
-                val = data[idx_element.name]
-                select_stmt = select_stmt.where(idx_element == val)
-            # Если элемент индекса — это выражение/функция (например, immutable_unaccent(lower(name)))
-            else:
-                # Находим, какие колонки участвуют внутри этой функции
-                # (в вашем случае это name)
-                logger.warning(f"{idx_element=}, {idx_element.c=}")
-                for column in idx_element.c:
-                    logger(f"          {column=}")
-                    if column.name in data:
-                        val = data[column.name]
-                        # Подменяем саму колонку внутри выражения пришедшим значением
-                        # и сравниваем оригинальное выражение из индекса с вычисленным значением
-                        bound_expr = idx_element.bindparams(**{column.name: val})
-                        select_stmt = select_stmt.where(idx_element == bound_expr)
-
-            # 6. Получаем существующую запись из БД
-        existing_result = await session.execute(select_stmt)
-        existing_instance = existing_result.scalar_one_instance()
-
-        return existing_instance, False
-
-        select_stmt = select(cls.model)
-        for field in unique_fields:
-            select_stmt = select_stmt.where(getattr(cls.model, field) == data[field])
-
-        response = await session.execute(select_stmt)
-        existing_obj = response.scalars().first()
-        return existing_obj, False
 
     @classmethod
     async def bulk_create(cls, data: List[Dict], session: AsyncSession) -> dict:
@@ -445,7 +400,7 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise BulkUpdateError(message=str(e)) from e
 
     @classmethod
-    async def patch(
+    async def patch_old(
         cls, obj: Type[ModelType], data: Dict[str, Any], session: AsyncSession
     ) -> Union[ModelType, dict, None]:
         """
@@ -457,8 +412,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         try:
             # 0. obj -> dict
-            logger.warning(f"{type(data)=}")
-            logger.warning(f"{data=}")
             record_id = obj.id
             obj_dict = obj.to_dict()
             # 1. отфильтровать только изменения
@@ -469,7 +422,6 @@ class Repository(Background, metaclass=RepositoryMeta):
             }
             if not updated_data:
                 raise HTTPException(status_code=500, detail="No change found")
-            logger.warning(f"{updated_data=}")
             query = (
                 update(cls.model)
                 .where(cls.model.id == record_id)
@@ -484,6 +436,52 @@ class Repository(Background, metaclass=RepositoryMeta):
         except Exception as e:
             logger.error(f"repository.path error. {e}")
             raise AppBaseException(message=str(e), status_code=405)
+
+    @classmethod
+    async def patch(
+        cls, id: int, update_data: Dict[str, Any], session: AsyncSession
+    ) -> bool:
+        """
+        обновление записи:
+        обновляет только те поля и значения, которые пришли
+        если нужно обнулить - прислать явно field: None
+        data гарантированно должна содержать только существующие поля (валидировать на сервисном уровне или
+        получить из гарантированных источников)
+        """
+        if not update_data:
+            # если ничего не пришло значит так надо
+            return True
+        stmt = (
+            update(cls.model)
+            .where(cls.model.id == id)
+            .values(**update_data)
+            .returning(cls.model.id)
+        )
+        try:
+            # response = await session.execute(stmt)
+            result = cls.get_one_or_none(stmt)
+            if not result:
+                await session.rollback()
+                raise HTTPException(
+                    status_code=404, detail="записи с {id=} не существует"
+                )
+            logger.warning(f"{update_data=}")
+            await session.rollback()
+            # await session.commit()
+            return True
+        except IntegrityError as e:
+            # Важно! Откатываем транзакцию, так как база данных заблокирует сессию после ошибки
+            await session.rollback()
+
+            # Проверяем, что ошибка вызвана именно нарушением уникальности (Unique Violation)
+            # Код ошибки в PostgreSQL для unique_violation всегда '23505'
+            if e.orig and getattr(e.orig, "pgcode", None) == "23505":
+                logger.error(
+                    f"Ошибка: Такие данные уже существуют в базе. Детали: {e.orig}"
+                )
+                return False
+            # Если это другая ошибка целостности (например, ForeignKey), пробрасываем её дальше
+            raise e
 
     @classmethod
     async def delete(cls, obj: Type[ModelType], session: AsyncSession) -> bool:
@@ -521,8 +519,6 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         get one record by id
         """
-        # mtmfileds = cls.get_many_to_many_fields(cls.model)
-        # logger.warning(f'{mtmfileds=}')
         model = cls.model
         stmt = cls.get_query().where(model.id == id)
         return await cls.get_one_or_none(stmt, session)
@@ -668,7 +664,9 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise AppBaseException(message=str(e), status_code=404)
 
     @classmethod
-    async def get_by_field_v2(cls, filter: dict, session: AsyncSession) -> ModelType:
+    async def get_by_field_v2(
+        cls, filter: dict, session: AsyncSession
+    ) -> Type[ModelType]:
         """
         поиск единственного значения по уникальному полю/полям
         на входе {'field_name': value, ...}
@@ -676,7 +674,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         """
         model = cls.model
         stmt = cls.get_query().filter_by(**filter)
-        result: ModelType = await session.scalar(stmt)
+        result: Type[ModelType] = await session.scalar(stmt)
         return result
 
     @classmethod

@@ -14,6 +14,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_active_user_or_internal, get_current_api_user
@@ -124,12 +125,7 @@ class BaseRouter:
             "get_full": ("/full", self.get_full, ["GET"], None),
             "list_view": ("/list_view", self.get_list_view_page, ["GET"], None),
             "get_one": ("/{id}", self.get_one, ["GET"], None),
-            "update_or_create": (
-                "",
-                self.update_or_create,
-                ["PATCH"],
-                self.update_schema.__name__,
-            ),
+            # "update_or_create": ("", self.update_or_create, ["PATCH"], self.update_schema.__name__,),
             "patch": ("/{id}", self.patch, ["PATCH"], None),
             "delete": ("/{id}", self.delete, ["DELETE"], None),
         }
@@ -297,6 +293,7 @@ class BaseRouter:
         session: AsyncSession = Depends(get_db),
     ) -> TReadSchema:
         """
+        ДЕАКТИВИРОВАН - ПОКА НЕ ПОНЯТНО ЗАЧЕМ ОН НУЖЕН
         обновление / добавление одной записи ? пока нигде не используется
         input_valudation_chema <>CreateRelation
         response_model <>ReadRelation
@@ -324,12 +321,15 @@ class BaseRouter:
         """
         Изменение одной записи по id
         input_valudation_chema dict
-        валидация входных данных произойдет уже в репозитории - все что не подходит будет отброшено
-        response_model Read
+        валидация входных данных произойдет уже в service layer  - все что не подходит будет отброшено
+        возвращает словарь {'result': True, 'detail': 'описание ошибки'}
         для обнуления использовать null
         """
-        print(data)
-        result = await self.service.patch(id, data, background_tasks, session)
+        data_validated: BaseModel = self.update_schema.model_validate(data)
+        data_dict: dict = data_validated.model_dump(exclude_unset=True)
+        result: dict = await self.service.patch(
+            id, data_dict, background_tasks, session
+        )
         return orresponse(result)
 
     # @logger.catch(reraise=True)

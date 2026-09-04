@@ -470,7 +470,7 @@ class TranslateHelperRouter(BaseRouter):
     ):
         """
         проверка - есть отсутствует запись, то создает
-        если есть то дополняет translate варинатами
+        если есть то дополняет translate вариантами
         data: Update pydantic model
         """
         tmp = set(translate[0].split(","))

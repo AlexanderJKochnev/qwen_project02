@@ -261,6 +261,8 @@ class Service(metaclass=ServiceMeta):
         **kwargs,
     ) -> Tuple[Dict, bool]:
         """
+        ДЕАКТИВИРОВАН - ПОКА НЕ НУЖЕН
+        ЕСЛИ АКТИВИРОВАТЬ - ПРОВЕРИТЬ КОД - НЕ СООТВЕСТВУЕТ repository
         находит и обновляет запись или создает если ее нет.
         этим методом нельзя обновить ключевые поля - используй path + id
         """
@@ -400,7 +402,7 @@ class Service(metaclass=ServiceMeta):
     async def patch(
         cls,
         id: Union[int, Any],
-        data_dict: dict | BaseModel,
+        data_dict: dict,  # строго dict валидированный!
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> Dict:
@@ -408,22 +410,17 @@ class Service(metaclass=ServiceMeta):
         Редактирование записи по ID или instance
         Возвращает dict с результатом операции
         """
-        if not isinstance(data_dict, dict):
-            data_dict = data_dict.model_dump(exclude_unset=True)
-        if isinstance(id, int):
-            # Получаем существующую запись
-            existing_item: Type[ModelType] = await cls.repository.get_by_id(id, session)
-        else:
-            # вместо id передан instance
-            existing_item: ModelType = id
-            id = existing_item.id
-        # logger.warning(f'{existing_item.to_dict_fast().keys()=}')
-        # logger.warning(f'{existing_item.to_dict().keys()=}')
-        # Выполняем обновление
-        result = await cls.repository.patch(existing_item, data_dict, session)
-        await cls.pre_run_background_task(id, background_tasks)
-        result["data"] = inst_dict(result.get("data"))
-        return result
+        try:
+            # Выполняем обновление
+            result: bool = await cls.repository.patch(id, data_dict, session)
+            # запускаем обновление связанных записей и индексов в background
+            await cls.pre_run_background_task(id, background_tasks)
+            return {
+                "result": result,
+            }
+        except Exception as e:
+            logger.error(f"ошибка обновления записи. {str(e)}")
+            raise e
 
     @classmethod
     async def delete(

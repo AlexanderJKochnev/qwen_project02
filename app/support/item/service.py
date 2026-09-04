@@ -297,7 +297,7 @@ class ItemService(
             raise HTTPException(
                 status_code=404, detail=f"Item records with {item_id=} not found"
             )
-        result = await cls.repository.patch(item_instance, item_dict, session)
+        result = await cls.repository.patch(item_id, item_dict, session)
         await cls.pre_run_background_task(drink_id, background_tasks)
         return result
 

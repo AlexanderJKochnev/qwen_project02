@@ -370,46 +370,7 @@ class Drink(
     age: Mapped[str_null_true]
     sparkling: Mapped[boolnone]
     ch_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
-    """
-    # обратная связь
-    items = relationship("Item", back_populates=single_name,
-                         cascade=cascade,
-                         lazy=lazy)
-    """
-    """
-    food_associations: Mapped[List["DrinkFood"]] = relationship(
-        back_populates=single_name,
-        cascade="all, delete-orphan",
-        lazy="selectin"
-    )
-    """
-    # 2. Прямая связь Many-to-Many
-    """
-    varietal_associations = relationship(
-        "DrinkVarietal",
-        back_populates=single_name,
-        cascade="all, delete-orphan",
-        # overlaps="varietals"
-        lazy="selectin"
-    )
-    """
-    """
-    varietals = relationship("Varietal",
-                             secondary="drink_varietal_associations",
-                             back_populates="drinks",
-                             lazy="selectin", viewonly=False, overlaps="varietal_associations,drink")
-    """
-    """
-    tastingnote_associations: Mapped[List["DrinkTastingNote"]] = relationship(
-        back_populates="drink", cascade="all, delete-orphan", lazy="selectin"
-    )
-    baseingredient_associations: Mapped[List["DrinkBaseIngredient"]] = relationship(
-        back_populates="drink", cascade="all, delete-orphan", lazy="selectin"
-    )
-    """
-    # subcategory_id: Mapped[int] = mapped_column(ForeignKey("subcategories.id"), nullable = False, index = True)
-    # subcategory: Mapped["Subcategory"] = relationship(back_populates = "drinks")
-    # Важно: viewonly=False — позволяет SQLAlchemy корректно обновлять связь через .foods
+
     __table_args__ = (
         CheckConstraint("alc >= 0 AND alc <= 100.00", name="alc_range_check"),
         CheckConstraint(
