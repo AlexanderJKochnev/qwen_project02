@@ -433,8 +433,10 @@ class Repository(Background, metaclass=RepositoryMeta):
             # 2. Собираем динамический словарь для .values()
             # Исключаем 'id', так как он идет в .where(), а не в .values()
             update_values = {
-                key: bindparam(key) for key in sample_item.keys() if key != "id"
-            }
+                    getattr(model, key): bindparam(key)
+                    for key in sample_item.keys()
+                    if key != 'id'
+                    }
             # 3. Формируем стейтмент
             stmt = (
                 update(model)
