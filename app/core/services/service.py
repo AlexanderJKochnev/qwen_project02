@@ -414,7 +414,8 @@ class Service(metaclass=ServiceMeta):
             # Выполняем обновление
             result: bool = await cls.repository.patch(id, data_dict, session)
             # запускаем обновление связанных записей и индексов в background
-            await cls.pre_run_background_task(id, background_tasks)
+            if result:
+                await cls.pre_run_background_task(id, background_tasks)
             return {
                 "result": result,
             }

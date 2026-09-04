@@ -5,14 +5,13 @@
 
 import re
 from abc import ABCMeta
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
 from sqlalchemy import (
-    and_,
-    Column,
+    and_, bindparam, Column,
     delete,
     desc,
     func,
@@ -189,7 +188,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # 0.2. создание фильтра по фунциональному индексу
         field: Column = getattr(cls.model, "name", None)
         if field:
-            value = data.get("name", None)
+            value: str | None = data.get("name", None)
             if value is None:
                 filter.append(field.is_(None))
             else:
@@ -352,8 +351,45 @@ class Repository(Background, metaclass=RepositoryMeta):
                 for row in chunk:
                     row["updated_at"] = datetime.now()
                     row["created_at"] = datetime.now()
-                    result = await session.execute(insert(model, chunk))
+                    result = await session.execute(insert(model), chunk)
                     total_updated += chunk_size
+            await session.commit()
+            return {
+                "total_records": total_items,
+                "updated": total_updated,
+                "result": total_items == total_updated,
+            }
+        except Exception as e:
+            raise BulkUpdateError(message=str(e)) from e
+
+    @classmethod
+    async def bulk_update_old(cls, updates: List[Dict], session: AsyncSession) -> dict:
+        """
+        массовое обновление записей ORM
+        updates:  список словарей поле: значение, обязательно должен содержать id
+        model: обновляемая модель
+        return: bool
+        """
+        try:
+            chunk_size = cls.chunk
+            model = cls.model
+            if not updates:
+                logger.info("there is nothing to update")
+                return {
+                    "total_records": 0,
+                    "updated": 0,
+                    "result": True,
+                }
+            total_items: int = len(updates)  # кол-во записей для обновления
+            total_updated: int = 0
+            for i in range(0, total_items, chunk_size):
+                chunk: List[dict] = updates[i : i + chunk_size]
+
+                for row in chunk:
+                    row["updated_at"] = datetime.now()
+                    result = await session.execute(update(model), chunk)
+                    row_count = result.rowcount
+                    total_updated += row_count
             await session.commit()
             return {
                 "total_records": total_items,
@@ -383,14 +419,36 @@ class Repository(Background, metaclass=RepositoryMeta):
                 }
             total_items: int = len(updates)  # кол-во записей для обновления
             total_updated: int = 0
+            # нарезаем список записей дл обновления на  чанки что бы не повесить систему
+            current_datetime = datetime.now(timezone.utc)
+            # список полей исходных данных
+            sample_item = update[0]
+            
             for i in range(0, total_items, chunk_size):
                 chunk: List[dict] = updates[i : i + chunk_size]
+                actual_len = len(chunk)
+                # обновляем update_at
                 for row in chunk:
-                    row["updated_at"] = datetime.now()
-                    result = await session.execute(update(model, chunk))
-                    row_count = result.rowcount
-                    total_updated += row_count
-            await session.commit()
+                    row["updated_at"] = current_datetime
+                # 2. Собираем динамический словарь для .values()
+                # Исключаем 'id', так как он идет в .where(), а не в .values()
+                update_values = {
+                    key: bindparam(key) for key in sample_item.keys() if key != "id"
+                }
+                # 3. Формируем стейтмент
+                stmt = (
+                        update(model)
+                        .where(model.id == bindparam('id'))  # 'id' всегда идентифицирует строку
+                        .values(update_values)               # Передаем динамический словарь
+                )
+                try:
+                    await session.execute(stmt, chunk)
+                    await session.commit()
+                    total_updated += actual_len
+                except Exception as e:
+                    await session.rollback()
+                    logger.error(f'ошибка обновления записей в таблице {model.__tablename__}. {e}')
+
             return {
                 "total_records": total_items,
                 "updated": total_updated,

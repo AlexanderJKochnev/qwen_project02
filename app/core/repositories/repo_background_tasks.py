@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from loguru import logger
 from sqlalchemy import select, update
@@ -168,7 +168,7 @@ class Background:
             drinks: Dict[Any, dict] = await cls._load_drinks_batch(session, chunk)
             # {drink_id: drink_dict}
             # Обрабатываем чанк
-            chunk_updates = await cls._process_chunk(chunk, drinks, skip_keys)
+            chunk_updates: list = cls._process_chunk(chunk, drinks, skip_keys)
 
             # Сохраняем результаты
             if chunk_updates:
@@ -227,12 +227,11 @@ class Background:
         return drinks
 
     @classmethod
-    async def _process_chunk(
-        cls, chunk: list, drinks: dict, skip_keys: set
-    ) -> tuple[list, dict]:
+    def _process_chunk(cls, chunk: list, drinks: dict, skip_keys: set) -> List[dict]:
         """
         Обрабатывает чанк пар
         skip_keys: список полей не участвующих в индексе
+        результат [{'id': item_id, 'search_content': 'bla bla bla'}, ...]
         """
         updates = []
 
