@@ -423,7 +423,7 @@ class Repository(Background, metaclass=RepositoryMeta):
         # нарезаем список записей дл обновления на  чанки что бы не повесить систему
         current_datetime = datetime.now(timezone.utc)
         # список полей исходных данных
-        sample_item = update[0]
+        sample_item = updates[0]
         for i in range(0, total_items, chunk_size):
             chunk: List[dict] = updates[i : i + chunk_size]
             actual_len = len(chunk)
