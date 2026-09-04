@@ -440,6 +440,7 @@ class Repository(Background, metaclass=RepositoryMeta):
                 update(model)
                 .where(model.id == bindparam("id"))  # 'id' всегда идентифицирует строку
                 .values(update_values)  # Передаем динамический словарь
+                .execution_options(synchronize_session=False)
             )
             try:
                 await session.execute(stmt, chunk)
