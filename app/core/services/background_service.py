@@ -189,7 +189,7 @@ class BackgroundService:
             )
             # Обрабатываем чанк
             chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
-            logger.warning(f'{chunk_updates[0:3]}')
+            logger.warning(f"{chunk_updates[0:3]}")
             # Сохраняем результаты
             if chunk_updates:
                 await item_repository.bulk_update(
