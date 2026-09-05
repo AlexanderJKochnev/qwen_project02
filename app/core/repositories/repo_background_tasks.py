@@ -28,8 +28,8 @@ from app.core.utils.reindexation import (
 )
 from app.dependencies import get_clickhouse_repository_factory
 from app.service_registry import get_repo
-from app.support import Drink, Item
-
+from app.support.drink.model import Drink
+from app.support.item.model import Item
 
 class Background:
     """
