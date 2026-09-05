@@ -85,7 +85,9 @@ class Background:
         cls.item_model: ModelType = get_model_by_name(
             "Item"
         )  # Item  # item_repository.model
-        cls.drink_model: ModelType = get_model_by_name("Drink")  # drink_repository.model
+        cls.drink_model: ModelType = get_model_by_name(
+            "Drink"
+        )  # drink_repository.model
         cls.item_repository = get_repo(cls.item_model.__name__)  # ItemRepository
         cls.drink_repository = get_repo(cls.drink_model.__name__)  # DrinkRepository
         cls.ch_repo = await cls.prepare_ch_repo(request, cls.item_model)
