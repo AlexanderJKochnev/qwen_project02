@@ -4,6 +4,7 @@ from typing import Dict, List, Tuple
 from fastapi import BackgroundTasks
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.auth.models import User
 from app.auth.repository import UserRepository
@@ -43,6 +44,7 @@ class UserService(Service):
     @classmethod
     async def patch(
         cls,
+        request: Request,
         id: int,
         data: UserUpdate,
         background_tasks: BackgroundTasks,
@@ -51,7 +53,7 @@ class UserService(Service):
         data_dict = data.model_dump(exclude_unset=True)
         verified_data = UserInDB(**data_dict)
         result = await super().patch(
-            id, verified_data.model_dump(), background_tasks, session
+            id, request, verified_data.model_dump(), background_tasks, session
         )
         return result
 

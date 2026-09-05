@@ -1,6 +1,8 @@
 # app/support/warehouse/auth.py
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends
+from starlette.requests import Request
+
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.warehouse.model import Warehouse
@@ -34,9 +36,14 @@ class WarehouseRouter(BaseRouter):
         return await super().create(data, session)
 
     async def patch(
-        self, id: int, data: WarehouseUpdate, session: AsyncSession = Depends(get_db)
-    ) -> WarehouseCreateResponseSchema:
-        return await super().patch(id, data, session)
+        self,
+        request: Request,
+        id: int,
+        data: WarehouseUpdate,
+        session: AsyncSession = Depends(get_db),
+    ) -> dict:
+        data_dict = data.model_dump(exclude_unset=True)
+        return await super().patch(request, id, data, session)
 
     async def create_relation(
         self, data: WarehouseCreateRelation, session: AsyncSession = Depends(get_db)

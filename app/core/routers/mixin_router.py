@@ -97,15 +97,17 @@ class ArrayRouter:
 
     async def get_array_by_id(
         self,
+        request: Request,
         id: int = Path(..., description="id записи"),
         session: AsyncSession = Depends(get_db),
     ) -> Dict[str, Any]:
         service: ArrayService = self.service
         arrayName = self.arrayName
-        return await service.get_array_by_id(id, arrayName, session)
+        return await service.get_array_by_id(request, id, arrayName, session)
 
     async def add_to_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         datas: str = Query(..., description='новые записи, разделенные "; "'),
         session: AsyncSession = Depends(get_db),
@@ -117,20 +119,22 @@ class ArrayRouter:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.add_to_array(id, new_elements, arrayName, session)
+        return await service.add_to_array(request, id, new_elements, arrayName, session)
 
     async def clear_array_by_id(
         self,
+        request: Request,
         id: int = Path(..., description="id записи"),
         session: AsyncSession = Depends(get_db),
     ) -> Dict[str, Any]:
         """удалениие элемента списка по индексу начиная с 0"""
         service: ArrayService = self.service
         arrayName = self.arrayName
-        return await service.clear_array_by_id(id, arrayName, session)
+        return await service.clear_array_by_id(request, id, arrayName, session)
 
     async def add_first_to_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         datas: str = Query(..., description='новые записи, разделенные "; "'),
         session: AsyncSession = Depends(get_db),
@@ -142,12 +146,15 @@ class ArrayRouter:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.add_first_to_array(id, new_elements, arrayName, session)
+        return await service.add_first_to_array(
+            request, id, new_elements, arrayName, session
+        )
 
     # --- ДОБАВЛЕННЫЕ МЕТОДЫ (добавьте в конец класса ArrayRouter) ---
 
     async def replace_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         datas: str = Query(
             ..., description='новые записи для полной замены, разделенные "; "'
@@ -161,10 +168,13 @@ class ArrayRouter:
             new_elements = [d.strip() for d in datas.split(";")]
         else:
             new_elements = []
-        return await service.replace_array(id, new_elements, arrayName, session)
+        return await service.replace_array(
+            request, id, new_elements, arrayName, session
+        )
 
     async def del_by_index_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         pos: int = Query(..., description="индекс удаляемого элемента"),
         block: int = Query(2, description="длина удаляемого блока"),
@@ -173,10 +183,13 @@ class ArrayRouter:
         """Удаление элемента по индексу"""
         service: ArrayService = self.service
         arrayName = self.arrayName
-        return await service.del_by_index_array(id, pos, arrayName, session, block)
+        return await service.del_by_index_array(
+            request, id, pos, arrayName, session, block
+        )
 
     async def swap_by_index_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         pos1: int = Query(..., description="индекс первого элемента"),
         pos2: int = Query(..., description="индекс второго элемента"),
@@ -187,11 +200,12 @@ class ArrayRouter:
         service: ArrayService = self.service
         arrayName = self.arrayName
         return await service.swap_by_index_array(
-            id, pos1, pos2, arrayName, session, block
+            request, id, pos1, pos2, arrayName, session, block
         )
 
     async def replace_by_index_array(
         self,
+        request: Request,
         id: int = Query(..., description="id записи"),
         pos: int = Query(..., description="индекс изменяемого элемента"),
         newdata: str = Query(..., description="новое значение элемента"),
@@ -201,7 +215,7 @@ class ArrayRouter:
         service: ArrayService = self.service
         arrayName = self.arrayName
         return await service.replace_by_index_array(
-            id, pos, newdata, arrayName, session
+            request, id, pos, newdata, arrayName, session
         )
 
 

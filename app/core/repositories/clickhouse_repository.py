@@ -42,7 +42,6 @@ class ClickHouseRepository:
         Args:
             client: ClickHouse async client
             table_name: Имя таблицы (в формате 'database.table' или просто 'table')
-            soft_delete_field: Имя поля для хранения времени мягкого удаления
         """
         self.client = client
         self.table_name = table_name  # таблица для create/update/delete (можно также посмотреть/восстановить
@@ -91,14 +90,9 @@ class ClickHouseRepository:
         finally:
             return result
 
-    async def bulk_insert(self, datas: List[Dict[str, Any]]) -> int:
+    async def bulk_insert(self, datas: List[Dict[str, Any]]):
         """
         Массовая вставка записей.
-
-        Args:
-            records: Список словарей с данными
-        Returns:
-            Количество вставленных записей
         """
         try:
             fields = tuple(datas[-1].keys())
@@ -175,10 +169,6 @@ class ClickHouseRepository:
     ) -> Optional[Dict[str, Any]]:
         """
         Получение записи по ID.
-
-        Args:
-            id_field: Имя поля ID
-            id_value: Значение ID
         """
         events = Table(self.select_table)
         if fields:
@@ -195,7 +185,7 @@ class ClickHouseRepository:
         # q = q.limit(1)
         result = await self.client.query(q.get_sql())
         if result.row_count == 0:
-            return []
+            return {}
         # data: List[dict] = [dict(zip(result.column_names, row)) for row in result.result_rows]
         data: dict = {fid: fid_thumb for fid, fid_thumb in result.result_rows}
         return data
@@ -205,17 +195,10 @@ class ClickHouseRepository:
         order_by: Optional[str] = None,
         limit: int = 30,
         page: int = 1,
-        fields: list = None,
+        fields: Tuple[str, str] | None = None,
     ) -> List[Dict[str, Any]]:
         """
         Получение всех записей с фильтрацией и пагинацией.
-        Args:
-            filters: Словарь фильтров {поле: значение}
-            include_deleted: Включать мягко удаленные записи
-            order_by: Сортировка (например, 'created_at DESC')
-            limit: Лимит записей
-            offset: Смещение
-            fields - возвращаемые поля
         """
         # events = Table(self.table_name)
         events = Table(self.select_table)
@@ -248,11 +231,6 @@ class ClickHouseRepository:
         """
         Получение всех записей с фильтрацией и пагинацией.
         Args:
-            filters: Словарь фильтров {поле: значение}
-            order_by: Сортировка (например, 'created_at DESC')
-            limit: Лимит записей
-            offset: Смещение
-            fields - возвращаемые поля
         """
         # events = Table(self.table_name)
         events = Table(self.select_table)
@@ -283,6 +261,7 @@ class ClickHouseRepository:
     ) -> List[Dict[str, Any]]:
         """
         Search by tag
+        ПЕРЕДЕЛАТЬ !!!
         """
         # Первый аргумент — имя функции в ClickHouse, второй — параметры
         has_token_func = CustomFunction("hasAllTokens", ["field", "token"])
@@ -330,15 +309,15 @@ class ClickHouseRepository:
         """
         if data.get(id_field) is None:
             data[id_field] = id_value
-        if data.get[id_field] != id_value:
+        if data.get(id_field) != id_value:
             # DELETE PREV VERSION
-            table_name = data.get["table"]
+            table_name = data.get("table")
             try:
                 events = Table(self.table_name)
                 # events = Table(self.select_table)
                 q = (
                     Query.into(events)
-                    .columns(events[id_field], events["table"], events[self.deleted_at])
+                    .columns(events[id_field], events["table"], events[self.is_deleted])
                     .insert(id_value, table_name, 1)
                 )
                 _ = await self.client.command(q.get_sql())
@@ -369,26 +348,6 @@ class ClickHouseRepository:
         _ = await self.client.command(q.get_sql())
         return True  # Если нет ошибки - считаем успехом
 
-    async def soft_delete_batch(self, id_field: str, id_values: List[Any]) -> int:
-        """
-        ПЕРЕДЕЛАТЬ
-        Массовое мягкое удаление записей.
-
-        Returns:
-            Количество помеченных на удаление записей
-        """
-        if not id_values:
-            return 0
-
-        query = f"""
-            ALTER TABLE {self.table_name}
-            UPDATE {self.soft_delete_field} = now()
-            WHERE {id_field} IN %(ids)s AND {self.soft_delete_field} IS NULL
-        """
-
-        await self.client.command(query, {"ids": tuple(id_values)})
-        return len(id_values)
-
     # ============================================================
     # ОЧИСТКА (удаление физическое) автоматически через 30 дней
     # ============================================================
@@ -409,7 +368,7 @@ class ClickHouseRepository:
         ]
         return data
 
-    async def run_raw_sql2(self, raw_sql: str) -> Tuple[List[dict], int]:
+    async def run_raw_sql2(self, raw_sql: str) -> Optional[List[dict]]:
         """
         запускаем чистый  RAW SQL только на выборку со сложными условиями
         возвращает
@@ -417,7 +376,7 @@ class ClickHouseRepository:
         """
         result = await self.client.query(raw_sql)
         if result.row_count == 0:
-            return []
+            return None
         data: List[dict] = [
             dict(zip(result.column_names, row)) for row in result.result_rows
         ]

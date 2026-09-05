@@ -22,12 +22,7 @@ from app.core.config.database.db_async import get_db
 from app.core.config.project_config import get_paging, settings
 from app.core.exceptions import exception_to_http
 from app.core.schemas.base import DeleteResponse, PaginatedResponse
-from app.core.schemas.base import (
-    TCreateResponse,
-    TCreateSchema,
-    TReadSchema,
-    TUpdateSchema,
-)
+from app.core.schemas.base import TCreateResponse, TCreateSchema, TReadSchema
 from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchService
@@ -248,7 +243,10 @@ class BaseRouter:
     """
 
     async def create(
-        self, data: TCreateSchema, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: TCreateSchema,
+        session: AsyncSession = Depends(get_db),
     ) -> TReadSchema:
         """
         Создание одной записи без зависимостей
@@ -256,7 +254,7 @@ class BaseRouter:
         response_model <>CreateResponseSchema
         """
         try:
-            obj, created = await self.service.get_or_create(data, session)
+            obj, created = await self.service.get_or_create(request, data, session)
             return orresponse(obj)
         except Exception as e:
             detail = (
@@ -267,7 +265,10 @@ class BaseRouter:
             raise HTTPException(status_code=500, detail=detail)
 
     async def create_relation(
-        self, data: TCreateSchema, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: TCreateSchema,
+        session: AsyncSession = Depends(get_db),
     ) -> TReadSchema:
         """
         Создание одной записи с зависимостями - если в таблице есть зависимости
@@ -277,44 +278,20 @@ class BaseRouter:
         response_model <>ReadRelation
         """
         try:
-            obj = await self.service.create_relation(data, session)
+            obj = await self.service.create_relation(request, data, session)
             if isinstance(obj, tuple):
                 obj, _ = obj
             # return obj
-            response = await self.service.get_by_id(obj.id, session)
+            response = await self.service.get_by_id(request, obj.id, session)
             return orresponse(response)
         except Exception as e:
             raise exception_to_http(e)
 
-    async def update_or_create(
-        self,
-        data: TUpdateSchema,
-        background_tasks: BackgroundTasks,
-        session: AsyncSession = Depends(get_db),
-    ) -> TReadSchema:
-        """
-        ДЕАКТИВИРОВАН - ПОКА НЕ ПОНЯТНО ЗАЧЕМ ОН НУЖЕН
-        обновление / добавление одной записи ? пока нигде не используется
-        input_valudation_chema <>CreateRelation
-        response_model <>ReadRelation
-        """
-        try:
-            obj, created = await self.service.update_or_create(
-                data, background_tasks, session
-            )
-            return orresponse(obj)
-        except Exception as e:
-            detail = (
-                f"ошибка обновления записи {e}, model = {self.model}, "
-                f"create_schema = {self.create_schema}"
-            )
-            print(detail)
-            raise HTTPException(status_code=405, detail=detail)
-
     async def patch(
         self,
+        request: Request,
         id: int,
-        data: dict,
+        data: BaseModel,
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
     ) -> dict:
@@ -328,13 +305,14 @@ class BaseRouter:
         data_validated: BaseModel = self.update_schema.model_validate(data)
         data_dict: dict = data_validated.model_dump(exclude_unset=True)
         result: dict = await self.service.patch(
-            id, data_dict, background_tasks, session
+            request, id, data_dict, background_tasks, session
         )
         return orresponse(result)
 
     # @logger.catch(reraise=True)
     async def delete(
         self,
+        request: Request,
         id: int,
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
@@ -345,7 +323,7 @@ class BaseRouter:
         response_model <>DeleteResponse
         """
         try:
-            await self.service.delete(id, background_tasks, session)
+            await self.service.delete(request, id, background_tasks, session)
             return DeleteResponse(
                 success=True, deleted_count=1, message=f"record with {id=}"
             )
@@ -367,6 +345,7 @@ class BaseRouter:
 
     async def get_by_field(
         self,
+        request: Request,
         field: str = Query(..., description="имя поля"),
         value: Any = Query(..., description="значение поля"),
         session: AsyncSession = Depends(get_db),
@@ -375,7 +354,7 @@ class BaseRouter:
         Получение одной записи по значению поля
         """
         filter = {field: value}
-        response = await self.service.get_by_field(filter, session)
+        response = await self.service.get_by_field(request, filter, session)
         return orresponse(response)
 
     async def get(
@@ -398,7 +377,7 @@ class BaseRouter:
         response_model PaginatedResponse[<>ReadRelation>]
         """
         after_date = back_to_the_future(after_date)
-        response = await self.service.get(after_date, page, page_size, session)
+        response = await self.service.get(request, after_date, page, page_size, session)
         if response is None:
             raise HTTPException(
                 status_code=404, detail=f"Запрашиваемый файл {id} не найден на сервере"
@@ -426,7 +405,7 @@ class BaseRouter:
         """
         try:
             after_date = back_to_the_future(after_date)
-            response = await self.service.get_all(after_date, session)
+            response = await self.service.get_all(request, after_date, session)
             return orresponse(response)
         except Exception as e:
             raise HTTPException(
@@ -435,13 +414,13 @@ class BaseRouter:
             )
 
     async def get_full(
-        self, session: AsyncSession = Depends(get_db), limit: int = 20
+        self, request: Request, session: AsyncSession = Depends(get_db), limit: int = 20
     ) -> List[TReadSchema]:
         """
         то же что и get но без ограничения по дате
         """
         try:
-            response = await self.service.get_full(session, limit)
+            response = await self.service.get_full(request, session, limit)
             return orresponse(response)
         except Exception as e:
             raise HTTPException(
@@ -451,6 +430,7 @@ class BaseRouter:
 
     async def get_full_with_pagination(
         self,
+        request: Request,
         page: int = Query(1, ge=1),
         page_size: int = Query(
             paging.get("def", 20), ge=paging.get("min", 1), le=paging.get("max", 1000)
@@ -461,7 +441,9 @@ class BaseRouter:
         Получение постранично всех записей без ограничения по дате
         """
         # print(f"📥 GET request for {self.model.__name__} from")
-        response = await self.service.get_full_with_pagination(page, page_size, session)
+        response = await self.service.get_full_with_pagination(
+            request, page, page_size, session
+        )
         return orresponse(response)
         # type_checking(response, 'get')
         # result = self.paginated_response(**response)
@@ -526,6 +508,7 @@ class BaseRouter:
 
     async def get_list_view_page(
         self,
+        request: Request,
         lang: str = Query("en", description="язык для вывода данных"),
         search: str = Query(None, description="поисковый запрос"),
         page: int = Query(1, ge=1),
@@ -541,7 +524,7 @@ class BaseRouter:
         response_model PaginatedResponse[<>ReadRelation>]
         """
         response = await self.service.get_list_view_page(
-            search, page, page_size, session, lang
+            request, search, page, page_size, session, lang
         )
         if response is None:
             raise HTTPException(

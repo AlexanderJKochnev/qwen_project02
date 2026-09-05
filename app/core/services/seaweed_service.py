@@ -15,18 +15,15 @@ update
 
 """
 
-from typing import List
+from typing import List, Tuple, Union
 
 import aiohttp
 from aiohttp.client_exceptions import ClientResponseError
-from fastapi import BackgroundTasks, Depends, HTTPException
+from fastapi import Depends, HTTPException
 from loguru import logger  # NOQA: F401
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config.database.db_async import DatabaseManager
 from app.core.config.database.seaweed_async import SeaweedFSManager  # , get_swfs
 from app.core.config.project_config import settings
-from app.core.models.base_model import get_model_by_name
 from app.core.repositories.seaweed_repository import SeaweedRepository
 from app.core.utils.common_utils import jprint  # noqa: F401
 from app.core.utils.hashes import FastImageHasher
@@ -44,7 +41,6 @@ from app.dependencies import (
 )
 
 # from app.core.utils.pydantic_utils import get_repo
-from app.service_registry import get_repo
 
 """
     SeaweedService для прямого общения с SeaweedRepository
@@ -66,7 +62,7 @@ class SeaweedsService:
         self.seaweed_repo = SeaweedRepository
         self.seaweed_fids = settings.IMAGE_FIELD
 
-    async def hash_exists(self, source_hash: int) -> tuple:
+    async def hash_exists(self, source_hash: int) -> tuple | None:
         """
         проверка - существует ли уже изображение если до возвращает fis fid_thumb
         """
@@ -170,14 +166,11 @@ class SeaweedsService:
             res
         ):  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
             fid, fid_thumb, tags = res.values()
+            content_data: bytes | None = None
             if content_include == 1:
-                content_data: bytes = await self.seaweed_repo.get_by_fid(fid, self.fs)
+                content_data = await self.seaweed_repo.get_by_fid(fid, self.fs)
             elif content_include == 2:
-                content_data: bytes = await self.seaweed_repo.get_by_fid(
-                    fid_thumb, self.fs
-                )
-            else:
-                content_data = None
+                content_data = await self.seaweed_repo.get_by_fid(fid_thumb, self.fs)
             return {"tags": tags, "fid": fid, "fid_thumb": fid_thumb}, content_data
         # 2. загруженное изображение новое - обрабатываем
         result = await self.image_processing(content, processor_type)
@@ -217,7 +210,7 @@ class SeaweedsService:
 
     async def create_img_light(
         self, content: bytes, description: str, table: str, content_include: int = 1
-    ) -> dict | tuple:
+    ) -> Tuple[dict, Union[bytes, None]]:
         """
         загрзука готовых png изображений с прозрачным фоном в базу данных:
         1. дедупликация (ищет нет ли уже похожего
@@ -234,14 +227,11 @@ class SeaweedsService:
             res
         ):  # изображение с этим хэшем уже есть - просто возвращаем его без создания нового
             fid, fid_thumb, tags = res.values()
+            content_data: bytes | None = None
             if content_include == 1:
-                content_data: bytes = await self.seaweed_repo.get_by_fid(fid, self.fs)
+                content_data = await self.seaweed_repo.get_by_fid(fid, self.fs)
             elif content_include == 2:
-                content_data: bytes = await self.seaweed_repo.get_by_fid(
-                    fid_thumb, self.fs
-                )
-            else:
-                content_data = None
+                content_data = await self.seaweed_repo.get_by_fid(fid_thumb, self.fs)
             return {"tags": tags, "fid": fid, "fid_thumb": fid_thumb}, content_data
         # 2. загруженное изображение новое - обрабатываем
         thumb_data = await create_thumbnail(content)
@@ -382,6 +372,7 @@ class SeaweedsService:
     async def search_fid_by_tag(self, tag_value: str) -> List[dict]:
         """
         поиск по тэгу. возвращает пару {fid: fid_thumbnail}
+        ПЕРЕДЕЛАТЬ
         """
         # 1. получение fid: fid_thumb
         result: List[dict] = await self.click_repo.exact_search(tag_value)

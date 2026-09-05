@@ -2,6 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends, BackgroundTasks
+from starlette.requests import Request
+
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.country.model import Country
@@ -29,9 +31,10 @@ class CountryRouter(BaseRouter):
 
     async def patch(
         self,
+        request: Request,
         id: int,
         data: dict,
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
     ):
-        return await super().patch(id, data, background_tasks, session)
+        return await super().patch(request, id, data, background_tasks, session)

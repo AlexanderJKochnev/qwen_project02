@@ -2,6 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends
+from starlette.requests import Request
+
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
 from app.support.customer.model import Customer
@@ -32,6 +34,10 @@ class CustomerRouter(BaseRouter):
         return await super().create(data, session)
 
     async def patch(
-        self, id: int, data: CustomerUpdate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        id: int,
+        data: CustomerUpdate,
+        session: AsyncSession = Depends(get_db),
     ) -> CustomerRead:
-        return await super().patch(id, data, session)
+        return await super().patch(request, id, data, session)

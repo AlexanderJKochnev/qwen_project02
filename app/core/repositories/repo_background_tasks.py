@@ -7,12 +7,11 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.project_config import settings
-from app.core.models.base_model import get_model_by_name
-from app.core.repositories.clickhouse_repository import ClickHouseRepository
+from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
 from app.core.repositories.search_repository import SearchCHRepository
-
 # from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.backgound_tasks import background_unique
@@ -20,9 +19,10 @@ from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import content_type_magic, make_meta
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
-from app.core.utils.reindexation import (
-    extract_text_optimized,
-)
+from app.core.utils.reindexation import (extract_text_optimized, )
+from app.dependencies import get_clickhouse_repository_factory
+from app.support.drink.repository import DrinkRepository
+from app.support.item.repository import ItemRepository
 
 
 class Background:
@@ -38,6 +38,12 @@ class Background:
     """
 
     model: ModelType
+    search_repo = SearchCHRepository()
+    item_repository = ItemRepository
+    drink_repository = DrinkRepository
+    item_model: ModelType = item_repository.model
+    drink_model: ModelType = drink_repository.model
+    ch_repo: ClickHouseRepository = None
 
     @classmethod
     def get_item_drink(cls, id: int):
@@ -48,7 +54,13 @@ class Background:
     @classmethod
     @background_unique
     async def run_sync_background(
-        cls, start_model, start_id: int, path_str: str, session_factory, skip_keys: set
+        cls,
+        request: Request,
+        start_model,
+        start_id: int,
+        path_str: str,
+        session_factory,
+        skip_keys: set,
     ):
         """Точка входа для фоновой синхронизации поля search_content
         если start_model = None: полная реиндексация
@@ -61,7 +73,7 @@ class Background:
         else:
             task_name = "full_reindexation"
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
-
+        cls.ch_repo = await cls.prepare_ch_repo(request, cls.item_model)
         async with session_factory() as session:
             try:
                 # Получаем ID пар для обработки.
@@ -75,7 +87,9 @@ class Background:
 
                 logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
                 # Обрабатываем с прогресс-баром
-                updated_count = await cls._process_pairs(session, pairs, skip_keys)
+                updated_count = await cls._process_pairs(
+                    request, session, pairs, skip_keys
+                )
 
                 await session.commit()
                 logger.success(
@@ -105,10 +119,8 @@ class Background:
                 )
             else:
                 logger.warning("full reindexation")
-                ItemModel = cls._get_model("Item")
-                # DrinkModel = cls._get_model('Drink')
-                stmt = select(ItemModel.id, ItemModel.drink_id).where(
-                    ItemModel.drink_id.isnot(None)
+                stmt = select(cls.item_model.id, cls.item_model.drink_id).where(
+                    cls.item_model.drink_id.isnot(None)
                 )
             result = await session.execute(stmt)
             pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
@@ -118,14 +130,6 @@ class Background:
         except Exception as e:
             logger.error(f"Ошибка получения пар: {e}")
             raise
-
-    @staticmethod
-    def _get_model(model_name: str):
-        """Безопасное получение модели"""
-        model = get_model_by_name(model_name)
-        if not model:
-            raise ValueError(f"Модель {model_name} не найдена")
-        return model
 
     @staticmethod
     def _find_relationship(mapper, part_name: str) -> Optional[str]:
@@ -138,7 +142,7 @@ class Background:
 
     @classmethod
     async def _process_pairs(
-        cls, session: AsyncSession, pairs: list, skip_keys: set
+        cls, request: Request, session: AsyncSession, pairs: list, skip_keys: set
     ) -> int:
         """
         _process_pairs
@@ -153,8 +157,7 @@ class Background:
         chunk_size = 1500
         total = len(pairs)
         updated_count = 0
-        ch_repo = SearchCHRepository()
-        model: ModelType = cls._get_model("Item")  #  get_model_by_name("Item")
+
         logger.info(f"🔄 Начало обработки {total} записей")
 
         # Логируем прогресс каждые 5%
@@ -172,12 +175,12 @@ class Background:
 
             # Сохраняем результаты
             if chunk_updates:
-                await cls.bulk_update(chunk_updates, session)
+                await cls.item_repository.bulk_update(chunk_updates, session)
                 # await cls.update_bulk(chunk_updates, session)
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
                 # обновление в clickhouse
-                ch_count = await ch_repo.update_insert(ch_repo, session, ids)
+                ch_count = await cls.search_repo.update_insert(cls.ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
@@ -209,15 +212,12 @@ class Background:
         Загружает Drink данные для чанка пар
         Возвращает словарь {drink_id: drink_dict}
         """
-        from app.support.drink.repository import DrinkRepository
-
-        DrinkModel = cls._get_model("Drink")
+        
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
-        drink_repo = DrinkRepository
-        stmt = drink_repo.get_query()
+        stmt = cls.drink_repository.get_query()
         # Загружаем Drink объекты
-        stmt = stmt.where(DrinkModel.id.in_(drink_ids))
+        stmt = stmt.where(cls.drink_model.id.in_(drink_ids))
         result = await session.execute(stmt)
 
         # Превращаем в словари (unique - только уникальные)
@@ -261,11 +261,9 @@ class Background:
         if not updates:
             return
 
-        ItemModel: ModelType = cls._get_model("Item")
-
         # Получаем все Item одним запросом
         item_ids = [u["id"] for u in updates]
-        stmt = select(ItemModel).where(ItemModel.id.in_(item_ids))
+        stmt = select(cls.item_model).where(cls.item_model.id.in_(item_ids))
         result = await session.execute(stmt)
         items = {item.id: item for item in result.scalars()}
 
@@ -323,6 +321,38 @@ class Background:
                 stack.extend(reversed(current))
 
         return " ".join(parts)
+
+    @classmethod
+    async def prepare_ch_repo(cls, request: Request, model: ModelType):
+        """
+        метод дублирует аналогичный метод из SearchCHService
+        0. получает фабрику
+        1. создает ch_repo
+        2. проверяет и при необходимости создает таблицу для хранения индекса
+        3. возвращает ch_repo
+        """
+        ch_repo_factory: ClickHouseRepositoryFactory = (
+            get_clickhouse_repository_factory(request)
+        )
+        table_name = f"{model.__tablename__}_fuzzy"
+        sql_table: str = f"""
+                                    CREATE TABLE IF NOT EXISTS default.{table_name}
+                                    (
+                                        id UInt64,
+                                        search_content String,
+                                        updated_at DateTime
+                                    )
+                                    ENGINE = ReplacingMergeTree(updated_at)
+                                    ORDER BY id;
+                                """
+        sql_index: str = f"""
+                                    ALTER TABLE default.{table_name}
+                                    ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
+                                   'splitByNonAlpha', preprocessor = lower(search_content));
+                                  """
+        ch_repo = ch_repo_factory.for_table(table_name)
+        create_table = await ch_repo.create_table(sql_table, sql_index)
+        return ch_repo
 
     # another background task
     @classmethod
@@ -450,7 +480,7 @@ class Background:
     @classmethod
     async def hash_exists(
         cls, source_hash: int, click_repo: ClickHouseRepository
-    ) -> tuple:
+    ) -> tuple | None:
         """
         проверка - существует ли уже изображение если до возвращает fis fid_thumb
         """

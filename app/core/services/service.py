@@ -175,6 +175,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def create_bulk(
         cls,
+        request: Request,
         data_list: List[dict],
         session: AsyncSession,
         **kwargs,
@@ -195,7 +196,7 @@ class Service(metaclass=ServiceMeta):
 
     @classmethod
     async def get_or_create(
-        cls, data_dict: Union[BaseModel, dict], session: AsyncSession
+        cls, request: Request, data_dict: Union[BaseModel, dict], session: AsyncSession
     ) -> Tuple[dict, bool]:
         """
         создание или получение записи соотвествующей полученным данным (уникальные поля/соствной индекс)
@@ -210,6 +211,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_or_create1(
         cls,
+        request: Request,
         data_dict: Union[BaseModel, dict],
         session: AsyncSession,
         default: List[str] = None,
@@ -252,45 +254,9 @@ class Service(metaclass=ServiceMeta):
             raise Exception(f"UNKNOWN_ERROR: {str(e)}") from e
 
     @classmethod
-    async def update_or_create(
-        cls,
-        data: BaseModel,
-        background_tasks: BackgroundTasks,
-        session: AsyncSession,
-        default: List[str] = None,
-        **kwargs,
-    ) -> Tuple[Dict, bool]:
-        """
-        ДЕАКТИВИРОВАН - ПОКА НЕ НУЖЕН
-        ЕСЛИ АКТИВИРОВАТЬ - ПРОВЕРИТЬ КОД - НЕ СООТВЕСТВУЕТ repository
-        находит и обновляет запись или создает если ее нет.
-        этим методом нельзя обновить ключевые поля - используй path + id
-        """
-        try:
-            model = cls.model
-            repository = cls.repository
-            data_dict = data.model_dump(exclude_unset=True)
-            instance = await cls.get_instance(data_dict, session, default)
-            # значения ключевых полей для поиска
-            if not instance:
-                # запись не найдена, добавляем
-                obj = model(**data_dict)
-                instance = await repository.create(obj, session)
-                await session.commit()
-                return instance, True
-            # запись найдена, обновляем
-            result = await cls.patch(instance, data, background_tasks, session)
-            if result.get("success"):
-                return inst_dict(result.get("data")), False
-            else:
-                raise HTTPException(status_code=501, detail=f"{result.get('message')}")
-        except Exception as e:
-            logger.error(f"core.service.update_or_create.error {e}")
-            raise Exception(e)
-
-    @classmethod
     async def create_relation(
         cls,
+        request: Request,
         data: BaseModel,
         session: AsyncSession,
         **kwargs,
@@ -311,12 +277,13 @@ class Service(metaclass=ServiceMeta):
             result, _ = await parent_service.get_or_create(parent_data, session)
             data_dict[f"{parent}_id"] = result.id
         # get_or_create
-        result, _ = await cls.get_or_create(data_dict, session)
+        result, _ = await cls.get_or_create(request, data_dict, session)
         return result
 
     @classmethod
     async def get(
         cls,
+        request: Request,
         ater_date: datetime,
         page: int,
         page_size: int,
@@ -333,10 +300,11 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_all(
         cls,
+        request: Request,
         after_date: datetime,
         session: AsyncSession,
         limit: int = 20,
-    ) -> Optional[List[Type[ModelType]]]:
+    ) -> Optional[List[dict]]:
         # Запрос с загрузкой связей -  возвращает список
         items: List[ModelType] = await cls.repository.get_all(
             after_date, session, limit
@@ -348,6 +316,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_full(
         cls,
+        request: Request,
         session: AsyncSession,
         limit: int = 20,
     ) -> Optional[List[dict]]:
@@ -358,6 +327,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_full_with_pagination(
         cls,
+        request: Request,
         page: int,
         page_size: int,
         session: AsyncSession,
@@ -401,6 +371,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def patch(
         cls,
+        request: Request,
         id: Union[int, Any],
         data_dict: dict,  # строго dict валидированный!
         background_tasks: BackgroundTasks,
@@ -415,7 +386,7 @@ class Service(metaclass=ServiceMeta):
             result: bool = await cls.repository.patch(id, data_dict, session)
             # запускаем обновление связанных записей и индексов в background
             if result:
-                await cls.pre_run_background_task(id, background_tasks)
+                await cls.pre_run_background_task(request, id, background_tasks)
             return {
                 "result": result,
             }
@@ -426,6 +397,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def delete(
         cls,
+        request: Request,
         id: int,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
@@ -462,7 +434,7 @@ class Service(metaclass=ServiceMeta):
             items = list_dict(result)
             return make_paginated_response(items, total, page, page_size)
         else:
-            return []
+            return {}
 
     @classmethod
     async def search_all(
@@ -485,6 +457,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_list_view_page(
         cls,
+        request: Request,
         search: str | None,
         page: int,
         page_size: int,
@@ -532,7 +505,7 @@ class Service(metaclass=ServiceMeta):
         lang: str,
         id: int,
         session: AsyncSession,
-    ) -> Optional[ModelType]:
+    ) -> dict:
         """Получение и обработка записи по ID с автоматическим переводом недостающих локализованных полей"""
         detail_fields = settings.DETAIL_VIEW
         obj = await cls.repository.get_by_id(id, session)
@@ -553,13 +526,14 @@ class Service(metaclass=ServiceMeta):
         return res == ParentModel
 
     @classmethod
-    async def reindexation(cls, background_tasks: BackgroundTasks):
+    async def reindexation(cls, request: Request, background_tasks: BackgroundTasks):
         """
         полная переиндексация
         проверить как это работает в рамках исправдения Background repo
         """
         logger.warning("full reindexation")
         await cls.repository.run_sync_background(
+            request,
             start_model=None,
             start_id=None,
             path_str=None,
@@ -572,6 +546,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def pre_run_background_task(
         cls,
+        request: Request,
         id: int,
         background_tasks: BackgroundTasks,
     ):
@@ -587,6 +562,7 @@ class Service(metaclass=ServiceMeta):
         if not path or path.split(".")[-1].capitalize() != "Item":
             return
         await cls.repository.run_sync_background(
+            request,
             start_model=model,
             start_id=id,
             path_str=path,
@@ -604,6 +580,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def clicksearch(
         cls,
+        request: Request,
         search: str,
         mode: str,
         page: int,
@@ -628,6 +605,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_by_field(
         cls,
+        request: Request,
         filter: dict,
         session: AsyncSession,
     ) -> Optional[dict]:
@@ -641,6 +619,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_list_by_field_v2(
         cls,
+        request: Request,
         filter: dict,
         session: AsyncSession,
     ):
@@ -655,6 +634,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_with_filter_simple(
         cls,
+        request: Request,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
         related_model_name: str,
@@ -683,6 +663,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_with_filter_complex(
         cls,
+        request: Request,
         session: AsyncSession,
         related_model_name: str,
         filters: Dict,
@@ -717,6 +698,7 @@ class Service(metaclass=ServiceMeta):
     @classmethod
     async def get_datas(
         cls,
+        request: Request,
         search: str,
         session: AsyncSession,
         **kwargs,
@@ -751,4 +733,4 @@ class Service(metaclass=ServiceMeta):
         это поисковый двигатель: должен быть переопеределен.
         возвращает список ids и total_count
         """
-        return None, 0
+        return Tuple(), 0

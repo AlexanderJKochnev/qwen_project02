@@ -1,10 +1,10 @@
 # app.support.drink.service.py
-from typing import Optional, Tuple, Type
+from typing import Optional, Tuple
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from loguru import logger
-from app.core.repositories.sqlalchemy_repository import Repository
+from starlette.requests import Request
+
 from app.core.services.service import ModelType, Service
 from app.core.utils.alchemy_utils import model_to_dict
 from app.core.utils.common_utils import flatten_dict
@@ -18,7 +18,6 @@ from app.support.drink.schemas import (
     DrinkRead,
     DrinkUpdate,
 )
-from app.support.food.repository import FoodRepository
 from app.support.food.service import FoodService
 from app.support.parcel.model import Parcel, Site
 from app.support.parcel.repository import ParcelRepository, SiteRepository
@@ -35,8 +34,6 @@ from app.support.subcategory.service import SubcategoryService
 from app.support.sweetness.model import Sweetness
 from app.support.sweetness.repository import SweetnessRepository
 from app.support.sweetness.service import SweetnessService
-from app.support.varietal.model import Varietal
-from app.support.varietal.repository import VarietalRepository
 from app.support.varietal.service import VarietalService
 from app.support.vintage.model import Classification, Designation, VintageConfig
 from app.support.vintage.repository import (
@@ -66,10 +63,11 @@ class DrinkService(Service):
     @classmethod
     async def get_dict_by_id(
         cls,
+        request: Request,
         id: int,
         session: AsyncSession,
     ) -> Optional[dict]:
-        result = await super().get_by_id(id, session)
+        result = await super().get_by_id(request, id, session)
         """
         УДАЛИТЬ - проверить и удалить
         """
@@ -90,10 +88,10 @@ class DrinkService(Service):
     @classmethod
     async def create(
         cls,
-        data: DrinkCreate,
+        data: DrinkCreate | dict,
         session: AsyncSession,
         **kwargs,
-    ) -> Tuple[ModelType, bool]:
+    ) -> Tuple[dict, bool]:
         """create & return record"""
         try:
             # remove unset and 'varietals', 'foods' items and back to pydantci schema
@@ -104,15 +102,16 @@ class DrinkService(Service):
                 "foods": [{"id": 5}, ...],
                 "varietals": [{"varietal_id": 4,"percentage": null}, ...]
             """
-            obj = DrinkCreate(**data_dict)
-            drink_instance, created = await cls.get_or_create(obj, session, inst=1)
+            # obj = DrinkCreate(**data_dict)
+            drink_instance, created = await cls.get_or_create(data_dict, session)
 
             if not created:
                 raise Exception(
-                    f"запись '{obj}' существует. Если необходимо обновить ее, "
+                    f"запись существует. Если необходимо обновить ее, "
                     f"воспользуйтесь формой 'Edit'"
                 )
-            drink_id = drink_instance.id
+            drink_id = drink_instance.get("id")
+
             return drink_instance, created
 
             """ foods & varietals  added in create_relations"""
@@ -139,6 +138,7 @@ class DrinkService(Service):
     @classmethod
     async def patch(
         cls,
+        request: Request,
         id: int,
         data: DrinkUpdate,
         background_tasks: BackgroundTasks,
@@ -184,7 +184,7 @@ class DrinkService(Service):
                 raise HTTPException(
                     status_code=502, detail=f"не удалось обновить foods для drink {id=}"
                 )
-        result = await cls.repository.patch(obj, filtered_data_dict, session)
+        result = await cls.repository.patch(id, filtered_data_dict, session)
         # await cls.run_backgound_task(id, background_tasks, True, repository, model, session)
         """ will be return:
             {"success": True, "data": obj}
@@ -195,7 +195,7 @@ class DrinkService(Service):
              "field_info": field_info... !this field is Optional
              }
         """
-        return result
+        return {"result": result}
 
     @classmethod
     async def create_relation(
@@ -231,8 +231,8 @@ class DrinkService(Service):
                     parent_data, parent_repo, parent_model, session
                 )
                 data_dict[f"{parent}_id"] = result.id
-        drink_instance, _ = await cls.get_or_create(data_dict, session)
-        drink_id = drink_instance.id
+        drink, _ = await cls.get_or_create(data_dict, session)
+        drink_id = drink.get("id")
 
         if isinstance(data.food_associations, list):
             food_ids = []
@@ -252,8 +252,8 @@ class DrinkService(Service):
                 item = dvschema.varietal
                 percentage = dvschema.percentage
                 result, _ = await VarietalService.get_or_create(item, session)
-                varietal_percentage[result.id] = percentage
-                varietal_ids.append(result.id)
+                varietal_percentage[result.get("id")] = percentage
+                varietal_ids.append(result.get("id"))
             # 2. set drink_varietal
             await DrinkVarietalRepository.set_drink_varietals(
                 drink_id, varietal_ids, session
@@ -264,5 +264,6 @@ class DrinkService(Service):
                     drink_id, key, val, session
                 )
         await session.flush()
-        await session.refresh(drink_instance)
-        return drink_instance
+        await session.refresh()
+        drink = await DrinkRepository.get_by_id(drink_id, session)
+        return drink

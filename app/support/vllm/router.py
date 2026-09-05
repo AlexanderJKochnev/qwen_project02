@@ -5,6 +5,7 @@ from typing import List, Optional
 # app.suport.ollama.router.py
 from fastapi import BackgroundTasks, Depends, Form, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import DatabaseManager, get_db
 from app.core.enum import Drinkfield, Handbooks, Languages, Preset, Prompts, Writers
@@ -391,12 +392,13 @@ class TranslateRawDataRouter(BaseRouter):
 
     async def patch(
         self,
+            request: Request,
         id: int,
         data: TranslateRawDataUpdate,
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
     ):
-        return await super().patch(id, data, background_tasks, session)
+        return await super().patch(request, id, data, background_tasks, session)
 
     async def create_relation(
         self, data: TranslateRawDataCreate, session: AsyncSession = Depends(get_db)

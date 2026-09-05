@@ -27,7 +27,6 @@ from app.core.utils.alchemy_utils import transform, transform_list_view
 from app.core.utils.backgound_tasks import background
 from app.core.utils.common_utils import (
     flatten_dict_with_localized_fields,
-    jprint,
     localized_field_with_replacement,
 )  # , delta_data
 from app.core.utils.image_utils import get_default_image
@@ -109,7 +108,7 @@ class ItemService(
             logger.error(f"app.support.item.service._level_up_.error: {e}")
 
     @classmethod
-    def add_manytomany_fields(cls, item: dict, lang_prefixes: list) -> dict:
+    def add_manytomany_fields(cls, item: dict, lang_prefixes: list) -> dict | None:
         """
         добавляет food и varietals в api и detail views
         """
@@ -226,7 +225,7 @@ class ItemService(
         data: ItemCreateRelation,
         session: AsyncSession,
         **kwargs,
-    ) -> Type[ModelType]:
+    ) -> Type[ModelType] | dict:
         kwargs["parent"] = "drink"
         kwargs["parent_repo"] = DrinkRepository
         kwargs["parent_model"] = Drink
@@ -245,8 +244,6 @@ class ItemService(
         try:
             data_dict = data.model_dump(exclude_unset=True)
             drink_service = DrinkService
-            jprint(data_dict)
-            logger.critical("1==================")
 
             result, created = await drink_service.create(data_dict, session)
             data_dict["drink_id"] = result.id
@@ -259,11 +256,12 @@ class ItemService(
     @classmethod
     async def update_item_drink(
         cls,
+        request: Request,
         id: int,
         data: ItemUpdatePreact,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
-    ) -> Union[dict, None]:
+    ) -> bool:
         """
         обновление item, включая drink
         """
@@ -280,9 +278,10 @@ class ItemService(
             drink_id = res.scalar()
             data_dict["drink_id"] = drink_id
             # update drink
-            drink = DrinkUpdate(**data_dict)
+            drink = DrinkUpdate.model_validate(data_dict)
+            drink_dict = drink.model_dump(exclude_unset=True)
             result = await drink_service.patch(
-                drink_id, drink, background_tasks, session
+                request, drink_id, drink, background_tasks, session
             )
             if not result.get("success"):
                 raise HTTPException(

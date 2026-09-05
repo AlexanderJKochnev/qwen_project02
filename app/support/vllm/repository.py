@@ -82,9 +82,9 @@ class TranslateHelperRepository(Repository):
 
     @classmethod
     async def patch(
-        cls, obj: ModelType, data: Dict[str, Any], session: AsyncSession
+        cls, id: int, data: Dict[str, Any], session: AsyncSession
     ) -> Union[ModelType, dict, None]:
-        result = await super().patch(obj, data, session)
+        result = await super().patch(id, data, session)
         await cls.refresh_corasick(session)
         return result
 

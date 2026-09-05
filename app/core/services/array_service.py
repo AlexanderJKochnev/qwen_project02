@@ -36,6 +36,7 @@ class ArrayService:
     @classmethod
     async def get_array_by_id(
         cls,
+        request: Request,
         id: int,
         arrayName: str,
         session: AsyncSession,
@@ -47,6 +48,7 @@ class ArrayService:
     @classmethod
     async def get_item_of_array_by_id(
         cls,
+        request: Request,
         id: int,
         arrayName: str,
         session: AsyncSession,
@@ -62,6 +64,7 @@ class ArrayService:
     @classmethod
     async def add_to_array(
         cls,
+        request: Request,
         id: int,
         new_elements: List[str],
         arrayName: str,
@@ -80,6 +83,7 @@ class ArrayService:
     @classmethod
     async def clear_array_by_id(
         cls,
+        request: Request,
         id: int,
         arrayName: str,
         session: AsyncSession,
@@ -91,6 +95,7 @@ class ArrayService:
     @classmethod
     async def add_first_to_array(
         cls,
+        request: Request,
         id: int,
         new_elements: List[str],
         arrayName: str,
@@ -105,6 +110,7 @@ class ArrayService:
     @classmethod
     async def replace_array(
         cls,
+        request: Request,
         id: int,
         new_elements: List[str],
         arrayName: str,
@@ -119,6 +125,7 @@ class ArrayService:
     @classmethod
     async def del_by_index_array(
         cls,
+        request: Request,
         id: int,
         pos: int,
         arrayName: str,
@@ -134,6 +141,7 @@ class ArrayService:
     @classmethod
     async def swap_by_index_array(
         cls,
+        request: Request,
         id: int,
         pos1: int,
         pos2: int,
@@ -150,6 +158,7 @@ class ArrayService:
     @classmethod
     async def replace_by_index_array(
         cls,
+        request: Request,
         id: int,
         pos: int,
         newdata: str,
@@ -183,10 +192,14 @@ class ArrayService:
                 detail=f"{cls.model.__name__} model has no images at all",
             )
         # 1. получение image_id by id
-        image_id = await cls.get_item_of_array_by_id(id, arrayColname, session, pos)
+        image_id = await cls.get_item_of_array_by_id(
+            request, id, arrayColname, session, pos
+        )
         if not image_id:
             # image_id = get_default_image(request, pos)
-            image: bytes = await cls.generate_random_image_by_id(id, session, False)
+            image: bytes = await cls.generate_random_image_by_id(
+                request, id, session, False
+            )
             return image
         # 2. получение image by image_id
         # image = await image_service.get_full_image(image_id)
@@ -240,7 +253,12 @@ class ArrayService:
 
     @classmethod
     async def generate_image_by_id(
-        cls, id: int, font: str, session: AsyncSession, bg_opacity: int = 255
+        cls,
+        request: Request,
+        id: int,
+        font: str,
+        session: AsyncSession,
+        bg_opacity: int = 255,
     ) -> bytes | None:
         """
         генерация рисунка по тексту с адаптивной цветовой палитрой - старый метод
@@ -279,11 +297,16 @@ class ArrayService:
     async def test_generate_by_id(
         cls, request: Request, id: int, font: str, session: AsyncSession
     ) -> bytes:
-        return await cls.generate_image_by_id(id, font, session)
+        return await cls.generate_image_by_id(request, id, font, session)
 
     @classmethod
     async def generate_image_by_id_v2(
-        cls, id: int, font: str, session: AsyncSession, bg_opacity: int = 0
+        cls,
+        request: Request,
+        id: int,
+        font: str,
+        session: AsyncSession,
+        bg_opacity: int = 0,
     ) -> bytes | None:
         """
         генерация рисунка по тексту с адаптивной цветовой палитрой - новый метод
@@ -317,7 +340,7 @@ class ArrayService:
 
     @classmethod
     async def generate_random_image_by_id(
-        cls, id: int, session: AsyncSession, bg_opacity: bool
+        cls, request: Request, id: int, session: AsyncSession, bg_opacity: bool
     ) -> bytes:
         """
         генерация рисунка с рандомными шрифтами и адаптивной цветовой палитрой
@@ -327,12 +350,13 @@ class ArrayService:
         x = len(font_list)
         rx = randint(0, x - 1)
         font = font_list[rx]
-        return await cls.generate_image_by_id_v2(id, font, session, bg_opacity)
+        return await cls.generate_image_by_id_v2(request, id, font, session, bg_opacity)
 
     # методы для совместимости с mongodb/service
     @classmethod
     async def delete_image(
         cls,
+        request: Request,
         image_id: str,
         table: str = "items",
         image_service: SeaweedsService = Depends(),
@@ -344,7 +368,7 @@ class ArrayService:
 
     @classmethod
     async def get_full_image(
-        cls, file_id: str, image_service: SeaweedsService = Depends()
+        cls, request: Request, file_id: str, image_service: SeaweedsService = Depends()
     ) -> bytes:
         """Получить полноразмерное изображение - по fid"""
         image: bytes = await image_service.get_image(file_id)
@@ -352,7 +376,7 @@ class ArrayService:
 
     @classmethod
     async def get_thumbnail(
-        cls, file_id: str, image_service: SeaweedsService = Depends()
+        cls, request: Request, file_id: str, image_service: SeaweedsService = Depends()
     ) -> bytes:
         """Получить thumbnail by fid"""
         image: bytes = await image_service.get_thumb_by_fid(file_id)
@@ -360,7 +384,10 @@ class ArrayService:
 
     @classmethod
     async def get_full_image_by_filename(
-        cls, file_name: str, image_service: SeaweedsService = Depends()
+        cls,
+        request: Request,
+        file_name: str,
+        image_service: SeaweedsService = Depends(),
     ) -> bytes:
         """Получить полноразмерное изображение по имени файла
         в seaweeds вместо имени файла используется tags который состоит из названия напитка
@@ -442,7 +469,9 @@ class SetArrayService:
         return instance, validated_array
 
     @classmethod
-    async def set_add_single(cls, session: AsyncSession, data: BaseModel) -> dict:
+    async def set_add_single(
+        cls, request: Request, session: AsyncSession, data: BaseModel
+    ) -> dict:
         """
         проверка - есть отсутствует запись, то создает
         если есть то дополняет
@@ -461,17 +490,15 @@ class SetArrayService:
                 x = set(current_dict.get(key, []))
                 x.update(val)
                 validated_array[key] = x
-            response: dict = await cls.repository.patch(
+            response: bool = await cls.repository.patch(
                 instance, validated_array, session
             )
-            # response = {"success": True, "data": obj}
-            if not response.get("success"):
-                raise HTTPException(status_code=500, detail="обновление не случилось")
-            result = inst_dict(response.get("data"))
-        return result
+        return {"result": result}
 
     @classmethod
-    async def create(cls, session: AsyncSession, data: BaseModel) -> dict:
+    async def create(
+        cls, request: Request, session: AsyncSession, data: BaseModel
+    ) -> dict:
         """
         создание записи
         """
@@ -481,7 +508,11 @@ class SetArrayService:
 
     @classmethod
     async def set_remove_single(
-        cls, session: AsyncSession, data: BaseModel, clear: bool = True
+        cls,
+        request: Request,
+        session: AsyncSession,
+        data: BaseModel,
+        clear: bool = True,
     ) -> dict:
         """
         удаляет элемент из array set
@@ -500,9 +531,7 @@ class SetArrayService:
                 # array поля пустые - удалить
                 await cls.repository.delete(instance, session)
                 return {"result": "array are empty, record deleted"}
-            response: dict = await cls.repository.patch(
+            response: bool = await cls.repository.patch(
                 instance, validated_array, session
             )
-            if not response.get("success"):
-                raise HTTPException(status_code=500, detail="обновление не случилось")
-        return inst_dict(response.get("data"))
+        return {"result": response}

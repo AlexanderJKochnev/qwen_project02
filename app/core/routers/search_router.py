@@ -71,7 +71,7 @@ class SearchRouter:
         """постраничный поиск со смещением по keyset"""
         service = self.service
         search_result = await service.search_items_keyset(
-            search_str, limit, last_id, session
+            request, search_str, limit, last_id, session
         )
         return search_result
 
@@ -91,7 +91,7 @@ class SearchCHRouter:
 
     router: APIRouter
     model: ModelType
-    service: TService
+    service: SearchCHService
 
     search_field = "search_content"
 
@@ -118,7 +118,7 @@ class SearchCHRouter:
     async def init_insert(
         self,
         request: Request,
-        ch_repo_factory=Depends(get_clickhouse_repository_factory),
+        # ch_repo_factory=Depends(get_clickhouse_repository_factory),
         session: AsyncSession = Depends(get_db),
     ):
         """
@@ -130,7 +130,7 @@ class SearchCHRouter:
 
         """
         model = self.model
-        result = await self.service.init_insert(ch_repo_factory, session)
+        result = await self.service.init_insert(request, session)
         return {"total_count": result}
 
     async def search_fuzzy(

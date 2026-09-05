@@ -101,6 +101,7 @@ class SearchService:
     @classmethod
     async def search_items_keyset(
         cls,
+        request: Request,
         search_str: str,
         limit: int,
         cursor: Optional[int],  # Принимаем last_id от фронтенда
@@ -146,12 +147,17 @@ class SearchCHService:
     repository: SearchRepository | Repository | SearchCHRepository
 
     @classmethod
-    async def prepare_ch_repo(cls, ch_repo_factory: ClickHouseRepositoryFactory):
+    async def prepare_ch_repo(cls, request: Request, model: ModelType):
         """
+        0. получает фабрику
         1. создает ch_repo
         2. проверяет и при необходимости создает таблицу для хранения индекса
+        3. возвращает ch_repo
         """
-        table_name = f"{cls.model.__tablename__}_fuzzy"
+        ch_repo_factory: ClickHouseRepositoryFactory = (
+            get_clickhouse_repository_factory(request)
+        )
+        table_name = f"{model.__tablename__}_fuzzy"
         sql_table: str = f"""
                             CREATE TABLE IF NOT EXISTS default.{table_name}
                             (
@@ -339,7 +345,8 @@ class SearchCHService:
     @classmethod
     async def init_insert(
         cls,
-        ch_repo_factory: ClickHouseRepositoryFactory,
+        request: Request,
+        # ch_repo_factory: ClickHouseRepositoryFactory,
         session: AsyncSession,
     ):
         """
@@ -348,7 +355,7 @@ class SearchCHService:
         search_field = "search_content"
         """
         # создание таблиы в clickhouse
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, cls.model)
         # заполнение таблицы данными
         result = await cls.repository.init_insert(ch_repo, session)
         return result
@@ -366,7 +373,7 @@ class SearchCHService:
         логика:
 
         """
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, cls.model)
         table_name: str = ch_repo.table_name
         # 1. подготовка запроса (нормализация фразы запроса)
         words = cls._prepare_words(search_phrase)
@@ -469,18 +476,17 @@ class SearchCHService:
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
         levenstein: int = 2,  # расстояние левенштейна для оцени схожести 2
-    ) -> Tuple[Tuple[int, ...], int]:
+    ) -> Tuple[Tuple[int, ...], int] | None:
         """
         поиск по инвертированному индексу в clickhouse
         """
         # нормализация search_phrase
         words = cls._prepare_phrase_(search_phrase, levenstein)
         if not words:
-            return []
-        ch_repo_factory = get_clickhouse_repository_factory(request)
+            return None
         raw_sql = cls.__make_raw__(words, limit, offset, levenstein)
-        print(raw_sql)
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(ch_repo_factory)
+        ch_repo_factory = get_clickhouse_repository_factory(request)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, cls.model)
         table_name: str = ch_repo.table_name
         response = await ch_repo.run_raw_sql2(raw_sql)
         # общее кол-во записей удовлетворяющих условию

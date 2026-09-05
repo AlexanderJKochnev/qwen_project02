@@ -385,14 +385,6 @@ class ProptionRouter(BaseRouter):
         )
         return await super().create(data, session)
 
-    async def update_or_create(
-        self,
-        data: ProptionCreate,
-        background_tasks: BackgroundTasks,
-        session: AsyncSession = Depends(get_db),
-    ) -> ProptionRead:
-        return await super().update_or_create(data, background_tasks, session)
-
 
 class WriterRuleRouter(BaseRouter):
     def __init__(self):
