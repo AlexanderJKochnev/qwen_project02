@@ -27,8 +27,6 @@ from app.core.utils.reindexation import (
     extract_text_optimized,
 )
 from app.dependencies import get_clickhouse_repository_factory
-from app.support.drink.repository import DrinkRepository
-from app.support.item.repository import ItemRepository
 
 
 class Background:
@@ -42,6 +40,9 @@ class Background:
                 tokenized_string            Нормализация текста
             _bulk_update_items:     Сохранение результата
     """
+
+    from app.support.drink.repository import DrinkRepository
+    from app.support.item.repository import ItemRepository
 
     model: ModelType
     search_repo = SearchCHRepository()
