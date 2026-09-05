@@ -543,18 +543,6 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             skip_keys=cls.skip_keys,
         )
         return True
-        """
-        await cls.repository.run_sync_background(
-            request,
-            start_model=None,
-            start_id=None,
-            path_str=None,
-            session_factory=DatabaseManager.session_maker,
-            skip_keys=cls.skip_keys,
-            background_tasks=background_tasks,
-        )
-        """
-        return True
 
     @classmethod
     async def pre_run_background_task(
@@ -567,7 +555,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         1. проверяет является ли модель привязанной к items, но не items
         2. если да - отправляет задачу на обновление поля items.search_content items.hashes
         """
-
+        """
         model = cls.model
         if model.__name__ == "Item":
             # нечего индекстировать
@@ -575,14 +563,14 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         path: str = get_search_dependencies(model)  # category.subcategory.drink.item
         if not path or path.split(".")[-1].capitalize() != "Item":
             return
-
+"""
         await cls.item_search_content_sync_background(
             request,
             session_factory=DatabaseManager.session_maker,
             background_tasks=background_tasks,
-            start_model=model,
+            start_model=cls.model,
             start_id=id,
-            path_str=path,
+            # path_str=path,
             skip_keys=cls.skip_keys,
         )
         return True

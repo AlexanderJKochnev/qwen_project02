@@ -269,7 +269,7 @@ class ItemService(
         item_id = id
         drink_service = DrinkService
         if data.drink_action == "create":
-            drink = DrinkCreate(**data_dict)
+            drink = DrinkCreate.model_validate(data_dict)
             result, created = await drink_service.create(drink, session)
             data_dict["drink_id"] = result.id
         else:
@@ -297,7 +297,8 @@ class ItemService(
                 status_code=404, detail=f"Item records with {item_id=} not found"
             )
         result = await cls.repository.patch(item_id, item_dict, session)
-        await cls.pre_run_background_task(drink_id, background_tasks)
+        # await cls.pre_run_background_task(drink_id, background_tasks)
+        await drink_service.pre_run_background_task(drink_id, background_tasks)
         return result
 
     """

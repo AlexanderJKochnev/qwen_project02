@@ -49,7 +49,7 @@ class BackgroundService:
         session,  # Сюда декоратор запишет готовую сессию
         start_model,
         start_id: int,
-        path_str: str,
+        # path_str: str,
         skip_keys: set,
     ):
         """
@@ -65,8 +65,12 @@ class BackgroundService:
         """
         if start_model:
             task_name = f"{start_model.__name__}_{start_id}"
+            path_str = cls.get_path(start_model)
+            if path_str is None:
+                return
         else:
             task_name = "full_reindexation"
+            path_str = None
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
         # 00. объявляем переменные
         search_repo = SearchCHRepository()
@@ -101,16 +105,14 @@ class BackgroundService:
         )
 
     @classmethod
-    def is_items_child(cls, model: ModelType | None) -> bool:
+    def get_path(cls, model: ModelType) -> str:
         """
         0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
         """
-        if model is None:
-            return True
         path: str = get_search_dependencies(model)  # category.subcategory.drink.item
         if not path or path.split(".")[-1].capitalize() != "Item":
-            return True
-        return False
+            return None
+        return path
 
     @classmethod
     async def _get_item_drink_pairs_(
@@ -198,7 +200,7 @@ class BackgroundService:
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
-                ch_count = await search_repo.update_insert(ch_repo, session, ids)
+                # ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
