@@ -84,6 +84,7 @@ from app.support.parser.schemas import (
     RawdataRead,
     RawdataUpdate,
 )
+
 """
 from app.support.category.service import CategoryService
 from app.support.country.service import CountryService
@@ -119,8 +120,8 @@ from app.support.tasting.service import (
     ScaleService,
     TastingNoteService,
 )
-"""
-# from app.support.warehouse.service import WarehouseService
+
+from app.support.warehouse.service import WarehouseService
 from app.support.warehouse.repository import WarehouseRepository
 from app.support.parser.repository import (
     StatusRepository,
@@ -129,7 +130,7 @@ from app.support.parser.repository import (
     ImageRepository,
     RawdataRepository,
 )
-
+"""
 __all__ = [
     CategoryRead,
     CategoryReadRelation,
