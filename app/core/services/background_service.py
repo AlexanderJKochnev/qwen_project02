@@ -196,9 +196,11 @@ class BackgroundService:
                     chunk_updates, session, model=item_model
                 )
                 updated_count += len(chunk_updates)
-                ids = [a for a, b in chunk_updates]
+                # ids = [a for a, b in chunk_updates]
+                ids = [a['id'] for a in chunk_updates]
+                logger.warning((f'{ids[0:3]=}'))
                 # обновление в clickhouse
-                ch_count = await search_repo.update_insert(ch_repo, session, ids)
+                # ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
