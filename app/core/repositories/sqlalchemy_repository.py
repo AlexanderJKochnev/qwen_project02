@@ -426,6 +426,7 @@ class Repository(metaclass=RepositoryMeta):
         total_updated: int = 0
         # нарезаем список записей дл обновления на  чанки что бы не повесить систему
         current_datetime = datetime.now(timezone.utc)
+        id_param = bindparam("_id_where", key="id")
         # список полей исходных данных
         sample_item = updates[0]
         for i in range(0, total_items, chunk_size):
@@ -444,7 +445,8 @@ class Repository(metaclass=RepositoryMeta):
             # 3. Формируем стейтмент
             stmt = (
                 update(model)
-                .where(model.id == bindparam("id"))  # 'id' всегда идентифицирует строку
+                .where(model.id == id_param)
+                # .where(model.id == bindparam("id"))  # 'id' всегда идентифицирует строку
                 .values(update_values)  # Передаем динамический словарь
                 .execution_options(synchronize_session=False)
             )
