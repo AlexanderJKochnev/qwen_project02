@@ -189,7 +189,6 @@ class BackgroundService:
             )
             # Обрабатываем чанк
             chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
-            logger.warning(f"{chunk_updates[0:3]}")
             # Сохраняем результаты
             if chunk_updates:
                 await item_repository.bulk_update(
@@ -197,10 +196,9 @@ class BackgroundService:
                 )
                 updated_count += len(chunk_updates)
                 # ids = [a for a, b in chunk_updates]
-                ids = [a['id'] for a in chunk_updates]
-                logger.warning((f'{ids[0:3]=}'))
+                ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
-                # ch_count = await search_repo.update_insert(ch_repo, session, ids)
+                ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
@@ -239,7 +237,6 @@ class BackgroundService:
 
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
-        logger.warning(f"{drink_ids[0:3]=}")
         stmt = drink_repository.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(drink_model.id.in_(drink_ids))
