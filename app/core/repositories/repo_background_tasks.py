@@ -28,9 +28,7 @@ from app.core.utils.reindexation import (
     extract_text_optimized,
 )
 from app.dependencies import get_clickhouse_repository_factory
-from app.service_registry import get_repo
-from app.support.drink.model import Drink
-from app.support.item.model import Item
+from app.support.drink.repository import DrinkQuery
 
 
 class Background:
@@ -46,11 +44,6 @@ class Background:
     """
 
     model: ModelType
-    search_repo: SearchCHRepository()
-    item_model: ModelType  # = get_model_by_name('Item') # Item  # item_repository.model
-    drink_model: ModelType  # = get_model_by_name('Drink')  # drink_repository.model
-    item_repository = None  # = get_repo(item_model.__name__)  # ItemRepository
-    drink_repository = None  # = get_repo(drink_model.__name__)  # DrinkRepository
     ch_repo: ClickHouseRepository = None
 
     @classmethod
@@ -81,21 +74,15 @@ class Background:
         else:
             task_name = "full_reindexation"
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
-        cls.search_repo = SearchCHRepository()
-        cls.item_model: ModelType = get_model_by_name(
-            "Item"
-        )  # Item  # item_repository.model
-        cls.drink_model: ModelType = get_model_by_name(
-            "Drink"
-        )  # drink_repository.model
-        cls.item_repository = get_repo(cls.item_model.__name__)  # ItemRepository
-        cls.drink_repository = get_repo(cls.drink_model.__name__)  # DrinkRepository
-        cls.ch_repo = await cls.prepare_ch_repo(request, cls.item_model)
+        search_repo = SearchCHRepository()
+        item_model: ModelType = get_model_by_name("Item")
+        drink_model: ModelType = get_model_by_name("Drink")
+        ch_repo = await cls.prepare_ch_repo(request, item_model)
         async with session_factory() as session:
             try:
                 # Получаем ID пар для обработки.
                 pairs = await cls._get_item_drink_pairs(
-                    session, start_model, start_id, path_str
+                    session, start_model, start_id, path_str, item_model
                 )
 
                 if not pairs:
@@ -105,7 +92,14 @@ class Background:
                 logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
                 # Обрабатываем с прогресс-баром
                 updated_count = await cls._process_pairs(
-                    request, session, pairs, skip_keys
+                    request,
+                    session,
+                    pairs,
+                    skip_keys,
+                    ch_repo,
+                    drink_model,
+                    item_model,
+                    search_repo,
                 )
 
                 await session.commit()
@@ -120,7 +114,12 @@ class Background:
 
     @classmethod
     async def _get_item_drink_pairs(
-        cls, session: AsyncSession, current_model, start_id: int, path_str: str
+        cls,
+        session: AsyncSession,
+        current_model,
+        start_id: int,
+        path_str: str,
+        item_model,
     ) -> list:
         """
         Возвращает список пар [(item_id, drink_id), ...]
@@ -136,8 +135,8 @@ class Background:
                 )
             else:
                 logger.warning("full reindexation")
-                stmt = select(cls.item_model.id, cls.item_model.drink_id).where(
-                    cls.item_model.drink_id.isnot(None)
+                stmt = select(item_model.id, item_model.drink_id).where(
+                    item_model.drink_id.isnot(None)
                 )
             result = await session.execute(stmt)
             pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
@@ -159,7 +158,15 @@ class Background:
 
     @classmethod
     async def _process_pairs(
-        cls, request: Request, session: AsyncSession, pairs: list, skip_keys: set
+        cls,
+        request: Request,
+        session: AsyncSession,
+        pairs: list,
+        skip_keys: set,
+        ch_repo,
+        drink_model,
+        item_model,
+        search_repo,
     ) -> int:
         """
         _process_pairs
@@ -185,20 +192,20 @@ class Background:
             chunk = pairs[i : i + chunk_size]
 
             # Получаем Drink данные для чанка
-            drinks: Dict[Any, dict] = await cls._load_drinks_batch(session, chunk)
+            drinks: Dict[Any, dict] = await cls._load_drinks_batch(
+                session, chunk, drink_model
+            )
             # {drink_id: drink_dict}
             # Обрабатываем чанк
             chunk_updates: list = cls._process_chunk(chunk, drinks, skip_keys)
 
             # Сохраняем результаты
             if chunk_updates:
-                await cls.item_repository.bulk_update(chunk_updates, session)
+                await cls.bulk_update(chunk_updates, session, model=item_model)
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
                 # обновление в clickhouse
-                ch_count = await cls.search_repo.update_insert(
-                    cls.ch_repo, session, ids
-                )
+                ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
@@ -224,7 +231,7 @@ class Background:
 
     @classmethod
     async def _load_drinks_batch(
-        cls, session: AsyncSession, chunk: list
+        cls, session: AsyncSession, chunk: list, drink_model: ModelType
     ) -> Dict[Any, Dict]:
         """
         Загружает Drink данные для чанка пар
@@ -233,9 +240,10 @@ class Background:
 
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
-        stmt = cls.drink_repository.get_query()
+        drink_repository = DrinkQuery
+        stmt = drink_repository.get_query()
         # Загружаем Drink объекты
-        stmt = stmt.where(cls.drink_model.id.in_(drink_ids))
+        stmt = stmt.where(drink_model.id.in_(drink_ids))
         result = await session.execute(stmt)
 
         # Превращаем в словари (unique - только уникальные)
@@ -274,14 +282,14 @@ class Background:
         return updates
 
     @classmethod
-    async def _bulk_update_items(cls, session: AsyncSession, updates: list):
+    async def _bulk_update_items(cls, session: AsyncSession, updates: list, item_model):
         """Массовое обновление Item полей"""
         if not updates:
             return
 
         # Получаем все Item одним запросом
         item_ids = [u["id"] for u in updates]
-        stmt = select(cls.item_model).where(cls.item_model.id.in_(item_ids))
+        stmt = select(item_model).where(item_model.id.in_(item_ids))
         result = await session.execute(stmt)
         items = {item.id: item for item in result.scalars()}
 

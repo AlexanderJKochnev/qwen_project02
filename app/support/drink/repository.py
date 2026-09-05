@@ -1,20 +1,22 @@
 # app/support/drink/repository.py
-from typing import List, Optional, Type
+from typing import List, Optional
+
 from loguru import logger
-from sqlalchemy import Column, func, select, or_
+from sqlalchemy import Column, func, or_, select, Select
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload, joinedload, load_only
+from sqlalchemy.orm import joinedload, load_only, selectinload
+
 from app.core.exceptions import AppBaseException
-from app.core.utils.alchemy_utils import get_field_list
-from app.support.producer.model import Producer
 from app.core.repositories.sqlalchemy_repository import ModelType, Repository
-from app.support import Drink, Item, Region, Subregion, Subcategory, Site
-from app.support.food.model import Food
+from app.core.utils.alchemy_utils import get_field_list
+from app.support import Drink, Item, Region, Site, Subcategory, Subregion
 from app.support.drink.model import DrinkFood, DrinkVarietal
+from app.support.food.model import Food
+from app.support.producer.model import Producer
 
 
-class DrinkRepository(Repository):
+class DrinkQuery:
     model = Drink
 
     @classmethod
@@ -46,7 +48,7 @@ class DrinkRepository(Repository):
         )
 
     @classmethod
-    def get_query(cls):
+    def get_query(cls) -> Select:
         """Добавляем загрузку связи с relationships
         Обратить внимание! для последовательной загрузки использовать точку.
         параллельно запятая
@@ -54,7 +56,7 @@ class DrinkRepository(Repository):
         return select(cls.model).options(*cls.get_selectin())
 
     @classmethod
-    def get_short_query(cls, field1: tuple = ("id", "title", "subtitle")):
+    def get_short_query(cls, field1: tuple = ("id", "title", "subtitle")) -> Select:
         """
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
@@ -65,7 +67,7 @@ class DrinkRepository(Repository):
         return select(model).options(load_only(*fields))
 
     @classmethod
-    def get_joined(cls, drink_ids):
+    def get_joined(cls, drink_ids) -> Select:
         return (
             select(Drink)
             .where(Drink.id.in_(drink_ids))
@@ -90,6 +92,38 @@ class DrinkRepository(Repository):
             )
         )
 
+
+class DrinkRepository(DrinkQuery, Repository):
+    model = Drink
+
+    # ------ OVERRIDED METHODS ---------
+    @classmethod
+    def get_item_drink(cls, id: int) -> Select:
+        # implemented in DrinkQuery
+        pass
+        # return select(Item.id, Item.drink_id).where(Item.drink_id == id)
+
+    @classmethod
+    def get_selectin(cls):
+        # implemented in DrinkQuery
+        pass
+
+    @classmethod
+    def get_query(cls) -> Select:
+        # implemented in DrinkQuery
+        pass
+
+    @classmethod
+    def get_short_query(cls, field1: tuple = ("id", "title", "subtitle")) -> Select:
+        # implemented in DrinkQuery
+        pass
+
+    @classmethod
+    def get_joined(cls, drink_ids) -> Select:
+        # implemented in DrinkQuery
+        pass
+
+    # -----------------------
     @classmethod
     async def search_in_main_table(
         cls,

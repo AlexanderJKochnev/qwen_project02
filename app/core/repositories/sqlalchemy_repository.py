@@ -402,15 +402,19 @@ class Repository(Background, metaclass=RepositoryMeta):
             raise BulkUpdateError(message=str(e)) from e
 
     @classmethod
-    async def bulk_update(cls, updates: List[Dict], session: AsyncSession) -> dict:
+    async def bulk_update(
+        cls, updates: List[Dict], session: AsyncSession, **kwargs
+    ) -> dict:
         """
         массовое обновление записей ORM
         updates:  список словарей поле: значение, обязательно должен содержать id
-        model: обновляемая модель
+        session:
+        kwargs:
         return: bool
         """
         chunk_size = cls.chunk
-        model = cls.model
+        model = kwargs.get("model") or cls.model
+        # model = cls.model
         if not updates:
             logger.info("there is nothing to update")
             return {
