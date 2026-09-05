@@ -10,8 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.project_config import settings
-from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.repositories.search_repository import SearchCHRepository
+
 # from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.backgound_tasks import background_unique
@@ -19,7 +23,9 @@ from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import content_type_magic, make_meta
 from app.core.utils.image_processor import ImageProcessingConfig, ImageProcessor
-from app.core.utils.reindexation import (extract_text_optimized, )
+from app.core.utils.reindexation import (
+    extract_text_optimized,
+)
 from app.dependencies import get_clickhouse_repository_factory
 from app.support.drink.repository import DrinkRepository
 from app.support.item.repository import ItemRepository
@@ -180,7 +186,9 @@ class Background:
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
                 # обновление в clickhouse
-                ch_count = await cls.search_repo.update_insert(cls.ch_repo, session, ids)
+                ch_count = await cls.search_repo.update_insert(
+                    cls.ch_repo, session, ids
+                )
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
@@ -212,7 +220,7 @@ class Background:
         Загружает Drink данные для чанка пар
         Возвращает словарь {drink_id: drink_dict}
         """
-        
+
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
         stmt = cls.drink_repository.get_query()
