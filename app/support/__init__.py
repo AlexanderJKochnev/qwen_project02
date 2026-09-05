@@ -84,7 +84,8 @@ from app.support.parser.schemas import (
     RawdataRead,
     RawdataUpdate,
 )
-# from app.support.category.service import CategoryService
+"""
+from app.support.category.service import CategoryService
 from app.support.country.service import CountryService
 from app.support.item.service import ItemService
 from app.support.customer.service import CustomerService
@@ -118,7 +119,7 @@ from app.support.tasting.service import (
     ScaleService,
     TastingNoteService,
 )
-
+"""
 # from app.support.warehouse.service import WarehouseService
 from app.support.warehouse.repository import WarehouseRepository
 from app.support.parser.repository import (
