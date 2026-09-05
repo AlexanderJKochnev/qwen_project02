@@ -1,6 +1,6 @@
 # app.core.repositories.sqlalchemy_repository
 """
-,fpjdsq  sqlalchemy repository
+sqlalchemy repository
 """
 
 import re
@@ -29,11 +29,12 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.postgresql import insert as pg_insert, Insert
 from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
+from sqlalchemy.sql.dml import ReturningInsert, Update
 
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException, BulkUpdateError
@@ -42,7 +43,6 @@ from app.core.models.mixins import (
     DynamicCompositeUniqueMixin,
     UniqueNormalizedNameMixin,
 )
-from app.core.repositories.repo_background_tasks import Background
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
 
@@ -68,7 +68,7 @@ class RepositoryMeta(ABCMeta):
         return new_class
 
 
-class Repository(Background, metaclass=RepositoryMeta):
+class Repository(metaclass=RepositoryMeta):
     __abstract__ = True
     model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
@@ -267,7 +267,7 @@ class Repository(Background, metaclass=RepositoryMeta):
 
     @classmethod
     async def get_one_or_none(
-        cls, stmt: Select, session: AsyncSession
+        cls, stmt: Select | Insert | Update | ReturningInsert, session: AsyncSession
     ) -> Union[Type[ModelType], None, str]:
         """
         получает запрос
@@ -1246,6 +1246,11 @@ class Repository(Background, metaclass=RepositoryMeta):
             if hasattr(rel, "secondary") and rel.secondary is not None:
                 many_to_many.append(rel.key)
         return many_to_many
+
+    @classmethod
+    def get_item_drink(cls, id: int) -> Select:
+        """SHALL BE IMPLEMENTED IN SUPPORT REPOSITORIES"""
+        pass
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

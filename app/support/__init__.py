@@ -85,7 +85,6 @@ from app.support.parser.schemas import (
     RawdataUpdate,
 )
 
-"""
 from app.support.category.service import CategoryService
 from app.support.country.service import CountryService
 from app.support.item.service import ItemService
@@ -130,7 +129,7 @@ from app.support.parser.repository import (
     ImageRepository,
     RawdataRepository,
 )
-"""
+
 __all__ = [
     CategoryRead,
     CategoryReadRelation,

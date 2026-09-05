@@ -2,7 +2,7 @@
 import asyncio
 from abc import ABCMeta
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple, Type, TYPE_CHECKING, Union
+from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 from fastapi import BackgroundTasks, Request
 from loguru import logger
@@ -13,6 +13,7 @@ from app.core.config.database.db_async import DatabaseManager
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
+from app.core.services.background_service import BackgroundService
 from app.core.services.click_service import FullTextSearch
 from app.core.types import ModelType
 from app.core.utils.common_utils import (
@@ -52,7 +53,7 @@ class ServiceMeta(ABCMeta):
         return new_class
 
 
-class Service(metaclass=ServiceMeta):
+class Service(BackgroundService, metaclass=ServiceMeta):
     """
     Base Service Layer
     """
@@ -532,6 +533,17 @@ class Service(metaclass=ServiceMeta):
         проверить как это работает в рамках исправдения Background repo
         """
         logger.warning("full reindexation")
+        await cls.item_search_content_sync_background(
+            request,
+            session_factory=DatabaseManager.session_maker,
+            background_tasks=background_tasks,
+            start_model=None,
+            start_id=None,
+            path_str=None,
+            skip_keys=cls.skip_keys,
+        )
+        return True
+        """
         await cls.repository.run_sync_background(
             request,
             start_model=None,
@@ -541,6 +553,7 @@ class Service(metaclass=ServiceMeta):
             skip_keys=cls.skip_keys,
             background_tasks=background_tasks,
         )
+        """
         return True
 
     @classmethod
@@ -554,6 +567,7 @@ class Service(metaclass=ServiceMeta):
         1. проверяет является ли модель привязанной к items, но не items
         2. если да - отправляет задачу на обновление поля items.search_content items.hashes
         """
+
         model = cls.model
         if model.__name__ == "Item":
             # нечего индекстировать
@@ -561,6 +575,18 @@ class Service(metaclass=ServiceMeta):
         path: str = get_search_dependencies(model)  # category.subcategory.drink.item
         if not path or path.split(".")[-1].capitalize() != "Item":
             return
+
+        await cls.item_search_content_sync_background(
+            request,
+            session_factory=DatabaseManager.session_maker,
+            background_tasks=background_tasks,
+            start_model=model,
+            start_id=id,
+            path_str=path,
+            skip_keys=cls.skip_keys,
+        )
+        return True
+        """
         await cls.repository.run_sync_background(
             request,
             start_model=model,
@@ -570,11 +596,7 @@ class Service(metaclass=ServiceMeta):
             skip_keys=cls.skip_keys,
             background_tasks=background_tasks,
         )
-        # background_tasks.add_task(
-        #     repository.run_sync_background, start_model=model, start_id=id,
-        #     path_str=path, session_factory=DatabaseManager.session_maker,
-        #     skip_keys=cls.skip_keys
-        # )
+        """
         logger.warning("background_tasks.add_task: status: ok")
 
     @classmethod

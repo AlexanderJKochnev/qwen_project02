@@ -1,0 +1,378 @@
+# app.core.service.background_service.py
+import asyncio
+from typing import Any, Dict, List, Tuple, Type
+
+from loguru import logger
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
+
+from app.core.config.project_config import settings
+from app.core.models.base_model import get_model_by_name
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
+from app.core.repositories.search_repository import SearchCHRepository
+from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.types import ModelType
+from app.core.utils.backgound_tasks import background_unique, with_async_session
+from app.core.utils.fts_tokenizer import tokenized_string
+from app.core.utils.reindexation import extract_text_optimized
+from app.dependencies import get_clickhouse_repository_factory
+from app.service_registry import get_repo, get_search_dependencies
+
+
+class BackgroundService:
+    """
+    run_sync_background:            запуск фоновой синхронизации
+        _get_item_drink_pairs:      Получаем ID пар ITEM_ID, DRINK_ID для обработки (индекс hash)
+        _process_pairs:             Обработка пар ITEM_ID, DRINK_ID
+            _load_drinks_batch:     Получение данных для чанка (словарь {drink_id: drink_dict}
+            _process_chunk:         Обработка чанка
+                extract_text_optimized:     Извлечение текста из словаря
+                tokenized_string            Нормализация текста
+            _bulk_update_items:     Сохранение результата
+    """
+
+    chunk_size = settings.PG_CHUNK
+    model: ModelType
+    repository: Repository
+
+    @classmethod
+    @background_unique
+    @with_async_session
+    async def item_search_content_sync_background(
+        cls,
+        request: Request,
+        *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
+        session,  # Сюда декоратор запишет готовую сессию
+        start_model,
+        start_id: int,
+        path_str: str,
+        skip_keys: set,
+    ):
+        """
+        Точка входа для фоновой синхронизации поля search_content модели Item
+        для других фоновых задача - использовать как пример
+
+        если start_model = None: полная реиндексация
+        skip_keys: список полей не участвующих в индексе (все нетекстовые поля + текстовые не нужные дл поиска
+        если такие есть.
+        0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход cls.is_items_child
+        1. Получение пар item.id:drink.id
+
+        """
+        if start_model:
+            task_name = f"{start_model.__name__}_{start_id}"
+        else:
+            task_name = "full_reindexation"
+        logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
+        # 00. объявляем переменные
+        search_repo = SearchCHRepository()
+        item_model: ModelType = get_model_by_name("Item")
+        drink_model: ModelType = get_model_by_name("Drink")
+        item_repository: Type[Repository] = get_repo("Item")
+        drink_repository: Type[Repository] = get_repo("Drink")
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, item_model)
+        # 0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
+        # if not cls.is_items_child(start_model):
+        #     return
+        # 1. получение списка пар (item.id, drink.id)
+        pairs: List[Tuple[int, int]] = await cls._get_item_drink_pairs_(
+            session, start_model, start_id, path_str, item_model
+        )
+        if not pairs:
+            logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
+            return
+        logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
+        # Обрабатываем с прогресс-баром
+        updated_count = await cls._process_pairs_(
+            request,
+            session,
+            pairs,
+            skip_keys,
+            ch_repo,
+            drink_model,
+            item_model,
+            search_repo,
+            drink_repository,
+            item_repository,
+        )
+
+    @classmethod
+    def is_items_child(cls, model: ModelType | None) -> bool:
+        """
+        0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
+        """
+        if model is None:
+            return True
+        path: str = get_search_dependencies(model)  # category.subcategory.drink.item
+        if not path or path.split(".")[-1].capitalize() != "Item":
+            return True
+        return False
+
+    @classmethod
+    async def _get_item_drink_pairs_(
+        cls,
+        session: AsyncSession,
+        current_model,
+        start_id: int,
+        path_str: str,
+        item_model,
+    ) -> List[Tuple[int, int]]:
+        """
+        Возвращает список пар [(item_id, drink_id), ...]
+        если current_model == None - полная переиндексация
+        """
+
+        try:
+            # Строим запрос
+            if current_model:
+                stmt = cls.repository.get_item_drink(start_id)
+                logger.debug(
+                    f"🔍 Выполнение запроса для {current_model.__name__}.{start_id}"
+                )
+            else:
+                logger.warning("full reindexation")
+                stmt = select(item_model.id, item_model.drink_id).where(
+                    item_model.drink_id.isnot(None)
+                )
+            result = await session.execute(stmt)
+            pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
+            logger.debug(f"📋 Получено {len(pairs)} пар Item-Drink")
+            return pairs
+
+        except Exception as e:
+            logger.error(f"Ошибка получения пар: {e}")
+            raise
+
+    @classmethod
+    async def _process_pairs_(
+        cls,
+        request: Request,
+        session: AsyncSession,
+        pairs: list,
+        skip_keys: set,
+        ch_repo,
+        drink_model,
+        item_model,
+        search_repo,
+        drink_repository,
+        item_repository,
+    ) -> int:
+        """
+        _load_drinks_batch
+        _process_chunk
+        _bulk_update_items
+        Обрабатывает пары (item_id, drink_id) с логированием прогресса
+        pairs = [(item_id, drink_id), ...]
+
+        skip_keys: список полей не участвующих в индексе
+        """
+        chunk_size = cls.chunk_size
+        total = len(pairs)
+        updated_count = 0
+
+        logger.info(f"🔄 Начало обработки {total} записей")
+
+        # Логируем прогресс каждые 5%
+        next_log_percent = 5
+        start_time = asyncio.get_event_loop().time()
+
+        for i in range(0, total, chunk_size):
+            chunk = pairs[i : i + chunk_size]
+
+            # Получаем Drink данные для чанка {drink_id: drink_dict, ...}
+            drinks: Dict[Any, dict] = await cls._load_drinks_batch_(
+                session, chunk, drink_model, drink_repository
+            )
+            # Обрабатываем чанк
+            chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
+
+            # Сохраняем результаты
+            if chunk_updates:
+                await item_repository.bulk_update(
+                    chunk_updates, session, model=item_model
+                )
+                updated_count += len(chunk_updates)
+                ids = [a for a, b in chunk_updates]
+                # обновление в clickhouse
+                ch_count = await search_repo.update_insert(ch_repo, session, ids)
+            # Логируем прогресс
+            current_percent = (updated_count / total) * 100
+            if current_percent >= next_log_percent:
+                elapsed = asyncio.get_event_loop().time() - start_time
+                speed = updated_count / elapsed if elapsed > 0 else 0
+                logger.info(
+                    f"📈 Прогресс: {current_percent:.1f}% "
+                    f"({updated_count}/{total}) "
+                    f"скорость: {speed:.0f} зап/сек"
+                )
+                next_log_percent += 5
+
+            # Даем время другим задачам
+            await asyncio.sleep(0.01)
+        # Финальный лог
+        elapsed = asyncio.get_event_loop().time() - start_time
+        logger.success(
+            f"✅ Обработка завершена: {updated_count} записей за {elapsed:.1f} сек, "
+            f"средняя скорость: {updated_count / elapsed:.0f} зап/сек"
+        )
+
+        return updated_count
+
+    @classmethod
+    async def _load_drinks_batch_(
+        cls,
+        session: AsyncSession,
+        chunk: list,
+        drink_model: ModelType,
+        drink_repository,
+    ) -> Dict[Any, Dict]:
+        """
+        Загружает Drink данные для чанка пар
+        Возвращает словарь {drink_id: drink_dict}
+        """
+
+        # Получаем уникальные drink_id
+        drink_ids = list(set([drink_id for _, drink_id in chunk]))
+        stmt = drink_repository.get_query()
+        # Загружаем Drink объекты
+        stmt = stmt.where(drink_model.id.in_(drink_ids))
+        result = await session.execute(stmt)
+
+        # Превращаем в словари (unique - только уникальные)
+        drinks = {drink.id: drink.to_dict_fast() for drink in result.unique().scalars()}
+        # drinks = {drink.id: drink.to_dict_fast() for drink in result.scalars()}
+        logger.debug(f"📦 Загружено {len(drinks)} Drink записей")
+        return drinks
+
+    @classmethod
+    def _process_chunk_(cls, chunk: list, drinks: dict, skip_keys: set) -> List[dict]:
+        """
+        Обрабатывает чанк пар
+        skip_keys: список полей не участвующих в индексе
+        результат [{'id': item_id, 'search_content': 'bla bla bla'}, ...]
+        """
+        updates = []
+
+        for item_id, drink_id in chunk:
+            drink_dict = drinks.get(drink_id)
+
+            if not drink_dict:
+                logger.debug(f"⚠️ Drink {drink_id} не найден для Item {item_id}")
+                continue
+
+            # Извлекаем текст, удаляем мусор / токенизируем
+            try:
+                content: str = tokenized_string(
+                    extract_text_optimized(drink_dict, skip_keys)
+                )
+            except Exception as e:
+                logger.error(f"Ошибка извлечения текста для Drink {drink_id}: {e}")
+                content = ""
+            # Готовим обновление
+            updates.append({"id": item_id, "search_content": content})
+        return updates
+
+    @classmethod
+    async def _bulk_update_items(cls, session: AsyncSession, updates: list, item_model):
+        """Массовое обновление Item полей"""
+        if not updates:
+            return
+
+        # Получаем все Item одним запросом
+        item_ids = [u["id"] for u in updates]
+        stmt = select(item_model).where(item_model.id.in_(item_ids))
+        result = await session.execute(stmt)
+        items = {item.id: item for item in result.scalars()}
+
+        # Обновляем поля
+        updated = 0
+        for upd in updates:
+            item = items.get(upd["id"])
+            if item:
+                item.search_content = upd["search_content"]
+                updated += 1
+
+        await session.flush()
+        logger.debug(f"✏️ Обновлено Item: {updated}/{len(updates)}")
+
+    def extract_text_optimized(data: Any, skip_keys: set = None) -> str:
+        """
+        Извлекает текст из глубоко вложенных словарей
+        Без рекурсии, через стек
+        """
+        if skip_keys is None:
+            skip_keys = {
+                "id",
+                "created_at",
+                "updated_at",
+                "deleted_at",
+                "version",
+                "is_deleted",
+            }
+
+        parts = []
+        stack = [data]
+
+        while stack:
+            current = stack.pop()
+
+            if isinstance(current, dict):
+                for key, value in current.items():
+                    if key not in skip_keys:
+                        if isinstance(value, (dict, list)):
+                            stack.append(value)
+                        elif isinstance(value, str) and value.strip():
+                            # Быстрая очистка строки
+                            cleaned = (
+                                value.replace("\n", " ")
+                                .replace("\r", " ")
+                                .replace("\t", " ")
+                            )
+                            if "  " in cleaned:
+                                cleaned = " ".join(cleaned.split())
+                            parts.append(cleaned)
+                        elif isinstance(value, (int, float, bool)):
+                            parts.append(str(value))
+            elif isinstance(current, list):
+                # Добавляем элементы в обратном порядке для сохранения порядка
+                stack.extend(reversed(current))
+
+        return " ".join(parts)
+
+    @classmethod
+    async def prepare_ch_repo(
+        cls, request: Request, model: ModelType
+    ) -> ClickHouseRepository:
+        """
+        метод дублирует аналогичный метод из SearchCHService
+        0. получает фабрику
+        1. создает ch_repo
+        2. проверяет и при необходимости создает таблицу для хранения индекса
+        3. возвращает ch_repo
+        """
+        ch_repo_factory: ClickHouseRepositoryFactory = (
+            get_clickhouse_repository_factory(request)
+        )
+        table_name = f"{model.__tablename__}_fuzzy"
+        sql_table: str = f"""
+                                        CREATE TABLE IF NOT EXISTS default.{table_name}
+                                        (
+                                            id UInt64,
+                                            search_content String,
+                                            updated_at DateTime
+                                        )
+                                        ENGINE = ReplacingMergeTree(updated_at)
+                                        ORDER BY id;
+                                    """
+        sql_index: str = f"""
+                                        ALTER TABLE default.{table_name}
+                                        ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
+                                       'splitByNonAlpha', preprocessor = lower(search_content));
+                                      """
+        ch_repo = ch_repo_factory.for_table(table_name)
+        create_table = await ch_repo.create_table(sql_table, sql_index)
+        return ch_repo
