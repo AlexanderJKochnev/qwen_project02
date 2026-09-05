@@ -27,6 +27,8 @@ from app.core.utils.reindexation import (
     extract_text_optimized,
 )
 from app.dependencies import get_clickhouse_repository_factory
+from app.service_registry import get_repo
+from app.support import Drink, Item
 
 
 class Background:
@@ -41,15 +43,12 @@ class Background:
             _bulk_update_items:     Сохранение результата
     """
 
-    from app.support.drink.repository import DrinkRepository
-    from app.support.item.repository import ItemRepository
-
     model: ModelType
     search_repo = SearchCHRepository()
-    item_repository = ItemRepository
-    drink_repository = DrinkRepository
-    item_model: ModelType = item_repository.model
-    drink_model: ModelType = drink_repository.model
+    item_model: ModelType = Item  # item_repository.model
+    drink_model: ModelType = Drink  # drink_repository.model
+    item_repository = get_repo(item_model.__name__)  # ItemRepository
+    drink_repository = get_repo(drink_model.__name__)  # DrinkRepository
     ch_repo: ClickHouseRepository = None
 
     @classmethod
@@ -183,7 +182,6 @@ class Background:
             # Сохраняем результаты
             if chunk_updates:
                 await cls.item_repository.bulk_update(chunk_updates, session)
-                # await cls.update_bulk(chunk_updates, session)
                 updated_count += len(chunk_updates)
                 ids = [a for a, b in chunk_updates]
                 # обновление в clickhouse

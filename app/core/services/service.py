@@ -15,15 +15,20 @@ from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
 from app.core.services.click_service import FullTextSearch
 from app.core.types import ModelType
-from app.core.utils.common_utils import (flatten_dict_with_localized_fields, make_paging_dict, )
+from app.core.utils.common_utils import (
+    flatten_dict_with_localized_fields,
+    make_paging_dict,
+)
 from app.core.utils.converters import list_move, str_to_ids_sorted
-from app.core.utils.pydantic_utils import (inst_dict, list_dict, make_paginated_response, )
+from app.core.utils.pydantic_utils import (
+    inst_dict,
+    list_dict,
+    make_paginated_response,
+)
 from app.service_registry import get_search_dependencies, register_service
 
 # from app.core.utils.common_utils import jprint
-if TYPE_CHECKING:
-    from app.core.repositories.sqlalchemy_repository import Repository
-
+from app.core.repositories.sqlalchemy_repository import Repository
 
 joint = ". "
 _REINDEX_LOCK = asyncio.Lock()
