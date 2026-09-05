@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from app.core.exceptions import AppBaseException
-from app.core.repositories.sqlalchemy_repository import ModelType, Repository
+from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.types import ModelType
 from app.core.utils.alchemy_utils import get_field_list
 from app.support import Drink, Item, Region, Site, Subcategory, Subregion
 from app.support.drink.model import DrinkFood, DrinkVarietal
