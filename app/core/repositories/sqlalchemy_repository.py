@@ -426,7 +426,7 @@ class Repository(metaclass=RepositoryMeta):
         total_updated: int = 0
         # нарезаем список записей дл обновления на  чанки что бы не повесить систему
         current_datetime = datetime.now(timezone.utc)
-        id_param = bindparam("_id_where", key="id")
+        # id_param = bindparam("_id_where", key="id")
         # список полей исходных данных
         sample_item = updates[0]
         for i in range(0, total_items, chunk_size):
@@ -445,17 +445,20 @@ class Repository(metaclass=RepositoryMeta):
             # 3. Формируем стейтмент
             stmt = (
                 update(model)
-                .where(model.id == id_param)
+                .where(model.id == bindparam("id_where"))
                 # .where(model.id == bindparam("id"))  # 'id' всегда идентифицирует строку
                 .values(update_values)  # Передаем динамический словарь
                 .execution_options(synchronize_session=False)
             )
+            # А чтобы база поняла, откуда брать 'id_where', мы быстро маппим ключ в генераторе.
+            # Это не создает новые тяжелые словари, а просто подсовывает нужный ключ драйверу.
+            prepared_chunk = [{**item, "id_where": item["id"]} for item in chunk]
             # compiled_pg = stmt.compile(
             #     dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             # )
             # logger.warning(compiled_pg)
             try:
-                await session.execute(stmt, chunk)
+                await session.execute(stmt, prepared_chunk)
                 await session.commit()
                 total_updated += actual_len
             except Exception as e:
