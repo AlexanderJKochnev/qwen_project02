@@ -17,7 +17,7 @@ from app.core.services.translate_service import TranslationService
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import clean_text_with_aho, get_translations_with_aho
 from app.core.utils.alchemy_utils import get_model_by_tablename, get_models_with_columns
-from app.core.utils.backgound_tasks import background_unique
+from app.core.utils.background_tasks import background_unique
 from app.core.utils.common_utils import rich_print
 from app.core.utils.pydantic_utils import list_dict
 from app.support import Drink, DrinkService, Subcategory, TranslateRawData

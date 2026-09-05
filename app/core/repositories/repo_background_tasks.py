@@ -17,7 +17,7 @@ from app.core.repositories.search_repository import SearchCHRepository
 
 # from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
-from app.core.utils.backgound_tasks import background_unique
+from app.core.utils.background_tasks import background_unique
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.hashes import FastImageHasher
 from app.core.utils.headers import content_type_magic, make_meta

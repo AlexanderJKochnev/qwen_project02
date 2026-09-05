@@ -16,7 +16,7 @@ from app.core.repositories.clickhouse_repository import (
 from app.core.repositories.search_repository import SearchCHRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
-from app.core.utils.backgound_tasks import background_unique, with_async_session
+from app.core.utils.background_tasks import background_unique, with_async_session
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.reindexation import extract_text_optimized
 from app.dependencies import get_clickhouse_repository_factory
@@ -237,6 +237,7 @@ class BackgroundService:
 
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
+        logger.warning(f"{drink_ids=}")
         stmt = drink_repository.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(drink_model.id.in_(drink_ids))

@@ -24,7 +24,7 @@ from app.core.services.search_service import SearchCHService, SearchService
 from app.core.services.service import Service
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform, transform_list_view
-from app.core.utils.backgound_tasks import background
+from app.core.utils.background_tasks import background
 from app.core.utils.common_utils import (
     flatten_dict_with_localized_fields,
     localized_field_with_replacement,
