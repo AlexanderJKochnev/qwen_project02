@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.project_config import settings
+from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
     ClickHouseRepositoryFactory,
@@ -31,6 +32,7 @@ from app.service_registry import get_repo
 from app.support.drink.model import Drink
 from app.support.item.model import Item
 
+
 class Background:
     """
     run_sync_background:            запуск фоновой синхронизации
@@ -44,11 +46,11 @@ class Background:
     """
 
     model: ModelType
-    search_repo = SearchCHRepository()
-    item_model: ModelType = Item  # item_repository.model
-    drink_model: ModelType = Drink  # drink_repository.model
-    item_repository = get_repo(item_model.__name__)  # ItemRepository
-    drink_repository = get_repo(drink_model.__name__)  # DrinkRepository
+    search_repo: SearchCHRepository()
+    item_model: ModelType  # = get_model_by_name('Item') # Item  # item_repository.model
+    drink_model: ModelType  # = get_model_by_name('Drink')  # drink_repository.model
+    item_repository = None  # = get_repo(item_model.__name__)  # ItemRepository
+    drink_repository = None  # = get_repo(drink_model.__name__)  # DrinkRepository
     ch_repo: ClickHouseRepository = None
 
     @classmethod
@@ -79,6 +81,13 @@ class Background:
         else:
             task_name = "full_reindexation"
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
+        cls.search_repo = SearchCHRepository()
+        cls.item_model: ModelType = get_model_by_name(
+            "Item"
+        )  # Item  # item_repository.model
+        cls.drink_model: ModelType = get_model_by_name("Drink")  # drink_repository.model
+        cls.item_repository = get_repo(cls.item_model.__name__)  # ItemRepository
+        cls.drink_repository = get_repo(cls.drink_model.__name__)  # DrinkRepository
         cls.ch_repo = await cls.prepare_ch_repo(request, cls.item_model)
         async with session_factory() as session:
             try:
