@@ -115,7 +115,7 @@ class RawSql:
         }
         raw_s = f"""
                     WITH
-                        [{tokens_array}] AS search_terms,
+                        ['{tokens_array}'] AS search_terms,
                         {limit} AS limit_rows,
                         
                         -- Шаг 1: Быстрый поиск по индексу с подсчетом точных и нечетких совпадений
