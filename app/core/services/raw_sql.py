@@ -101,7 +101,6 @@ class RawSql:
     @staticmethod
     def complex_v2(
         tokens_array: str,
-        search_string: str,
         levenshtein_dist: int,
         escaped_query: str,
         limit: int,
