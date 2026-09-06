@@ -132,7 +132,7 @@ class RawSql:
                                     content_tokens
                                 ) AS fuzzy_matches,
                                 -- Общий ранг: сначала общее количество, потом точные
-                                (fuzzy_matches * 1000 + exact_matches) AS rank
+                                (fuzzy_matches * 1 + exact_matches) AS rank
                             FROM items_fuzzy
                             WHERE hasAnyTokens(search_content, search_terms)  -- быстрый индекс
                         ),
@@ -164,7 +164,7 @@ class RawSql:
                                     content_tokens
                                 ) AS fuzzy_matches,
                                 -- Тот же алгоритм ранжирования
-                                (fuzzy_matches * 1000 + exact_matches) AS rank
+                                (fuzzy_matches * 1 + exact_matches) AS rank
                             FROM items_fuzzy
                             WHERE
                                 -- Выполняем только если точных результатов меньше лимита
