@@ -101,6 +101,7 @@ class RawSql:
     @staticmethod
     def complex_v2(
         tokens_array: str,
+        search_string: str,
         levenshtein_dist: int,
         escaped_query: str,
         limit: int,
@@ -109,29 +110,50 @@ class RawSql:
         data = {
             "tokens_array": tokens_array,
             "levenshtein_dist": levenshtein_dist,
-            # "escaped_query": escaped_query,
+            "escaped_query": escaped_query,
             "limit": limit,
             "offset": offset,
         }
         raw_s = f"""
                     WITH
-                        ['{tokens_array}'] AS search_terms,
-                        {limit} AS limit_rows
-                    
-                    SELECT
-                        id,
-                        search_content,
-                        splitByNonAlpha(lower(search_content)) AS content_tokens,
-                        -- Получаем массив индексов совпавших токенов в search_terms
-                        multiFuzzyMatchAllIndices(search_content, {levenshtein_dist}, search_terms) AS matched_indices,
-                        -- Количество совпадений — это длина массива
-                        length(matched_indices) AS fuzzy_matches,
-                        -- Точные совпадения для tie-breaker (опционально)
-                        -- length(arrayIntersect(content_tokens, search_terms)) AS exact_matches,
-                        -- Ранг: количество нечетких совпадений имеет наибольший вес
-                        (fuzzy_matches * 1000) AS rank
-                    FROM items_fuzzy
-                    WHERE length(matched_indices) > 0
+                    ['{tokens_array}'] AS search_terms,
+                    length(search_terms) AS len_tokens,
+                    {limit} AS limit_rows,
+                    any_token AS (
+                        SELECT id, 1 as rank
+                        FROM items_fuzzy
+                        WHERE hasAnyTokens(search_content, '{escaped_query}')
+                    ),
+                    all_token AS (
+                        SELECT id, len_tokens as rank
+                        FROM items_fuzzy
+                        WHERE hasAllTokens(search_content, '{escaped_query}')
+                    ),
+                    preflight AS (
+                        SELECT
+                            id,
+                            search_content,
+                            splitByNonAlpha(lower(search_content)) AS content_tokens,
+                            -- Получаем массив индексов совпавших токенов в search_terms
+                            multiFuzzyMatchAllIndices(search_content, 2, search_terms) AS matched_indices,
+                            -- Количество совпадений — это длина массива
+                            length(matched_indices) AS fuzzy_matches,
+                            -- Точные совпадения для tie-breaker (опционально)
+                            -- length(arrayIntersect(content_tokens, search_terms)) AS exact_matches,
+                            -- Ранг: количество нечетких совпадений имеет наибольший вес
+                            (fuzzy_matches) AS rank
+                        FROM items_fuzzy
+                        WHERE length(matched_indices) > 0
+                        -- ORDER BY rank DESC, id
+                        -- LIMIT limit_rows
+                    )
+                    SELECT preflight.id as id, matched_indices, fuzzy_matches, search_terms,
+                        preflight.rank + all_token.rank + any_token.rank as rank
+                    FROM preflight
+                    LEFT OUTER JOIN all_token
+                    ON preflight.id = all_token.id
+                    LEFT OUTER JOIN any_token
+                    ON preflight.id = any_token.id
                     ORDER BY rank DESC
                     LIMIT limit_rows
                 """
