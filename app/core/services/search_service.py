@@ -296,7 +296,9 @@ class SearchCHService:
                 """
 
         # Многословный запрос с ранжированием
-        return RawSql.complex_v1(tokens_array, levenshtein_dist, escaped_query, limit, offset)
+        return RawSql.complex_v2(
+            tokens_array, levenshtein_dist, escaped_query, limit, offset
+        )
         return f"""
             WITH
             -- Токены поискового запроса (в нижнем регистре)
