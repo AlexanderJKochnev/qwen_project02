@@ -449,8 +449,10 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         базовый поиск без пагинации
         """
         ids, _ = await cls.search_fuzzy(request, search, limit)
+        logger.warning(f"search_all {ids=}")
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+            logger.warning(f"search_all getbyids {len(result)}")
             return list_dict(result)
         else:
             return []

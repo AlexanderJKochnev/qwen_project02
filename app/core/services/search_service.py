@@ -485,8 +485,7 @@ class SearchCHService:
         if not words:
             return None
         raw_sql = cls.__make_raw__(words, limit, offset, levenstein)
-        logger.warning('====================')
-        print(raw_sql)
+        # logger.warning("====================")
         ch_repo_factory = get_clickhouse_repository_factory(request)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, cls.model)
         table_name: str = ch_repo.table_name
