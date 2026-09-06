@@ -18,6 +18,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.dependencies import get_clickhouse_repository_factory
+from app.core.services.raw_sql import RawSql
 
 
 class CleanedSearchQuery(NamedTuple):
@@ -277,6 +278,7 @@ class SearchCHService:
         # Если один токен - упрощаем запрос
         if token_count == 1:
             token = tokens_lower[0]
+            return RawSql.single_v1(token, levenshtein_dist, escaped_query, limit, offset)
             return f"""
                 WITH search_tokens AS (SELECT ['{token}'] AS tokens)
                 SELECT

@@ -1,0 +1,98 @@
+# app.core.service.raw_sql.py
+"""
+raw_sql запросы для в виде f-строк
+"""
+
+
+class RawSql:
+
+    @staticmethod
+    def single_v1(
+        token: str, levenshtein_dist: int, escaped_query: str, limit: int, offset: int
+    ):
+        data = {
+            "token": token,
+            "levenshtein_dist": levenshtein_dist,
+            "escaped_query": escaped_query,
+            "limit": limit,
+            "offset": offset,
+        }
+        raw_s = """
+                WITH search_tokens AS (SELECT ['{token}'] AS tokens)
+                SELECT
+                    id,
+                    1 AS rank_priority,
+                    multiFuzzyMatchAnyIndex(search_content, {levenshtein_dist}, ['{token}']) AS fuzzy_boost
+                FROM items_fuzzy
+                CROSS JOIN search_tokens
+                WHERE hasAnyTokens(search_content, '{escaped_query}')
+                  AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dist}, ['{token}']) > 0
+                ORDER BY fuzzy_boost DESC
+                LIMIT {limit} OFFSET {offset}
+                """
+        return raw_s.format(**data)
+
+    @staticmethod
+    def complex_v1(
+        tokens_array: str,
+        levenshtein_dist: int,
+        escaped_query: str,
+        limit: int,
+        offset: int,
+    ):
+        data = {
+            "tokens_array": tokens_array,
+            "levenshtein_dist": levenshtein_dist,
+            "escaped_query": escaped_query,
+            "limit": limit,
+            "offset": offset,
+        }
+        raw_s = f"""
+                    WITH
+                    -- Токены поискового запроса (в нижнем регистре)
+                    search_tokens AS (SELECT ['{tokens_array}'] AS tokens),
+
+                    -- Фильтрация через инвертированный индекс + токенизация контента
+                    filtered AS (
+                        SELECT
+                            id,
+                            search_content,
+                            splitByNonAlpha(lower(search_content)) AS content_tokens
+                        FROM items_fuzzy
+                        CROSS JOIN search_tokens
+                        WHERE hasAnyTokens(search_content, '{escaped_query}')
+                    ),
+
+                    -- Вычисление метрик ранжирования
+                    ranked AS (
+                        SELECT
+                            id,
+                            search_content,
+                            -- Ранг по точным совпадениям (основной приоритет)
+                            length(arrayIntersect(content_tokens, tokens)) AS rank_priority,
+
+                            -- Fuzzy-буст: сколько токенов найдено с опечатками
+                            length(multiFuzzyMatchAllIndices(search_content, {levenshtein_dist}, tokens)) AS fuzzy_boost,
+
+                            -- Дополнительные метрики для отладки
+                            content_tokens,
+                            tokens
+                        FROM filtered
+                        CROSS JOIN search_tokens
+                    )
+
+                    SELECT
+                        id,
+                        count(*) OVER() as total_count
+                        -- search_content,
+                        -- rank_priority,
+                        -- fuzzy_boost
+                    FROM ranked
+                    WHERE rank_priority >= 1  -- Хотя бы одно точное совпадение
+                       OR fuzzy_boost >= 1     -- Или хотя бы одно fuzzy-совпадение
+                    ORDER BY
+                        rank_priority DESC,   -- Сначала больше точных совпадений
+                        fuzzy_boost DESC,     -- Потом больше fuzzy-совпадений
+                        search_content
+                    LIMIT {limit} OFFSET {offset}
+                    """
