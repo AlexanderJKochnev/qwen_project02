@@ -184,4 +184,4 @@ class RawSql:
                     ORDER BY rank DESC
                     LIMIT limit_rows
                 """
-        escaped_query
+        return raw_s.format(**data)
