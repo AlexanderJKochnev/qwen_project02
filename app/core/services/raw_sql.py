@@ -96,3 +96,4 @@ class RawSql:
                         search_content
                     LIMIT {limit} OFFSET {offset}
                     """
+        return raw_s.format(**data)

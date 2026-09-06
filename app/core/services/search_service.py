@@ -278,7 +278,9 @@ class SearchCHService:
         # Если один токен - упрощаем запрос
         if token_count == 1:
             token = tokens_lower[0]
-            return RawSql.single_v1(token, levenshtein_dist, escaped_query, limit, offset)
+            return RawSql.single_v1(
+                token, levenshtein_dist, escaped_query, limit, offset
+            )
             return f"""
                 WITH search_tokens AS (SELECT ['{token}'] AS tokens)
                 SELECT
@@ -294,6 +296,7 @@ class SearchCHService:
                 """
 
         # Многословный запрос с ранжированием
+        return RawSql.complex_v1(tokens_array, levenshtein_dist, escaped_query, limit, offset)
         return f"""
             WITH
             -- Токены поискового запроса (в нижнем регистре)
