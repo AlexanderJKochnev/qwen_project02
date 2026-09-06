@@ -116,71 +116,22 @@ class RawSql:
         raw_s = f"""
                     WITH
                         ['{tokens_array}'] AS search_terms,
-                        {limit} AS limit_rows,
-                        
-                        -- Шаг 1: Быстрый поиск по индексу с подсчетом точных и нечетких совпадений
-                        exact_search AS (
-                            SELECT
-                                id,
-                                search_content,
-                                splitByNonAlpha(lower(search_content)) AS content_tokens,
-                                -- Точные совпадения
-                                length(arrayIntersect(content_tokens, search_terms)) AS exact_matches,
-                                -- Нечеткие совпадения (только для токенов, которые уже отфильтрованы)
-                                arrayCount(
-                                    token -> multiFuzzyMatchAnyIndex(token, {levenshtein_dist}, search_terms) > 0,
-                                    content_tokens
-                                ) AS fuzzy_matches,
-                                -- Общий ранг: сначала общее количество, потом точные
-                                (fuzzy_matches * 1 + exact_matches) AS rank
-                            FROM items_fuzzy
-                            WHERE hasAnyTokens(search_content, search_terms)  -- быстрый индекс
-                        ),
-                        
-                        -- Считаем, сколько результатов дал быстрый поиск
-                        exact_count AS (
-                            SELECT count() AS cnt FROM exact_search
-                        ),
-                        
-                        -- Результаты быстрого поиска с сортировкой по рангу
-                        exact_results AS (
-                            SELECT *
-                            FROM exact_search
-                            ORDER BY rank DESC
-                            LIMIT limit_rows
-                        ),
-                        
-                        -- Шаг 2: Медленный нечеткий поиск по всей таблице (только если нужно)
-                        fuzzy_fallback AS (
-                            SELECT
-                                id,
-                                search_content,
-                                splitByNonAlpha(lower(search_content)) AS content_tokens,
-                                -- Точные совпадения (могут быть 0, если не прошли hasAnyTokens)
-                                length(arrayIntersect(content_tokens, search_terms)) AS exact_matches,
-                                -- Нечеткие совпадения по всей таблице
-                                arrayCount(
-                                    token -> multiFuzzyMatchAnyIndex(token, 2, search_terms) > 0,
-                                    content_tokens
-                                ) AS fuzzy_matches,
-                                -- Тот же алгоритм ранжирования
-                                (fuzzy_matches * 1 + exact_matches) AS rank
-                            FROM items_fuzzy
-                            WHERE
-                                -- Выполняем только если точных результатов меньше лимита
-                                (SELECT cnt FROM exact_count) < limit_rows
-                                -- Нечеткий поиск по всей строке
-                                AND multiFuzzyMatchAnyIndex(search_content, {levenshtein_dist}, search_terms) > 0
-                                -- Исключаем уже найденные точные совпадения (избегаем дублей)
-                                AND NOT hasAnyTokens(search_content, search_terms)
-                            ORDER BY rank DESC
-                            LIMIT greatest(0, limit_rows - (SELECT cnt FROM exact_count))
-                        )
-                
-                    -- Финальный результат
-                    SELECT id, rank FROM exact_results
-                    UNION ALL
-                    SELECT id, rank FROM fuzzy_fallback
+                        {limit} AS limit_rows
+                    
+                    SELECT
+                        id,
+                        search_content,
+                        splitByNonAlpha(lower(search_content)) AS content_tokens,
+                        -- Получаем массив индексов совпавших токенов в search_terms
+                        multiFuzzyMatchAllIndices(search_content, {levenshtein_dist}, search_terms) AS matched_indices,
+                        -- Количество совпадений — это длина массива
+                        length(matched_indices) AS fuzzy_matches,
+                        -- Точные совпадения для tie-breaker (опционально)
+                        -- length(arrayIntersect(content_tokens, search_terms)) AS exact_matches,
+                        -- Ранг: количество нечетких совпадений имеет наибольший вес
+                        (fuzzy_matches * 1000) AS rank
+                    FROM items_fuzzy
+                    WHERE length(matched_indices) > 0
                     ORDER BY rank DESC
                     LIMIT limit_rows
                 """
