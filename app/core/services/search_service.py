@@ -264,7 +264,6 @@ class SearchCHService:
         LIMIT 20 OFFSET 0;
         """
         # Экранируем кавычки в поисковой строке
-        logger.warning(f"{search_normalized=}")
         escaped_query = search_normalized.replace("'", "''")
 
         # Разбиваем на токены
@@ -492,8 +491,6 @@ class SearchCHService:
         if not words:
             return None
         raw_sql = cls.__make_raw__(words, limit, offset, levenstein)
-        logger.warning("====================")
-        print(raw_sql)
         ch_repo_factory = get_clickhouse_repository_factory(request)
         ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, cls.model)
         table_name: str = ch_repo.table_name
