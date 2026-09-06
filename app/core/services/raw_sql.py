@@ -132,7 +132,7 @@ class RawSql:
                         SELECT
                             id,
                             search_content,
-                            splitByNonAlpha(lower(search_content)) AS content_tokens,
+                            -- splitByNonAlpha(lower(search_content)) AS content_tokens,
                             -- Получаем массив индексов совпавших токенов в search_terms
                             multiFuzzyMatchAllIndices(search_content, 2, search_terms) AS matched_indices,
                             -- Количество совпадений — это длина массива
