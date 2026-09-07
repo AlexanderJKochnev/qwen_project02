@@ -490,6 +490,7 @@ class BaseRouter:
         input_valudation_chema <>CreateRelation
         response_model <>ReadRelatio
         """
+        logger.info(f"search_all: {search=}")
         result = await self.service.search_all(request, search, session, limit)
         return orresponse(result)
 
