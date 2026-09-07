@@ -491,8 +491,12 @@ class BaseRouter:
         response_model <>ReadRelatio
         """
         logger.info(f"search_all: {search=}")
-        result = await self.service.search_all(request, search, session, limit)
-        return orresponse(result)
+        try:
+            result = await self.service.search_all(request, search, session, limit)
+            return orresponse(result)
+        except Exception as e:
+            logger.error(e)
+            raise HTTPException(status_code=404, detail=f'Nothing is found for query {search}. {e}')
 
     async def get_by_ids(
         self,
