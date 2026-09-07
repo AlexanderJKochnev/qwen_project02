@@ -64,68 +64,6 @@ class ApiRouter(ItemRouter):
         self.setup_route_custom("/extend_image", self.extend_image_by_id, "POST")
         self.setup_route_adv("get_one")
         return
-        """
-        self.router.add_api_route(
-            "", self.get, methods=["GET"], openapi_extra={"x-request-schema": None}
-        )
-        # вывод всех записей CONTRACT
-        self.router.add_api_route(
-            "/all",
-            self.get_all,
-            methods=["GET"],
-            response_model=List[dict],
-            openapi_extra={"x-request-schema": None},
-        )
-        # поиск CONTRACT
-        self.router.add_api_route(
-            "/search_all",
-            self.smart_search_all,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
-        # CONTRACT
-        self.router.add_api_route(
-            "/get_by_ids",
-            self.search_by_ids,
-            methods=["GET"],
-            # response_model=List[dict],
-            openapi_extra={"x-request-schema": None},
-        )
-        # CONTRACT
-        self.router.add_api_route(
-            "/{id}",
-            self.get_api,
-            methods=["GET"],
-            # response_model=dict,
-            openapi_extra={"x-request-schema": None},
-        )
-        # CONTRACT
-        self.router.add_api_route(
-            "/image/{id}",
-            self.get_image_by_id,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
-        # NOT CONTRACT BUT JUST IN CASE
-        self.router.add_api_route(
-            "/thumbnail/{id}",
-            self.get_thumbnail_by_id,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
-        self.router.add_api_route(
-            "/insert_image",
-            self.insert_image_by_id,
-            methods=["POST"],
-            openapi_extra={"x-request-schema": None},
-        )
-        self.router.add_api_route(
-            "/extend_image",
-            self.extend_image_by_id,
-            methods=["POST"],
-            openapi_extra={"x-request-schema": None},
-        )
-        """
 
     async def get_api(
         self, request: Request, id: int, session: AsyncSession = Depends(get_db)
@@ -213,3 +151,17 @@ class ApiRouter(ItemRouter):
             return orresponse(response)
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"{e}")
+
+    async def search_by_ids(
+        self,
+        request: Request,
+        search: str = Query(
+            None,
+            description="Поисковый запрос. В случае пустого запроса будут выведены все данные ",
+        ),
+        session: AsyncSession = Depends(get_db),
+    ):
+        """
+        Получение записей по ids.
+        """
+        return super().get_by_ids(request, search, session)
