@@ -164,4 +164,4 @@ class ApiRouter(ItemRouter):
         """
         Получение записей по ids.
         """
-        return super().get_by_ids(request, search, session)
+        return await super().get_by_ids(request, search, session)
