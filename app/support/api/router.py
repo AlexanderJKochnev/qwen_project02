@@ -152,7 +152,7 @@ class ApiRouter(ItemRouter):
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"{e}")
 
-    async def search_by_ids(
+    async def get_by_ids(
         self,
         request: Request,
         search: str = Query(
