@@ -157,3 +157,79 @@ class RawSql:
                     LIMIT limit_rows
                 """
         return raw_s.format(**data)
+
+    @staticmethod
+    def complex_v3(
+        tokens_array: str,
+        levenshtein_dist: int,
+        escaped_query: str,
+        limit: int,
+        offset: int,
+    ):
+        """
+        улучшенная версия:
+        1. нечеткий поиск с опечатками и ранжированием:
+        1.1. нечеткий поиск                 multiFuzzyMatchAllIndices
+        1.2. поиск по частям слов           multiSearchAllPositions
+        1.3. проверка наличия всех слов     hasAllTokens
+        1.4. проверка наличия любого слова  hasAnyTokens
+        """
+        data = {
+            "tokens_array": tokens_array,
+            "levenshtein_dist": levenshtein_dist,
+            "escaped_query": escaped_query,
+            "limit": limit,
+            "offset": offset,
+        }
+        raw_s = f"""
+                    WITH
+                        ['copperse', 'peach'] AS search_terms,
+                        length(search_terms) AS len_tokens,
+                        15 AS limit_rows,
+                        
+                        any_token AS (
+                            SELECT id, 1 as rank
+                            FROM items_fuzzy
+                            WHERE hasAnyTokens(search_content, search_terms)
+                        ),
+                        all_token AS (
+                            SELECT id, len_tokens as rank
+                            FROM items_fuzzy
+                            WHERE hasAllTokens(search_content, search_terms)
+                        ),
+                        combined AS (
+                            SELECT
+                                COALESCE(f.id, e.id) AS id,
+                                f.matched_indices,
+                                COALESCE(f.fuzzy_matches, 0) AS fuzzy_matches,
+                                COALESCE(e.exact_matches, 0) AS exact_matches
+                            FROM (
+                                SELECT id, multiFuzzyMatchAllIndices(search_content, 2, search_terms) AS matched_indices,
+                                       length(matched_indices) AS fuzzy_matches
+                                FROM items_fuzzy
+                                WHERE length(matched_indices) > 0
+                            ) f
+                            FULL OUTER JOIN (
+                                SELECT id, length(arrayFilter(x -> x > 0, multiSearchAllPositions(search_content, search_terms))) AS exact_matches
+                                FROM items_fuzzy
+                                WHERE exact_matches > 0
+                            ) e ON f.id = e.id
+                        )
+                    
+                    SELECT
+                        combined.id,
+                        combined.matched_indices,
+                        combined.fuzzy_matches,
+                        combined.exact_matches,
+                        search_terms,
+                        combined.fuzzy_matches
+                        + combined.exact_matches
+                        + COALESCE(all_token.rank, 0)
+                        + COALESCE(any_token.rank, 0) AS rank
+                    FROM combined
+                    LEFT JOIN all_token ON combined.id = all_token.id
+                    LEFT JOIN any_token ON combined.id = any_token.id
+                    ORDER BY rank DESC
+                    LIMIT limit_rows
+                 """
+        return raw_s.format(**data)

@@ -274,7 +274,7 @@ class SearchCHService:
         tokens_lower = [t.lower() for t in tokens]
         tokens_array = "', '".join(tokens_lower)
 
-        return RawSql.complex_v2(
+        return RawSql.complex_v3(
             tokens_array, levenshtein_dist, escaped_query, limit, offset
         )
 
