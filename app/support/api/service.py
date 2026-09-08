@@ -239,7 +239,7 @@ class ApiService(ItemService):
         request: Request,
         search: str,
         session: AsyncSession,
-        limit: int = 20,
+        limit: int = 5,
     ) -> Optional[List[Dict]]:
         """
         стандартный поиск с надстройками НА ЗАМЕНУ execute_smart_search
