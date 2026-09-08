@@ -239,11 +239,12 @@ class ApiService(ItemService):
         request: Request,
         search: str,
         session: AsyncSession,
-        limit: int = 5,
+        limit: int = 20,
     ) -> Optional[List[Dict]]:
         """
         стандартный поиск с надстройками НА ЗАМЕНУ execute_smart_search
         """
+        limit = 5
         items = await super().search_all(request, search, session, limit)
         # дефолтное изображение
         default_image_id = get_default_image(request, 1)
