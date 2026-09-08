@@ -183,9 +183,10 @@ class RawSql:
         }
         raw_s = f"""
                     WITH
-                        ['copperse', 'peach'] AS search_terms,
+                        ['{tokens_array}'] AS search_terms,
                         length(search_terms) AS len_tokens,
-                        15 AS limit_rows,
+                        {limit} AS limit_rows,
+                        {levenshtein_dist} AS leven,
                         
                         any_token AS (
                             SELECT id, 1 as rank
@@ -204,7 +205,8 @@ class RawSql:
                                 COALESCE(f.fuzzy_matches, 0) AS fuzzy_matches,
                                 COALESCE(e.exact_matches, 0) AS exact_matches
                             FROM (
-                                SELECT id, multiFuzzyMatchAllIndices(search_content, 2, search_terms) AS matched_indices,
+                                SELECT id, multiFuzzyMatchAllIndices(search_content, leven, search_terms) AS
+                                matched_indices,
                                        length(matched_indices) AS fuzzy_matches
                                 FROM items_fuzzy
                                 WHERE length(matched_indices) > 0

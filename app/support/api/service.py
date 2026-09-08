@@ -244,8 +244,7 @@ class ApiService(ItemService):
         """
         стандартный поиск с надстройками НА ЗАМЕНУ execute_smart_search
         """
-        limit = 5
-        logger.critical(f'{limit=}')
+        logger.critical(f"{limit=}")
         items = await super().search_all(request, search, session, limit)
         # дефолтное изображение
         default_image_id = get_default_image(request, 1)

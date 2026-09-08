@@ -132,7 +132,6 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     ):
         """получение instance для методов get(update)_or_create"""
         # значения ключевых полей для поиска
-        logger.info("gett_instance")
         if not default:
             default = cls.default
         lookup_dict = {key: val for key, val in data_dict.items() if key in default}
