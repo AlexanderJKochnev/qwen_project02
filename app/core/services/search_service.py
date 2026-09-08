@@ -277,7 +277,7 @@ class SearchCHService:
         # Если один токен - упрощаем запрос
         if token_count == 1:
             token = tokens_lower[0]
-            return RawSql.single_v1(
+            return RawSql.complex_v2(
                 token, levenshtein_dist, escaped_query, limit, offset
             )
             return f"""
