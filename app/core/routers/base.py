@@ -359,7 +359,7 @@ class BaseRouter:
 
     async def get(
         self,
-        request: Request = Depends(),
+        request: Request,
         after_date: datetime = Query(
             delta,
             description="Дата в формате ISO 8601 (например, 2024-01-01T00:00:00Z)",
