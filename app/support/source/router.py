@@ -18,5 +18,10 @@ class SourceRouter(BaseRouter):
             prefix="/source",
         )
 
-    async def create(self, request: Request, data: SourceCreate, session: AsyncSession = Depends(get_db)):
+    async def create(
+        self,
+        request: Request,
+        data: SourceCreate,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().create(request, data, session)

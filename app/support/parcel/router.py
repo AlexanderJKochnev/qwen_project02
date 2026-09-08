@@ -21,7 +21,12 @@ class ParcelRouter(BaseRouter):
             prefix="/parcel",
         )
 
-    async def create(self, request: Request, data: ParcelCreate, session: AsyncSession = Depends(get_db)):
+    async def create(
+        self,
+        request: Request,
+        data: ParcelCreate,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().create(request, data, session)
 
 
@@ -32,11 +37,19 @@ class SiteRouter(BaseRouter):
             prefix="/site",
         )
 
-    async def create(self, request: Request, data: SiteCreate, session: AsyncSession = Depends(get_db)):
+    async def create(
+        self,
+        request: Request,
+        data: SiteCreate,
+        session: AsyncSession = Depends(get_db),
+    ):
         return await super().create(request, data, session)
 
     async def create_relation(
-        self, request: Request, data: SiteCreateRelation, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: SiteCreateRelation,
+        session: AsyncSession = Depends(get_db),
     ):
         result = await super().create_relation(request, data, session)
         return result

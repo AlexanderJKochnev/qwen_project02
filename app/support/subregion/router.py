@@ -24,12 +24,18 @@ class SubregionRouter(BaseRouter):
         """
 
     async def create(
-        self, request: Request, data: SubregionCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: SubregionCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
 
     async def create_relation(
-        self, request: Request, data: SubregionCreateRelation, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: SubregionCreateRelation,
+        session: AsyncSession = Depends(get_db),
     ):
         result = await super().create_relation(request, data, session)
         return result

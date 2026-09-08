@@ -19,12 +19,18 @@ class SuperfoodRouter(
         )
 
     async def create(
-        self, request: Request, data: SuperfoodCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: SuperfoodCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
 
     async def create_relation(
-        self, request: Request, data: SuperfoodCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: SuperfoodCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         result = await super().create_relation(request, data, session)
         return result

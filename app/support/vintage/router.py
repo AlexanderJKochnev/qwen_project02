@@ -31,7 +31,10 @@ class VintageConfigRouter(BaseRouter):
         )
 
     async def create(
-        self, request: Request, data: VintageConfigCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: VintageConfigCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
 
@@ -44,7 +47,10 @@ class DesignationRouter(BaseRouter):
         )
 
     async def create(
-        self, request: Request, data: DesignationCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: DesignationCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
 
@@ -57,6 +63,9 @@ class ClassificationRouter(BaseRouter):
         )
 
     async def create(
-        self, request: Request, data: ClassificationCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: ClassificationCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
