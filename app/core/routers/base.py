@@ -496,7 +496,9 @@ class BaseRouter:
             return orresponse(result)
         except Exception as e:
             logger.error(e)
-            raise HTTPException(status_code=404, detail=f'Nothing is found for query {search}. {e}')
+            raise HTTPException(
+                status_code=404, detail=f"Nothing is found for query {search}. {e}"
+            )
 
     async def get_by_ids(
         self,
