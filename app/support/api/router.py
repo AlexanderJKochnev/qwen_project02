@@ -165,5 +165,4 @@ class ApiRouter(ItemRouter):
         """
         Получение записей по ids.
         """
-        logger.warning(f"api.get_by_ids: {search=}")
         return await super().get_by_ids(request, search, session)

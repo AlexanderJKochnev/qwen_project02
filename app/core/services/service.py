@@ -452,7 +452,6 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         logger.warning(f"search_all {ids=}")
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
-            logger.warning(f"search_all getbyids {len(result)}")
             return list_dict(result)
         else:
             return []

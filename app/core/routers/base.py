@@ -483,7 +483,7 @@ class BaseRouter:
             "выведены все данные ",
         ),
         session: AsyncSession = Depends(get_db),
-        limit: int = 20,
+        limit: int = 5,
     ) -> List[TReadSchema]:
         """
         Поиск по всем текстовым полям основной таблицы БЕЗ пагинации
@@ -510,7 +510,6 @@ class BaseRouter:
         """
         вывод данных по id отсортированные в порядке списка
         """
-        logger.warning(f"base.get_by_ids: {ids=}")
         result = await self.service.get_by_ids(request, ids, session)
         return orresponse(result)
 
