@@ -20,7 +20,6 @@ pytestmark = pytest.mark.asyncio
 @pytest.mark.skip
 async def test_get(authenticated_client_with_db, test_db_session, fakedata_generator):
     # from app.support.drink.router import DrinkRouter as Router
-    from app.support.warehouse.router import WarehouseRouter as Router
 
     router = Router()
     prefix = router.prefix
@@ -93,8 +92,6 @@ async def test_patch(authenticated_client_with_db, test_db_session, fakedata_gen
 @pytest.mark.skip
 async def test_greenlet(authenticated_client_with_db, test_db_session):
     """тестирование one_to_many relationships"""
-    from app.support.customer.router import CustomerRouter as RouterMain
-    from app.support.warehouse.router import WarehouseRouter as RouterSlave
 
     client = authenticated_client_with_db
     master: dict = {"login": "name", "firstname": "name_ru", "lastname": "last_name"}
@@ -569,8 +566,6 @@ async def test_create_warehouse_relation(
     complex_router_list,
 ):
     from tests.data_factory.fake_generator import generate_test_data
-    from app.support.warehouse.router import (
-        WarehouseRouter,
     )  # , Region, RegionCreate, RegionCreateRelation
 
     # source = simple_router_list + complex_router_list

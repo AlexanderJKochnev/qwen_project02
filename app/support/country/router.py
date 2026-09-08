@@ -25,9 +25,9 @@ class CountryRouter(BaseRouter):
         super().__init__(model=Country, prefix="/countries")
 
     async def create(
-        self, data: CountryCreate, session: AsyncSession = Depends(get_db)
+        self, request, data: CountryCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def patch(
         self,

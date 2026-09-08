@@ -17,8 +17,6 @@ from app.support.subregion.model import Subregion
 from app.support.region.model import Region
 from app.support.country.model import Country
 from app.support.sweetness.model import Sweetness
-from app.support.warehouse.model import Warehouse
-from app.support.customer.model import Customer
 from app.support.parser.model import Name, Code, Rawdata, Image, Status
 from app.support.lwin.model import Lwin
 from app.support.producer.model import Producer, ProducerTitle
@@ -60,8 +58,6 @@ from app.support.region.schemas import RegionRead
 from app.support.subregion.schemas import SubregionRead
 from app.support.country.schemas import CountryRead
 from app.support.sweetness.schemas import SweetnessRead
-from app.support.warehouse.schemas import WarehouseRead
-from app.support.customer.schemas import CustomerRead
 from app.support.parser.schemas import (
     StatusCreate,
     StatusCreateResponseSchema,
@@ -88,7 +84,6 @@ from app.support.parser.schemas import (
 from app.support.category.service import CategoryService
 from app.support.country.service import CountryService
 from app.support.item.service import ItemService
-from app.support.customer.service import CustomerService
 from app.support.drink.service import DrinkService
 from app.support.food.service import FoodService
 from app.support.region.service import RegionService
@@ -120,8 +115,6 @@ from app.support.tasting.service import (
     TastingNoteService,
 )
 
-from app.support.warehouse.service import WarehouseService
-from app.support.warehouse.repository import WarehouseRepository
 from app.support.parser.repository import (
     StatusRepository,
     CodeRepository,

@@ -1,6 +1,7 @@
 # app/support/category/router.py
 from fastapi import BackgroundTasks, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
@@ -23,12 +24,12 @@ class CategoryRouter(BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRe
         )
 
     async def create(
-        self, data: CategoryCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: CategoryCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def create_relation(
-        self, data: CategoryCreate, session: AsyncSession = Depends(get_db)
+        self, request, data: CategoryCreate, session: AsyncSession = Depends(get_db)
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result

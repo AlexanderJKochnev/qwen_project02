@@ -21,8 +21,6 @@ from app.core.models.base_model import Base
 from app.support.drink.model import Drink
 from app.support.country.model import Country
 from app.support.category.model import Category
-from app.support.customer.model import Customer
-from app.support.warehouse.model import Warehouse
 from app.support.food.model import Food
 from app.support.superfood.model import Superfood
 from app.support.item.model import Item
