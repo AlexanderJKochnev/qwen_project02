@@ -4,6 +4,7 @@ from typing import List
 
 from dateutil.relativedelta import relativedelta
 from fastapi import Depends, HTTPException, Query, Request, status
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_api_user
@@ -164,5 +165,5 @@ class ApiRouter(ItemRouter):
         """
         Получение записей по ids.
         """
-        logger.warning(f"api.get_by_ids: {ids=}")
+        logger.warning(f"api.get_by_ids: {search=}")
         return await super().get_by_ids(request, search, session)
