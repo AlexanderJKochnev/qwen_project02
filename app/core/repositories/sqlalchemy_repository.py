@@ -459,7 +459,7 @@ class Repository(metaclass=RepositoryMeta):
             # compiled_pg = stmt.compile(
             #     dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             # )
-            
+
             try:
                 await session.execute(stmt, prepared_chunk)
                 await session.commit()
