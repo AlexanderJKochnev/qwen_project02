@@ -493,6 +493,7 @@ class BaseRouter:
         logger.info(f"search_all: {search=}")
         try:
             result = await self.service.search_all(request, search, session, limit)
+            logger.info(result)
             return orresponse(result)
         except Exception as e:
             logger.error(e)
