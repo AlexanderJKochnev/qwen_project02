@@ -22,6 +22,12 @@ from app.core.utils.reindexation import extract_text_optimized
 from app.dependencies import get_clickhouse_repository_factory
 from app.service_registry import get_repo, get_search_dependencies
 
+"""
+    сервис миксин для запуска фоновых задач
+    в качестве примера см.:
+    async def item_search_content_sync_background - задача по обновлению инвертированного индекса для items
+"""
+
 
 class BackgroundService:
     """

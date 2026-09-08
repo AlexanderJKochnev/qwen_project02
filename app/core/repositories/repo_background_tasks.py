@@ -1,12 +1,10 @@
 # app.core.repositories.repo_backround_tasks.py
 import asyncio
 from typing import Any, Dict, List, Optional
-
 from loguru import logger
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
-
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import (
@@ -26,7 +24,12 @@ from app.core.utils.reindexation import (
     extract_text_optimized,
 )
 from app.dependencies import get_clickhouse_repository_factory
-from app.support.drink.repository import DrinkQuery
+
+"""
+НЕ ИСПОЛЬЗУЕТСЯ !!!
+ОСТАЕТСЯ ДЛЯ ПРИМЕРА !!!
+ВЫЗОВ Backgroud_tasks через app.core.service.background_service.py.BackgroundService
+"""
 
 
 class Background:
@@ -238,7 +241,7 @@ class Background:
 
         # Получаем уникальные drink_id
         drink_ids = list(set([drink_id for _, drink_id in chunk]))
-        drink_repository = DrinkQuery
+        drink_repository = ...
         stmt = drink_repository.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(drink_model.id.in_(drink_ids))
