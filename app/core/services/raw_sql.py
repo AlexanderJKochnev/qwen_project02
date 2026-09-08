@@ -217,7 +217,7 @@ class RawSql:
                         )
                     
                     SELECT
-                        combined.id,
+                        combined.id AS id,
                         combined.matched_indices,
                         combined.fuzzy_matches,
                         combined.exact_matches,
