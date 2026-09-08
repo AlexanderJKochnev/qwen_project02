@@ -47,7 +47,6 @@ delta = delta_data(
 
 
 def type_checking(result, func_name):
-    logger.info(f"{type(result)}, {func_name}")
     if isinstance(result, dict):
         if items := result.get("items"):
             logger.info(f"    {type(items[0])}, {func_name}")
@@ -490,10 +489,8 @@ class BaseRouter:
         input_valudation_chema <>CreateRelation
         response_model <>ReadRelatio
         """
-        logger.info(f"search_all: {search=}")
         try:
             result = await self.service.search_all(request, search, session, limit)
-            logger.info(result)
             return orresponse(result)
         except Exception as e:
             logger.error(e)

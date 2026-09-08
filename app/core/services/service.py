@@ -469,12 +469,10 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         skip = (page - 1) * page_size
         if search:
             items, total = await cls.repository.search(search, skip, page_size, session)
-            logger.warning(f"get_list_view_page {total=} {page=} {page_size=}")
         else:
             items, total = await cls.repository.get_full_with_pagination(
                 skip, page_size, session
             )
-            # logger.warning(f'get_list_view_page_get_list_paging {total=} {page=} {page_size=}')
         list_fields = ["name"]
         result = [
             flatten_dict_with_localized_fields(obj.to_dict_fast(), list_fields, lang)

@@ -2,14 +2,12 @@
 # from pydantic import TypeAdapter
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, Request
-from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.project_config import settings
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform_api_list_view
 from app.core.utils.common_utils import camel_to_enum, localized_field_with_replacement
