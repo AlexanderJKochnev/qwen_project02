@@ -253,7 +253,7 @@ class BaseRouter:
         response_model <>CreateResponseSchema
         """
         try:
-            logger.warning('router create')
+            logger.warning("router create")
             obj, created = await self.service.get_or_create(request, data, session)
             return orresponse(obj)
         except Exception as e:
