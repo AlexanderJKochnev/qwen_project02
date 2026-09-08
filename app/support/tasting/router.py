@@ -2,6 +2,7 @@
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
@@ -28,16 +29,16 @@ class BaseIngredientRouter(BaseRouter):
         )
 
     async def create(
-        self, data: BaseIngredientCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: BaseIngredientCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def create_relation(
-        self,
+        self, request: Request,
         data: BaseIngredientCreateRelation,
         session: AsyncSession = Depends(get_db),
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result
 
 
@@ -48,13 +49,13 @@ class BodyRouter(BaseRouter):
             prefix="/Bodies".lower(),
         )
 
-    async def create(self, data: BodyCreate, session: AsyncSession = Depends(get_db)):
-        return await super().create(data, session)
+    async def create(self, request: Request, data: BodyCreate, session: AsyncSession = Depends(get_db)):
+        return await super().create(request, data, session)
 
     async def create_relation(
-        self, data: BodyCreateRelation, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: BodyCreateRelation, session: AsyncSession = Depends(get_db)
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result
 
 
@@ -66,9 +67,9 @@ class GlasswareRouter(BaseRouter):
         )
 
     async def create(
-        self, data: GlasswareCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: GlasswareCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def create_relation(
         self, data: GlasswareCreateRelation, session: AsyncSession = Depends(get_db)
@@ -102,12 +103,12 @@ class TastingNoteRouter(BaseRouter):
         )
 
     async def create(
-        self, data: TastingNoteCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: TastingNoteCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def create_relation(
-        self, data: TastingNoteCreateRelation, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: TastingNoteCreateRelation, session: AsyncSession = Depends(get_db)
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result

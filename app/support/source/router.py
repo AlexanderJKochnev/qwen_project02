@@ -2,6 +2,7 @@
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
@@ -17,5 +18,5 @@ class SourceRouter(BaseRouter):
             prefix="/source",
         )
 
-    async def create(self, data: SourceCreate, session: AsyncSession = Depends(get_db)):
-        return await super().create(data, session)
+    async def create(self, request: Request, data: SourceCreate, session: AsyncSession = Depends(get_db)):
+        return await super().create(request, data, session)

@@ -386,13 +386,13 @@ class TranslateRawDataRouter(BaseRouter):
         )
 
     async def create(
-        self, data: TranslateRawDataCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: TranslateRawDataCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def patch(
         self,
-            request: Request,
+        request: Request,
         id: int,
         data: TranslateRawDataUpdate,
         background_tasks: BackgroundTasks,
@@ -401,9 +401,9 @@ class TranslateRawDataRouter(BaseRouter):
         return await super().patch(request, id, data, background_tasks, session)
 
     async def create_relation(
-        self, data: TranslateRawDataCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: TranslateRawDataCreate, session: AsyncSession = Depends(get_db)
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result
 
 
@@ -425,7 +425,7 @@ class TranslateHelperRouter(BaseRouter):
         self.setup_route_custom("/remove", self.remove_drow, "POST")
 
     async def create(
-        self,
+        self, request: Request,
         word: str = Form(..., description="слово или фраза"),
         translate: List[str] = Form(..., description="предпочитаемый перевод"),
         source: Languages = Form(..., description="языка оригинала"),
@@ -449,10 +449,10 @@ class TranslateHelperRouter(BaseRouter):
         data = TranslateHelperCreate(
             word=word, drow=tmp, shit=replace, origin=origin, destin=destin
         )
-        return await self.service.create(session, data)
+        return await self.service.create(request, session, data)
 
     async def add_drow(
-        self,
+        self,  request: Request,
         background_tasks: BackgroundTasks,
         word: str = Form(..., description="слово или фраза"),
         source: Languages = Form(..., description="языка оригинала"),
@@ -487,7 +487,7 @@ class TranslateHelperRouter(BaseRouter):
             destin=destin,
             approved=approved,
         )
-        result: dict = await self.service.set_add_single(session, data)
+        result: dict = await self.service.set_add_single(request, session, data)
         return result
 
     async def remove_drow(

@@ -18,9 +18,12 @@ class LwinRouter(BaseRouter):
         # self.repo = LwinRepository
 
     async def create(
-        self, data: LwinCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: LwinCreate,
+        session: AsyncSession = Depends(get_db),
     ) -> LwinRead:
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
     async def patch(
         self,

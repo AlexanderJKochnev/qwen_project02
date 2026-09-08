@@ -132,6 +132,7 @@ class ItemRouter(
 
     async def get_list_view_paginated(
         self,
+        request: Request,
         lang: str = Path(..., description="Язык локализации"),
         page: int = Query(1, ge=1, description="Номер страницы"),
         page_size: int = Query(20, ge=1, le=100, description="Размер страницы"),
@@ -139,7 +140,7 @@ class ItemRouter(
     ):
         """Получить список элементов с пагинацией и локализацией - нигде не вызывется"""
         result = await self.service.get_list_view_page(
-            None, page, page_size, session, lang
+            request, lang, page, page_size, session, lang
         )
         return result
 
@@ -157,13 +158,21 @@ class ItemRouter(
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
         return item
 
-    async def create(self, data: ItemCreate, session: AsyncSession = Depends(get_db)):
-        return await super().create(data, session)
+    async def create(
+        self,
+        request: Request,
+        data: ItemCreate,
+        session: AsyncSession = Depends(get_db),
+    ):
+        return await super().create(request, data, session)
 
     async def create_relation(
-        self, data: ItemCreateRelation, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: ItemCreateRelation,
+        session: AsyncSession = Depends(get_db),
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result
 
     async def direct_import_data(
@@ -239,6 +248,7 @@ class ItemRouter(
 
     async def create_item_drink(
         self,
+        request: Request,
         data: str = Form(..., description="JSON string of ItemCreatePreact"),
         file: UploadFile = File(None),
         session: AsyncSession = Depends(get_db),
@@ -261,7 +271,7 @@ class ItemRouter(
                 item_drink_data.image_path = image_dict.get("filename")
                 item_drink_data.image_id = image_dict.get("id")
             result = await self.service.create_item_drink(
-                item_drink_data, ItemRepository, Item, session
+                request, item_drink_data, ItemRepository, Item, session
             )
             return result
         except json.JSONDecodeError as e:
@@ -284,6 +294,7 @@ class ItemRouter(
 
     async def update_item_drink(
         self,
+        request: Request,
         id: int,
         background_tasks: BackgroundTasks,
         data: str = Form(..., description="JSON string of ItemUpdatePreact"),
@@ -313,7 +324,7 @@ class ItemRouter(
             item_drink_data = ItemUpdatePreact(**data_dict)
             logger.warning("3.")
             result = await self.service.update_item_drink(
-                id, item_drink_data, background_tasks, session
+                request, id, item_drink_data, background_tasks, session
             )
             logger.warning("4.")
             if not result.get("success"):

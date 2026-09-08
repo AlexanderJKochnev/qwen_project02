@@ -24,7 +24,10 @@ class CategoryRouter(BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRe
         )
 
     async def create(
-        self, request: Request, data: CategoryCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: CategoryCreate,
+        session: AsyncSession = Depends(get_db),
     ):
         return await super().create(request, data, session)
 

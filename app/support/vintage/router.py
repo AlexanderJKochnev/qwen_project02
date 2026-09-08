@@ -1,6 +1,7 @@
 # app.support.vintage.router.py
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
@@ -30,9 +31,9 @@ class VintageConfigRouter(BaseRouter):
         )
 
     async def create(
-        self, data: VintageConfigCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: VintageConfigCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
 
 class DesignationRouter(BaseRouter):
@@ -43,9 +44,9 @@ class DesignationRouter(BaseRouter):
         )
 
     async def create(
-        self, data: DesignationCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: DesignationCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
 
 class ClassificationRouter(BaseRouter):
@@ -56,6 +57,6 @@ class ClassificationRouter(BaseRouter):
         )
 
     async def create(
-        self, data: ClassificationCreate, session: AsyncSession = Depends(get_db)
+        self, request: Request, data: ClassificationCreate, session: AsyncSession = Depends(get_db)
     ):
-        return await super().create(data, session)
+        return await super().create(request, data, session)

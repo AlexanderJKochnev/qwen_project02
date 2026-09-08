@@ -2,7 +2,7 @@
 
 # from dateutil.relativedelta import relativedelta
 from datetime import datetime
-from typing import Any, Callable, List, TypeVar, Union
+from typing import Any, Callable, List, Type, TypeVar, Union
 
 from fastapi import (
     APIRouter,
@@ -62,7 +62,7 @@ class BaseRouter:
 
     def __init__(
         self,
-        model: ModelType,
+        model: Type[ModelType],
         prefix: str,
         auth_dependency: Callable = get_active_user_or_internal,
         # auth_dependency: Callable = get_current_api_user,

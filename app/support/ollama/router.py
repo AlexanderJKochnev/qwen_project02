@@ -238,9 +238,12 @@ class ISOLanguageRouter(BaseRouter):
         super().setup_routes()
 
     async def create(
-        self, data: ISOLanguageCreate, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: ISOLanguageCreate,
+        session: AsyncSession = Depends(get_db),
     ) -> ISOLanguageRead:
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
 
 class PromptRouter(BaseRouter):
@@ -258,6 +261,7 @@ class PromptRouter(BaseRouter):
 
     async def create(
         self,
+        request: Request,
         system_prompt: str = Body(
             system_prompt,
             description="системный промпт должен содержать описание роли",
@@ -276,11 +280,12 @@ class PromptRouter(BaseRouter):
             subcategory_ids=subcategory_ids,
             active=active,
         )
-        result = await self.service.create(data, session)
+        result = await self.service.create(request, data, session)
         return orresponse(result)
 
     async def patch(
         self,
+        request: Request,
         background_tasks: BackgroundTasks,
         system_prompt: str = Body(
             None,
@@ -296,7 +301,7 @@ class PromptRouter(BaseRouter):
         ОБНОВЛЕНИЕ
         проверить и исправить - не должно быть repository только service
         """
-        result: dict = await self.service.get_by_field({"role": role}, session)
+        result: dict = await self.service.get_by_field(request, {"role": role}, session)
         # result: Prompt = await self.repo.get_by_field_v2({"role": role}, session)
         if subcategory_ids:
             subcategory_ids = list(set(subcategory_ids))
@@ -307,7 +312,9 @@ class PromptRouter(BaseRouter):
         )
         data_dict = data.model_dump(exclude_unset=True, exclude_none=True)
         id = result.get("id")
-        response = await self.service.patch(id, data_dict, background_tasks, session)
+        response = await self.service.patch(
+            request, id, data_dict, background_tasks, session
+        )
         return orresponse(result)
         # response = await self.repo.patch(result, data_dict, session)
         # return inst_dict(response.get("data"))
@@ -319,6 +326,7 @@ class ProptionRouter(BaseRouter):
 
     async def create(
         self,
+        request: Request,
         preset: str = Form(..., description="уникальное название настройки"),
         category: Categories = Form(
             ..., description="категория к которой применен proption"
@@ -365,7 +373,9 @@ class ProptionRouter(BaseRouter):
         # Преобразуем stop из строки в список (если строка не пуста)
         # stop_list = [s.strip() for s in stop.split(',') if s.strip()] if stop else []
         category_service = CategoryService
-        resp: dict = await category_service.get_by_field({"name": category}, session)
+        resp: dict = await category_service.get_by_field(
+            request, {"name": category}, session
+        )
         # response = await category_repo.get_by_field("name", category, session)
         category_id = resp.get("id")
         data = ProptionCreate(
@@ -384,7 +394,7 @@ class ProptionRouter(BaseRouter):
             stop=stop if stop else None,
             active=active,
         )
-        return await super().create(data, session)
+        return await super().create(request, data, session)
 
 
 class WriterRuleRouter(BaseRouter):
@@ -419,7 +429,7 @@ class WriterRuleRouter(BaseRouter):
         data = WriterRuleCreate(
             name=name, prompt=prompt, active=active, subcategory_ids=subcategory_ids
         )
-        return await self.service.create(data, session)
+        return await self.service.create(request, data, session)
 
     async def patch(
         self,
@@ -442,7 +452,9 @@ class WriterRuleRouter(BaseRouter):
         ОБНОВЛЕНИЕ
         """
         write_rule_service = WriterRuleService
-        result: dict = await write_rule_service.get_by_field({"name": name}, session)
+        result: dict = await write_rule_service.get_by_field(
+            request, {"name": name}, session
+        )
         write_rule_id = result.get("id")
         # result: WriterRule = await WriterRuleRepository.get_by_field_v2(
         #     {"name": name}, session
@@ -455,6 +467,8 @@ class WriterRuleRouter(BaseRouter):
             prompt=prompt, subcategory_ids=subcategory_ids, active=active
         )
         data_dict = data.model_dump(exclude_unset=True, exclude_none=True)
-        response = await self.service.patch(id, data_dict, background_tasks, session)
+        response = await self.service.patch(
+            request, id, data_dict, background_tasks, session
+        )
         # response = await self.repo.patch(result, data_dict, session)
         # return inst_dict(response.get("data"))

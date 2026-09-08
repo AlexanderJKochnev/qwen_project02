@@ -4,6 +4,7 @@ import json
 from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
@@ -45,6 +46,7 @@ class DrinkRouter(BaseRouter):
 
     async def update_drink_foods(
         self,
+        request: Request,
         id: int,
         data: DrinkFoodLinkUpdate,
         background_tasks: BackgroundTasks,
@@ -55,12 +57,17 @@ class DrinkRouter(BaseRouter):
         await service.set_drink_foods(id, data.food_ids, session)
         return {"status": "success"}
 
-    async def create(self, data: DrinkCreate, session: AsyncSession = Depends(get_db)):
+    async def create(
+        self,
+        request: Request,
+        data: DrinkCreate,
+        session: AsyncSession = Depends(get_db),
+    ):
         """
         Создание одной записи
         """
         try:
-            obj, created = await self.service.create(data, session)
+            obj, created = await self.service.create(request, data, session)
             # result = await super().create(data, session)
             return obj
         except ValidationError as exc:
@@ -86,13 +93,17 @@ class DrinkRouter(BaseRouter):
     # DrinkCreateResponseSchema
 
     async def create_relation(
-        self, data: DrinkCreateRelation, session: AsyncSession = Depends(get_db)
+        self,
+        request: Request,
+        data: DrinkCreateRelation,
+        session: AsyncSession = Depends(get_db),
     ):
-        result = await super().create_relation(data, session)
+        result = await super().create_relation(request, data, session)
         return result
 
     async def create_relation_image(
         self,
+        request: Request,
         data: str = Form(..., description="JSON string of DrinkCreateRelation"),
         file: UploadFile = File(...),
         session: AsyncSession = Depends(get_db),
@@ -115,12 +126,14 @@ class DrinkRouter(BaseRouter):
             file, description=drink_data.title
         )
         drink_data.image_path = image_path
-        result = await super().create_relation(drink_data, session)
+        result = await super().create_relation(request, drink_data, session)
         return result
 
-    async def get_one_api(self, id: int, session: AsyncSession = Depends(get_db)):
+    async def get_one_api(
+        self, request: Request, id: int, session: AsyncSession = Depends(get_db)
+    ):
         """
         Получение одной записи по ID
         """
-        obj = await self.service.get_by_id(id, session)
+        obj = await self.service.get_by_id(request, id, session)
         return obj  # self.read_schema.model_validate(obj)
