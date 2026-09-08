@@ -209,7 +209,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         return inst_dict(result), created
 
     @classmethod
-    async def get_or_create1(
+    async def get_or_create_old(
         cls,
         request: Request,
         data_dict: Union[BaseModel, dict],

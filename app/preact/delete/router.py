@@ -33,7 +33,7 @@ class DeleteRouter(PreactRouter):
         model = self.source.get(pref)
         service = self.get_service(model)
         try:
-            await service.delete(id, background_tasks, session)
+            await service.delete(request, id, background_tasks, session)
             return DeleteResponse(
                 success=True, deleted_count=1, message=f"record with {id=}"
             )

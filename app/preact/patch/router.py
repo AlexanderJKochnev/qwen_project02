@@ -73,7 +73,7 @@ class PatchRouter(PreactRouter):
         # repo = self.get_repo(model)
         service = self.get_service(model)
         model_data = schema(**data)
-        result = await service.patch(id, model_data, background_tasks, session)
+        result = await service.patch(request, id, model_data, background_tasks, session)
         if not result.get("success"):
             error_type = result.get("error_type")
             error_message = result.get("message", "Неизвестная ошибка")

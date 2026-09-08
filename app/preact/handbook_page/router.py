@@ -39,10 +39,8 @@ class HandbookRouterPage(PreactRouter):
         current_path = request.url.path
         pref, lang = self.__path_decoder__(current_path)
         model = self.source.get(pref)
-        # lang = self.get_lang_prefix(lang)  # convert lang to lang pref 'en' -> '', 'ru' -> '_ru' ...
         repo = self.get_repo(model)
         service = self.get_service(model)
-        # print(f'{route.response_model=}, {repo=}')
         rows = await service.get_list_view_page(
             request, search, page, page_size, session, lang
         )

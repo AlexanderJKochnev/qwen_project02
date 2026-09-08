@@ -1,6 +1,10 @@
 # app.core.repositories.sqlalchemy_repository
 """
 sqlalchemy repository
+ВНИМАНИЕ !!!
+ДЛЯ СПРАВОЧНИКОВ С ДОЧЕРНИМИ СПРАВОЧНИКАМИ С СОСТАВНЫМИ ИНДЕКСАМИ:
+Добавляет дефолтные записи в дочерние таблицы (add=True) или удаляет (add=False)
+get_related_model_instances
 """
 
 import re
@@ -285,6 +289,7 @@ class Repository(metaclass=RepositoryMeta):
         await session.flush()
         await session.refresh(obj)
         id = obj.id
+        logger.success(f"{cls.model.__name__} method create. {id=}")
         # добавляет нулевую зависимую запись в дочернюю таблицу если она есть
         await cls.get_related_model_instances(id, session)
         return obj
@@ -305,8 +310,6 @@ class Repository(metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        # result = await session.execute(stmt)
-        # response = result.scalar_one_or_none()
         response = await cls.get_one_or_none(stmt, session)
         if response is not None:  # запись добавлена
             id = response.id
@@ -456,7 +459,7 @@ class Repository(metaclass=RepositoryMeta):
             # compiled_pg = stmt.compile(
             #     dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             # )
-            # logger.warning(compiled_pg)
+            
             try:
                 await session.execute(stmt, prepared_chunk)
                 await session.commit()
@@ -539,9 +542,8 @@ class Repository(metaclass=RepositoryMeta):
                 raise HTTPException(
                     status_code=404, detail="записи с {id=} не существует"
                 )
-            logger.warning(f"{update_data=}")
-            await session.rollback()
-            # await session.commit()
+            # await session.rollback()
+            await session.commit()
             return True
         except IntegrityError as e:
             # Важно! Откатываем транзакцию, так как база данных заблокирует сессию после ошибки
@@ -567,6 +569,7 @@ class Repository(metaclass=RepositoryMeta):
         id = obj.id
         await cls.get_related_model_instances(id, session, add=False)
         await session.delete(obj)
+        logger.success(f"delete {id} from {cls.model.__name__} ")
         # await session.expunge(obj)
         # можно отвязать и вернуть удаленный объект и проделать с ним вские штуки - например записать заново с новым ID
         return True
