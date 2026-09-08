@@ -510,7 +510,7 @@ class BaseRouter:
         """
         вывод данных по id отсортированные в порядке списка
         """
-        logger.info(f'get_by_ids: {ids=}')
+        logger.warning(f'base.get_by_ids: {ids=}')
         result = await self.service.get_by_ids(request, ids, session)
         return orresponse(result)
 
