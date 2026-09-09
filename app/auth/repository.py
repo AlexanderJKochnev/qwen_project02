@@ -3,6 +3,7 @@
 UserRepository
 """
 
+from loguru import logger
 from passlib.context import CryptContext
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,6 +75,7 @@ class UserRepository(Repository):
                     conditions.append(column == value)
             stmt = select(model).where(or_(*conditions)).limit(1)
             result = await session.execute(stmt)
+            logger.warning("auth.repository.get_by_username")
             return result.scalar_one_or_none()
         except Exception as e:
             raise Exception(f"get_by_username.error: {e}")

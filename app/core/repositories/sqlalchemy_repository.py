@@ -543,7 +543,6 @@ class Repository(metaclass=RepositoryMeta):
         )
         try:
             # response = await session.execute(stmt)
-            logger.warning("cls.get_one_or_none")
             result = await cls.get_one_or_none(stmt, session)
             if not result:
                 await session.rollback()
