@@ -279,9 +279,11 @@ class Repository(metaclass=RepositoryMeta):
         """
         try:
             result = await session.execute(stmt)
+            logger.warning('get_one_or_none 2')
             return result.scalar_one_or_none()
+            logger.warning('get_one_or_none 3')
         except Exception as e:
-            logger.warning(f"def get_one_or_none. {e}")
+            logger.error(f"def get_one_or_none. {e}")
             raise e
 
     @classmethod
