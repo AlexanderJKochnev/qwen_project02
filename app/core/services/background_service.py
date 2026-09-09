@@ -121,6 +121,7 @@ class BackgroundService:
         pairs: List[Tuple[int, int]] = await get_pair(
             session, start_model, start_id, path_str, item_model
         )
+        logger.warning(f"{pairs=}")
         if not pairs:
             logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
             return
@@ -276,7 +277,7 @@ class BackgroundService:
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
-                # ch_count = await search_repo.update_insert(ch_repo, session, ids)
+                ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
