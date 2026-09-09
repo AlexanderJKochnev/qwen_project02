@@ -154,17 +154,15 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     @classmethod
     async def create(
         cls,
-        data: BaseModel | dict,
+        data_dict: BaseModel | dict,
         session: AsyncSession,
         **kwargs,
     ) -> dict:
         """create & return record"""
         # удаляет пустые поля
         model = cls.model
-        if isinstance(data, dict):
-            data_dict = data
-        else:
-            data_dict = data.model_dump(exclude_unset=True)
+        if not isinstance(data_dict, dict):     # проверка и преобращование если вызов не через базовый роутер
+            data_dict = data_dict.model_dump(exclude_unset=True)
         obj = model(**data_dict)
         result: Type[ModelType] = await cls.repository.create(obj, session)
         # обновляет поле search_content
@@ -374,7 +372,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         cls,
         request: Request,
         id: Union[int, Any],
-        data_dict: dict,  # строго dict валидированный!
+        data_dict: dict | BaseModel,  # строго dict валидированный!
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> Dict:
@@ -383,6 +381,8 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         Возвращает dict с результатом операции
         """
         try:
+            if not isinstance(data_dict, dict):     # проверка и преобращование если вызов не через базовый роутер
+                data_dict = data_dict.model_dump(exclude_unset=True)
             # Выполняем обновление
             result: bool = await cls.repository.patch(id, data_dict, session)
             # запускаем обновление связанных записей и индексов в background

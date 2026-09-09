@@ -36,7 +36,7 @@ class CountryRouter(BaseRouter):
         self,
         request: Request,
         id: int,
-        data: dict,
+        data: CountryUpdate,
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
     ):
