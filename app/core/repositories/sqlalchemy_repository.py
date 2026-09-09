@@ -536,7 +536,7 @@ class Repository(metaclass=RepositoryMeta):
         )
         try:
             # response = await session.execute(stmt)
-            result = cls.get_one_or_none(stmt, session)
+            result = await cls.get_one_or_none(stmt, session)
             if not result:
                 await session.rollback()
                 raise HTTPException(
