@@ -277,7 +277,8 @@ class BackgroundService:
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
-                ch_count = await search_repo.update_insert(ch_repo, session, ids)
+                ch_count = await item_repository.update_insert(ch_repo, session, ids)
+                # ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
             if current_percent >= next_log_percent:
