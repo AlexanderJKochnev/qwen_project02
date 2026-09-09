@@ -270,11 +270,11 @@ class BackgroundService:
             chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
             # Сохраняем результаты
             if chunk_updates:
-                logger.warning('==============1111================')
+                logger.warning("==============1111================")
                 await item_repository.bulk_update(
                     chunk_updates, session, model=item_model
                 )
-                logger.warning('==============2222=======================')
+                logger.warning("==============2222=======================")
                 updated_count += len(chunk_updates)
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
