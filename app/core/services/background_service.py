@@ -270,16 +270,20 @@ class BackgroundService:
             chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
             # Сохраняем результаты
             if chunk_updates:
-                logger.warning("==============1111================")
                 await item_repository.bulk_update(
                     chunk_updates, session, model=item_model
                 )
-                logger.warning("==============2222=======================")
                 updated_count += len(chunk_updates)
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
+                logger.warning(
+                    "===================================111======================="
+                )
                 ch_count = await item_repository.update_insert(ch_repo, session, ids)
+                logger.warning(
+                    "===================================222======================="
+                )
                 # ch_count = await search_repo.update_insert(ch_repo, session, ids)
             # Логируем прогресс
             current_percent = (updated_count / total) * 100
