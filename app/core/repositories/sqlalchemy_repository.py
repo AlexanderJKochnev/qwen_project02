@@ -277,8 +277,12 @@ class Repository(metaclass=RepositoryMeta):
         получает запрос
         возвращает один instance или None
         """
-        result = await session.execute(stmt)
-        return result.scalar_one_or_none()
+        try:
+            result = await session.execute(stmt)
+            return result.scalar_one_or_none()
+        except Exception as e:
+            logger.warning(f'def get_one_or_none. {e}')
+            raise e
 
     @classmethod
     async def create(
@@ -536,6 +540,7 @@ class Repository(metaclass=RepositoryMeta):
         )
         try:
             # response = await session.execute(stmt)
+            logger.warning("cls.get_one_or_none")
             result = await cls.get_one_or_none(stmt, session)
             if not result:
                 await session.rollback()
