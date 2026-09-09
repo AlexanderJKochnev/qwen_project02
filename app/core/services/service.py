@@ -161,7 +161,9 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         """create & return record"""
         # удаляет пустые поля
         model = cls.model
-        if not isinstance(data_dict, dict):     # проверка и преобращование если вызов не через базовый роутер
+        if not isinstance(
+            data_dict, dict
+        ):  # проверка и преобращование если вызов не через базовый роутер
             data_dict = data_dict.model_dump(exclude_unset=True)
         obj = model(**data_dict)
         result: Type[ModelType] = await cls.repository.create(obj, session)
@@ -381,7 +383,9 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         Возвращает dict с результатом операции
         """
         try:
-            if not isinstance(data_dict, dict):     # проверка и преобращование если вызов не через базовый роутер
+            if not isinstance(
+                data_dict, dict
+            ):  # проверка и преобращование если вызов не через базовый роутер
                 data_dict = data_dict.model_dump(exclude_unset=True)
             # Выполняем обновление
             result: bool = await cls.repository.patch(id, data_dict, session)
