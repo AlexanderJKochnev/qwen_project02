@@ -121,7 +121,7 @@ class BackgroundService:
         pairs: List[Tuple[int, int]] = await get_pair(
             session, start_model, start_id, path_str, item_model
         )
-        logger.warning(f"{pairs=}")
+        # logger.warning(f"{pairs=}")
         if not pairs:
             logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
             return
@@ -320,8 +320,9 @@ class BackgroundService:
         stmt = drink_repository.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(drink_model.id.in_(drink_ids))
+        logger.warning('===================================111=======================')
         result = await session.execute(stmt)
-
+        logger.warning('===================================222=======================')
         # Превращаем в словари (unique - только уникальные)
         drinks = {drink.id: drink.to_dict_fast() for drink in result.unique().scalars()}
         # drinks = {drink.id: drink.to_dict_fast() for drink in result.scalars()}
