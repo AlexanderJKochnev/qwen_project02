@@ -54,9 +54,9 @@ class BackgroundService:
         *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
         session,  # Сюда декоратор запишет готовую сессию
         start_model,
-        start_id: int,
-        # path_str: str,
+        start_id: int | List[int],
         skip_keys: set,
+        type_action: int,  # 1: update, 2: create, ...
     ):
         """
         Точка входа для фоновой синхронизации поля search_content модели Item
@@ -65,18 +65,47 @@ class BackgroundService:
         если start_model = None: полная реиндексация
         skip_keys: список полей не участвующих в индексе (все нетекстовые поля + текстовые не нужные дл поиска
         если такие есть.
-        0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход cls.is_items_child
-        1. Получение пар item.id:drink.id
+        0.0. есть модель -> 0.1. , нет модели -> 2.0
+        1.1. определяем модель: Item, Drink, остальные Handbooks
+        1.2. Если Item/Drink: определяем тип запроса: Create, Update
+        1.3. Если Handbooks: определяем path
+        1.4. Выход Item.Update or Drink.Update or Hanbook. no path
+        2.0  Получение пар item.id:drink.id
 
         """
+        get_pairs_source: dict = {
+            1: cls._get_item_drink_pairs_,
+            2: cls._get_item_drink_by_drink,
+            3: cls._get_item_drink_by_item,
+        }
+
+        if isinstance(start_id, int):
+            start_id: List = [start_id]
         if start_model:
-            task_name = f"{start_model.__name__}_{start_id}"
-            path_str = cls.get_path(start_model)
-            if path_str is None:
-                return
+            match start_model.__name__:
+                case "Drink":
+                    if type_action != 1:
+                        logger.info("Ничего нет для индексации. Drink")
+                        return None
+                    path_str = None
+                    get_pair = get_pairs_source.get(2)
+                case "Item":
+                    if type_action != 2:
+                        logger.info("Ничего нет для индексации. Item")
+                        return None
+                    path_str = None
+                    get_pair = get_pairs_source.get(3)
+                case _:
+                    path_str = cls.get_path(start_model)
+                    if path_str is None:
+                        logger.info("Ничего нет для индексации.")
+                        return None
+                    get_pair = get_pairs_source.get(1)
+            task_name = f"{start_model}_{start_id[0:3]}..."
         else:
             task_name = "full_reindexation"
             path_str = None
+
         logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
         # 00. объявляем переменные
         search_repo = SearchCHRepository()
@@ -89,7 +118,7 @@ class BackgroundService:
         # if not cls.is_items_child(start_model):
         #     return
         # 1. получение списка пар (item.id, drink.id)
-        pairs: List[Tuple[int, int]] = await cls._get_item_drink_pairs_(
+        pairs: List[Tuple[int, int]] = await get_pair(
             session, start_model, start_id, path_str, item_model
         )
         if not pairs:
@@ -111,6 +140,46 @@ class BackgroundService:
         )
 
     @classmethod
+    async def _get_item_drink_by_item(
+        cls,
+        session: AsyncSession,
+        current_model,
+        start_id: List[int],
+        path_str: str | None,
+        item_model,
+    ):
+        """
+        Возвращает список пар [(item_id, drink_id), ...] по drink_ids (список id)
+        """
+        stmt = select(item_model.id, item_model.drink_id).where(
+            item_model.id.in_(start_id)
+        )
+        result = await session.execute(stmt)
+        pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
+        logger.debug(f"📋 Получено {len(pairs)} пар Item-Drink")
+        return pairs
+
+    @classmethod
+    async def _get_item_drink_by_drink(
+        cls,
+        session: AsyncSession,
+        current_model,
+        start_id: List[int],
+        path_str: str | None,
+        item_model,
+    ):
+        """
+        Возвращает список пар [(item_id, drink_id), ...] по drink_ids (список id)
+        """
+        stmt = select(item_model.id, item_model.drink_id).where(
+            item_model.drink_id.in_(start_id)
+        )
+        result = await session.execute(stmt)
+        pairs = [(item_id, drink_id) for item_id, drink_id in result.all()]
+        logger.debug(f"📋 Получено {len(pairs)} пар Item-Drink")
+        return pairs
+
+    @classmethod
     def get_path(cls, model: ModelType) -> str:
         """
         0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
@@ -125,8 +194,8 @@ class BackgroundService:
         cls,
         session: AsyncSession,
         current_model,
-        start_id: int,
-        path_str: str,
+        start_id: List[int],
+        path_str: str | None,
         item_model,
     ) -> List[Tuple[int, int]]:
         """
@@ -136,6 +205,7 @@ class BackgroundService:
 
         try:
             # Строим запрос
+            start_id = start_id[0]
             if current_model:
                 stmt = cls.repository.get_item_drink(start_id)
                 logger.debug(

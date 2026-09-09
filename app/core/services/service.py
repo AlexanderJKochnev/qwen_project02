@@ -408,11 +408,9 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     ) -> bool:
         instance = await cls.repository.get_by_id(id, session)
         response = await cls.repository.delete(instance, session)
-        # здесь НЕ запускаем pre_run_background_task потому что
+        # здесь НЕ запускаем pre run background_task потому что
         # если есть зависимые записи - удалить не даст, а если нет - то search_source обновлять не где
         # patch достаточно
-        # cls.pre_run_background_task(id, background_tasks, repository, model)
-
         return response
 
     @classmethod
@@ -550,29 +548,20 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         cls,
         request: Request,
         id: int,
+        type_action: int,  # 1: update, 2: create, ...
         background_tasks: BackgroundTasks,
     ):
         """
-        1. проверяет является ли модель привязанной к items, но не items
-        2. если да - отправляет задачу на обновление поля items.search_content items.hashes
+        готовит к запуску задачу
         """
-        """
-        model = cls.model
-        if model.__name__ == "Item":
-            # нечего индекстировать
-            return
-        path: str = get_search_dependencies(model)  # category.subcategory.drink.item
-        if not path or path.split(".")[-1].capitalize() != "Item":
-            return
-"""
         await cls.item_search_content_sync_background(
             request,
             session_factory=DatabaseManager.session_maker,
             background_tasks=background_tasks,
             start_model=cls.model,
             start_id=id,
-            # path_str=path,
             skip_keys=cls.skip_keys,
+            type_action=type_action,
         )
         return True
         """
