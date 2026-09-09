@@ -277,9 +277,6 @@ class BackgroundService:
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
                 # обновление в clickhouse
-                logger.warning(
-                    "===================================111======================="
-                )
                 ch_count = await item_repository.update_insert(ch_repo, session, ids)
                 logger.warning(
                     "===================================222======================="
