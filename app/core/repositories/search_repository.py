@@ -234,10 +234,9 @@ class SearchCHRepository:
         query = text(f"""
             SELECT id, search_content, updated_at
             FROM {model.__tablename__}
-            WHERE id = ANY(:ids::integer[])
+            WHERE id = ANY(CAST(:ids AS integer[]))
         """).execution_options(yield_per=cls.CHUNK_SIZE)
 
-        # Правильно: параметры в stream()
         result_stream = await session.stream(query, {"ids": ids})
 
         chunk = []
