@@ -270,9 +270,11 @@ class BackgroundService:
             chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
             # Сохраняем результаты
             if chunk_updates:
+                logger.warning('==============1111================')
                 await item_repository.bulk_update(
                     chunk_updates, session, model=item_model
                 )
+                logger.warning('==============2222=======================')
                 updated_count += len(chunk_updates)
                 # ids = [a for a, b in chunk_updates]
                 ids = [a["id"] for a in chunk_updates]
@@ -320,9 +322,7 @@ class BackgroundService:
         stmt = drink_repository.get_query()
         # Загружаем Drink объекты
         stmt = stmt.where(drink_model.id.in_(drink_ids))
-        logger.warning('===================================111=======================')
         result = await session.execute(stmt)
-        logger.warning('===================================222=======================')
         # Превращаем в словари (unique - только уникальные)
         drinks = {drink.id: drink.to_dict_fast() for drink in result.unique().scalars()}
         # drinks = {drink.id: drink.to_dict_fast() for drink in result.scalars()}
