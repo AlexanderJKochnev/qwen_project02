@@ -36,7 +36,6 @@ class UserRepository(Repository):
     ) -> User | None:
         stmt = select(User).where(User.username == username)
         result = await session.execute(stmt)
-        logger.warning(f"authenticate")
         user = result.scalar_one_or_none()
 
         if not user or not cls.verify_password(password, user.hashed_password):
@@ -60,7 +59,6 @@ class UserRepository(Repository):
             User.is_active == True,
         )  # NOQA: E712
         result = await session.execute(stmt)
-        logger.warning(f"get_superuser_by_username")
         return result.scalar_one_or_none()
 
     @classmethod
@@ -77,7 +75,6 @@ class UserRepository(Repository):
                     conditions.append(column == value)
             stmt = select(model).where(or_(*conditions)).limit(1)
             result = await session.execute(stmt)
-            logger.warning("auth.repository.get_by_username")
             return result.scalar_one_or_none()
         except Exception as e:
             raise Exception(f"get_by_username.error: {e}")
