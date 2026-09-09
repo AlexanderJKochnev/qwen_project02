@@ -231,11 +231,14 @@ class SearchCHRepository:
         # 0. колонки таблицы ch
         columns = ["id", "search_content", "updated_at"]
         # 1. получение данных из postgresql
-        query = text(f"""SELECT id, search_content, updated_at
-                    FROM {model.__tablename__}
-                    WHERE id IN (SELECT unnest(:ids::integer[]))
-                """).bindparams(ids=ids).execution_options(yield_per=cls.CHUNK_SIZE)
-        result_stream = await session.stream(query)
+        query = text(f"""
+            SELECT id, search_content, updated_at
+            FROM {model.__tablename__}
+            WHERE id = ANY(:ids::integer[])
+        """).execution_options(yield_per=cls.CHUNK_SIZE)
+
+        # Правильно: параметры в stream()
+        result_stream = await session.stream(query, {"ids": ids})
 
         chunk = []
         total_count = 0
