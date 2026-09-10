@@ -1,15 +1,83 @@
 # app/core/config/database/db_async.py
 # асинхронный драйвер
+import asyncio
+
+from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
     async_sessionmaker,
-    # AsyncEngine,
     AsyncSession,
 )
 from sqlalchemy.pool import NullPool
 from sqlalchemy import text
 from loguru import logger
+from starlette.requests import Request
+
 from app.core.config.database.db_config import settings_db
+
+
+class TrackedAsyncSession(AsyncSession):
+    """
+    обертка для AsyncSession:
+    мониторинг активности подключение к pg
+    и запуск BackgroundTasks
+    """
+
+    # Устанавливаются в get_db для каждой сессии
+    _app_state = None
+    _background_tasks = None
+
+    async def flush(self, *args, **kwargs):
+        changes = self._collect_changes()
+        result = await super().flush(*args, **kwargs)
+        self._schedule(changes)
+        return result
+
+    async def commit(self, *args, **kwargs):
+        changes = self._collect_changes()
+        result = await super().commit(*args, **kwargs)
+        self._schedule(changes)
+        return result
+
+    def _schedule(self, changes):
+        if not changes:
+            return
+        if self._background_tasks is not None:
+            # FastAPI сам запустит после ответа
+            # self._background_tasks.add_task(handle_changes, changes, self._app_state)
+            logger.warning(f"{changes=}")
+        else:
+            pass
+            # Fallback - свой asyncio - не желательно
+            # asyncio.create_task(handle_changes(changes, self._app_state))
+
+    def _collect_changes(self):
+        changes = []
+        for obj in self.new:
+            changes.append(
+                {
+                    "table": obj.__tablename__,
+                    "id": getattr(obj, "id", None),
+                    "operation": "CREATE",
+                }
+            )
+        for obj in self.dirty:
+            changes.append(
+                {
+                    "table": obj.__tablename__,
+                    "id": getattr(obj, "id", None),
+                    "operation": "UPDATE",
+                }
+            )
+        for obj in self.deleted:
+            changes.append(
+                {
+                    "table": obj.__tablename__,
+                    "id": getattr(obj, "id", None),
+                    "operation": "DELETE",
+                }
+            )
+        return changes
 
 
 class DatabaseManager:
@@ -44,7 +112,8 @@ class DatabaseManager:
         cls.session_maker = async_sessionmaker(
             bind=cls.engine,
             expire_on_commit=False,
-            class_=AsyncSession,
+            # class_=AsyncSession,
+            class_=TrackedAsyncSession,
             autoflush=False,
         )
 
@@ -71,8 +140,11 @@ class DatabaseManager:
                 raise e
 
 
-async def get_db():
-    async with DatabaseManager.session_maker() as session:
+async def get_db(request: Request, background_tasks: BackgroundTasks):
+    async with DatabaseManager.session_maker(
+        background_tasks=background_tasks,
+        app_state=request.app.state,
+    ) as session:
         try:
             yield session
             await session.commit()  # Опционально: автокоммит при успехе
