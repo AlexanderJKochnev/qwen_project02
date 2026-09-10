@@ -144,8 +144,8 @@ class DatabaseManager:
 
 async def get_db(request: Request, background_tasks: BackgroundTasks):
     async with DatabaseManager.session_maker() as session:
-        background_tasks = background_tasks
-        app_state = request.app.state
+        session._background_tasks = background_tasks
+        session._app_state = request.app.state
         logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
         # logger.warning(f"APP: app={app_state=}")
         try:
