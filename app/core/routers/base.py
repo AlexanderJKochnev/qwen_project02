@@ -246,7 +246,7 @@ class BaseRouter:
         request: Request,
         data: TCreateSchema,
         session: AsyncSession = Depends(get_db),
-        background_tasks: BackgroundTasks = BackgroundTasks()
+        background_tasks: BackgroundTasks = BackgroundTasks(),
     ) -> TReadSchema:
         """
         Создание одной записи без зависимостей

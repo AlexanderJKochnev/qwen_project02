@@ -28,8 +28,9 @@ class CategoryRouter(BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRe
         request: Request,
         data: CategoryCreate,
         session: AsyncSession = Depends(get_db),
+        background_tasks: BackgroundTasks = BackgroundTasks(),
     ):
-        return await super().create(request, data, session)
+        return await super().create(request, data, session, background_tasks)
 
     async def create_relation(
         self, request, data: CategoryCreate, session: AsyncSession = Depends(get_db)
