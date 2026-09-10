@@ -379,6 +379,9 @@ class BaseRouter:
         input_valudation_chema None
         response_model PaginatedResponse[<>ReadRelation>]
         """
+        logger.warning(
+            f"CREATE: session_id={id(session)} bg={session._background_tasks} app_state={session._app_state}"
+        )
         after_date = back_to_the_future(after_date)
         response = await self.service.get(request, after_date, page, page_size, session)
         if response is None:
