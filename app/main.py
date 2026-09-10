@@ -117,7 +117,7 @@ logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
 
-# db_manager = DatabaseManager()
+db_manager = DatabaseManager()
 
 
 @asynccontextmanager
@@ -146,7 +146,7 @@ async def lifespan(app: FastAPI):
     logger.info("Lifespan: Инициализация ресурсов...")
     generate_nginx_whitelist(app)
     try:
-        db_manager = DatabaseManager()
+        # db_manager = DatabaseManager()
         await db_manager.check_connection()
         logger.success(
             f"Lifespan: PostgreSQL соединение установлено (OK) {db_manager.connection_string}"
