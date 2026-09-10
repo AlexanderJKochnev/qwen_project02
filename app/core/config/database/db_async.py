@@ -45,8 +45,9 @@ class TrackedAsyncSession(AsyncSession):
         if self._background_tasks is not None:
             # FastAPI сам запустит после ответа
             # self._background_tasks.add_task(handle_changes, changes, self._app_state)
-            logger.warning(f"{changes=}")
+            logger.warning(f"===============1.=============={changes=}================")
         else:
+            logger.warning(f"===============2.=============={changes=}================")
             pass
             # Fallback - свой asyncio - не желательно
             # asyncio.create_task(handle_changes(changes, self._app_state))
