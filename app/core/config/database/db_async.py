@@ -40,6 +40,7 @@ class TrackedAsyncSession(AsyncSession):
         return result
 
     def _schedule(self, changes):
+        logger.warning(f"SCHEDULE: id(self)={id(self)} bg={self._background_tasks}")
         # if not changes:
         #     return
         if self._background_tasks is not None:
@@ -146,9 +147,12 @@ async def get_db(request: Request, background_tasks: BackgroundTasks):
         background_tasks = background_tasks
         app_state = request.app.state
         logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
-        logger.warning(f"APP: app={app_state=}")
+        # logger.warning(f"APP: app={app_state=}")
         try:
             yield session
+            logger.warning(
+                f"GET_DB BEFORE COMMIT: id(session)={id(session)} bg={session._background_tasks}"
+            )
             await session.commit()  # Опционально: автокоммит при успехе
         except Exception:
             await session.rollback()
