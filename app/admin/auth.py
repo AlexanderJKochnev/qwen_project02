@@ -1,5 +1,5 @@
 # app.admin.auth.py
-
+from loguru import logger
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette_admin.auth import AuthProvider
@@ -32,7 +32,7 @@ class AdminAuthProvider(AuthProvider):
             request.session.update({"admin_user": user_data})
             # Возвращаем request, это сигнализирует starlette-admin об успешном входе
             return response
-
+        logger.error("Неверное имя пользователя или пароль или прав недостаточно")
         raise LoginFailed("Неверное имя пользователя или пароль или прав недостаточно")
 
     async def logout(self, request: Request, response: Response) -> bool:
