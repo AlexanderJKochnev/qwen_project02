@@ -547,12 +547,17 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     async def pre_run_background_task(
         cls,
         request: Request,
-        id: int,
+        id: int | list,
         type_action: int,  # 1: update, 2: create, ...
         background_tasks: BackgroundTasks,
     ):
         """
-        готовит к запуску задачу
+        готовит к запуску задачу в background
+            * полная индексация
+            * обновление справочников
+            обновление drink
+            создание item
+            обновление item.drink_id
         """
         await cls.item_search_content_sync_background(
             request,

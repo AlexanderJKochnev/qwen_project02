@@ -249,7 +249,6 @@ class SearchCHRepository:
                 (row.id, row.search_content, row.updated_at or datetime.now())
                 for row in partition
             ]
-
             if not chunk:
                 continue
             # 3. отправляем chunk в ClickHouse
