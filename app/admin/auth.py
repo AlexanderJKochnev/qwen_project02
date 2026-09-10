@@ -6,7 +6,7 @@ from starlette_admin.auth import AuthProvider
 from starlette_admin.exceptions import LoginFailed
 
 from app.auth.repository import UserRepository
-from app.core.config.database.db_async import get_db
+from app.core.config.database.db_async import get_dbi
 
 
 class AdminAuthProvider(AuthProvider):
@@ -23,7 +23,7 @@ class AdminAuthProvider(AuthProvider):
         username = form.get("username")
         password = form.get("password")
         repo = UserRepository
-        async for session in get_db("123", "123"):
+        async for session in get_dbi():
             user = await repo.authenticate(username, password, session)
             break
         if user and user.is_superuser:
