@@ -160,9 +160,10 @@ async def get_db(request: Request, background_tasks: BackgroundTasks):
         finally:
             await session.close()
 
+
 async def get_dbi():
     """
-        получение сессии без аргументов
+    получение сессии без аргументов
     """
     async with DatabaseManager.session_maker() as session:
         logger.warning("get_dbi()}")
@@ -178,6 +179,7 @@ async def get_dbi():
             raise
         finally:
             await session.close()
+
 
 async def init_db_extensions():
     """Инициализация расширений PostgreSQL"""
