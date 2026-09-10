@@ -40,8 +40,8 @@ class TrackedAsyncSession(AsyncSession):
         return result
 
     def _schedule(self, changes):
-        if not changes:
-            return
+        # if not changes:
+        #     return
         if self._background_tasks is not None:
             # FastAPI сам запустит после ответа
             # self._background_tasks.add_task(handle_changes, changes, self._app_state)
