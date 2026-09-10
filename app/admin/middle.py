@@ -1,8 +1,9 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
-""" middleware убирает префикс bearer из ответа если он попал туба по ощибке
-    просто как примре
+"""
+    middleware убирает префикс bearer из ответа если он попал туба по ощибке
+    просто как пример
 """
 
 

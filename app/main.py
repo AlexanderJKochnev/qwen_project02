@@ -32,6 +32,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.admin.config import setup_starlette_admin
+from app.admin.middle import FixAmisCookieMiddleware
 from app.auth.routers import auth_router, user_router
 from app.core.config.database.click_async import (
     ClickHouseManager,
@@ -232,7 +233,7 @@ app = FastAPI(
     },
 )
 # middleware убирает префикс bearer из ответа если он попал туба по ощибке
-# app.add_middleware(FixAmisCookieMiddleware)
+app.add_middleware(FixAmisCookieMiddleware)
 
 
 @app.middleware("http")
