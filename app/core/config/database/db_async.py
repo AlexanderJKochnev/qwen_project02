@@ -141,10 +141,9 @@ class DatabaseManager:
 
 
 async def get_db(request: Request, background_tasks: BackgroundTasks):
-    async with DatabaseManager.session_maker(
-        background_tasks=background_tasks,
-        app_state=request.app.state,
-    ) as session:
+    async with DatabaseManager.session_maker() as session:
+        background_tasks = background_tasks
+        app_state = request.app.state
         try:
             yield session
             await session.commit()  # Опционально: автокоммит при успехе
