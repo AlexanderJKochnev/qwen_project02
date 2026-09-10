@@ -23,7 +23,7 @@ class AdminAuthProvider(AuthProvider):
         username = form.get("username")
         password = form.get("password")
         repo = UserRepository
-        async for session in get_db('123', '123'):
+        async for session in get_db("123", "123"):
             user = await repo.authenticate(username, password, session)
             break
         if user and user.is_superuser:
