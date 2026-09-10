@@ -146,7 +146,7 @@ async def get_db(request: Request, background_tasks: BackgroundTasks):
         background_tasks = background_tasks
         app_state = request.app.state
         logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
-        logger.warning(f"GET_DB: bg={app_state=}")
+        logger.warning(f"APP: app={app_state=}")
         try:
             yield session
             await session.commit()  # Опционально: автокоммит при успехе
