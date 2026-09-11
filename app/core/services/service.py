@@ -214,7 +214,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             if result:
                 background_tasks = session._background_tasks
                 id = result.id
-                logger.critical(f'{id=}')
+                logger.critical(f"{id=}")
                 await cls.pre_run_background_task(id, 2, session=session)
         return inst_dict(result), created
 
