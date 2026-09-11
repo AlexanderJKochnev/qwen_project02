@@ -105,7 +105,7 @@ class Repository(metaclass=RepositoryMeta):
         related_model = cls.get_related_model(model)
         new_data_dict: dict = {}
         if not related_model:
-            logger.warning(f"{model.__name__} no more related model")
+            logger.info(f"{model.__name__} no more related model")
             return None
         related_repo: Type[Repository] = get_repo(related_model)
         foreign_key = f"{model.__name__.lower()}_id"
@@ -278,20 +278,8 @@ class Repository(metaclass=RepositoryMeta):
         возвращает один instance или None
         """
         try:
-            import builtins
-
-            logger.warning(
-                f"BEFORE ADD/UPDATE: session_id={builtins.id(session)} new={len(session.new)}"
-            )
             result = await session.execute(stmt)
-            logger.warning(
-                f"AFTER ADD/UPDATE: session_id={builtins.id(session)} new={len(session.new)} dirty"
-                f"={len(session.dirty)}"
-            )
             await session.flush()
-            logger.warning(
-                f"AFTER FLUSH: session_id={builtins.id(session)} new={len(session.new)} dirty={len(session.dirty)}"
-            )
             return result.scalar_one_or_none()
         except Exception as e:
             logger.error(f"def get_one_or_none. {e}")
@@ -542,9 +530,6 @@ class Repository(metaclass=RepositoryMeta):
         data гарантированно должна содержать только существующие поля (валидировать на сервисном уровне или
         получить из гарантированных источников)
         """
-        import builtins
-
-        logger.warning(f"{builtins.id(session)=}=========patch===============")
         if not update_data:
             # если ничего не пришло значит так надо
             return True

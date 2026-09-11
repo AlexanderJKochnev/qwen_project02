@@ -9,7 +9,7 @@ from loguru import logger
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config.database.db_async import DatabaseManager
+from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
@@ -163,13 +163,16 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         model = cls.model
         if not isinstance(
             data_dict, dict
-        ):  # проверка и преобращование если вызов не через базовый роутер
+        ):  # проверка и преобразование если вызов не через базовый роутер
             data_dict = data_dict.model_dump(exclude_unset=True)
         obj = model(**data_dict)
         result: Type[ModelType] = await cls.repository.create(obj, session)
         # обновляет поле search_content
-        result: Type[ModelType] = await cls.search_content_filling(obj)
-        await session.commit()
+        # result: Type[ModelType] = await cls.search_content_filling(obj)
+        await session.flush()
+        id = obj.id
+        if result:
+            await cls.pre_run_background_task(request, id, 2, background_tasks)
         return inst_dict(result)
 
     @classmethod
@@ -206,6 +209,13 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         result, created = await cls.repository.get_or_create(
             data_dict, cls.default, session
         )
+        if created:
+            if result:
+                background_tasks = session._background_tasks
+                await cls.pre_run_background_task(request, id, 1, background_tasks)
+            return {
+                "result": result,
+            }
         return inst_dict(result), created
 
     @classmethod
@@ -390,8 +400,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             result: bool = await cls.repository.patch(id, data_dict, session)
             # запускаем обновление связанных записей и индексов в background
             if result:
-                pass
-                # await cls.pre_run_background_task(request, id, 1, background_tasks)
+                await cls.pre_run_background_task(request, id, 2, background_tasks)
             return {
                 "result": result,
             }
@@ -534,7 +543,6 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         """
         logger.warning("full reindexation")
         await cls.item_search_content_sync_background(
-            request,
             session_factory=DatabaseManager.session_maker,
             background_tasks=background_tasks,
             start_model=None,
@@ -547,10 +555,12 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     @classmethod
     async def pre_run_background_task(
         cls,
-        request: Request,
         id: int | list,
         type_action: int,  # 1: update, 2: create, ...
-        background_tasks: BackgroundTasks,
+        *,
+        request: Request = None,
+        background_tasks: BackgroundTasks = None,
+        session: TrackedAsyncSession = None,
     ):
         """
         готовит к запуску задачу в background
@@ -561,13 +571,13 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             обновление item.drink_id
         """
         await cls.item_search_content_sync_background(
-            request,
             session_factory=DatabaseManager.session_maker,
-            background_tasks=background_tasks,
             start_model=cls.model,
             start_id=id,
             skip_keys=cls.skip_keys,
             type_action=type_action,
+            request=request,
+            background_tasks=background_tasks,
         )
         return True
         """

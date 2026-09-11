@@ -21,6 +21,9 @@ class TrackedAsyncSession(AsyncSession):
     обертка для AsyncSession:
     мониторинг активности подключение к pg
     и запуск BackgroundTasks
+    ! ЭТА СЕССИЯ ХРАНИТ ССЫЛКУ НА app.state и background_tasks
+      ПОЭТОМУ НЕ НУЖНО ТАЩИТЬ ИЗ РОУТЕРА ДО repositories эти данные по отдельности
+    дополнительно можно переписать flush и commit отлавливать ORM действия
     """
 
     # Устанавливаются в get_db для каждой сессии
@@ -28,48 +31,40 @@ class TrackedAsyncSession(AsyncSession):
     _background_tasks = None
 
     async def flush(self, *args, **kwargs):
-        # logger.critical(f"1. flush: {self.new=}, {self.dirty=}, {self.deleted=}")
-        logger.warning(
-            f"FLUSH: session_id={id(self)} BEFORE new={len(self.new)} dirty={len(self.dirty)} deleted={len(self.deleted)}"
-        )
         changes = self._collect_changes()
-        logger.warning(f"FLUSH: collected changes={changes}")
         result = await super().flush(*args, **kwargs)
         self._schedule(changes)
         return result
 
     async def commit(self, *args, **kwargs):
-        # logger.critical(f"1. commit: {self.new=}, {self.dirty=}, {self.deleted=}")
-        logger.warning(
-            f"COMMIT: session_id={id(self)} BEFORE new={len(self.new)} dirty={len(self.dirty)} deleted={len(self.deleted)}"
-        )
         changes = self._collect_changes()
-        logger.warning(f"COMMIT: collected changes={changes}")
         result = await super().commit(*args, **kwargs)
         self._schedule(changes)
         return result
 
     def _schedule(self, changes):
-        # logger.warning(f"SCHEDULE: id(self)={id(self)} bg={self._background_tasks}")
+        """
+        сохраняем логи ORM изменений
+        non-ORM изменения не регистрируются
+        """
         if not changes:
             return
         if self._background_tasks is not None:
+            # сюда вставляем запуск background tasks
             # FastAPI сам запустит после ответа
             # self._background_tasks.add_task(handle_changes, changes, self._app_state)
-            logger.warning(f"1.{changes=}================")
+            pass
         else:
-            logger.warning(f"2.{changes=}================")
             pass
             # Fallback - свой asyncio - не желательно
             # asyncio.create_task(handle_changes(changes, self._app_state))
 
     def _collect_changes(self):
-        # logger.critical(f"{self.new=}, {self.dirty=}, {self.deleted=}")
+        """
+        сделанные изменения
+        """
         changes = []
         for obj in self.new:
-            logger.critical("NEW")
-            logger.critical(f"{type(obj)=}")
-            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -78,9 +73,6 @@ class TrackedAsyncSession(AsyncSession):
                 }
             )
         for obj in self.dirty:
-            logger.critical("UPDATE")
-            logger.critical(f"{type(obj)=}")
-            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -89,9 +81,6 @@ class TrackedAsyncSession(AsyncSession):
                 }
             )
         for obj in self.deleted:
-            logger.critical("DELETE")
-            logger.critical(f"{type(obj)=}")
-            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -164,19 +153,18 @@ class DatabaseManager:
 
 async def get_db(request: Request, background_tasks: BackgroundTasks):
     async with DatabaseManager.session_maker() as session:
+        """
+        получение сессии с доп. аргументами (request.app.state и BackgroundTasks)
+        можно получить доступ к спец аргументам в non-fastapi методах
+        НЕ МЕНЯТЬ !!! ОТСЮДА БЕРУТ request и background_tasks
+        """
+
         session._background_tasks = background_tasks
         session._app_state = request.app.state
-        # logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
-        logger.warning(f"GET_DB: session_id={id(session)}")
+
         try:
             yield session
-            logger.warning(
-                f"GET_DB BEFORE COMMIT: id(session)={id(session)} bg={session._background_tasks}"
-            )
             await session.commit()  # Опционально: автокоммит при успехе
-            logger.warning(
-                f"GET_DB AFTER YIELD: session_id={id(session)} new={len(session.new)} dirty={len(session.dirty)}"
-            )
         except Exception:
             await session.rollback()
             raise
@@ -189,13 +177,8 @@ async def get_dbi():
     получение сессии без аргументов
     """
     async with DatabaseManager.session_maker() as session:
-        logger.warning("get_dbi()}")
-        # logger.warning(f"APP: app={app_state=}")
         try:
             yield session
-            logger.warning(
-                f"GET_DB BEFORE COMMIT: id(session)={id(session)} bg={session._background_tasks}"
-            )
             await session.commit()  # Опционально: автокоммит при успехе
         except Exception:
             await session.rollback()

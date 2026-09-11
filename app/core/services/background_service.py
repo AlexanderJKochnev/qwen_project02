@@ -1,7 +1,7 @@
 # app.core.service.background_service.py
 import asyncio
 from typing import Any, Dict, List, Tuple, Type
-
+from starlette.datastructures import State
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,7 +50,6 @@ class BackgroundService:
     @with_async_session
     async def item_search_content_sync_background(
         cls,
-        request: Request,
         *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
         session,  # Сюда декоратор запишет готовую сессию
         start_model,
@@ -128,7 +127,7 @@ class BackgroundService:
         logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
         # Обрабатываем с прогресс-баром
         updated_count = await cls._process_pairs_(
-            request,
+            # request,
             session,
             pairs,
             skip_keys,
@@ -229,7 +228,7 @@ class BackgroundService:
     @classmethod
     async def _process_pairs_(
         cls,
-        request: Request,
+        # request: Request,
         session: AsyncSession,
         pairs: list,
         skip_keys: set,
@@ -423,7 +422,7 @@ class BackgroundService:
 
     @classmethod
     async def prepare_ch_repo(
-        cls, request: Request, model: ModelType
+        cls, request: Request | State, model: ModelType
     ) -> ClickHouseRepository:
         """
         метод дублирует аналогичный метод из SearchCHService
@@ -435,6 +434,7 @@ class BackgroundService:
         ch_repo_factory: ClickHouseRepositoryFactory = (
             get_clickhouse_repository_factory(request)
         )
+
         table_name = f"{model.__tablename__}_fuzzy"
         sql_table: str = f"""
                                         CREATE TABLE IF NOT EXISTS default.{table_name}

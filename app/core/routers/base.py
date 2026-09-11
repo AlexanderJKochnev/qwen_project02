@@ -253,9 +253,6 @@ class BaseRouter:
         response_model <>CreateResponseSchema
         """
         try:
-            logger.warning(
-                f"CREATE: session_id={id(session)} bg={session._background_tasks} app_state={session._app_state}"
-            )
             obj, created = await self.service.get_or_create(request, data, session)
             return orresponse(obj)
         except Exception as e:
