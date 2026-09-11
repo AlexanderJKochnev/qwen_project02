@@ -82,8 +82,10 @@ class BackgroundService:
         # на входе может быть как один id (update/create) так и несколко (bulk update/create)
         if isinstance(start_id, int):
             start_id: List = [start_id]
-        
-        if start_model:     # если есть стартовая модель - делаем выборку пар item-drinks зависящих от ids этой модели
+
+        if (
+            start_model
+        ):  # если есть стартовая модель - делаем выборку пар item-drinks зависящих от ids этой модели
             match start_model.__name__:
                 case "Drink":
                     if type_action != 1:
@@ -104,7 +106,7 @@ class BackgroundService:
                         return None
                     get_pair = get_pairs_source.get(1)
             task_name = f"{start_model}_{start_id[0:3]}..."
-        else:   # если модели нет - тотальная реиндексация
+        else:  # если модели нет - тотальная реиндексация
             task_name = "full_reindexation"
             path_str = None
 
