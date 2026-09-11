@@ -54,6 +54,7 @@ class TrackedAsyncSession(AsyncSession):
             # asyncio.create_task(handle_changes(changes, self._app_state))
 
     def _collect_changes(self):
+        logger.critical(f'{self.new=}, {self.dirty=}, {self.deleted=}')
         changes = []
         for obj in self.new:
             logger.critical("NEW")
