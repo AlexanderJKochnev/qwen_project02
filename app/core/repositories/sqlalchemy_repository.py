@@ -288,7 +288,7 @@ class Repository(metaclass=RepositoryMeta):
                 f"AFTER ADD/UPDATE: session_id={builtins.id(session)} new={len(session.new)} dirty"
                 f"={len(session.dirty)}"
             )
-            session.flush()
+            await session.flush()
             logger.warning(
                 f"AFTER FLUSH: session_id={builtins.id(session)} new={len(session.new)} dirty={len(session.dirty)}"
             )
