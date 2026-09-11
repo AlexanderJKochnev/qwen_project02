@@ -155,7 +155,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
     async def create(
         cls,
         data_dict: BaseModel | dict,
-        session: AsyncSession,
+        session: TrackedAsyncSession,
         **kwargs,
     ) -> dict:
         """create & return record"""
@@ -172,7 +172,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         await session.flush()
         id = obj.id
         if result:
-            await cls.pre_run_background_task(request, id, 2, background_tasks)
+            await cls.pre_run_background_task(id, 2, session=session)
         return inst_dict(result)
 
     @classmethod
