@@ -1,6 +1,6 @@
 # app/dependencies.py
 from functools import lru_cache
-from typing import Any, Awaitable, Callable, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional, Union
 from loguru import logger
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from starlette.datastructures import State
@@ -20,7 +20,7 @@ from app.core.utils.translation_utils import fill_missing_translations
 
 
 @lru_cache()
-def get_ch_client(request: Request | State) -> ClickAsyncClient:
+def get_ch_client(request: Union[Request, State]) -> ClickAsyncClient:
     """Получение асинхронного клиента ClickHouse."""
     client = request.app.state.ch_client
     if client is None:
@@ -29,7 +29,7 @@ def get_ch_client(request: Request | State) -> ClickAsyncClient:
 
 
 def get_clickhouse_repository_factory(
-    request: Request | State,
+    request: Union[Request, State],
 ) -> ClickHouseRepositoryFactory:
     """Фабрика для работы с любыми таблицами.
     пример:
@@ -48,7 +48,7 @@ def get_translator_func() -> (
     return fill_missing_translations
 
 
-async def get_translation_service(request: Request | State):
+async def get_translation_service(request: Union[Request, State]):
     if isinstance(request, Request):
         service_manager = request.app.state.service_manager
     else:
@@ -62,7 +62,7 @@ def get_redis_client(request: Request) -> AsyncRedis:
     return redis_manager.get_async_client()
 
 
-def get_swfs(request: Request | State) -> SeaweedFSManager | None:
+def get_swfs(request: Union[Request, State]) -> SeaweedFSManager | None:
     try:
         if isinstance(request, Request):
             return request.app.state.sw_manager
