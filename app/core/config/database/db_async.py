@@ -41,14 +41,14 @@ class TrackedAsyncSession(AsyncSession):
 
     def _schedule(self, changes):
         logger.warning(f"SCHEDULE: id(self)={id(self)} bg={self._background_tasks}")
-        # if not changes:
-        #     return
+        if not changes:
+            return
         if self._background_tasks is not None:
             # FastAPI сам запустит после ответа
             # self._background_tasks.add_task(handle_changes, changes, self._app_state)
-            logger.warning(f"===============1.=============={changes=}================")
+            logger.warning(f"1.{changes=}================")
         else:
-            logger.warning(f"===============2.=============={changes=}================")
+            logger.warning(f"2.{changes=}================")
             pass
             # Fallback - свой asyncio - не желательно
             # asyncio.create_task(handle_changes(changes, self._app_state))
@@ -56,6 +56,9 @@ class TrackedAsyncSession(AsyncSession):
     def _collect_changes(self):
         changes = []
         for obj in self.new:
+            logger.critical("NEW")
+            logger.critical(f"{type(obj=)}")
+            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -64,6 +67,9 @@ class TrackedAsyncSession(AsyncSession):
                 }
             )
         for obj in self.dirty:
+            logger.critical("UPDATE")
+            logger.critical(f"{type(obj=)}")
+            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -72,6 +78,9 @@ class TrackedAsyncSession(AsyncSession):
                 }
             )
         for obj in self.deleted:
+            logger.critical("DELETE")
+            logger.critical(f"{type(obj=)}")
+            logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
                     "table": obj.__tablename__,
@@ -147,7 +156,6 @@ async def get_db(request: Request, background_tasks: BackgroundTasks):
         session._background_tasks = background_tasks
         session._app_state = request.app.state
         logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
-        # logger.warning(f"APP: app={app_state=}")
         try:
             yield session
             logger.warning(
