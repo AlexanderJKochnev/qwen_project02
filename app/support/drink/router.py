@@ -17,7 +17,8 @@ from app.support.drink.model import Drink
 from app.support.drink.schemas import (
     DrinkCreate,
     DrinkCreateRelation,
-    DrinkFoodLinkUpdate, DrinkUpdate,
+    DrinkFoodLinkUpdate,
+    DrinkUpdate,
 )
 
 # from app.support.drink.service import DrinkService
@@ -57,7 +58,8 @@ class DrinkRouter(BaseRouter):
         await service.set_drink_foods(id, data.food_ids, session)
         return {"status": "success"}
 
-    async def patch(self,
+    async def patch(
+        self,
         request: Request,
         id: int,
         data: DrinkUpdate,

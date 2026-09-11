@@ -196,6 +196,8 @@ class DrinkService(Service):
              "field_info": field_info... !this field is Optional
              }
         """
+        if result:
+            await cls.pre_run_background_task(id, 1, session=session)
         return {"result": result}
 
     @classmethod
