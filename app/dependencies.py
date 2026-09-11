@@ -22,7 +22,10 @@ from app.core.utils.translation_utils import fill_missing_translations
 @lru_cache()
 def get_ch_client(request: Union[Request, State]) -> ClickAsyncClient:
     """Получение асинхронного клиента ClickHouse."""
-    client = request.app.state.ch_client
+    if isinstance(request):
+        client = request.app.state.ch_client
+    else:
+        client = request.ch_client
     if client is None:
         raise RuntimeError("ClickHouse client not initialized")
     return client
