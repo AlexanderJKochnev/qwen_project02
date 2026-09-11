@@ -76,8 +76,8 @@ class BackgroundService:
         # список методов получения пар item-drink
         get_pairs_source: dict = {
             1: cls._get_item_drink_pairs_,
-            2: cls._get_item_drink_by_drink,
-            3: cls._get_item_drink_by_item,
+            2: cls._get_item_drink_by_drink_,
+            3: cls._get_item_drink_by_item_,
         }
         # на входе может быть как один id (update/create) так и несколко (bulk update/create)
         if isinstance(start_id, int):
@@ -145,7 +145,7 @@ class BackgroundService:
         )
 
     @classmethod
-    async def _get_item_drink_by_item(
+    async def _get_item_drink_by_item_(
         cls,
         session: AsyncSession,
         current_model,
@@ -155,7 +155,9 @@ class BackgroundService:
     ):
         """
         Возвращает список пар [(item_id, drink_id), ...] по drink_ids (список id)
+        для модеkb Item
         """
+        logger.warning("_get_item_drink_by_item_")
         stmt = select(item_model.id, item_model.drink_id).where(
             item_model.id.in_(start_id)
         )
@@ -165,7 +167,7 @@ class BackgroundService:
         return pairs
 
     @classmethod
-    async def _get_item_drink_by_drink(
+    async def _get_item_drink_by_drink_(
         cls,
         session: AsyncSession,
         current_model,
@@ -175,7 +177,9 @@ class BackgroundService:
     ):
         """
         Возвращает список пар [(item_id, drink_id), ...] по drink_ids (список id)
+        если меняется модель DRINK
         """
+        logger.warning("_get_item_drink_by_drink_")
         stmt = select(item_model.id, item_model.drink_id).where(
             item_model.drink_id.in_(start_id)
         )
@@ -206,8 +210,9 @@ class BackgroundService:
         """
         Возвращает список пар [(item_id, drink_id), ...]
         если current_model == None - полная переиндексация
+        ДЛЯ patch
         """
-
+        logger.warning("_get_item_drink_pairs_")
         try:
             # Строим запрос
             start_id = start_id[0]

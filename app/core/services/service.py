@@ -204,6 +204,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         """
         создание или получение записи соотвествующей полученным данным (уникальные поля/соствной индекс)
         """
+        logger.warning("1. get_or_create")
         if not isinstance(data_dict, dict):
             data_dict = data_dict.model_dump(exclude_unset=True)
         result, created = await cls.repository.get_or_create(
@@ -213,9 +214,6 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             if result:
                 background_tasks = session._background_tasks
                 await cls.pre_run_background_task(id, 2, session=session)
-            return {
-                "result": result,
-            }
         return inst_dict(result), created
 
     @classmethod
