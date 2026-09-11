@@ -57,7 +57,7 @@ class TrackedAsyncSession(AsyncSession):
         changes = []
         for obj in self.new:
             logger.critical("NEW")
-            logger.critical(f"{type(obj=)}")
+            logger.critical(f"{type(obj)=}")
             logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
@@ -68,7 +68,7 @@ class TrackedAsyncSession(AsyncSession):
             )
         for obj in self.dirty:
             logger.critical("UPDATE")
-            logger.critical(f"{type(obj=)}")
+            logger.critical(f"{type(obj)=}")
             logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
@@ -79,7 +79,7 @@ class TrackedAsyncSession(AsyncSession):
             )
         for obj in self.deleted:
             logger.critical("DELETE")
-            logger.critical(f"{type(obj=)}")
+            logger.critical(f"{type(obj)=}")
             logger.critical(f", {obj.__tablename__=}")
             changes.append(
                 {
