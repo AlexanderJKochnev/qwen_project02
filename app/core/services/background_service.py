@@ -73,15 +73,17 @@ class BackgroundService:
         2.0  Получение пар item.id:drink.id
 
         """
+        # список методов получения пар item-drink
         get_pairs_source: dict = {
             1: cls._get_item_drink_pairs_,
             2: cls._get_item_drink_by_drink,
             3: cls._get_item_drink_by_item,
         }
-
+        # на входе может быть как один id (update/create) так и несколко (bulk update/create)
         if isinstance(start_id, int):
             start_id: List = [start_id]
-        if start_model:
+        
+        if start_model:     # если есть стартовая модель - делаем выборку пар item-drinks зависящих от ids этой модели
             match start_model.__name__:
                 case "Drink":
                     if type_action != 1:
@@ -102,7 +104,7 @@ class BackgroundService:
                         return None
                     get_pair = get_pairs_source.get(1)
             task_name = f"{start_model}_{start_id[0:3]}..."
-        else:
+        else:   # если модели нет - тотальная реиндексация
             task_name = "full_reindexation"
             path_str = None
 
@@ -121,7 +123,7 @@ class BackgroundService:
         pairs: List[Tuple[int, int]] = await get_pair(
             session, start_model, start_id, path_str, item_model
         )
-        # logger.warning(f"{pairs=}")
+        logger.warning(f"{pairs=}")
         if not pairs:
             logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
             return
