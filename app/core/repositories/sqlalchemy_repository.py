@@ -542,7 +542,7 @@ class Repository(metaclass=RepositoryMeta):
             .returning(cls.model.id)
         )
         try:
-            # response = await session.execute(stmt)
+            # выполняется запрос который возвращает one or none
             result = await cls.get_one_or_none(stmt, session)
             if not result:
                 await session.rollback()

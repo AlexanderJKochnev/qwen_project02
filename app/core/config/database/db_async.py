@@ -28,14 +28,13 @@ class TrackedAsyncSession(AsyncSession):
     _background_tasks = None
 
     async def flush(self, *args, **kwargs):
-        logger.warning("1. flush ================================")
+        logger.critical(f"1. flush: {self.new=}, {self.dirty=}, {self.deleted=}")
         changes = self._collect_changes()
         result = await super().flush(*args, **kwargs)
         self._schedule(changes)
         return result
 
     async def commit(self, *args, **kwargs):
-        logger.warning("1. commit ================================")
         logger.critical(f"1. commit: {self.new=}, {self.dirty=}, {self.deleted=}")
         changes = self._collect_changes()
         result = await super().commit(*args, **kwargs)
