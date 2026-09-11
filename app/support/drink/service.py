@@ -140,7 +140,7 @@ class DrinkService(Service):
         cls,
         request: Request,
         id: int,
-        data: DrinkUpdate,
+        data_dict: DrinkUpdate | dict,
         background_tasks: BackgroundTasks,
         session: AsyncSession,
     ) -> dict:
@@ -149,7 +149,8 @@ class DrinkService(Service):
             raise HTTPException(
                 status_code=404, detail=f"drink.update запись c {id=} не найдена"
             )
-        data_dict = data.model_dump()
+        if not isinstance(data_dict, dict):
+            data_dict = data_dict.model_dump()
         varietals = data_dict.pop("varietals", None)
         foods = data_dict.pop("food_associations", None)
 
