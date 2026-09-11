@@ -529,6 +529,7 @@ class Repository(metaclass=RepositoryMeta):
         data гарантированно должна содержать только существующие поля (валидировать на сервисном уровне или
         получить из гарантированных источников)
         """
+        logger.warning(f'{id(session)=}=========patch===============')
         if not update_data:
             # если ничего не пришло значит так надо
             return True
