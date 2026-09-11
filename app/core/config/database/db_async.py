@@ -28,21 +28,29 @@ class TrackedAsyncSession(AsyncSession):
     _background_tasks = None
 
     async def flush(self, *args, **kwargs):
-        logger.critical(f"1. flush: {self.new=}, {self.dirty=}, {self.deleted=}")
+        # logger.critical(f"1. flush: {self.new=}, {self.dirty=}, {self.deleted=}")
+        logger.warning(
+            f"FLUSH: session_id={id(self)} BEFORE new={len(self.new)} dirty={len(self.dirty)} deleted={len(self.deleted)}"
+        )
         changes = self._collect_changes()
+        logger.warning(f"FLUSH: collected changes={changes}")
         result = await super().flush(*args, **kwargs)
         self._schedule(changes)
         return result
 
     async def commit(self, *args, **kwargs):
-        logger.critical(f"1. commit: {self.new=}, {self.dirty=}, {self.deleted=}")
+        # logger.critical(f"1. commit: {self.new=}, {self.dirty=}, {self.deleted=}")
+        logger.warning(
+            f"COMMIT: session_id={id(self)} BEFORE new={len(self.new)} dirty={len(self.dirty)} deleted={len(self.deleted)}"
+        )
         changes = self._collect_changes()
+        logger.warning(f"COMMIT: collected changes={changes}")
         result = await super().commit(*args, **kwargs)
         self._schedule(changes)
         return result
 
     def _schedule(self, changes):
-        logger.warning(f"SCHEDULE: id(self)={id(self)} bg={self._background_tasks}")
+        # logger.warning(f"SCHEDULE: id(self)={id(self)} bg={self._background_tasks}")
         if not changes:
             return
         if self._background_tasks is not None:
@@ -56,7 +64,7 @@ class TrackedAsyncSession(AsyncSession):
             # asyncio.create_task(handle_changes(changes, self._app_state))
 
     def _collect_changes(self):
-        logger.critical(f"{self.new=}, {self.dirty=}, {self.deleted=}")
+        # logger.critical(f"{self.new=}, {self.dirty=}, {self.deleted=}")
         changes = []
         for obj in self.new:
             logger.critical("NEW")
@@ -158,13 +166,17 @@ async def get_db(request: Request, background_tasks: BackgroundTasks):
     async with DatabaseManager.session_maker() as session:
         session._background_tasks = background_tasks
         session._app_state = request.app.state
-        logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
+        # logger.warning(f"GET_DB: bg={background_tasks} id={id(background_tasks)}")
+        logger.warning(f"GET_DB: session_id={id(session)}")
         try:
             yield session
             logger.warning(
                 f"GET_DB BEFORE COMMIT: id(session)={id(session)} bg={session._background_tasks}"
             )
             await session.commit()  # Опционально: автокоммит при успехе
+            logger.warning(
+                f"GET_DB AFTER YIELD: session_id={id(session)} new={len(session.new)} dirty={len(session.dirty)}"
+            )
         except Exception:
             await session.rollback()
             raise

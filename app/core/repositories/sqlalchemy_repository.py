@@ -278,7 +278,20 @@ class Repository(metaclass=RepositoryMeta):
         возвращает один instance или None
         """
         try:
+            import builtins
+
+            logger.warning(
+                f"BEFORE ADD/UPDATE: session_id={builtins.id(session)} new={len(session.new)}"
+            )
             result = await session.execute(stmt)
+            logger.warning(
+                f"AFTER ADD/UPDATE: session_id={builtins.id(session)} new={len(session.new)} dirty"
+                f"={len(session.dirty)}"
+            )
+            session.flush()
+            logger.warning(
+                f"AFTER FLUSH: session_id={builtins.id(session)} new={len(session.new)} dirty={len(session.dirty)}"
+            )
             return result.scalar_one_or_none()
         except Exception as e:
             logger.error(f"def get_one_or_none. {e}")
