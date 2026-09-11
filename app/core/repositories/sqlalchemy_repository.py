@@ -547,7 +547,7 @@ class Repository(metaclass=RepositoryMeta):
                     status_code=404, detail="записи с {id=} не существует"
                 )
             # await session.rollback()
-            await session.commit()
+            # await session.commit()
             return True
         except IntegrityError as e:
             # Важно! Откатываем транзакцию, так как база данных заблокирует сессию после ошибки
