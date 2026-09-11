@@ -542,6 +542,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
         проверить как это работает в рамках исправдения Background repo
         """
         logger.warning("full reindexation")
+        """
         await cls.item_search_content_sync_background(
             session_factory=DatabaseManager.session_maker,
             background_tasks=background_tasks,
@@ -549,6 +550,17 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             start_id=None,
             path_str=None,
             skip_keys=cls.skip_keys,
+        )
+        """
+        app_state = request.app.state
+        await cls.item_search_content_sync_background(
+            session_factory=DatabaseManager.session_maker,
+            start_model=None,
+            start_id=None,
+            skip_keys=cls.skip_keys,
+            type_action=1,
+            app_state=app_state,
+            background_tasks=background_tasks,
         )
         return True
 
@@ -570,27 +582,18 @@ class Service(BackgroundService, metaclass=ServiceMeta):
             создание item
             обновление item.drink_id
         """
+        app_state = session._app_state
+        background_tasks = background_tasks or session._background_tasks
         await cls.item_search_content_sync_background(
             session_factory=DatabaseManager.session_maker,
             start_model=cls.model,
             start_id=id,
             skip_keys=cls.skip_keys,
             type_action=type_action,
-            request=request,
+            app_state=app_state,
             background_tasks=background_tasks,
         )
         return True
-        """
-        await cls.repository.run_sync_background(
-            request,
-            start_model=model,
-            start_id=id,
-            path_str=path,
-            session_factory=DatabaseManager.session_maker,
-            skip_keys=cls.skip_keys,
-            background_tasks=background_tasks,
-        )
-        """
         logger.warning("background_tasks.add_task: status: ok")
 
     @classmethod

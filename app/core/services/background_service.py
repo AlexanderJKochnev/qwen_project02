@@ -56,6 +56,7 @@ class BackgroundService:
         start_id: int | List[int],
         skip_keys: set,
         type_action: int,  # 1: update, 2: create, ...
+        app_state: State,
     ):
         """
         Точка входа для фоновой синхронизации поля search_content модели Item
@@ -112,7 +113,7 @@ class BackgroundService:
         drink_model: ModelType = get_model_by_name("Drink")
         item_repository: Type[Repository] = get_repo("Item")
         drink_repository: Type[Repository] = get_repo("Drink")
-        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(request, item_model)
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(app_state, item_model)
         # 0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
         # if not cls.is_items_child(start_model):
         #     return
