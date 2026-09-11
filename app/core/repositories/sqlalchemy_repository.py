@@ -530,6 +530,7 @@ class Repository(metaclass=RepositoryMeta):
         получить из гарантированных источников)
         """
         import builtins
+
         logger.warning(f"{builtins.id(session)=}=========patch===============")
         if not update_data:
             # если ничего не пришло значит так надо
