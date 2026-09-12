@@ -272,6 +272,8 @@ class ItemImageRouter(BaseRouter):
         else:
             bg = 0
         service = get_service("Item")
-        response: bytes = await service.generate_random_image_by_id(request, id, session, bg)
+        response: bytes = await service.generate_random_image_by_id(
+            request, id, session, bg
+        )
         # return response
         return ResponseStreaming(response)
