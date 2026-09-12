@@ -222,7 +222,9 @@ class ArrayService:
             "diplay_name", f"{drink_dict.get("title")} {drink_dict.get("subtitle")}"
         )
         preset["text"] = txt
+        logger.warning(f'{preset=}')
         config = TextConfig(**preset)
+        logger.warning(f'{config=}')
         result: bytes = generate_text_image(config, "WEBP", 100)
         return result
 
