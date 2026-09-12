@@ -438,7 +438,7 @@ def wrap_and_fit_text(
     )
 
 
-def generate_text_image_old(
+def generate_text_image(
     config: TextConfigAdaptive, format: str = "WEBP", quality: int = 100
 ) -> bytes:
     """Генерирует изображение на основе переданного объекта TextConfig."""
@@ -536,7 +536,7 @@ def generate_text_image_old(
         logger.critical(f"ПРОИЗОШЕЛ СБОЙ ПРИ ГЕНЕРАЦИИ! {e}", exc_info=True)
 
 
-def generate_text_image(
+def generate_text_image_new(
     config: TextConfigAdaptive,
     format: str = "WEBP",
     quality: int = 100,
