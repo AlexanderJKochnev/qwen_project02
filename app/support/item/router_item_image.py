@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import get_active_user_or_internal
 from app.core.config.database.db_async import get_db
 from app.core.enum import Alignment, COLORS
+from app.core.routers.base import BaseRouter
 from app.core.utils.converters import color_converter
 from app.core.utils.io_utils import get_font_list, ResponseStreaming
 from app.core.utils.pydantic_utils import get_service
@@ -22,7 +23,7 @@ fonts_list = get_font_list("fonts")
 Fonts = Literal[*fonts_list]
 
 
-class ItemImageRouter:
+class ItemImageRouter(BaseRouter):
     def __init__(self):
         prefix = "item_image"
         self.tags, self.prefix = [f"{prefix}"], f"/{prefix}"
@@ -34,35 +35,16 @@ class ItemImageRouter:
         self.setup_routes()
 
     def setup_routes(self):
-        self.router.add_api_route(
-            "/generator/{id}",
-            self.test_generate_image_by_text,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
+        self.setup_route_custom(
+            "/generator/{id}", self.test_generate_image_by_text, "GET"
         )
-        self.router.add_api_route(
-            "/generator2/{id}",
-            self.test_generate_by_background,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
+        self.setup_route_custom(
+            "/generator2/{id}", self.test_generate_by_background, "GET"
         )
-        self.router.add_api_route(
-            "/generator3/{id}",
-            self.test_generate_simple,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
-        self.router.add_api_route(
-            "/generator4/{id}",
-            self.test_generate_by_id,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
-        )
-        self.router.add_api_route(
-            "/generator5/{id}",
-            self.generate_random_image_by_id,
-            methods=["GET"],
-            openapi_extra={"x-request-schema": None},
+        self.setup_route_custom("/generator3/{id}", self.test_generate_simple, "GET")
+        self.setup_route_custom("/generator4/{id}", self.test_generate_by_id, "GET")
+        self.setup_route_custom(
+            "/generator5/{id}", self.generate_random_image_by_id, "GET"
         )
 
     async def test_generate_image_by_text(
