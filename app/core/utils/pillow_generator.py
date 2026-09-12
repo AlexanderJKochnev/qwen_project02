@@ -1,14 +1,15 @@
 import io
+
 # import os
 import string
 from dataclasses import dataclass, field
 from functools import reduce
 from pathlib import Path
-from typing import List, Optional, Tuple, Union
+from typing import Final, List, Optional, Tuple, Union
 
 from loguru import logger
 from PIL import Image, ImageDraw, ImageFont
-
+from PIL.PngImagePlugin import PngInfo
 from app.core.config.project_config import settings
 from app.core.utils.color_palette import auto_match_colors
 from app.core.utils.io_utils import get_dirpath
@@ -20,7 +21,8 @@ from app.core.utils.io_utils import get_dirpath
 
 RGBA = Tuple[int, int, int, int]
 ColorInput = Union[str, Tuple[int, int, int], RGBA]
-
+SUPPORTED_FORMATS: Final = {"WEBP", "PNG", "JPEG"}
+OPAQUE_FORMATS: Final = {"JPEG"}  # форматы без поддержки альфа-канала
 VALID_ALIGNMENTS = {"left", "center", "right", "justify"}
 
 
@@ -87,7 +89,7 @@ class TextConfig:
 @dataclass
 class TextConfigAdaptive1:
     """Конфигурация параметров генерации текстового изображения.
-    с адаптивной настройкой палитры
+    с адаптивной настройкой палитры - старая версия
     """
 
     text: str
@@ -436,10 +438,11 @@ def wrap_and_fit_text(
     )
 
 
-def generate_text_image(config, format: str = "WEBP", quality: int = 100) -> bytes:
+def generate_text_image_old(
+    config: TextConfigAdaptive, format: str = "WEBP", quality: int = 100
+) -> bytes:
     """Генерирует изображение на основе переданного объекта TextConfig."""
     try:
-        # logger.warning('-----generate_text_image------')
         # Шаг 1: Рассчитываем перенос строк и размер шрифта
         lines, font, block_w, block_h = wrap_and_fit_text(config)
         full_text = "\n".join(lines)
@@ -531,6 +534,129 @@ def generate_text_image(config, format: str = "WEBP", quality: int = 100) -> byt
         return solid_bytes
     except Exception as e:
         logger.critical(f"ПРОИЗОШЕЛ СБОЙ ПРИ ГЕНЕРАЦИИ! {e}", exc_info=True)
+
+
+def generate_text_image(
+    config: TextConfigAdaptive,
+    format: str = "WEBP",
+    quality: int = 100,
+) -> bytes:
+    """Генерирует изображение с текстом на основе конфигурации.
+
+    Args:
+        config: параметры генерации.
+        format: "WEBP", "PNG" или "JPEG".
+        quality: 1..100, применяется к WEBP/JPEG.
+
+    Returns:
+        Байты изображения в указанном формате.
+
+    Raises:
+        ValueError: при некорректном формате или качестве.
+        RuntimeError: при сбое генерации/сохранения.
+    """
+    fmt = format.upper()
+    if fmt not in SUPPORTED_FORMATS:
+        raise ValueError(
+            f"format должен быть одним из {SUPPORTED_FORMATS}, получено {format!r}"
+        )
+    if not 1 <= quality <= 100:
+        raise ValueError(f"quality должен быть в диапазоне 1..100, получено {quality}")
+
+    try:
+        return _render(config, fmt, quality)
+    except Exception as exc:
+        logger.exception("Сбой генерации текстового изображения")
+        raise RuntimeError("Не удалось сгенерировать изображение") from exc
+
+
+# --------------------------------------------------------------------------- #
+#                              Внутренние шаги                                #
+# --------------------------------------------------------------------------- #
+
+
+def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
+    lines, font, _, _ = wrap_and_fit_text(config)
+    full_text = "\n".join(lines)
+
+    # Прозрачный холст
+    canvas = Image.new("RGBA", (config.width, config.height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    start_x, start_y = config.padding, config.padding
+    shadow_pos = _shadow_position(config, start_x, start_y)
+
+    if shadow_pos and config.shadow_color:
+        draw.multiline_text(
+            shadow_pos,
+            full_text,
+            font=font,
+            fill=config.shadow_color,
+            align=config.text_alignment,
+        )
+
+    draw.multiline_text(
+        (start_x, start_y),
+        full_text,
+        font=font,
+        fill=config.fill_color,
+        stroke_width=config.stroke_width,
+        stroke_fill=config.stroke_color,
+        align=config.text_alignment,
+    )
+
+    # Композит с фоном, если он не полностью прозрачный
+    image = _flatten_with_background(canvas, config)
+
+    # JPEG не умеет альфу — конвертируем принудительно
+    if fmt in OPAQUE_FORMATS and image.mode != "RGB":
+        image = image.convert("RGB")
+
+    return _encode(image, fmt, quality, original_text=config.text)
+
+
+def _shadow_position(
+    config: TextConfigAdaptive, start_x: int, start_y: int
+) -> tuple[int, int] | None:
+    """Возвращает координаты тени или None, если тень отключена."""
+    if not config.shadow_offset:
+        return None
+    dx, dy = config.shadow_offset
+    return start_x + dx, start_y + dy
+
+
+def _flatten_with_background(
+    canvas: Image.Image, config: TextConfigAdaptive
+) -> Image.Image:
+    """Накладывает прозрачный холст на цветную подложку, если она нужна."""
+    # background_color — RGBA кортеж после __post_init__
+    if config.background_color[3] == 0:
+        return canvas
+    background = Image.new("RGBA", canvas.size, config.background_color)
+    return Image.alpha_composite(background, canvas)
+
+
+def _encode(image: Image.Image, fmt: str, quality: int, original_text: str) -> bytes:
+    """Сохраняет изображение в байты с корректными метаданными для формата."""
+    buffer = io.BytesIO()
+    save_kwargs: dict = {"format": fmt}
+
+    if fmt in ("WEBP", "JPEG"):
+        save_kwargs.update(quality=quality, optimize=True)
+    if fmt == "WEBP":
+        save_kwargs["method"] = 6  # максимальное сжатие без потери качества
+    if fmt == "PNG":
+        save_kwargs.update(optimize=True, compress_level=9)
+        png_info = PngInfo()
+        png_info.add_text("comment", f"{original_text}, text_generated")
+        png_info.add_text("custom:original_text", original_text)
+        save_kwargs["pnginfo"] = png_info
+
+    try:
+        image.save(buffer, **save_kwargs)
+        return buffer.getvalue()
+    finally:
+        buffer.close()
 
 
 if __name__ == "__main__":
