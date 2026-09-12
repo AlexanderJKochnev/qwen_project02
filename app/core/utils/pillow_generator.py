@@ -1,20 +1,27 @@
 import io
-
 # import os
 import string
-from dataclasses import dataclass
-from typing import Tuple, List, Optional
-from PIL import Image, ImageDraw, ImageFont
+from dataclasses import dataclass, field
+from functools import reduce
+from pathlib import Path
+from typing import List, Optional, Tuple, Union
+
 from loguru import logger
+from PIL import Image, ImageDraw, ImageFont
+
 from app.core.config.project_config import settings
-from app.core.utils.common_utils import jprint
-from app.core.utils.io_utils import get_dirpath
 from app.core.utils.color_palette import auto_match_colors
+from app.core.utils.io_utils import get_dirpath
 
 """
     генератор изображений из текста
     может подбирать цвета под цвет подложки
 """
+
+RGBA = Tuple[int, int, int, int]
+ColorInput = Union[str, Tuple[int, int, int], RGBA]
+
+VALID_ALIGNMENTS = {"left", "center", "right", "justify"}
 
 
 def hex_to_rgba_byte(hex_str, alpha=255):
@@ -78,7 +85,7 @@ class TextConfig:
 
 
 @dataclass
-class TextConfigAdaptive:
+class TextConfigAdaptive1:
     """Конфигурация параметров генерации текстового изображения.
     с адаптивной настройкой палитры
     """
@@ -138,6 +145,144 @@ class TextConfigAdaptive:
         fonts_dir = get_dirpath("fonts")
         self.font_path = f"{fonts_dir}/{self.font_path}"  # путь к шрифту
         logger.warning(f"{self.background_opacity=}, {self.background_color=}")
+
+
+@dataclass
+class TextConfigAdaptive:
+    """Конфигурация параметров генерации текстового изображения
+    с адаптивной настройкой палитры."""
+
+    text: str
+    font_path: str = "glouchester.ttf"
+    background_color: ColorInput = (255, 255, 255, 0)
+    background_opacity: int = 0
+
+    width: int = field(default_factory=lambda: settings.TXT_WEIGHT)
+    height: int = field(default_factory=lambda: settings.TXT_HEIGHT)
+    initial_font_size: int = field(default_factory=lambda: settings.TXT_FONT_SIZE)
+
+    shadow_offset: Optional[Tuple[int, int]] = field(
+        default_factory=lambda: (settings.TXT_SHADOW_X, settings.TXT_SHADOW_Y)
+    )
+    padding: int = field(default_factory=lambda: settings.TXT_PADDING)
+
+    # None → будет подставлено auto_match_colors
+    fill_opacity: int = field(default_factory=lambda: settings.TXT_FILL_OPACITY)
+    shadow_opacity: int = field(default_factory=lambda: settings.TXT_SHADOW_OPACITY)
+    stroke_opacity: int = 255
+
+    min_word_length: int = field(default_factory=lambda: settings.TXT_MIN_WORD_LENGTH)
+    stroke_width: int = field(default_factory=lambda: settings.TXT_STROKE_WIDTH)
+    text_alignment: str = field(default_factory=lambda: settings.TXT_ALIGNMENT)
+
+    # None → авто-подбор; иначе — использовать как есть
+    fill_color: Optional[ColorInput] = None
+    shadow_color: Optional[ColorInput] = None
+    stroke_color: Optional[ColorInput] = None
+
+    # Отключает авто-подбор, если заданы все три цвета
+    auto_palette: bool = True
+
+    def __post_init__(self) -> None:
+        self._resolve_background()
+        self._resolve_palette()
+        self._resolve_font_path()
+        self._normalize_text()
+        self._validate()
+
+    # ------------------------------------------------------------------ #
+    #                          Шаги инициализации                        #
+    # ------------------------------------------------------------------ #
+
+    def _resolve_background(self) -> None:
+        """Приводит background_color к RGBA с учётом background_opacity."""
+        if isinstance(self.background_color, str):
+            if not self.background_color.startswith("#"):
+                raise ValueError(
+                    f"background_color как строка должен быть hex (#RRGGBB), "
+                    f"получено: {self.background_color!r}"
+                )
+            self.background_color = hex_to_rgba_byte(
+                self.background_color, self.background_opacity
+            )
+        else:
+            rgb = tuple(self.background_color[:3])
+            self.background_color = (*rgb, self.background_opacity)  # type: ignore
+
+    def _resolve_palette(self) -> None:
+        """Подбирает цвета, если они не заданы явно."""
+        need_auto = self.auto_palette and (
+            self.fill_color is None
+            or self.shadow_color is None
+            or self.stroke_color is None
+        )
+
+        palette = (
+            auto_match_colors(
+                self.background_color, self.fill_opacity, self.shadow_opacity
+            )
+            if need_auto
+            else {}
+        )
+
+        self.fill_color = self._as_rgba(
+            self.fill_color or palette.get("fill_color"),
+            self.fill_opacity,
+            fallback=(255, 255, 255),
+        )
+        self.shadow_color = self._as_rgba(
+            self.shadow_color or palette.get("shadow_color"),
+            self.shadow_opacity,
+            fallback=(0, 0, 0),
+        )
+        self.stroke_color = self._as_rgba(
+            self.stroke_color or palette.get("stroke_color"),
+            self.stroke_opacity,
+            fallback=(0, 0, 0),
+        )
+
+    @staticmethod
+    def _as_rgba(
+        color: Optional[ColorInput], opacity: int, fallback: Tuple[int, int, int]
+    ) -> RGBA:
+        if color is None:
+            return (*fallback, opacity)
+        if isinstance(color, str):
+            return hex_to_rgba_byte(color, opacity)
+        rgb = tuple(color[:3])
+        return (*rgb, opacity)  # type: ignore
+
+    def _resolve_font_path(self) -> None:
+        """Строит абсолютный путь к шрифту и проверяет его наличие."""
+        if Path(self.font_path).is_absolute():
+            return
+        fonts_dir = get_dirpath("fonts")
+        candidate = Path(fonts_dir) / self.font_path
+        if not candidate.is_file():
+            raise FileNotFoundError(f"Шрифт не найден: {candidate}")
+        self.font_path = str(candidate)
+
+    def _normalize_text(self) -> None:
+        """Схлопывает пробелы, убирает кавычки, расставляет переносы."""
+        cleaned = " ".join(self.text.replace("«", "").replace("»", "").split()).rstrip(
+            "."
+        )
+        self.text = reduce(lambda t, x: t.replace(f"{x} ", "\n"), ",.;:", cleaned)
+
+    def _validate(self) -> None:
+        if self.width <= 0 or self.height <= 0:
+            raise ValueError("width и height должны быть > 0")
+        if self.initial_font_size <= 0:
+            raise ValueError("initial_font_size должен быть > 0")
+        if self.text_alignment not in VALID_ALIGNMENTS:
+            raise ValueError(
+                f"text_alignment должен быть одним из {VALID_ALIGNMENTS}, "
+                f"получено: {self.text_alignment!r}"
+            )
+        if not 0 <= self.fill_opacity <= 255:
+            raise ValueError("fill_opacity должен быть в диапазоне [0, 255]")
+        if self.shadow_offset is not None and len(self.shadow_offset) != 2:
+            raise ValueError("shadow_offset должен быть кортежем из двух чисел")
 
 
 def should_allow_single_word(word: str, min_length: int) -> bool:
