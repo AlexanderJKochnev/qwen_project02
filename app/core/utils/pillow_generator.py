@@ -370,7 +370,7 @@ def generate_text_image(config, format: str = "WEBP", quality: int = 100) -> byt
         save_kwargs = {"format": format}
         if format in ("JPEG", "WEBP"):
             save_kwargs["quality"] = quality
-        logger.warning(f"{config.background_opacity=}")
+        # logger.warning(f"{config.background_opacity=}")
         if config.background_opacity == 0:
             img_trans.save(buffer, **save_kwargs)
             trans_bytes = buffer.getvalue()
@@ -382,7 +382,7 @@ def generate_text_image(config, format: str = "WEBP", quality: int = 100) -> byt
         # 3. Сохраняем цветной файл
         img_res.save(buffer, **save_kwargs)
         solid_bytes = buffer.getvalue()
-        logger.warning(f"{config.background_opacity=} solid")
+        # logger.warning(f"{config.background_opacity=} solid")
         return solid_bytes
     except Exception as e:
         logger.critical(f"ПРОИЗОШЕЛ СБОЙ ПРИ ГЕНЕРАЦИИ! {e}", exc_info=True)
