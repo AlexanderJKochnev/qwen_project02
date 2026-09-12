@@ -18,7 +18,7 @@ from app.core.utils.alchemy_utils import has_column
 from app.core.utils.io_utils import get_font_list
 from app.core.utils.pillow_generator import (
     TextConfig,
-    generate_text_image,
+    generate_text_image_async as generate_text_image,
     TextConfigAdaptive,
 )
 from app.core.utils.color_palette import auto_match_colors_old
@@ -225,7 +225,7 @@ class ArrayService:
         logger.warning(f"{preset=}")
         config = TextConfig(**preset)
         logger.warning(f"{config=}")
-        result: bytes = generate_text_image(config, "WEBP", 100)
+        result: bytes = await generate_text_image(config, "WEBP", 100)
         return result
 
     @classmethod
@@ -250,7 +250,7 @@ class ArrayService:
         preset["stroke_color"] = palette.get("stroke_color")
         preset["shadow_color"] = palette.get("shadow_color")
         config = TextConfig(**preset)
-        result: bytes = generate_text_image(config, "WEBP", 100)
+        result: bytes = await generate_text_image(config, "WEBP", 100)
         return result
 
     @classmethod
@@ -292,7 +292,7 @@ class ArrayService:
         preset["stroke_color"] = palette.get("stroke_color")
         preset["shadow_color"] = palette.get("shadow_color")
         config = TextConfig(**preset)
-        result: bytes = generate_text_image(config, "WEBP", 100)
+        result: bytes = await generate_text_image(config, "WEBP", 100)
         return result
 
     @classmethod
@@ -337,7 +337,7 @@ class ArrayService:
         preset["background_color"] = background_color
         preset["background_opacity"] = bg_opacity
         config = TextConfigAdaptive(**preset)
-        result: bytes = generate_text_image(config, "WEBP", 100)
+        result: bytes = await generate_text_image(config, "WEBP", 100)
         return result
 
     @classmethod

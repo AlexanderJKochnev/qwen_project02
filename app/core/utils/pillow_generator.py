@@ -1,8 +1,9 @@
 import io
+import asyncio
 import time
 import string
 from dataclasses import dataclass, field
-from functools import reduce, lru_cache
+from functools import reduce, lru_cache, partial
 from pathlib import Path
 from typing import Final, List, Optional, Tuple, Union
 
@@ -883,6 +884,14 @@ def wrap_and_fit_text(
             "даже минимальным шрифтом."
         )
     return best
+
+
+async def generate_text_image_async(
+    config: TextConfigAdaptive,
+    format: str = "WEBP",
+    quality: int = 100,
+) -> bytes:
+    return await asyncio.to_thread(generate_text_image, config, format, quality)
 
 
 if __name__ == "__main__":
