@@ -28,6 +28,7 @@ from app.core.services.seaweed_service import SeaweedsService
 
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
+from app.dependencies import get_swfs
 from app.support.item.model import Item
 from app.support.item.repository import ItemRepository
 from app.support.item.schemas import (
@@ -391,9 +392,9 @@ class ItemRouter(
     async def get_image_by_id(
         self,
         request: Request,
-        id: int = Path(..., ge=1),
+        id: int,
         session: AsyncSession = Depends(get_db),
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_swfs),
     ):
         """
         получение изображения по id напитка. Версия 1  (StreamingResponse - лучше для тяжелых условий)

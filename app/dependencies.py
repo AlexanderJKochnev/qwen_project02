@@ -65,7 +65,7 @@ def get_redis_client(request: Request) -> AsyncRedis:
     return redis_manager.get_async_client()
 
 
-def get_swfs(request) -> SeaweedFSManager | None:
+def get_swfs(request: Request) -> SeaweedFSManager | None:
     try:
         if isinstance(request, Request):
             return request.app.state.sw_manager
