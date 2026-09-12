@@ -1,10 +1,8 @@
 import io
 import time
-
-# import os
 import string
 from dataclasses import dataclass, field
-from functools import reduce
+from functools import reduce, lru_cache
 from pathlib import Path
 from typing import Final, List, Optional, Tuple, Union
 
@@ -316,7 +314,7 @@ def should_allow_single_word(word: str, min_length: int) -> bool:
     return False
 
 
-def wrap_and_fit_text(
+def wrap_and_fit_text_old(
     config: TextConfig,
 ) -> Tuple[List[str], ImageFont.FreeTypeFont, int, int]:
     """
@@ -635,12 +633,17 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
 
     if shadow_pos and config.shadow_color:
         draw.multiline_text(
-            shadow_pos, "\n".join(lines), font=font,
-            fill=config.shadow_color, align=config.text_alignment,
+            shadow_pos,
+            "\n".join(lines),
+            font=font,
+            fill=config.shadow_color,
+            align=config.text_alignment,
         )
 
     draw.multiline_text(
-        (start_x, start_y), "\n".join(lines), font=font,
+        (start_x, start_y),
+        "\n".join(lines),
+        font=font,
         fill=config.fill_color,
         stroke_width=config.stroke_width,
         stroke_fill=config.stroke_color,
@@ -658,7 +661,9 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
 
     image = _flatten_with_background(canvas, config)
     t3 = time.perf_counter()
-    logger.info(f"[render] flatten={(t3-t2)*1000:.0f}ms mode={image.mode} size={image.size}")
+    logger.info(
+        f"[render] flatten={(t3-t2)*1000:.0f}ms mode={image.mode} size={image.size}"
+    )
 
     data = _encode(image, fmt, quality, config.text)
     t4 = time.perf_counter()
@@ -709,6 +714,175 @@ def _encode(image: Image.Image, fmt: str, quality: int, original_text: str) -> b
         return buffer.getvalue()
     finally:
         buffer.close()
+
+
+# ==================================
+# --------------------------------------------------------------------------- #
+#                                 Кэши                                        #
+# --------------------------------------------------------------------------- #
+
+
+@lru_cache(maxsize=64)
+def _load_font(font_path: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(font_path, size)
+
+
+@lru_cache(maxsize=64)
+def _space_width(font_path: str, size: int) -> int:
+    f = _load_font(font_path, size)
+    bbox = f.getbbox(" ")
+    return bbox[2] - bbox[0]
+
+
+@lru_cache(maxsize=8192)
+def _word_width(word: str, font_path: str, size: int) -> int:
+    f = _load_font(font_path, size)
+    bbox = f.getbbox(word)
+    return bbox[2] - bbox[0]
+
+
+@lru_cache(maxsize=512)
+def _block_size(text: str, font_path: str, size: int, align: str) -> Tuple[int, int]:
+    """Возвращает (block_w, block_h) для multiline-текста."""
+    f = _load_font(font_path, size)
+    img = Image.new("RGBA", (1, 1))
+    draw = ImageDraw.Draw(img)
+    bbox = draw.multiline_textbbox((0, 0), text, font=f, align=align)
+    return bbox[2] - bbox[0], bbox[3] - bbox[1]
+
+
+# --------------------------------------------------------------------------- #
+#                        Одна попытка уложить текст                           #
+# --------------------------------------------------------------------------- #
+
+
+def _try_fit_at_size(
+    config,
+    font_size: int,
+    max_w: int,
+    max_h: int,
+) -> Optional[Tuple[List[str], ImageFont.FreeTypeFont, int, int]]:
+    """
+    Пытается уложить текст при заданном размере шрифта.
+    Возвращает (lines, font, block_w, block_h) или None, если не удалось.
+    Логика идентична прежней — изменена только реализация измерений.
+    """
+    font_path = config.font_path
+    font = _load_font(font_path, font_size)
+    space_w = _space_width(font_path, font_size)
+
+    paragraphs = config.text.split("\n")
+    # Предвычисление абзацев из одного слова — O(1)-проверка ниже
+    single_word_paragraphs = {p.strip() for p in paragraphs if len(p.split()) == 1}
+
+    all_final_lines: List[str] = []
+
+    for paragraph in paragraphs:
+        words = paragraph.split()
+        if not words:
+            all_final_lines.append("")
+            continue
+
+        if len(words) == 1:
+            if _word_width(words[0], font_path, font_size) > max_w:
+                return None
+            all_final_lines.append(words[0])
+            continue
+
+        current_line: List[str] = []
+        current_w = 0
+        for word in words:
+            w = _word_width(word, font_path, font_size)
+            if not current_line:
+                new_w = w
+            else:
+                new_w = current_w + space_w + w
+
+            if new_w <= max_w:
+                current_line.append(word)
+                current_w = new_w
+            else:
+                if not current_line:
+                    return None
+                all_final_lines.append(" ".join(current_line))
+                current_line = [word]
+                current_w = w
+
+        if current_line:
+            all_final_lines.append(" ".join(current_line))
+
+    # Проверка min_word_length
+    for line in all_final_lines:
+        line_words = line.split()
+        if len(line_words) != 1:
+            continue
+        single_word = line_words[0]
+        is_originally_alone = single_word in single_word_paragraphs
+        if not is_originally_alone and not should_allow_single_word(
+            single_word, config.min_word_length
+        ):
+            return None
+
+    # Проверка габаритов
+    multiline_text = "\n".join(all_final_lines)
+    block_w, block_h = _block_size(
+        multiline_text, font_path, font_size, config.text_alignment
+    )
+    if block_w > max_w or block_h > max_h:
+        return None
+
+    return all_final_lines, font, block_w, block_h
+
+
+# --------------------------------------------------------------------------- #
+#                      Публичная функция с бинарным поиском                   #
+# --------------------------------------------------------------------------- #
+
+
+def wrap_and_fit_text(
+    config: TextConfig,
+) -> Tuple[List[str], ImageFont.FreeTypeFont, int, int]:
+    """
+    Разбивает текст по словам с учетом оригинальных \\n.
+    Если строки нарушают правило min_word_length, размер шрифта уменьшается.
+    """
+    if not config.text.strip():
+        raise ValueError("Передан пустой текст для отрисовки")
+
+    max_w = config.width - config.padding * 2
+    max_h = config.height - config.padding * 2
+
+    shadow_max = max(config.shadow_offset) if config.shadow_offset else 0
+    extra = shadow_max + config.stroke_width * 2
+    max_w -= extra
+    max_h -= extra
+
+    # Бинарный поиск максимального размера шрифта, при котором всё влезает.
+    # min_font=5 — соответствует условию `while font_size > 5` в старой версии.
+    lo, hi = 6, config.initial_font_size
+    best: Optional[Tuple[List[str], ImageFont.FreeTypeFont, int, int]] = None
+
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        # нечётные размеры — округлим вниз до чётного, чтобы сохранить
+        # семантику старой версии (шаг 2 от initial_font_size)
+        candidate_size = mid - (mid % 2)
+        if candidate_size < 6:
+            candidate_size = 6
+
+        result = _try_fit_at_size(config, candidate_size, max_w, max_h)
+        if result is not None:
+            best = result
+            lo = mid + 1
+        else:
+            hi = mid - 1
+
+    if best is None:
+        raise ValueError(
+            "Текст невозможно уместить с соблюдением всех правил "
+            "даже минимальным шрифтом."
+        )
+    return best
 
 
 if __name__ == "__main__":
