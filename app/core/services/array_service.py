@@ -346,9 +346,11 @@ class ArrayService:
     ) -> bytes:
         """
         генерация рисунка с рандомными шрифтами и адаптивной цветовой палитрой
+        ОСНОВНОЙ МЕТОД ГЕНЕРАЦИИ ДЛЯ КАРТИНКИ ПО ТЕКСТУ!!!
         """
-        # получение шрифтов
+        # получение рандомных шрифтов - тут можно зафиксить шрифт
         font_list = get_font_list("fonts")
+        logger.warning(f'{font_list=}')
         x = len(font_list)
         rx = randint(0, x - 1)
         font = font_list[rx]
