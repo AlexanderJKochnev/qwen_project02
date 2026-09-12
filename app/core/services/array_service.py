@@ -195,7 +195,7 @@ class ArrayService:
         image_id = await cls.get_item_of_array_by_id(
             request, id, arrayColname, session, pos
         )
-        logger.warning(f'{image_id=}====================================')
+        logger.warning(f"{image_id=}====================================")
         if not image_id:
             # image_id = get_default_image(request, pos)
             image: bytes = await cls.generate_random_image_by_id(
