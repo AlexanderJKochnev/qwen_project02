@@ -284,6 +284,7 @@ class Settings(BaseSettings):
     TXT_MIN_WORD_LENGTH: int = 3
     TXT_STROKE_WIDTH: int = 1
     TXT_ALIGNMENT: str = "center"
+    TXT_FONT_DEFAULT: str = "OldStandard-Bold.ttf"
     VITE_API_URL: str
 
     model_config = SettingsConfigDict(

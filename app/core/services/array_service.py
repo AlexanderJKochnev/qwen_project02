@@ -349,11 +349,14 @@ class ArrayService:
         ОСНОВНОЙ МЕТОД ГЕНЕРАЦИИ ДЛЯ КАРТИНКИ ПО ТЕКСТУ!!!
         """
         # получение рандомных шрифтов - тут можно зафиксить шрифт
+        font_default = settings.TXT_FONT_DEFAULT
         font_list = get_font_list("fonts")
-        logger.warning(f"{font_list=}")
-        x = len(font_list)
-        rx = randint(0, x - 1)
-        font = font_list[rx]
+        if font_default in font_list:
+            font = font_default
+        else:
+            x = len(font_list)
+            rx = randint(0, x - 1)
+            font = font_list[rx]
         return await cls.generate_image_by_id_v2(request, id, font, session, bg_opacity)
 
     # методы для совместимости с mongodb/service
