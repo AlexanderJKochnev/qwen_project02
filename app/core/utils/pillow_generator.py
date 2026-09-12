@@ -1,4 +1,5 @@
 import io
+import time
 
 # import os
 import string
@@ -575,7 +576,7 @@ def generate_text_image_new(
 # --------------------------------------------------------------------------- #
 
 
-def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
+def _render_old(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
     lines, font, _, _ = wrap_and_fit_text(config)
     full_text = "\n".join(lines)
 
@@ -614,6 +615,28 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
 
     return _encode(image, fmt, quality, original_text=config.text)
 
+
+def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
+    t0 = time.perf_counter()
+    lines, font, _, _ = wrap_and_fit_text(config)
+    t1 = time.perf_counter()
+
+    canvas = Image.new("RGBA", (config.width, config.height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    # ... отрисовка ...
+    t2 = time.perf_counter()
+
+    image = _flatten_with_background(canvas, config)
+    t3 = time.perf_counter()
+
+    data = _encode(image, fmt, quality, config.text)
+    t4 = time.perf_counter()
+
+    logger.info(
+        "wrap=%.0fms draw=%.0fms flatten=%.0fms encode=%.0fms",
+        (t1-t0)*1000, (t2-t1)*1000, (t3-t2)*1000, (t4-t3)*1000,
+    )
+    return data
 
 def _shadow_position(
     config: TextConfigAdaptive, start_x: int, start_y: int
