@@ -439,7 +439,7 @@ def wrap_and_fit_text(
     )
 
 
-def generate_text_image(
+def generate_text_image_old(
     config: TextConfigAdaptive, format: str = "WEBP", quality: int = 100
 ) -> bytes:
     """Генерирует изображение на основе переданного объекта TextConfig."""
@@ -537,7 +537,7 @@ def generate_text_image(
         logger.critical(f"ПРОИЗОШЕЛ СБОЙ ПРИ ГЕНЕРАЦИИ! {e}", exc_info=True)
 
 
-def generate_text_image_new(
+def generate_text_image(
     config: TextConfigAdaptive,
     format: str = "WEBP",
     quality: int = 100,
@@ -634,9 +634,13 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
 
     logger.info(
         "wrap=%.0fms draw=%.0fms flatten=%.0fms encode=%.0fms",
-        (t1-t0)*1000, (t2-t1)*1000, (t3-t2)*1000, (t4-t3)*1000,
+        (t1 - t0) * 1000,
+        (t2 - t1) * 1000,
+        (t3 - t2) * 1000,
+        (t4 - t3) * 1000,
     )
     return data
+
 
 def _shadow_position(
     config: TextConfigAdaptive, start_x: int, start_y: int
