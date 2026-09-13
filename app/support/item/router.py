@@ -392,7 +392,7 @@ class ItemRouter(
     async def get_image_by_id(
         self,
         request: Request,
-        id: int = Query(...),
+        id: int = Path(...),
         session: AsyncSession = Depends(get_db),
         image_service: SeaweedsService = Depends(get_seaweeds_service),
     ):
