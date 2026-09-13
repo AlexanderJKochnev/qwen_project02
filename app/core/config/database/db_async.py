@@ -2,7 +2,7 @@
 # асинхронный драйвер
 import asyncio
 
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, Depends
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
     async_sessionmaker,
@@ -151,7 +151,13 @@ class DatabaseManager:
                 raise e
 
 
-async def get_db(request: Request, background_tasks: BackgroundTasks):
+async def get_request(request: Request) -> Request:
+    return request
+
+
+async def get_db(
+    background_tasks: BackgroundTasks, request: Request = Depends(get_request())
+):
     async with DatabaseManager.session_maker() as session:
         """
         получение сессии с доп. аргументами (request.app.state и BackgroundTasks)
