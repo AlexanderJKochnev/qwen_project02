@@ -403,7 +403,9 @@ class ItemRouter(
         # mage_data: bytes = await self.service.get_image_by_id(id, self.repo, self.model, session, image_service)
         image_data: bytes = await self.service.get_image_by_id_v2(
             # request,
-            id, session, image_service
+            id,
+            session,
+            image_service,
         )
 
         return ResponseStreaming(image_data)
