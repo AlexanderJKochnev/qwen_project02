@@ -155,9 +155,7 @@ def get_app_state(request: Request):
     return request.app.state
 
 
-async def get_db(
-    background_tasks: BackgroundTasks, app_state = Depends(get_app_state)
-):
+async def get_db(background_tasks: BackgroundTasks, app_state=Depends(get_app_state)):
     async with DatabaseManager.session_maker() as session:
         """
         получение сессии с доп. аргументами (request.app.state и BackgroundTasks)
