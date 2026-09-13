@@ -34,8 +34,8 @@ export const ItemImage = ({ image_id, alt = 'Item',
       // В остальных случаях -> миниатюру (thumbnails)
       const endpoint = size === 'large' ? 'images' : 'thumbnails';
       // const imageUrl = `${IMAGE_BASE_URL}/mongodb/${endpoint}/${image_id}`;
-      const imageUrl = `${IMAGE_BASE_URL}/seaweeds/direct/${image_id}`;
-
+      // const imageUrl = `${IMAGE_BASE_URL}/seaweeds/direct/${image_id}`;
+      const imageUrl = `${IMAGE_BASE_URL}/api/image/${id}`;
       try {
         const response = await fetch(imageUrl, {
           headers: {
