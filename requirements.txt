@@ -68,7 +68,7 @@ setuptools<81
 sqlalchemy-utils
 sqlmodel==0.0.30
 starlette~=0.47.2
-starlette-admin[sqlalchemy]
+starlette-admin[sqlalchemy]~=0.17.1
 uvloop
 xxhash
 zstandard
