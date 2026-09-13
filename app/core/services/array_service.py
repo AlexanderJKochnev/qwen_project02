@@ -194,7 +194,10 @@ class ArrayService:
         # 1. получение image_id by id
         image_id = await cls.get_item_of_array_by_id(
             # request,
-            id, arrayColname, session, pos
+            id,
+            arrayColname,
+            session,
+            pos,
         )
         # если изображения нет - генерирует картинку по названию
         if not image_id:
