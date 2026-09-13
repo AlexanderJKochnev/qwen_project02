@@ -427,7 +427,6 @@ def wrap_and_fit_text_old(
 
             # Если текст уложился в рамки холста — возвращаем результат
             if block_h <= max_h and block_w <= max_w:
-                # logger.info(f"Успешно подобрано! Итоговый шрифт: {font_size}px")
                 return all_final_lines, font, block_w, block_h
 
         # Если шаг невалиден (из-за нарушения правила или габаритов), строго уменьшаем шрифт
@@ -619,13 +618,13 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
     t0 = time.perf_counter()
     lines, font, block_w, block_h = wrap_and_fit_text(config)
     t1 = time.perf_counter()
-
+    """
     logger.info(
         f"[render] wrap={ (t1-t0)*1000:.0f}ms "
         f"lines={len(lines)} font={getattr(font, 'path', '?')} "
         f"block={block_w}x{block_h} canvas={config.width}x{config.height}"
     )
-
+    """
     canvas = Image.new("RGBA", (config.width, config.height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
 
@@ -655,21 +654,24 @@ def _render(config: TextConfigAdaptive, fmt: str, quality: int) -> bytes:
     # ПРОВЕРКА: сколько непрозрачных пикселей после отрисовки?
     alpha = canvas.getchannel("A")
     nonzero = sum(1 for p in alpha.getdata() if p > 0)
+    """
     logger.info(
         f"[render] draw={(t2-t1)*1000:.0f}ms nonzero_alpha_px={nonzero} "
         f"fill_color={config.fill_color} shadow_color={config.shadow_color}"
     )
-
+    """
     image = _flatten_with_background(canvas, config)
     t3 = time.perf_counter()
+    """
     logger.info(
         f"[render] flatten={(t3-t2)*1000:.0f}ms mode={image.mode} size={image.size}"
     )
-
+    """
     data = _encode(image, fmt, quality, config.text)
     t4 = time.perf_counter()
+    """
     logger.info(f"[render] encode={(t4-t3)*1000:.0f}ms bytes={len(data)}")
-
+    """
     return data
 
 
