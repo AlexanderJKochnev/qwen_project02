@@ -352,6 +352,7 @@ class SubcategoryView(ModelView):
 
 class CategoryView(ModelView):
     pk_attr = "id"
+    identity = "category"
     fields = core_fields()
     fields.insert(
         1,
