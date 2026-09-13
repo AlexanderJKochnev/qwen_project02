@@ -302,21 +302,6 @@ class SeaweedsRouter:
         return ResponseStreaming(image_data)
         # return StreamingResponse(**image_data)
 
-    """
-    async def transfer_mongoo_sea(self, batch: int, background_tasks: BackgroundTasks,
-                                  session: AsyncSession = Depends(get_db),
-                                  service: SeaweedsService = Depends(),
-                                  image_service: ThumbnailImageService = Depends()):
-        # перенос (копирование) файлов из mongodb в seaweed, запись fid в items.seaweed_fids[0]
-        # запускать только один раз
-        # response = await service.get_items_pairs(session, image_service)
-        # запись в items.seaweed_fids[1] thumbnails fids
-        # response = await service.transfer_tier2(session, image_service)
-        # новый encoder webp
-        response = await service.transfer_tier1(batch, background_tasks, session, image_service)
-        return {'result': response}
-        """
-
     async def test_create_img(
         self,
         file: UploadFile = File(...),
