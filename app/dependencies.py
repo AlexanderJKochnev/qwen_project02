@@ -14,6 +14,7 @@ from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClien
 from redis.asyncio import Redis as AsyncRedis
 from fastapi import Request
 
+from app.core.services.seaweed_service import SeaweedsService
 # from app.core.services.translate_service import TranslationService
 # from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.utils.translation_utils import fill_missing_translations
@@ -73,3 +74,8 @@ def get_swfs(request: Request) -> SeaweedFSManager | None:
     except Exception as e:
         logger.error(f"SeaweedFSManager not found. {e}")
         return None
+
+
+def get_seaweed_serice() -> SeaweedsService:
+    return
+    
