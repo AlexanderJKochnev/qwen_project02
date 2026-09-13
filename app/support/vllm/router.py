@@ -311,6 +311,9 @@ class VllmRouter(LightRouter):
         search: str = Query(...),
         session: AsyncSession = Depends(get_db),
     ):
+        """
+        тест различных методов
+        """
         # model: tuple(field_name)
         data = await TranslateHelpData.load_from_db(
             word1="auver",
