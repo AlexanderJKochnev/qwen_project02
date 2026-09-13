@@ -24,7 +24,7 @@ from app.core.routers.base import BaseRouter
 from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
 from app.core.routers.search_router import SearchCHRouter
 from app.core.services.array_service import ArrayService
-from app.core.services.seaweed_service import SeaweedsService
+from app.core.services.seaweed_service import get_seaweeds_service, SeaweedsService
 
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
@@ -394,7 +394,7 @@ class ItemRouter(
         request: Request,
         id: int,
         session: AsyncSession = Depends(get_db),
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         получение изображения по id напитка. Версия 1  (StreamingResponse - лучше для тяжелых условий)

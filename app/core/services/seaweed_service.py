@@ -487,3 +487,15 @@ class SeaweedsService:
         else:
             content: bytes = thumb_data
         return content
+
+
+def get_seaweeds_service(
+    fs: SeaweedFSManager = Depends(get_swfs),
+    click_repo_factory: ClickHouseRepositoryFactory = Depends(
+        get_clickhouse_repository_factory
+    ),
+) -> SeaweedsService:
+    """
+    фабрика для вызова SeaweedsService
+    """
+    return SeaweedsService(fs=fs, click_repo_factory=click_repo_factory)
