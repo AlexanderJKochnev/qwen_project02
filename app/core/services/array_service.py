@@ -195,7 +195,7 @@ class ArrayService:
         image_id = await cls.get_item_of_array_by_id(
             request, id, arrayColname, session, pos
         )
-        logger.warning(f"{image_id=}====================================")
+        # если изображения нет - генерирует картинку по названию
         if not image_id:
             # image_id = get_default_image(request, pos)
             image: bytes = await cls.generate_random_image_by_id(
@@ -321,7 +321,7 @@ class ArrayService:
         if not drink_dict:
             return None
         txt = drink_dict.get(
-            "display_name", f"{drink_dict.get('title')} {drink_dict.get('subtitle')}"
+            "display_name", f"{drink_dict.get('title')} {drink_dict.get('subtitle','')}"
         )
         # get back color
         if subcategory := drink_dict.get("subcategory"):
@@ -350,6 +350,7 @@ class ArrayService:
         ОСНОВНОЙ МЕТОД ГЕНЕРАЦИИ ДЛЯ КАРТИНКИ ПО ТЕКСТУ!!!
         """
         # получение рандомных шрифтов - тут можно зафиксить шрифт
+        # если
         font_default = settings.TXT_FONT_DEFAULT
         font_list = get_font_list("fonts")
         if font_default in font_list:
