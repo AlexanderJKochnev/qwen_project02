@@ -156,7 +156,7 @@ async def get_request(request: Request) -> Request:
 
 
 async def get_db(
-    background_tasks: BackgroundTasks, request: Request = Depends(get_request())
+    background_tasks: BackgroundTasks, request: Request = Depends(get_request)
 ):
     async with DatabaseManager.session_maker() as session:
         """
