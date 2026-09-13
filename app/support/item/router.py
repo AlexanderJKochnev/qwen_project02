@@ -391,7 +391,7 @@ class ItemRouter(
 
     async def get_image_by_id(
         self,
-        request: Request,
+        # request: Request,
         id: int,
         session: AsyncSession = Depends(get_db),
         image_service: SeaweedsService = Depends(get_seaweeds_service),
@@ -402,7 +402,8 @@ class ItemRouter(
         """
         # mage_data: bytes = await self.service.get_image_by_id(id, self.repo, self.model, session, image_service)
         image_data: bytes = await self.service.get_image_by_id_v2(
-            request, id, session, image_service
+            # request,
+            id, session, image_service
         )
 
         return ResponseStreaming(image_data)

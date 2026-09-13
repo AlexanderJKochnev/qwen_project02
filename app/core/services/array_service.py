@@ -48,7 +48,7 @@ class ArrayService:
     @classmethod
     async def get_item_of_array_by_id(
         cls,
-        request: Request,
+        # request: Request,
         id: int,
         arrayName: str,
         session: AsyncSession,
@@ -175,7 +175,7 @@ class ArrayService:
     @classmethod
     async def get_image_by_id_v2(
         cls,
-        request: Request,
+        # request: Request,
         id: int,
         session: AsyncSession,
         image_service: SeaweedsService,
@@ -193,7 +193,8 @@ class ArrayService:
             )
         # 1. получение image_id by id
         image_id = await cls.get_item_of_array_by_id(
-            request, id, arrayColname, session, pos
+            # request,
+            id, arrayColname, session, pos
         )
         # если изображения нет - генерирует картинку по названию
         if not image_id:
