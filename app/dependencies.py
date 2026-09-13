@@ -1,22 +1,16 @@
 # app/dependencies.py
 from functools import lru_cache
-from typing import Any, Awaitable, Callable, Dict, Optional, Union
+from typing import Any, Awaitable, Callable, Dict, Optional
 from loguru import logger
 from app.core.config.database.seaweed_async import SeaweedFSManager
-from starlette.datastructures import State
 
 # from app.core.config.database.redis_async import RedisManager
 from app.core.repositories.clickhouse_repository import (
-    ClickHouseRepository,
     ClickHouseRepositoryFactory,
 )
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
 from redis.asyncio import Redis as AsyncRedis
 from fastapi import Request
-
-from app.core.services.seaweed_service import SeaweedsService
-# from app.core.services.translate_service import TranslationService
-# from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.utils.translation_utils import fill_missing_translations
 
 
@@ -75,7 +69,3 @@ def get_swfs(request: Request) -> SeaweedFSManager | None:
         logger.error(f"SeaweedFSManager not found. {e}")
         return None
 
-
-def get_seaweed_serice() -> SeaweedsService:
-    return
-    
