@@ -68,4 +68,3 @@ def get_swfs(request: Request) -> SeaweedFSManager | None:
     except Exception as e:
         logger.error(f"SeaweedFSManager not found. {e}")
         return None
-
