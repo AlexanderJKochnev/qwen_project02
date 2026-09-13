@@ -151,12 +151,12 @@ class DatabaseManager:
                 raise e
 
 
-async def get_request(request: Request) -> Request:
-    return request
+def get_app_state(request: Request):
+    return request.app.state
 
 
 async def get_db(
-    background_tasks: BackgroundTasks, request: Request = Depends(get_request)
+    background_tasks: BackgroundTasks, app_state = Depends(get_app_state)
 ):
     async with DatabaseManager.session_maker() as session:
         """
@@ -166,7 +166,7 @@ async def get_db(
         """
 
         session._background_tasks = background_tasks
-        session._app_state = request.app.state
+        session._app_state = app_state  # request.app.state
 
         try:
             yield session
