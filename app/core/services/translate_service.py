@@ -629,7 +629,7 @@ class TranslateService:
     @classmethod
     async def get_params(
         cls, data_dict: dict, session: AsyncSession
-    ) ->  VLLMInputSchema:  # Tuple[List[dict], dict, dict]:
+    ) -> VLLMInputSchema:  # Tuple[List[dict], dict, dict]:
         """
         загрузка параметров для настройки
         возвращает
@@ -680,9 +680,11 @@ class TranslateService:
             for key, val in language.items()
         }
         validated_language = LanguagePairOut.model_validate(language)
-        summary = {"original": original,
-                   "prompts": prompts,
-                   "language": validated_language,
-                   "proption": proption}
+        summary = {
+            "original": original,
+            "prompts": prompts,
+            "language": validated_language,
+            "proption": proption,
+        }
         result = VLLMInputSchema.model_validate(summary)
         return result
