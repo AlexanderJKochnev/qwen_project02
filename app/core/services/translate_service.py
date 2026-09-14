@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.translate_schema import ProptionSchema, TranslateInput
+from app.core.schemas.translate_schema import PromptOut, ProptionSchema, TranslateInput
 from app.core.types import ModelType
 from app.core.utils.common_utils import jprint, replaceX
 from app.support.ollama.repository import (
@@ -648,6 +648,13 @@ class TranslateService:
         user_dict: dict = await user_prompt_repository.get_user_prompt(
             use_prompts, session
         )
+
+        prompts = [
+            PromptOut(system_prompt=system_dict.get(item.get("system_prompt")),
+                      use_prompt=user_dict.get(item.get("user_prompt")))
+            for item in prompts
+        ]
+        """
         prompts = [
             {
                 "system_prompt": system_dict.get(item.get("system_prompt")),
@@ -655,7 +662,7 @@ class TranslateService:
             }
             for item in prompts
         ]
-
+"""
         # 0.2. user_prompt: str можно добавлять user prompts для диалога
         # use_prompt = (data_dict.get("user_prompt"),)
 
@@ -663,9 +670,8 @@ class TranslateService:
         params = data_dict.get("params")
         params_repository = ProptionRepository
         proption: dict = await params_repository.get_proption(params, session)
-        logger.warning(f"{proption=}")
+        # валидируем
         proption_validated = ProptionSchema.model_validate(proption)
-        logger.warning((f"{proption_validated}"))
         # 0.4. lang: str
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
