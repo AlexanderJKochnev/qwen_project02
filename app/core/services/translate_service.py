@@ -671,7 +671,8 @@ class TranslateService:
         )
         # {Russian: '_ru', ...}
         language: dict = {
-            key: {'name': val, 'suff': lang_dict.get(val)} for key, val in language.items()
+            key: {"name": val, "suff": lang_dict.get(val)}
+            for key, val in language.items()
         }
 
         return prompts, proption, language
