@@ -649,7 +649,7 @@ class TranslateService:
             use_prompts, session
         )
         # row.name: (row.prompt,)
-        prompts = [
+        """prompts = [
             {
                 "system_prompt": system_dict.get(item.get("system_prompt"))[0],
                 "user_prompt": user_dict.get(item.get("user_prompt"))[0],
@@ -657,7 +657,7 @@ class TranslateService:
             for item in prompts
         ]
         logger.warning("===================")
-        jprint(prompts)
+        jprint(prompts)"""
         prompts = [
             PromptOut(
                 system_prompt=system_dict.get(item.get("system_prompt"))[0],
