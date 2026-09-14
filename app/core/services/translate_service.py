@@ -614,9 +614,7 @@ class TranslateService:
         на входе
         """
         # 0. загрузка настроек/параметров
-        data_dict: data.model_dump(mode="json")
-        logger.warning(f"{data_dict=}")
-        return True
+        data_dict = data.model_dump(mode="json")
         logger.warning(f"{data_dict=}")
         # 0.1. system_prompt: str
         sys_prompt_repository = PromptRepository
