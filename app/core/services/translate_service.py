@@ -653,7 +653,7 @@ class TranslateService:
             use_prompts, session
         )
         # row.name: (row.prompt,)
-        
+
         prompts = [
             PromptOut(
                 system_prompt=system_dict.get(item.get("system_prompt"))[0],
