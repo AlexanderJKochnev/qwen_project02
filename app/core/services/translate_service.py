@@ -648,7 +648,16 @@ class TranslateService:
         user_dict: dict = await user_prompt_repository.get_user_prompt(
             use_prompts, session
         )
-
+        # row.name: (row.prompt,)
+        prompts = [
+                {
+                        "system_prompt": system_dict.get(item.get("system_prompt")),
+                        "user_prompt": user_dict.get(item.get("user_prompt")),
+                        }
+                for item in prompts
+                ]
+        logger.warning('===================')
+        jprint(prompts)
         prompts = [
             PromptOut(
                 system_prompt=system_dict.get(item.get("system_prompt"))[-1],
@@ -656,15 +665,7 @@ class TranslateService:
             )
             for item in prompts
         ]
-        """
-        prompts = [
-            {
-                "system_prompt": system_dict.get(item.get("system_prompt")),
-                "user_prompt": user_dict.get(item.get("user_prompt")),
-            }
-            for item in prompts
-        ]
-"""
+
         # 0.2. user_prompt: str можно добавлять user prompts для диалога
         # use_prompt = (data_dict.get("user_prompt"),)
 

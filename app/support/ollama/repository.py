@@ -203,7 +203,7 @@ class WriterRuleRepository(Repository):
             row.name: (
                 row.prompt,
                 # row.name,
-                row.subcategory_ids,
+                # row.subcategory_ids,
             )  # row.id,
             for row in resp.all()
         }
