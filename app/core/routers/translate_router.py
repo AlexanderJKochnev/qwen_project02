@@ -60,7 +60,7 @@ class TranslateRouter:
         author
         """
         validated_data = TranslateInput(
-            original=original.value,
+            original=original,
             system_prompt=system_prompt.value,
             user_prompt=user_prompt.value,
             params=params.value,
