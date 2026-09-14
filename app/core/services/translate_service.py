@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.translate_schema import TranslateInput
+from app.core.schemas.translate_schema import ProptionSchema, TranslateInput
 from app.core.types import ModelType
 from app.core.utils.common_utils import jprint, replaceX
 from app.support.ollama.repository import (
@@ -663,6 +663,9 @@ class TranslateService:
         params = data_dict.get("params")
         params_repository = ProptionRepository
         proption: dict = await params_repository.get_proption(params, session)
+        logger.warning(f"{proption=}")
+        proption_validated = ProptionSchema.model_validate(proption)
+        logger.warning((f"{proption_validated}"))
         # 0.4. lang: str
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository

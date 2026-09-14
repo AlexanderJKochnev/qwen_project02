@@ -1,8 +1,7 @@
 # app.suport.ollama.repository.py
-from typing import List, Set, Tuple, Union
+from typing import Set, Union
 
-from loguru import logger
-from ollama import ListResponse, GenerateResponse
+from ollama import GenerateResponse, ListResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +12,7 @@ from app.core.config.project_config import settings
 # from app.core.config.database.ollama_async import get_ollama_manager
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.utils.pydantic_utils import inst_dict
-from app.support.ollama.model import Ollama, Prompt, ISOLanguage, Proption, WriterRule
+from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, WriterRule
 
 
 class LLMRepository:

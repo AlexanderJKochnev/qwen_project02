@@ -1,7 +1,7 @@
 # app.core.schemas.translate_schema.py
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.enum import Languages, Preset, Prompts, Writers
 
@@ -88,7 +88,7 @@ class LanguagePair(BaseModel):
         пара языков для перевода
         оригинал по умолчанию англ
     """
-    origin_lang: Languages = Field(description="язык перевода")
+    origin_lang: Languages = Field(description="язык оригинала")
     destin_lang: Languages = Field(description="язык перевода")
 
 class Prompt(BaseModel):
@@ -114,4 +114,81 @@ class TranslateInput(BaseModel):
 
 
 class Language(BaseModel):
-    pass
+    """ структура одного языка"""
+    name: str = Field(description="название языка")
+    suff: str = Field(description="языковой суффикс поля например '_ru', '' (для default)")
+    
+class LanguagePairOut(BaseModel):
+    """ структура пары языков"""
+    origin_lang: Language = Field(description='язык оригинала')
+    destion_lang: Language = Field(description='язык перевода')
+    
+class PromptOut(BaseModel):
+    """
+        пара промптов
+        system
+        user
+        (для диалогов)
+    """
+    system_prompt: str = Field(description="системный промпт: автор")
+    user_prompt: str = Field(description="пользовательский промпт: правила перевода")
+
+
+class ProptionSchema(BaseModel):
+    # Название пресета
+    preset: str = Field(..., max_length=50, description="Уникальное имя пресета")
+
+    # Размер контекстного окна (токенов). Диапазон: от 1 до лимита модели
+    num_ctx: int = Field(default=8192, ge=1, le=128000)
+
+    # Креативность/случайность. Диапазон: 0 — строгость, 2 — хаос
+    temperature: float = Field(default=0.1, ge=0.0, le=2.0)
+
+    # Nucleus sampling. Диапазон: 0–1
+    top_p: float = Field(default=0.1, ge=0.0, le=1.0)
+
+    # Ограничивает выбор N самыми вероятными токенами. Диапазон: 1–100
+    top_k: int = Field(default=40, ge=1, le=100)
+
+    # Зерно генерации для повторяемости результата. Любое целое число или None
+    seed: Optional[int] = Field(default=None)
+
+    # Максимальное количество генерируемых токенов. Диапазон: ge=-2 (Ollama принимает -1/-2 для безлимита)
+    num_predict: int = Field(default=1000, ge=-2)
+
+    # Штраф за повторение слов. Диапазон: 1.0–2.0 (Ollama технически принимает от 0.0, но по доке 1.0+)
+    repeat_penalty: float = Field(default=1.1, ge=0.0, le=2.0)
+
+    # Список стоп-последовательностей. Инициализируем пустой список по умолчанию вместо None
+    # для удобства итерации в коде, но разрешаем None из базы.
+    stop: Optional[List[str]] = Field(default=None)
+
+    # Альтернатива Top-P. Диапазон: 0–1
+    min_p: float = Field(default=0.05, ge=0.0, le=1.0)
+
+    # Typical sampling. Диапазон: 0–1
+    typical_p: float = Field(default=0.9, ge=0.0, le=1.0)
+
+    # Штраф за частоту слов. В Ollama/OpenAI диапазон обычно от -2.0 до 2.0
+    frequency_penalty: float = Field(default=0.3, ge=-2.0, le=2.0)
+
+    # Штраф за присутствие темы. В Ollama/OpenAI диапазон обычно от -2.0 до 2.0
+    presence_penalty: float = Field(default=0.2, ge=-2.0, le=2.0)
+
+    # Флаг включения размышлений (например, для DeepSeek R1)
+    thinking: bool = Field(default=False)
+
+    # Конфигурация для бесшовной работы с SQLAlchemy
+    model_config = ConfigDict(
+        from_attributes=True,  # Заменяет orm_mode=True из v1
+        validate_assignment=True  # Проверяет ограничения, даже если вы меняете поля на лету
+    )
+
+    # Кастомный валидатор для поля stop (на случай, если из Postgres JSON прилетит строка или пустой массив)
+    @field_validator('stop')
+    @classmethod
+    def validate_stop_sequences(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if v is None:
+            return None
+        # Фильтруем пустые строки из списка стоп-слов, если они случайно туда попали
+        return [item for item in v if item]
