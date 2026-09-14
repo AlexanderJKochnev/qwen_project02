@@ -1,5 +1,5 @@
 # app.suport.ollama.repository.py
-from typing import List, Tuple, Union
+from typing import List, Set, Tuple, Union
 
 from loguru import logger
 from ollama import ListResponse, GenerateResponse
@@ -110,9 +110,7 @@ class PromptRepository(Repository):
     model = Prompt
 
     @classmethod
-    async def get_roles(
-        cls, data: Union[Tuple[str, ...], str], session: AsyncSession
-    ) -> dict:
+    async def get_roles(cls, data: Union[Set[str], str], session: AsyncSession) -> dict:
         """
         по списку имен ролей получаем роли с описанием
         """
@@ -163,14 +161,13 @@ class ISOLanguageRepository(Repository):
         return dict(resp.all())
 
     @classmethod
-    async def get_langs(cls, data: Union[Tuple[str, ...], str], session: AsyncSession):
+    async def get_langs(cls, data: Union[Set[str], str], session: AsyncSession):
         """
         получение языков
         return: {'english': '', 'russian': '_ru'}
         """
         if isinstance(data, str):
             data = [data]
-        logger.critical(f"{data=}-------======================")
         query = select(cls.model.name_en, cls.model.iso_639_1).where(
             ISOLanguage.name_en.in_(data)
         )
@@ -189,7 +186,7 @@ class WriterRuleRepository(Repository):
 
     @classmethod
     async def get_user_prompt(
-        cls, data: Union[Tuple[str, ...], str], session: AsyncSession
+        cls, data: Union[Set[str], str], session: AsyncSession
     ) -> dict:
         """
         получение

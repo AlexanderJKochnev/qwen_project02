@@ -628,7 +628,7 @@ class TranslateService:
     @classmethod
     async def get_params(
         cls, data_dict: dict, session: AsyncSession
-    ) -> Tuple[dict, dict, dict, dict]:
+    ) -> Tuple[List[dict], dict, dict]:
         """
         загрузка параметров для настройки
         """
@@ -666,11 +666,11 @@ class TranslateService:
         # 0.4. lang: str
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
-        logger.critical(f"======================{tuple(language.values())=}")
         lang_dict: dict = await lang_repository.get_langs(
-            tuple(language.values()), session
+            set(language.values()), session
         )
         # {Russian: '_ru', ...}
+        logger.warning(f'{lang_dict=}')
         language: dict = {key: lang_dict.get(key) for key, val in language.items()}
 
         return prompts, proption, language
