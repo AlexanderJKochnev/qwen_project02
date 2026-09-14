@@ -617,7 +617,7 @@ class TranslateService:
         data_dict = data.model_dump(mode="json")
         prompts, proption, langs = await cls.get_params(data_dict, session)
         logger.warning(f""" {prompts=},
-                            {proption.keys()=},
+                            {proption=},
                             {langs=}
                         """)
         return True
