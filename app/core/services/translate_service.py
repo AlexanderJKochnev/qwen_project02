@@ -682,7 +682,7 @@ class TranslateService:
         validated_language = LanguagePairOut.model_validate(language)
         summary = {
             "original": original,
-            "prompts": prompts,
+            "prompt": prompts,
             "language": validated_language,
             "proption": proption,
         }
