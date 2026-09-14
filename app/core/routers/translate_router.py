@@ -30,7 +30,7 @@ class TranslateRouter:
         self.router.add_api_route(
             "/translate/test",
             self.test_translate,
-            methods=["GET"],
+            methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
 
