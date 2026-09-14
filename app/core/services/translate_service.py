@@ -615,7 +615,7 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров
         data_dict = data.model_dump(mode="json")
-        logger.warning('=========================')
+        logger.warning("=========================")
         jprint(data_dict)
         return
         system_prompts, user_prompts, proption, langs = await cls.get_params(
