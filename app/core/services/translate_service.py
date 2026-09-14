@@ -649,15 +649,7 @@ class TranslateService:
             use_prompts, session
         )
         # row.name: (row.prompt,)
-        """prompts = [
-            {
-                "system_prompt": system_dict.get(item.get("system_prompt"))[0],
-                "user_prompt": user_dict.get(item.get("user_prompt"))[0],
-            }
-            for item in prompts
-        ]
-        logger.warning("===================")
-        jprint(prompts)"""
+
         prompts = [
             PromptOut(
                 system_prompt=system_dict.get(item.get("system_prompt"))[0],
@@ -666,15 +658,12 @@ class TranslateService:
             for item in prompts
         ]
 
-        # 0.2. user_prompt: str можно добавлять user prompts для диалога
-        # use_prompt = (data_dict.get("user_prompt"),)
-
         # 0.3. params: str
         params = data_dict.get("params")
         params_repository = ProptionRepository
-        proption: dict = await params_repository.get_proption(params, session)
+        proption_dict: dict = await params_repository.get_proption(params, session)
         # валидируем
-        proption_validated = ProptionSchema.model_validate(proption)
+        proption = ProptionSchema.model_validate(proption_dict)
         # 0.4. lang: str
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
@@ -686,5 +675,6 @@ class TranslateService:
             key: {"name": val, "suff": lang_dict.get(val)}
             for key, val in language.items()
         }
-
+        logger.warning(f"{lang_dict=}")
+        logger.warning(f"{language}")
         return prompts, proption, language

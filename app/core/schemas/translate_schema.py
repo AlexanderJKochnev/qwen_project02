@@ -121,7 +121,7 @@ class Language(BaseModel):
 class LanguagePairOut(BaseModel):
     """ структура пары языков"""
     origin_lang: Language = Field(description='язык оригинала')
-    destion_lang: Language = Field(description='язык перевода')
+    destin_lang: Language = Field(description='язык перевода')
     
 class PromptOut(BaseModel):
     """
