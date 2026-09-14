@@ -615,16 +615,13 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров
         data_dict = data.model_dump(mode="json")
-        logger.warning("=========================")
-        jprint(data_dict)
-        return
-        system_prompts, user_prompts, proption, langs = await cls.get_params(
-            data_dict, session
-        )
-        logger.warning(f""" {system_prompts.keys()},
-                            {user_prompts.keys()},
-                            {proption.keys()},
-                            {langs.keys()}
+        # logger.warning("=========================")
+        # jprint(data_dict)
+        # return
+        prompts, proption, langs = await cls.get_params(data_dict, session)
+        logger.warning(f""" {prompts=},
+                            {proption.keys()=},
+                            {langs=}
                         """)
         return True
 
@@ -635,25 +632,43 @@ class TranslateService:
         """
         загрузка параметров для настройки
         """
-        # 0.1. system_prompt: str
+        # 0.1. system_prompt/user prompts: str
+        # 0.1.1.список уникальных system_prompts и user_prompts
+
+        prompts = data_dict.get("prompts")
+        sys_prompts = set()
+        use_prompts = set()
+        for item in prompts:
+            sys_prompts.add(item.get("system_prompt"))
+            use_prompts.add(item.get("user_prompt"))
         sys_prompt_repository = PromptRepository
-        sys_prompt = (data_dict.get("system_prompt"),)
-        system_dict: dict = await sys_prompt_repository.get_roles(sys_prompt, session)
-        system_prompts: dict = {s: system_dict.get(s) for s in sys_prompt}
-        # 0.2. user_prompt: str можно добавлять user prompts для диалога
-        use_prompt = (data_dict.get("user_prompt"),)
         user_prompt_repository = WriterRuleRepository
+        system_dict: dict = await sys_prompt_repository.get_roles(sys_prompts, session)
+        # row.role: (row.id, row.system_prompt, row.role)
         user_dict: dict = await user_prompt_repository.get_user_prompt(
-            use_prompt, session
+            use_prompts, session
         )
-        user_prompts: dict = {u: user_dict.get(u) for u in use_prompt}
+        prompts = [
+            {
+                "system_prompt": system_dict.get(item.get("system_prompt")),
+                "user_prompt": user_dict.get(item.get("user_prompt")),
+            }
+            for item in prompts
+        ]
+        logger.warning(f"{prompts=}")
+
+        # 0.2. user_prompt: str можно добавлять user prompts для диалога
+        # use_prompt = (data_dict.get("user_prompt"),)
+
         # 0.3. params: str
         params = data_dict.get("params")
         params_repository = ProptionRepository
         proption: dict = await params_repository.get_proption(params, session)
         # 0.4. lang: str
-        lang = (data_dict.get("original_lang"), data_dict.get("destin_lang"))
+        language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
-        lang_dict: dict = await lang_repository.get_langs(lang, session)
-        langs: dict = {l: lang_dict.get(l) for l in lang}
-        return system_prompts, user_prompts, proption, langs
+        lang_dict: dict = await lang_repository.get_langs(language.values(), session)
+        # {Russian: '_ru', ...}
+        language: dict = {key: lang_dict.get(key) for key, val in language.items()}
+        
+        return prompts, proption, language
