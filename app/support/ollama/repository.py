@@ -169,7 +169,7 @@ class ISOLanguageRepository(Repository):
         """
         if isinstance(data, str):
             data = [data]
-        logger.critical(f'{data=}-------======================')
+        logger.critical(f"{data=}-------======================")
         query = select(cls.model.name_en, cls.model.iso_639_1).where(
             ISOLanguage.name_en.in_(data)
         )
