@@ -670,7 +670,7 @@ class TranslateService:
             set(language.values()), session
         )
         # {Russian: '_ru', ...}
-        logger.warning(f'{lang_dict=}')
+        logger.warning(f"{lang_dict=}")
         language: dict = {key: lang_dict.get(key) for key, val in language.items()}
 
         return prompts, proption, language
