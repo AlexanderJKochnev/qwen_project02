@@ -670,5 +670,5 @@ class TranslateService:
         lang_dict: dict = await lang_repository.get_langs(language.values(), session)
         # {Russian: '_ru', ...}
         language: dict = {key: lang_dict.get(key) for key, val in language.items()}
-        
+
         return prompts, proption, language
