@@ -104,12 +104,8 @@ class Prompt(BaseModel):
     
 class TranslateInput(BaseModel):
     original: str = Field(description="Текст для перевода")
-    # system_prompt: Prompts = Field(description="системный промпт: автор")
-    # user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
     prompts: List[Prompt]
     params: Preset = Field(description="параметры перевода/генерации текста")
-    # original_lang: Languages = Field(description="язык перевода")
-    # destin_lang: Languages = Field(description="язык перевода")
     language: LanguagePair
 
 
@@ -192,3 +188,10 @@ class ProptionSchema(BaseModel):
             return None
         # Фильтруем пустые строки из списка стоп-слов, если они случайно туда попали
         return [item for item in v if item]
+
+
+class VLLMInputSchema(BaseModel):
+    original: str = Field(description="Текст для перевода")
+    prompt: List[PromptOut] = Field(description="список пар промптов system + user")
+    language: LanguagePairOut = Field(description="список пар языков")
+    proption: ProptionSchema = Field(description="настройки LLM")

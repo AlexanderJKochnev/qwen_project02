@@ -21,6 +21,7 @@ from app.core.schemas.translate_schema import (
     PromptOut,
     ProptionSchema,
     TranslateInput,
+    VLLMInputSchema,
 )
 from app.core.types import ModelType
 from app.core.utils.common_utils import jprint, replaceX
@@ -620,12 +621,10 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров (mode="json" - преобразует Enum и другие non Json в str)
         data_dict = data.model_dump(mode="json")
-        prompts, proption, langs = await cls.get_params(data_dict, session)
-        logger.warning(f""" {prompts=},
-                            {proption=},
-                            {langs=}
+        result: VLLMInputSchema = await cls.get_params(data_dict, session)
+        logger.warning(f""" {result}
                         """)
-        return True
+        return result
 
     @classmethod
     async def get_params(
@@ -639,7 +638,7 @@ class TranslateService:
         """
         # 0.1. system_prompt/user prompts: str
         # 0.1.1.список уникальных system_prompts и user_prompts
-
+        original = data_dict.get("original")
         prompts = data_dict.get("prompts")
         sys_prompts = set()
         use_prompts = set()
@@ -681,6 +680,10 @@ class TranslateService:
             for key, val in language.items()
         }
         validated_language = LanguagePairOut.model_validate(language)
-        logger.warning(f"{lang_dict=}")
-        logger.warning(f"{validated_language}")
-        return prompts, proption, language
+        result = VLLMInputSchema.model_validate(
+            original=original,
+            prompts=prompts,
+            language=validated_language,
+            proption=proption,
+        )
+        return result
