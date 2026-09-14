@@ -14,7 +14,12 @@ from app.core.config.database.db_async import get_db
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
 from app.core.schemas.dataclasses import SimpleTranslate
-from app.core.schemas.translate_schema import LanguagePair, Prompt, TranslateInput
+from app.core.schemas.translate_schema import (
+    LanguagePair,
+    Prompt,
+    TranslateInput,
+    VLLMInputSchema,
+)
 from app.core.services.translate_service import TranslateService, TranslationService
 from app.core.types import ModelType
 from app.core.utils.pydantic_utils import orresponse
@@ -66,7 +71,7 @@ class TranslateRouter:
         # original_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
-    ) -> dict:
+    ) -> VLLMInputSchema:
         """
         тестирование функций перевода
         author
