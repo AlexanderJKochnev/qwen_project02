@@ -651,7 +651,7 @@ class TranslateService:
 
         prompts = [
             PromptOut(
-                system_prompt=system_dict.get(item.get("system_prompt")),
+                system_prompt=system_dict.get(item.get("system_prompt"))[-1],
                 use_prompt=user_dict.get(item.get("user_prompt")),
             )
             for item in prompts
