@@ -5,6 +5,7 @@ from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
+from app.core.routers.translate_router import TranslateRouter
 from app.support.category.model import Category
 
 # from app.support.category.repository import CategoryRepository
@@ -16,7 +17,7 @@ from app.support.category.schemas import (
 # from app.support.category.service import CategoryService
 
 
-class CategoryRouter(BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRead]):
+class CategoryRouter(TranslateRouter, BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRead]):
     def __init__(self):
         super().__init__(
             model=Category,

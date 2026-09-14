@@ -79,3 +79,11 @@ class GenerationParams(BaseModel):
                 "stop": [],
             }
         }
+
+
+class TranslateInput(BaseModel):
+    original: str = Field(description="Текст для перевода")
+    system_prompt: str = Field(description="системный промпт")
+    user_prompt: str = Field(description="пользовательский промпт")
+    params: str = Field(description="параметры перевода/генерации текста")
+    lang: str = Field(description="язык перевода")

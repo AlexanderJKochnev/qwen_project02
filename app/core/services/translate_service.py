@@ -1,4 +1,8 @@
 # app.core.services.translate_service.py
+"""
+service layer for translation service
+"""
+
 import asyncio
 import json
 import time
