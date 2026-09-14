@@ -68,11 +68,6 @@ class TranslateRouter:
         тестирование функций перевода
         author
         """
-        s = (original, system_prompt, user_prompt, params, lang)
-        for x in s:
-            logger.warning(f"{x}, {type(x)}")
-        # return {"result": True}
-
         validated_data = TranslateInput(
             original=original,
             system_prompt=system_prompt.value,
@@ -80,7 +75,7 @@ class TranslateRouter:
             params=params.value,
             lang=lang.value,
         )
-        return validated_data.model_dump()
+        return validated_data.model_dump(mode="json")
 
     async def test_translate2(
         self,

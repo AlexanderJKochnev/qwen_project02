@@ -3,6 +3,8 @@ from typing import List
 
 from pydantic import BaseModel, Field
 
+from app.core.enum import Languages, Preset, Prompts, Writers
+
 
 class GenerationParams(BaseModel):
     """Параметры генерации vLLM"""
@@ -83,7 +85,7 @@ class GenerationParams(BaseModel):
 
 class TranslateInput(BaseModel):
     original: str = Field(description="Текст для перевода")
-    system_prompt: str = Field(description="системный промпт")
-    user_prompt: str = Field(description="пользовательский промпт")
-    params: str = Field(description="параметры перевода/генерации текста")
-    lang: str = Field(description="язык перевода")
+    system_prompt: Prompts = Field(description="системный промпт")
+    user_prompt: Writers = Field(description="пользовательский промпт")
+    params: Preset = Field(description="параметры перевода/генерации текста")
+    lang: Languages = Field(description="язык перевода")
