@@ -9,10 +9,22 @@ import time
 from typing import Dict, Any, List, Tuple
 
 import httpx
+from fastapi import BackgroundTasks
 from openai import AsyncOpenAI
 from loguru import logger  # noqa: F401
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
+from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.schemas.translate_schema import TranslateInput
+from app.core.types import ModelType
 from app.core.utils.common_utils import jprint, replaceX
+from app.support.ollama.repository import (
+    ISOLanguageRepository,
+    PromptRepository,
+    ProptionRepository,
+    WriterRuleRepository,
+)
 from app.support.vllm.dataclasses import DrinkTranslateData, HandbookTranslateData
 
 from abc import ABC, abstractmethod
@@ -579,3 +591,53 @@ class TranslationService(BaseService):
             result=result,
             translation_hints=hints_str,
         )
+
+
+class TranslateService:
+    """
+    новая версия на замену TranslationService
+    """
+
+    model: ModelType
+    repostory: Repository
+
+    @classmethod
+    async def single_translate(
+        cls,
+        data: TranslateInput,
+        session: AsyncSession,
+        request: Request,
+        background_tasks: BackgroundTasks,
+    ):
+        """
+        запуск простой одиночой задачи на перевод
+        на входе
+        """
+        # 0. загрузка настроек/параметров
+        data_dict: data.model_dump(mode="json")
+        # 0.1. system_prompt: str
+        sys_prompt_repository = PromptRepository
+        sys_prompt = data_dict.get("system_prompt")
+        system_prompts: dict = await sys_prompt_repository.get_roles(
+            sys_prompt, session
+        )
+        logger.warning(f"{system_prompts=}")
+        # 0.2. user_prompt: str
+        use_prompt = data_dict.get("user_prompt")
+        user_prompt_repository = WriterRuleRepository
+        user_prompts: dict = await user_prompt_repository.get_user_prompt(
+            use_prompt, session
+        )
+        logger.warning(f"{user_prompts=}")
+        # 0.3. params: str
+        params = data_dict.get("params")
+        params_repository = ProptionRepository
+        proption: dict = await params_repository.get_proption(params, session)
+        logger.warning(f"{proption=}")
+        # 0.4. lang: str
+        lang = data_dict.get("lang")
+        lang_repository = ISOLanguageRepository
+        langs: dict = await lang_repository.get_langs(lang, session)
+        logger.warning(f"{langs=}")
+
+        return True

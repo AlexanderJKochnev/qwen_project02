@@ -1,4 +1,6 @@
 # app.suport.ollama.repository.py
+from typing import List, Union
+
 from ollama import ListResponse, GenerateResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +11,7 @@ from app.core.config.project_config import settings
 
 # from app.core.config.database.ollama_async import get_ollama_manager
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.utils.pydantic_utils import inst_dict
 from app.support.ollama.model import Ollama, Prompt, ISOLanguage, Proption, WriterRule
 
 
@@ -105,9 +108,36 @@ class OllamaRepository(Repository):
 class PromptRepository(Repository):
     model = Prompt
 
+    @classmethod
+    async def get_roles(
+        cls, data: Union[List[str], str], session: AsyncSession
+    ) -> dict:
+        """
+        по списку имен ролей получаем роли с описанием
+        """
+        if isinstance(data, str):
+            data = [data]
+        query = select(cls.model.id, cls.model.system_prompt, cls.model.role).where(
+            Prompt.role.in_(data)
+        )
+        resp = await session.execute(query)
+        prompts: dict = {
+            row.role: (row.id, row.system_prompt, row.role) for row in resp.all()
+        }
+        return prompts
+
 
 class ProptionRepository(Repository):
     model = Proption
+
+    @classmethod
+    async def get_proption(cls, proption: str, session: AsyncSession) -> dict:
+        """
+        получение настроек по имени
+        """
+        result: cls.model = await cls.get_by_field_v2({"preset": proption}, session)
+        params: dict = inst_dict(result)
+        return params
 
 
 class ISOLanguageRepository(Repository):
@@ -131,6 +161,48 @@ class ISOLanguageRepository(Repository):
         resp = await session.execute(query)
         return dict(resp.all())
 
+    @classmethod
+    async def get_langs(cls, data: Union[List[str], str], session: AsyncSession):
+        """
+        получение языков
+        return: {'english': '', 'russian': '_ru'}
+        """
+        if isinstance(data, str):
+            data = [data]
+        query = select(cls.model.name_en, cls.model.iso_639_1).where(
+            ISOLanguage.name_en.in_(data)
+        )
+        resp = await session.execute(query)
+        result: dict = dict(resp.all())
+        def_lang: str = settings.DEFAULT_LANG
+        lang_dict = {
+            name: "" if lang == def_lang else f"_{lang}"
+            for name, lang in result.items()
+        }
+        return lang_dict
+
 
 class WriterRuleRepository(Repository):
     model = WriterRule
+
+    @classmethod
+    async def get_user_prompt(
+        cls, data: Union[List[str], str], session: AsyncSession
+    ) -> dict:
+        """
+        получение
+        """
+        if isinstance(data, str):
+            data = [data]
+        query = select(
+            cls.model.id,
+            cls.model.prompt,
+            cls.model.name,
+            cls.model.subcategory_ids,
+        ).where(cls.model.name.in_(data))
+        resp = await session.execute(query)
+        result: dict = {
+            row.name: (row.id, row.prompt, row.name, row.subcategory_ids)
+            for row in resp.all()
+        }
+        return result

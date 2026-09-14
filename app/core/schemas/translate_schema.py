@@ -85,7 +85,7 @@ class GenerationParams(BaseModel):
 
 class TranslateInput(BaseModel):
     original: str = Field(description="Текст для перевода")
-    system_prompt: Prompts = Field(description="системный промпт")
-    user_prompt: Writers = Field(description="пользовательский промпт")
+    system_prompt: Prompts = Field(description="системный промпт: автор")
+    user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
     params: Preset = Field(description="параметры перевода/генерации текста")
     lang: Languages = Field(description="язык перевода")

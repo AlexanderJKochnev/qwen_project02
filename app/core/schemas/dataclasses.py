@@ -1,7 +1,11 @@
 # app.core.schemas.dataclasses.py
+"""
+    dataclass VS pydantic model
+    скорость примерно одинаковая
+    dataclass чуть быстрее, pydantic удобнее
+"""
 
 from dataclasses import dataclass
-from typing import Dict, Optional
 
 @dataclass(slots=True)
 class SimpleTranslate:
