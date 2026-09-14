@@ -655,7 +655,6 @@ class TranslateService:
             }
             for item in prompts
         ]
-        logger.warning(f"{prompts=}")
 
         # 0.2. user_prompt: str можно добавлять user prompts для диалога
         # use_prompt = (data_dict.get("user_prompt"),)
@@ -667,6 +666,7 @@ class TranslateService:
         # 0.4. lang: str
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
+        logger.critical(f'======================{language.values()=}')
         lang_dict: dict = await lang_repository.get_langs(language.values(), session)
         # {Russian: '_ru', ...}
         language: dict = {key: lang_dict.get(key) for key, val in language.items()}
