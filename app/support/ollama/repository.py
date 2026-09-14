@@ -1,5 +1,5 @@
 # app.suport.ollama.repository.py
-from typing import List, Union
+from typing import List, Tuple, Union
 
 from ollama import ListResponse, GenerateResponse
 from sqlalchemy import select
@@ -110,7 +110,7 @@ class PromptRepository(Repository):
 
     @classmethod
     async def get_roles(
-        cls, data: Union[List[str], str], session: AsyncSession
+        cls, data: Union[Tuple[str, ...], str], session: AsyncSession
     ) -> dict:
         """
         по списку имен ролей получаем роли с описанием
@@ -162,7 +162,7 @@ class ISOLanguageRepository(Repository):
         return dict(resp.all())
 
     @classmethod
-    async def get_langs(cls, data: Union[List[str], str], session: AsyncSession):
+    async def get_langs(cls, data: Union[Tuple[str, ...], str], session: AsyncSession):
         """
         получение языков
         return: {'english': '', 'russian': '_ru'}
@@ -187,7 +187,7 @@ class WriterRuleRepository(Repository):
 
     @classmethod
     async def get_user_prompt(
-        cls, data: Union[List[str], str], session: AsyncSession
+        cls, data: Union[Tuple[str, ...], str], session: AsyncSession
     ) -> dict:
         """
         получение

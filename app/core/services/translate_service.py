@@ -634,16 +634,16 @@ class TranslateService:
         """
         # 0.1. system_prompt: str
         sys_prompt_repository = PromptRepository
-        sys_prompt = data_dict.get("system_prompt")
-        system_prompts: dict = await sys_prompt_repository.get_roles(
-            sys_prompt, session
-        )
-        # 0.2. user_prompt: str
-        use_prompt = data_dict.get("user_prompt")
+        sys_prompt = (data_dict.get("system_prompt"),)
+        system_dict: dict = await sys_prompt_repository.get_roles(sys_prompt, session)
+        system_prompts: dict = {s: system_dict.get(s) for s in sys_prompt}
+        # 0.2. user_prompt: str можно добавлять user prompts для диалога
+        use_prompt = (data_dict.get("user_prompt"),)
         user_prompt_repository = WriterRuleRepository
-        user_prompts: dict = await user_prompt_repository.get_user_prompt(
+        user_dict: dict = await user_prompt_repository.get_user_prompt(
             use_prompt, session
         )
+        user_prompts: dict = {u: user_dict.get(u) for u in use_prompt}
         # 0.3. params: str
         params = data_dict.get("params")
         params_repository = ProptionRepository
@@ -651,5 +651,6 @@ class TranslateService:
         # 0.4. lang: str
         lang = (data_dict.get("original_lang"), data_dict.get("destin_lang"))
         lang_repository = ISOLanguageRepository
-        langs: dict = await lang_repository.get_langs(lang, session)
+        lang_dict: dict = await lang_repository.get_langs(lang, session)
+        langs: dict = {l: lang_dict.get(l) for l in lang}
         return system_prompts, user_prompts, proption, langs
