@@ -59,10 +59,10 @@ class TranslateRouter:
         тестирование функций перевода
         author
         """
-        system_prompt = [item.value for item in system_prompt]
-        user_prompt = [item.value for item in user_prompt]
-        params = [item.value for item in params]
-        lang = [item.value for item in lang]
+        system_prompt = [item for item in system_prompt]
+        user_prompt = [item for item in user_prompt]
+        params = [item for item in params]
+        lang = [item for item in lang]
 
         validated_data = TranslateInput(
             original=original,
