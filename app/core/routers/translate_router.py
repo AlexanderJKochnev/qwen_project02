@@ -6,6 +6,7 @@
 from typing import List
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form
+from loguru import logger
 from starlette.requests import Request
 
 from app.core.enum import Languages, Preset, Prompts, Writers
@@ -59,16 +60,20 @@ class TranslateRouter:
         тестирование функций перевода
         author
         """
+        s = (original, system_prompt, user_prompt, params, lang)
+        for x in s:
+            logger.warning(f'{x}, {type(x)}')
+        return {'result': True}
         system_prompt = [item for item in system_prompt]
         user_prompt = [item for item in user_prompt]
         params = [item for item in params]
         lang = [item for item in lang]
-
+        
         validated_data = TranslateInput(
             original=original,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             params=params,
-            lang=lang,
+            lang=lang.value,
         )
         return validated_data.model_dump()
