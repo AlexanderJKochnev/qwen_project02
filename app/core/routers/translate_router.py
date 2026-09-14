@@ -72,6 +72,7 @@ class TranslateRouter:
         author
         """
         origin_lang = Languages["English"]  # default value for example
+        logger.critical(f'{origin_lang=}')
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
 
