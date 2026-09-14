@@ -615,30 +615,37 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров
         data_dict = data.model_dump(mode="json")
-        logger.warning(f"{data_dict=}")
+        system_prompts, user_prompts, proption, langs = await cls.get_params(data_dict, session)
+        logger.warning(f""" {system_prompts.keys()},
+                            {user_prompts.keys()},
+                            {proption.keys()},
+                            {langs.keys()}
+                        """)
+        return True
+
+    @classmethod
+    async def get_params(cls, data_dict: dict, session: AsyncSession) -> Tuple[dict, dict, dict, dict]:
+        """
+        загрузка параметров для настройки
+        """
         # 0.1. system_prompt: str
         sys_prompt_repository = PromptRepository
         sys_prompt = data_dict.get("system_prompt")
         system_prompts: dict = await sys_prompt_repository.get_roles(
             sys_prompt, session
         )
-        logger.warning(f"{system_prompts=}")
         # 0.2. user_prompt: str
         use_prompt = data_dict.get("user_prompt")
         user_prompt_repository = WriterRuleRepository
         user_prompts: dict = await user_prompt_repository.get_user_prompt(
             use_prompt, session
         )
-        logger.warning(f"{user_prompts=}")
         # 0.3. params: str
         params = data_dict.get("params")
         params_repository = ProptionRepository
         proption: dict = await params_repository.get_proption(params, session)
-        logger.warning(f"{proption=}")
         # 0.4. lang: str
         lang = data_dict.get("lang")
         lang_repository = ISOLanguageRepository
         langs: dict = await lang_repository.get_langs(lang, session)
-        logger.warning(f"{langs=}")
-
-        return True
+        return system_prompts, user_prompts, proption, langs
