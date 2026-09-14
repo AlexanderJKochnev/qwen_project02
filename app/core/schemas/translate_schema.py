@@ -1,5 +1,5 @@
 # app.core.schemas.translate_schema.py
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -83,10 +83,31 @@ class GenerationParams(BaseModel):
         }
 
 
-class TranslateInput(BaseModel):
-    original: str = Field(description="Текст для перевода")
-    system_prompt: Prompts = Field(description="системный промпт: автор")
-    user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
-    params: Preset = Field(description="параметры перевода/генерации текста")
+class LanguagePair(BaseModel):
+    """
+        пара языков для перевода
+        оригинал по умолчанию англ
+    """
     original_lang: Languages = Field(description="язык перевода")
     destin_lang: Languages = Field(description="язык перевода")
+
+class Prompt(BaseModel):
+    """
+        пара промптов
+        system
+        user
+        (для диалогов)
+    """
+    system_prompt: Prompts = Field(description="системный промпт: автор")
+    user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
+
+    
+class TranslateInput(BaseModel):
+    original: str = Field(description="Текст для перевода")
+    # system_prompt: Prompts = Field(description="системный промпт: автор")
+    # user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
+    prompts: List[Prompt]
+    params: Preset = Field(description="параметры перевода/генерации текста")
+    # original_lang: Languages = Field(description="язык перевода")
+    # destin_lang: Languages = Field(description="язык перевода")
+    language: LanguagePair

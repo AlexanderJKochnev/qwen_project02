@@ -14,7 +14,7 @@ from app.core.config.database.db_async import get_db
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
 from app.core.schemas.dataclasses import SimpleTranslate
-from app.core.schemas.translate_schema import TranslateInput
+from app.core.schemas.translate_schema import LanguagePair, Prompt, TranslateInput
 from app.core.services.translate_service import TranslateService, TranslationService
 from app.core.types import ModelType
 from app.core.utils.pydantic_utils import orresponse
@@ -63,7 +63,7 @@ class TranslateRouter:
         params: Preset = Form(
             ..., descrition="для выбора нескольких значений используй Alt"
         ),
-        original_lang: Languages = Form(..., description="Язык оригинала"),
+        # original_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
     ) -> dict:
@@ -71,13 +71,19 @@ class TranslateRouter:
         тестирование функций перевода
         author
         """
+        origin_lang = Languages["English"]  # default value for example
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
+
         validated_data = TranslateInput(
             original=original,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
+            prompts=[prompt],
+            language=language,
             params=params,
-            original_lang=original_lang,
-            destin_lang=destin_lang,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt
+            # original_lang=original_lang,
+            # destin_lang=destin_lang,
         )
         translate_service = TranslateService
         await translate_service.single_translate(
