@@ -660,8 +660,8 @@ class TranslateService:
         jprint(prompts)
         prompts = [
             PromptOut(
-                system_prompt=system_dict.get(item.get("system_prompt"))[-1],
-                use_prompt=user_dict.get(item.get("user_prompt"))[-1],
+                system_prompt=system_dict.get(item.get("system_prompt"))[0],
+                user_prompt=user_dict.get(item.get("user_prompt"))[0],
             )
             for item in prompts
         ]
