@@ -78,7 +78,9 @@ class TranslateRouter:
             params=params.value,
             lang=lang.value,
         )
-        await self.translate_service.single_translate(validated_data, sesson, request, background_tasks)
+        await self.translate_service.single_translate(
+            validated_data, sesson, request, background_tasks
+        )
         return validated_data.model_dump(mode="json")
 
     async def test_translate2(
