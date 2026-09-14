@@ -88,7 +88,7 @@ class LanguagePair(BaseModel):
         пара языков для перевода
         оригинал по умолчанию англ
     """
-    original_lang: Languages = Field(description="язык перевода")
+    origin_lang: Languages = Field(description="язык перевода")
     destin_lang: Languages = Field(description="язык перевода")
 
 class Prompt(BaseModel):
