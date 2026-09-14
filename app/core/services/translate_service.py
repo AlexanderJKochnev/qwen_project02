@@ -672,6 +672,6 @@ class TranslateService:
         # {Russian: '_ru', ...}
         logger.warning(f"=========={language=}")
         logger.warning(f"=========={lang_dict=}")
-        language: dict = {key: lang_dict.get(key) for key, val in language.items()}
+        language: dict = {key: lang_dict.get(val) for key, val in language.items()}
 
         return prompts, proption, language
