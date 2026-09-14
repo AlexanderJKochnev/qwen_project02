@@ -191,6 +191,9 @@ class ProptionSchema(BaseModel):
 
 
 class VLLMInputSchema(BaseModel):
+    """
+    
+    """
     original: str = Field(description="Текст для перевода")
     prompt: List[PromptOut] = Field(description="список пар промптов system + user")
     language: LanguagePairOut = Field(description="список пар языков")
