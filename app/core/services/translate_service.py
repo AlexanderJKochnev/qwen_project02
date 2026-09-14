@@ -667,7 +667,9 @@ class TranslateService:
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
         logger.critical(f"======================{tuple(language.values())=}")
-        lang_dict: dict = await lang_repository.get_langs(tuple(language.values()), session)
+        lang_dict: dict = await lang_repository.get_langs(
+            tuple(language.values()), session
+        )
         # {Russian: '_ru', ...}
         language: dict = {key: lang_dict.get(key) for key, val in language.items()}
 
