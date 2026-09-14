@@ -615,7 +615,9 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров
         data_dict = data.model_dump(mode="json")
-        system_prompts, user_prompts, proption, langs = await cls.get_params(data_dict, session)
+        system_prompts, user_prompts, proption, langs = await cls.get_params(
+            data_dict, session
+        )
         logger.warning(f""" {system_prompts.keys()},
                             {user_prompts.keys()},
                             {proption.keys()},
@@ -624,7 +626,9 @@ class TranslateService:
         return True
 
     @classmethod
-    async def get_params(cls, data_dict: dict, session: AsyncSession) -> Tuple[dict, dict, dict, dict]:
+    async def get_params(
+        cls, data_dict: dict, session: AsyncSession
+    ) -> Tuple[dict, dict, dict, dict]:
         """
         загрузка параметров для настройки
         """
