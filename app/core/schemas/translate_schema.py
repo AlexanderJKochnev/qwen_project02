@@ -111,3 +111,7 @@ class TranslateInput(BaseModel):
     # original_lang: Languages = Field(description="язык перевода")
     # destin_lang: Languages = Field(description="язык перевода")
     language: LanguagePair
+
+
+class Language(BaseModel):
+    pass

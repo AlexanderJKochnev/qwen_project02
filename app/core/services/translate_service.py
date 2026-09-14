@@ -613,7 +613,7 @@ class TranslateService:
         запуск простой одиночой задачи на перевод
         на входе
         """
-        # 0. загрузка настроек/параметров
+        # 0. загрузка настроек/параметров (mode="json" - преобразует Enum и другие non Json в str)
         data_dict = data.model_dump(mode="json")
         prompts, proption, langs = await cls.get_params(data_dict, session)
         logger.warning(f""" {prompts=},
@@ -671,7 +671,7 @@ class TranslateService:
         )
         # {Russian: '_ru', ...}
         language: dict = {
-            key: (val, lang_dict.get(val)) for key, val in language.items()
+            key: {'name': val, 'suff': lang_dict.get(val)} for key, val in language.items()
         }
 
         return prompts, proption, language
