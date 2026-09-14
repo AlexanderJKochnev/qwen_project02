@@ -63,7 +63,8 @@ class TranslateRouter:
         params: Preset = Form(
             ..., descrition="для выбора нескольких значений используй Alt"
         ),
-        lang: Languages = Form(..., description="Язык перевода"),
+        original_lang: Languages = Form(..., description="Язык оригинала"),
+        destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
     ) -> dict:
         """
@@ -72,10 +73,11 @@ class TranslateRouter:
         """
         validated_data = TranslateInput(
             original=original,
-            system_prompt=system_prompt.value,
-            user_prompt=user_prompt.value,
-            params=params.value,
-            lang=lang.value,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            params=params,
+            original_lang=original_lang,
+            destin_lang=destin_lang,
         )
         translate_service = TranslateService
         await translate_service.single_translate(

@@ -649,7 +649,7 @@ class TranslateService:
         params_repository = ProptionRepository
         proption: dict = await params_repository.get_proption(params, session)
         # 0.4. lang: str
-        lang = data_dict.get("lang")
+        lang = (data_dict.get("original_lang"), data_dict.get("destin_lang"))
         lang_repository = ISOLanguageRepository
         langs: dict = await lang_repository.get_langs(lang, session)
         return system_prompts, user_prompts, proption, langs

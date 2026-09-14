@@ -88,4 +88,5 @@ class TranslateInput(BaseModel):
     system_prompt: Prompts = Field(description="системный промпт: автор")
     user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
     params: Preset = Field(description="параметры перевода/генерации текста")
-    lang: Languages = Field(description="язык перевода")
+    original_lang: Languages = Field(description="язык перевода")
+    destin_lang: Languages = Field(description="язык перевода")
