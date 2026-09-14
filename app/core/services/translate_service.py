@@ -686,6 +686,10 @@ class TranslateService:
             "language": validated_language,
             "proption": proption,
         }
-        result = VLLMInputSchema.model_validate(original=original, prompt=prompts, language=validated_language,
-                                                proption=proption)
+        result = VLLMInputSchema.model_validate(
+            original=original,
+            prompt=prompts,
+            language=validated_language,
+            proption=proption,
+        )
         return result
