@@ -17,7 +17,9 @@ from app.support.category.schemas import (
 # from app.support.category.service import CategoryService
 
 
-class CategoryRouter(TranslateRouter, BaseRouter):  # [CategoryCreate, CategoryUpdate, CategoryRead]):
+class CategoryRouter(
+    TranslateRouter, BaseRouter
+):  # [CategoryCreate, CategoryUpdate, CategoryRead]):
     def __init__(self):
         super().__init__(
             model=Category,

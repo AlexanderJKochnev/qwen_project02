@@ -59,6 +59,11 @@ class TranslateRouter:
         тестирование функций перевода
         author
         """
-        validated_data = TranslateInput(original=original, system_prompt=system_prompt, user_prompt=user_prompt,
-                                        params=params, lang=lang)
+        validated_data = TranslateInput(
+            original=original,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            params=params,
+            lang=lang,
+        )
         return validated_data.model_dump()
