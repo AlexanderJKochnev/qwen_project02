@@ -25,7 +25,6 @@ class TranslateRouter:
     router: APIRouter
     model: ModelType
     service: TService
-    translate_service: TranslateService
 
     def setup_routes(self):
         """
@@ -78,7 +77,8 @@ class TranslateRouter:
             params=params.value,
             lang=lang.value,
         )
-        await self.translate_service.single_translate(
+        translate_service = TranslateService
+        await translate_service.single_translate(
             validated_data, sesson, request, background_tasks
         )
         return validated_data.model_dump(mode="json")
