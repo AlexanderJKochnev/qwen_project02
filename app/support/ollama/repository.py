@@ -121,7 +121,7 @@ class PromptRepository(Repository):
         )
         resp = await session.execute(query)
         prompts: dict = {
-            row.role: (row.id, row.system_prompt, row.role) for row in resp.all()
+            row.role: (row.system_prompt, row.role) for row in resp.all()  # row.id,
         }
         return prompts
 
@@ -201,7 +201,11 @@ class WriterRuleRepository(Repository):
         ).where(cls.model.name.in_(data))
         resp = await session.execute(query)
         result: dict = {
-            row.name: (row.id, row.prompt, row.name, row.subcategory_ids)
+            row.name: (
+                row.prompt,
+                # row.name,
+                row.subcategory_ids,
+            )  # row.id,
             for row in resp.all()
         }
         return result

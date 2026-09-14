@@ -615,9 +615,6 @@ class TranslateService:
         """
         # 0. загрузка настроек/параметров
         data_dict = data.model_dump(mode="json")
-        # logger.warning("=========================")
-        # jprint(data_dict)
-        # return
         prompts, proption, langs = await cls.get_params(data_dict, session)
         logger.warning(f""" {prompts=},
                             {proption.keys()=},
@@ -631,6 +628,9 @@ class TranslateService:
     ) -> Tuple[List[dict], dict, dict]:
         """
         загрузка параметров для настройки
+        возвращает
+
+
         """
         # 0.1. system_prompt/user prompts: str
         # 0.1.1.список уникальных system_prompts и user_prompts
@@ -670,8 +670,6 @@ class TranslateService:
             set(language.values()), session
         )
         # {Russian: '_ru', ...}
-        logger.warning(f"=========={language=}")
-        logger.warning(f"=========={lang_dict=}")
         language: dict = {
             key: (val, lang_dict.get(val)) for key, val in language.items()
         }
