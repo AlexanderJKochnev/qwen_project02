@@ -11,9 +11,11 @@ from starlette.requests import Request
 
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
+from app.core.schemas.dataclasses import SimpleTranslate
 from app.core.schemas.translate_schema import TranslateInput
 from app.core.services.translate_service import TranslationService
 from app.core.types import ModelType
+from app.core.utils.pydantic_utils import orresponse
 from app.dependencies import get_translation_service
 
 
@@ -31,6 +33,12 @@ class TranslateRouter:
         self.router.add_api_route(
             "/translate/test",
             self.test_translate,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/translate/test2",
+            self.test_translate2,
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
@@ -73,3 +81,36 @@ class TranslateRouter:
             lang=lang.value,
         )
         return validated_data.model_dump()
+
+    async def test_translate2(
+        self,
+        request: Request,
+        background_tasks: BackgroundTasks,
+        original: str = Form(..., description="Текст для перевода."),
+        system_prompt: Prompts = Form(
+            ..., descrition="для выбора нескольких значений используй Alt"
+        ),
+        user_prompt: Writers = Form(
+            ..., descrition="для выбора нескольких значений используй Alt"
+        ),
+        params: Preset = Form(
+            ..., descrition="для выбора нескольких значений используй Alt"
+        ),
+        lang: Languages = Form(..., description="Язык перевода"),
+    ) -> dict:
+        """
+        тестирование функций перевода
+        author
+        """
+        s = (original, system_prompt, user_prompt, params, lang)
+        for x in s:
+            logger.warning(f"{x}, {type(x)}")
+
+        validated_data = SimpleTranslate(
+            original=original,
+            system_prompt=system_prompt.value,
+            user_prompt=user_prompt.value,
+            params=params.value,
+            lang=lang.value,
+        )
+        return orresponse(validated_data)
