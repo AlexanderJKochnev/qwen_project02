@@ -16,7 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.translate_schema import PromptOut, ProptionSchema, TranslateInput
+from app.core.schemas.translate_schema import (
+    LanguagePairOut,
+    PromptOut,
+    ProptionSchema,
+    TranslateInput,
+)
 from app.core.types import ModelType
 from app.core.utils.common_utils import jprint, replaceX
 from app.support.ollama.repository import (
@@ -675,6 +680,7 @@ class TranslateService:
             key: {"name": val, "suff": lang_dict.get(val)}
             for key, val in language.items()
         }
+        validated_language = LanguagePairOut.model_validate(language)
         logger.warning(f"{lang_dict=}")
-        logger.warning(f"{language}")
+        logger.warning(f"{validated_language}")
         return prompts, proption, language
