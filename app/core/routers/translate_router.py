@@ -64,7 +64,6 @@ class TranslateRouter:
         for x in s:
             logger.warning(f"{x}, {type(x)}")
         # return {"result": True}
-        
 
         validated_data = TranslateInput(
             original=original,
