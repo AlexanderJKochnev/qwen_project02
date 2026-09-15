@@ -152,7 +152,7 @@ class ProptionSchema(BaseModel):
     seed: Optional[int] = Field(default=None)
 
     # Максимальное количество генерируемых токенов. Диапазон: ge=-2 (Ollama принимает -1/-2 для безлимита)
-    num_predict: int = Field(default=1000, ge=-2)
+    # num_predict: int = Field(default=1000, ge=-2)
 
     # Штраф за повторение слов. Диапазон: 1.0–2.0 (Ollama технически принимает от 0.0, но по доке 1.0+)
     repeat_penalty: float = Field(default=1.1, ge=0.0, le=2.0)
