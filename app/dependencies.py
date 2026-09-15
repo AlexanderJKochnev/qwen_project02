@@ -2,6 +2,9 @@
 from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
 from loguru import logger
+from openai import AsyncOpenAI
+
+from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager
 
 # from app.core.config.database.redis_async import RedisManager
@@ -58,3 +61,11 @@ def get_swfs(request: Request) -> SeaweedFSManager | None:
     except Exception as e:
         logger.error(f"SeaweedFSManager not found. {e}")
         return None
+
+
+async def get_openai_client() -> AsyncOpenAI:
+    """
+    Зависимость, возвращающая лениво инициализированный клиент OpenAI.
+    применение: openai_client: AsyncOpenAI = Depends(get_openai_client))
+    """
+    return await openai_provider.get_client()

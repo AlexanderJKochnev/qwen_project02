@@ -618,6 +618,7 @@ class TranslateService:
         cls,
         data: TranslateInput,
         session: AsyncSession,
+        openai_client: AsyncOpenAI,
         request: Request,
         background_tasks: BackgroundTasks,
     ):
@@ -811,3 +812,35 @@ class TranslateService:
         logger.warning(
             f"=========={user_prompt == data.prompt[0].user_prompt}============"
         )
+
+    @classmethod
+    def __build_message__(
+        cls, system_prompt: str, user_prompt: str, params: dict
+    ) -> dict:
+        """
+        построение структуры для передачи в vLLM
+        """
+        params["messages"] = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        return params
+
+    @classmethod
+    async def translate(
+        cls,
+        request_params: dict,
+    ):
+        """
+        перевод
+        """
+        start_ms = time.time() * 1000
+        gpu_start = time.time() * 1000
+        # Вызываем chat.completions вместо completions
+        response = await cls.client.chat.completions.create(**request_params)
+
+        gpu_end_ms = time.time() * 1000
+        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
+        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+
+        completion_tokens = response.usage.completion_tokens
