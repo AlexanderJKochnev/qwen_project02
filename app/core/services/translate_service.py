@@ -631,13 +631,18 @@ class TranslateService:
         result: VLLMInputSchema = await cls.get_params(data_dict, session)
         # 1. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
+        # ========================================================================
         # 2. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
+        # 3. получение подсказок Dict[str, set]
+        # {'dessert fruit': {'фруктовый десерт'},
+        #  'black cherry': {'черешня'},
+        #  'peaty': {'фенольный', 'торфяной', 'дымный'}}
         translation_hints: dict = cls.get_hints_translator(
             result.original, translator_auto
         )
-
-        # logger.warning(f""" {result}""")
+        # 4. обработка user_prompt
+        cls.__prepair_user_prompt_tier1__(result)
 
         return result
 
@@ -760,10 +765,20 @@ class TranslateService:
         cls, phrase: str, translator_auto: ahocorasick.Automaton
     ) -> dict:
         """
-        получение подсказок для перевода
+        получение подсказок для перевода.
         """
-        logger.warning("start=============")
         translation_hints = get_translations_with_aho(phrase, translator_auto)
         logger.warning(translation_hints)
 
         return translation_hints
+
+    @classmethod
+    def __prepair_user_prompt_tier1__(cls, data: VLLMInputSchema) -> bool:
+        """
+        заменяет на месте placeholders первого user_prompt
+        1. "{phrase}": текст оригинала
+        2. {lang} : язык перевода (English, Russian, ...
+        3. {translation_hints}
+        """
+        user_prompt_tier1 = data.prompt[0].user_prompt
+        logger.warning(f"{user_prompt_tier1=}")
