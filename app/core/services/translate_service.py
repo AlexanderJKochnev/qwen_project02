@@ -637,8 +637,7 @@ class TranslateService:
             result.original, translator_auto
         )
 
-        logger.warning(f""" {result}
-                        """)
+        # logger.warning(f""" {result}""")
 
         return result
 
@@ -740,7 +739,7 @@ class TranslateService:
             "cleaner", session, {"shit": True}
         )
         task_type: str = f"translator_{lang_origin}_{lang_destin}"
-        logger.warning(f'{task_type=}============')
+        logger.warning(f"{task_type=}============")
         db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
         translator_auto: ahocorasick.Automaton = await get_extractor(
             task_type, session, db_filter

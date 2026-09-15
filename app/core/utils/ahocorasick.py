@@ -5,6 +5,7 @@
 
 import asyncio
 import ahocorasick
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils.pydantic_utils import get_service
@@ -111,62 +112,66 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
     Находит все совпадения для подсказок перевода.
     Исключает вложенные короткие слова с помощью линейного массива занятых индексов.
     """
-    if not text:
+    try:
+        if not text:
+            return {}
+
+        lower_text = text.lower()
+        all_matches = []
+
+        # Шаг 1: Собираем все возможные совпадения
+        for end_idx, (word_len, translation_data) in auto.iter(lower_text):
+            start_idx = end_idx - word_len + 1
+            all_matches.append(
+                {
+                    "start": start_idx,
+                    "end": end_idx,
+                    "len": word_len,
+                    "data": translation_data,
+                }
+            )
+
+        # Шаг 2: Сортируем от самых длинных к коротким
+        all_matches.sort(key=lambda x: (-x["len"], x["start"]))
+
+        # Шаг 3: Массив флагов для отслеживания занятых символов текста
+        # Длина равна длине текста, изначально все символы свободны (False)
+        occupied = [False] * len(text)
+
+        hints = {}
+
+        for match in all_matches:
+            start, end = match["start"], match["end"]
+
+            # Проверяем, свободен ли ХОТЯ БЫ ОДИН символ для этого слова.
+            # Если слово ПОЛНОСТЬЮ внутри уже занятого отрезка, any() вернет True,
+            # и мы инвертируем это в False (пропускаем).
+            # Если это пересечение краями (что редко для токенов слов), мы его тоже не берем.
+            if any(occupied[start : end + 1]):
+                continue
+
+            # Отмечаем символы этого совпадения как занятые
+            for i in range(start, end + 1):
+                occupied[i] = True
+
+            # Шаг 4: Формируем финальный словарь подсказок
+            original_word = text[start : end + 1]
+            translation_data = match["data"]
+
+            if isinstance(translation_data, (set, list)):
+                current_set = set(translation_data)
+            else:
+                current_set = {str(translation_data)}
+
+            if original_word in hints:
+                hints[original_word].update(current_set)
+            else:
+                hints[original_word] = current_set
+
+        return hints
+    except Exception as e:
+        logger.error(f"get_translations_with_aho. база данных для этой пары языков пока не существует. {e}")
         return {}
-
-    lower_text = text.lower()
-    all_matches = []
-
-    # Шаг 1: Собираем все возможные совпадения
-    for end_idx, (word_len, translation_data) in auto.iter(lower_text):
-        start_idx = end_idx - word_len + 1
-        all_matches.append(
-            {
-                "start": start_idx,
-                "end": end_idx,
-                "len": word_len,
-                "data": translation_data,
-            }
-        )
-
-    # Шаг 2: Сортируем от самых длинных к коротким
-    all_matches.sort(key=lambda x: (-x["len"], x["start"]))
-
-    # Шаг 3: Массив флагов для отслеживания занятых символов текста
-    # Длина равна длине текста, изначально все символы свободны (False)
-    occupied = [False] * len(text)
-
-    hints = {}
-
-    for match in all_matches:
-        start, end = match["start"], match["end"]
-
-        # Проверяем, свободен ли ХОТЯ БЫ ОДИН символ для этого слова.
-        # Если слово ПОЛНОСТЬЮ внутри уже занятого отрезка, any() вернет True,
-        # и мы инвертируем это в False (пропускаем).
-        # Если это пересечение краями (что редко для токенов слов), мы его тоже не берем.
-        if any(occupied[start : end + 1]):
-            continue
-
-        # Отмечаем символы этого совпадения как занятые
-        for i in range(start, end + 1):
-            occupied[i] = True
-
-        # Шаг 4: Формируем финальный словарь подсказок
-        original_word = text[start : end + 1]
-        translation_data = match["data"]
-
-        if isinstance(translation_data, (set, list)):
-            current_set = set(translation_data)
-        else:
-            current_set = {str(translation_data)}
-
-        if original_word in hints:
-            hints[original_word].update(current_set)
-        else:
-            hints[original_word] = current_set
-
-    return hints
 
 
 async def refresh_extractor(
