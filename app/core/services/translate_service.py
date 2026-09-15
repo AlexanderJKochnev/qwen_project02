@@ -733,7 +733,6 @@ class TranslateService:
          "cleaner": находит и удаляет мусорные знаки из текста
          "translator_en_ru": помошник переводчика с английского на русский
         """
-        logger.warning("===========start aho init")
         lang_origin = data.language.origin_lang.iso
         lang_destin = data.language.destin_lang.iso
 
@@ -741,11 +740,12 @@ class TranslateService:
             "cleaner", session, {"shit": True}
         )
         task_type: str = f"translator_{lang_origin}_{lang_destin}"
+        logger.warning(f'{task_type=}============')
         db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
         translator_auto: ahocorasick.Automaton = await get_extractor(
             task_type, session, db_filter
         )
-        logger.warning("===========finish aho init")
+        logger.warning(f"{translator_auto=}")
         return cleaner_auto, translator_auto
 
     @classmethod
