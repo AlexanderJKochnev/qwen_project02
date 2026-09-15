@@ -801,14 +801,13 @@ class TranslateService:
          3. {translation_hints}
         """
         user_prompt: str = data.prompt[0].user_prompt
-        user_prompt.format(
+        data.prompt[0].user_prompt = user_prompt.format(
             phrase=data.original,
             lang=data.language.destin_lang.name,
             translation_hints=translation_hints,
             drink=data.drink,
         )
-        logger.warning(f"{user_prompt=}==========")
-        data.prompt[0].user_prompt = user_prompt
+        logger.warning(f"{data.prompt[0].user_prompt=}==========")
         logger.warning(
             f"=========={user_prompt == data.prompt[0].user_prompt}============"
         )
