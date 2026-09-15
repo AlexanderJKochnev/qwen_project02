@@ -170,7 +170,9 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
 
         return hints
     except Exception as e:
-        logger.error(f"get_translations_with_aho. база данных для этой пары языков пока не существует. {e}")
+        logger.error(
+            f"get_translations_with_aho. база данных для этой пары языков пока не существует. {e}"
+        )
         return {}
 
 
