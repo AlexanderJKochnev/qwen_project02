@@ -174,7 +174,7 @@ class ISOLanguageRepository(Repository):
         result: dict = dict(resp.all())
         def_lang: str = settings.DEFAULT_LANG
         lang_dict = {
-            name: "" if lang == def_lang else f"_{lang}"
+            name: ("" if lang == def_lang else f"_{lang}", lang)
             for name, lang in result.items()
         }
         return lang_dict

@@ -617,13 +617,17 @@ class TranslateService:
     ):
         """
         запуск простой одиночой задачи на перевод
-        на входе
+
         """
         # 0. загрузка настроек/параметров (mode="json" - преобразует Enum и другие non Json в str)
         data_dict = data.model_dump(mode="json")
+        # структура с данными для перевода
         result: VLLMInputSchema = await cls.get_params(data_dict, session)
+        # ahocoracick
+
         logger.warning(f""" {result}
                         """)
+
         return result
 
     @classmethod
@@ -683,9 +687,9 @@ class TranslateService:
         lang_dict: dict = await lang_repository.get_langs(
             set(language.values()), session
         )
-        # {Russian: '_ru', ...}
+        # {Russian: ('_ru', 'ru'), ...}
         language: dict = {
-            key: {"name": val, "suff": lang_dict.get(val)}
+            key: {"name": val, "suff": lang_dict.get(val)[0], "iso": lang_dict.get(val)[1]}
             for key, val in language.items()
         }
         validated_language = LanguagePairOut.model_validate(language)

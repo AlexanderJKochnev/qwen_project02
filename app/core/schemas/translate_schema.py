@@ -113,6 +113,7 @@ class Language(BaseModel):
     """ структура одного языка"""
     name: str = Field(description="название языка")
     suff: str = Field(description="языковой суффикс поля например '_ru', '' (для default)")
+    iso: str = Field(description="код ISO 639-1 например 'ru', 'en'")
     
 class LanguagePairOut(BaseModel):
     """ структура пары языков"""
