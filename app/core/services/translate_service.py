@@ -646,8 +646,44 @@ class TranslateService:
         cls.__first_user_prompt_rendering__(result, translation_hints)
         # 5. создание соваря для обращения к модели
         request_params: dict = cls.get_request_params(result)
-        logger.warning(f'{request_params=}')
+        # 6. запуск перевода
+        response = await cls.run_translate(request_params, result, openai_client)
+        
         return result
+
+    @classmethod
+    async def run_translate(
+        cls, request_params: dict, data: VLLMInputSchema, openai_client: AsyncOpenAI
+    ):
+        """
+        запуск перевода с таймером
+        """
+        start_ms = time.time() * 1000
+        gpu_start = time.time() * 1000
+        # Вызываем chat.completions вместо completions
+        response = await openai_client.chat.completions.create(**request_params)
+
+        gpu_end_ms = time.time() * 1000
+        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
+        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+
+        completion_tokens = response.usage.completion_tokens
+
+        return {
+            "system_prompt": data.prompt[0].system_prompt,
+            "user_prompt": data.prompt[0].user_prompt,
+            "original": data.original,
+            "content": response.choices[0].message.content.strip(),
+            "performance": {
+                "total_sec": total_duration_sec,
+                "gpu_s": gpu_duration_sec,
+                "tokens": completion_tokens,
+                "speed_tok_per_sec": round(
+                    completion_tokens / max(gpu_duration_sec, 0.001), 1
+                ),
+            },
+            "params": data.proption,
+        }
 
     @classmethod
     async def get_params(
@@ -750,12 +786,10 @@ class TranslateService:
             "cleaner", session, {"shit": True}
         )
         task_type: str = f"translator_{lang_origin}_{lang_destin}"
-        logger.warning(f"{task_type=}============")
         db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
         translator_auto: ahocorasick.Automaton = await get_extractor(
             task_type, session, db_filter
         )
-        logger.warning(f"{translator_auto=}")
         return cleaner_auto, translator_auto
 
     @classmethod
@@ -774,7 +808,6 @@ class TranslateService:
         получение подсказок для перевода.
         """
         translation_hints = get_translations_with_aho(phrase, translator_auto)
-        logger.warning(translation_hints)
         hints_str = cls.__hints_prepaire__(translation_hints)
         return hints_str
 
@@ -792,7 +825,6 @@ class TranslateService:
             # lines.append(f"- '{word}': can be translated as {variants}")
             lines.append(f"- '{word}': {variants}")
         hints_str = "\n".join(lines)
-        logger.warning(f"{hints_str=}")
         return hints_str
 
     @classmethod
@@ -809,10 +841,6 @@ class TranslateService:
             lang=data.language.destin_lang.name,
             translation_hints=translation_hints,
             drink=data.drink,
-        )
-        logger.warning(f"{data.prompt[0].user_prompt=}==========")
-        logger.warning(
-            f"=========={user_prompt == data.prompt[0].user_prompt}============"
         )
 
     @classmethod
@@ -850,29 +878,6 @@ class TranslateService:
         """
         перевод
         """
-        start_ms = time.time() * 1000
-        gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
         response = await openai_client.chat.completions.create(**request_params)
-
-        gpu_end_ms = time.time() * 1000
-        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
-        total_duration_sec = (gpu_end_ms - start_ms) / 1000
-
-        completion_tokens = response.usage.completion_tokens
-
-        return {
-            "system_prompt": system_prompt,
-            "user_prompt": user_prompt,
-            "original": phrase,  # Изменился парсинг ответа: теперь текст лежит в .message.content
-            "content": response.choices[0].message.content.strip(),
-            "performance": {
-                "total_sec": total_duration_sec,
-                "gpu_s": gpu_duration_sec,
-                "tokens": completion_tokens,
-                "speed_tok_per_sec": round(
-                    completion_tokens / max(gpu_duration_sec, 0.001), 1
-                ),
-            },
-            "params": params,
-        }
+        return response
