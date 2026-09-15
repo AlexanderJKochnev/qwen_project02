@@ -629,7 +629,7 @@ class TranslateService:
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
         # 2. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
-        
+
         logger.warning(f""" {result}
                         """)
 
