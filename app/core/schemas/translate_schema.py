@@ -155,7 +155,7 @@ class ProptionSchema(BaseModel):
     # num_predict: int = Field(default=1000, ge=-2)
 
     # Штраф за повторение слов. Диапазон: 1.0–2.0 (Ollama технически принимает от 0.0, но по доке 1.0+)
-    repeat_penalty: float = Field(default=1.1, ge=0.0, le=2.0)
+    # repeat_penalty: float = Field(default=1.1, ge=0.0, le=2.0)
 
     # Список стоп-последовательностей. Инициализируем пустой список по умолчанию вместо None
     # для удобства итерации в коде, но разрешаем None из базы.
