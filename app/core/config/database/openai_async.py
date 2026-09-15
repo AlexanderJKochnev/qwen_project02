@@ -12,7 +12,8 @@ class OpenAIProvider:
         self._client: AsyncOpenAI | None = None
         self._lock = asyncio.Lock()
         self._http_client: httpx.AsyncClient | None = None
-        self.base_url = settings.VLLM_URL or "http://vllm-node:8000/v1/"
+        # self.base_url = settings.VLLM_URL or "http://vllm-node:8000/v1/"
+        self.base_url = "http://vllm-node:8000/v1/"
 
     async def get_client(self) -> AsyncOpenAI:
         """Ленивая, потокобезопасная инициализация."""
