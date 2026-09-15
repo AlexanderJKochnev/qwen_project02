@@ -134,7 +134,7 @@ class PromptOut(BaseModel):
 
 class ProptionSchema(BaseModel):
     # Название пресета
-    preset: str = Field(..., max_length=50, description="Уникальное имя пресета")
+    # preset: str = Field(..., max_length=50, description="Уникальное имя пресета")
 
     # Размер контекстного окна (токенов). Диапазон: от 1 до лимита модели
     num_ctx: int = Field(default=8192, ge=1, le=128000)
