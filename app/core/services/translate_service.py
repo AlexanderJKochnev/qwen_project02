@@ -641,8 +641,8 @@ class TranslateService:
         translation_hints: str = cls.get_hints_translator(
             result.original, translator_auto
         )
-        # 4. обработка user_prompt
-        # cls.__prepair_user_prompt_tier1__(result, translation_hints)
+        # 4. обработка первого user_prompt
+        cls.__first_user_prompt_rendering__(result, translation_hints)
 
         return result
 
@@ -788,3 +788,23 @@ class TranslateService:
         hints_str = "\n".join(lines)
         logger.warning(f"{hints_str=}")
         return hints_str
+
+    @classmethod
+    def __first_user_prompt_rendering__(cls, data: VLLMInputSchema, translation_hints):
+        """
+        подготовка первого user_prompt - замена placeholders на актуальные значения
+         1. "{phrase}": текст оригинала
+         2. {lang} : язык перевода
+         3. {translation_hints}
+        """
+        user_prompt: str = data.prompt[0].user_prompt
+        user_prompt.format(
+            phrase=data.original,
+            lang=data.language.destin_lang.name,
+            translation_hints=translation_hints,
+        )
+        logger.warning(f"{user_prompt=}==========")
+        data.prompt[0].user_prompt = user_prompt
+        logger.warning(
+            f"=========={user_prompt == data.prompt[0].user_prompt}============"
+        )
