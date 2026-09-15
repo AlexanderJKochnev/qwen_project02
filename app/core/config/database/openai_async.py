@@ -48,5 +48,5 @@ class OpenAIProvider:
                     self._http_client = None
                 self._client = None
 
-    # Единственный инстанс провайдера
-    openai_provider = OpenAIProvider()
+# Единственный инстанс провайдера
+openai_provider = OpenAIProvider()
