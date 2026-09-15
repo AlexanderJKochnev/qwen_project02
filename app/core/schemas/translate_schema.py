@@ -146,7 +146,7 @@ class ProptionSchema(BaseModel):
     top_p: float = Field(default=0.1, ge=0.0, le=1.0)
 
     # Ограничивает выбор N самыми вероятными токенами. Диапазон: 1–100
-    top_k: int = Field(default=40, ge=1, le=100)
+    # top_k: int = Field(default=40, ge=1, le=100)
 
     # Зерно генерации для повторяемости результата. Любое целое число или None
     seed: Optional[int] = Field(default=None)
