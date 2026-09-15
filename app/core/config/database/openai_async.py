@@ -16,7 +16,14 @@ class OpenAIProvider:
                 if self._client is None:
                     # Конфигурируйте параметры (api_key, base_url и т.д.) здесь
                     # или передавайте их через переменные окружения автоматически
-                    self._client = AsyncOpenAI()
+                    self._client = AsyncOpenAI(
+                        base_url=self.config.get(
+                            "base_url", "http://vllm-node:8000/v1/"
+                        ),
+                        api_key="token-not-needed",
+                        http_client=self.http_client,
+                        max_retries=0,
+                    )
         return self._client
 
     async def close(self) -> None:
