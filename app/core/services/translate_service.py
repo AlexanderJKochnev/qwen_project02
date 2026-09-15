@@ -644,8 +644,9 @@ class TranslateService:
         )
         # 4. обработка первого user_prompt
         cls.__first_user_prompt_rendering__(result, translation_hints)
-        # 5. создание messages
-        await cls.pre_translate(result, translation_hints, openai_client)
+        # 5. создание соваря для обращения к модели
+        request_params: dict = cls.get_request_params(result)
+        logger.warning(f'{request_params=}')
         return result
 
     @classmethod
@@ -815,32 +816,34 @@ class TranslateService:
         )
 
     @classmethod
-    def __build_message__(cls, system_prompt: str, user_prompt: str, proption: dict):
+    def __build_message__(
+        cls, system_prompt: str, user_prompt: str, proption: ProptionSchema
+    ) -> dict:
         """
         построение структуры для передачи в vLLM
         своя для кажой пары system/user prompts
         меняет на месте
         """
-        proption["messages"] = [
+        if isinstance(proption, ProptionSchema):  # на всякий случай проверяем
+            proption_dict = proption.model_dump(mode="json")
+        proption_dict["messages"] = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
+        return proption_dict
 
     @classmethod
-    async def pre_translate(
-        cls, data: VLLMInputSchema, translation_hints: str, openai_client: AsyncOpenAI
-    ):
+    def get_request_params(cls, data: VLLMInputSchema) -> dict:
         """
-        подготовка к переводу и запуск перевода
-        - 0. __first_user_prompt_rendering__ рендеринг first user prompt (в случае диалога - цикл перебирающий промпты)
-        1. __build_message__ построение messages и включение его в params
-        2.
+        получение параметров для перевода
         """
         system_prompt = data.prompt[0].system_prompt
         user_prompt = data.prompt[0].user_prompt
-
-        cls.__build_message__(system_prompt, user_prompt, data.proption)
-        logger.warning(f"{data.proption=}=====")
+        # параметры для vllm
+        request_params: dict = cls.__build_message__(
+            system_prompt, user_prompt, data.proption
+        )
+        return request_params
 
     @classmethod
     async def translate(cls, request_params: dict, openai_client: AsyncOpenAI):
