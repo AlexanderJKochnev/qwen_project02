@@ -646,9 +646,11 @@ class TranslateService:
         cls.__first_user_prompt_rendering__(result, translation_hints)
         # 5. создание соваря для обращения к модели
         request_params: dict = cls.get_request_params(result)
+        logger.critical('============================')
+        jprint(request_params)
         # 6. запуск перевода
         response = await cls.run_translate(request_params, result, openai_client)
-        
+
         return result
 
     @classmethod
