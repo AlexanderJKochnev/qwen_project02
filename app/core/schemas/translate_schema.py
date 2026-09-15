@@ -162,10 +162,10 @@ class ProptionSchema(BaseModel):
     stop: Optional[List[str]] = Field(default=None)
 
     # Альтернатива Top-P. Диапазон: 0–1
-    min_p: float = Field(default=0.05, ge=0.0, le=1.0)
+    # min_p: float = Field(default=0.05, ge=0.0, le=1.0)
 
     # Typical sampling. Диапазон: 0–1
-    typical_p: float = Field(default=0.9, ge=0.0, le=1.0)
+    # typical_p: float = Field(default=0.9, ge=0.0, le=1.0)
 
     # Штраф за частоту слов. В Ollama/OpenAI диапазон обычно от -2.0 до 2.0
     frequency_penalty: float = Field(default=0.3, ge=-2.0, le=2.0)
@@ -174,7 +174,7 @@ class ProptionSchema(BaseModel):
     presence_penalty: float = Field(default=0.2, ge=-2.0, le=2.0)
 
     # Флаг включения размышлений (например, для DeepSeek R1)
-    thinking: bool = Field(default=False)
+    # thinking: bool = Field(default=False)
 
     # Конфигурация для бесшовной работы с SQLAlchemy
     model_config = ConfigDict(
