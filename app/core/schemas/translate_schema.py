@@ -107,6 +107,7 @@ class TranslateInput(BaseModel):
     prompts: List[Prompt]
     params: Preset = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
+    drink: Optional[str] = Field('Wine', description="Категория напитка")
 
 
 class Language(BaseModel):
@@ -199,3 +200,4 @@ class VLLMInputSchema(BaseModel):
     prompt: List[PromptOut] = Field(description="список пар промптов system + user")
     language: LanguagePairOut = Field(description="список пар языков")
     proption: ProptionSchema = Field(description="настройки LLM")
+    drink: Optional[str] = Field('Wine', description="Категория напитка")

@@ -658,6 +658,7 @@ class TranslateService:
         # 0.1.1.список уникальных system_prompts и user_prompts
         original = data_dict.get("original")
         prompts = data_dict.get("prompts")
+        drink = data_dict.get("drink")
         sys_prompts = set()
         use_prompts = set()
         for item in prompts:
@@ -716,12 +717,14 @@ class TranslateService:
             "prompt": prompts,
             "language": validated_language,
             "proption": proption,
+            "drink": drink,
         }
         result = VLLMInputSchema(
             original=original,
             prompt=prompts,
             language=validated_language,
             proption=proption,
+            drink=drink,
         )
         return result
 
@@ -802,6 +805,7 @@ class TranslateService:
             phrase=data.original,
             lang=data.language.destin_lang.name,
             translation_hints=translation_hints,
+            drink=data.drink,
         )
         logger.warning(f"{user_prompt=}==========")
         data.prompt[0].user_prompt = user_prompt

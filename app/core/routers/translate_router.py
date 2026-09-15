@@ -59,6 +59,7 @@ class TranslateRouter:
         request: Request,
         background_tasks: BackgroundTasks,
         original: str = Form(..., description="Текст для перевода."),
+        category: str = Form(..., description="Категория напитка"),
         system_prompt: Prompts = Form(
             ..., descrition="для выбора нескольких значений используй Alt"
         ),
@@ -87,6 +88,7 @@ class TranslateRouter:
             params=params,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
+            drink=category,
         )
         translate_service = TranslateService
         result = await translate_service.single_translate(
