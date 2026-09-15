@@ -137,7 +137,7 @@ class ProptionSchema(BaseModel):
     # preset: str = Field(..., max_length=50, description="Уникальное имя пресета")
 
     # Размер контекстного окна (токенов). Диапазон: от 1 до лимита модели
-    num_ctx: int = Field(default=8192, ge=1, le=128000)
+    # num_ctx: int = Field(default=8192, ge=1, le=128000)
 
     # Креативность/случайность. Диапазон: 0 — строгость, 2 — хаос
     temperature: float = Field(default=0.1, ge=0.0, le=2.0)
