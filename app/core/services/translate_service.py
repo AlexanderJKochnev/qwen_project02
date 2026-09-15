@@ -860,7 +860,7 @@ class TranslateService:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        proption_dict["model"] = "gemma-3-4b-it"
+        proption_dict["model"] = "/model"  # "gemma-3-4b-it"
         return proption_dict
 
     @classmethod
