@@ -1,12 +1,15 @@
 import asyncio
 from openai import AsyncOpenAI
 
+from app.core.config.project_config import settings
+
 
 class OpenAIProvider:
 
     def __init__(self) -> None:
         self._client: AsyncOpenAI | None = None
         self._lock = asyncio.Lock()
+        self.base_url = settings.VLLM_URL or "http://vllm-node:8000/v1/"
 
     async def get_client(self) -> AsyncOpenAI:
         """Возвращает существующий клиент или лениво создает новый (thread-safe)."""
@@ -17,11 +20,9 @@ class OpenAIProvider:
                     # Конфигурируйте параметры (api_key, base_url и т.д.) здесь
                     # или передавайте их через переменные окружения автоматически
                     self._client = AsyncOpenAI(
-                        base_url=self.config.get(
-                            "base_url", "http://vllm-node:8000/v1/"
-                        ),
+                        base_url=self.base_url,
                         api_key="token-not-needed",
-                        http_client=self.http_client,
+                        # http_client=self.http_client,
                         max_retries=0,
                     )
         return self._client
