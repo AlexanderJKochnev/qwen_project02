@@ -823,9 +823,9 @@ class TranslateService:
 
         lines = ["\n"]
         for word, translation_set in hints.items():
-            variants = " или ".join(f"'{t}'" for t in sorted(translation_set))
+            variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
             # lines.append(f"- '{word}': can be translated as {variants}")
-            lines.append(f"- '{word}': {variants}")
+            lines.append(f"- '{word}' -> {variants}")
         hints_str = "\n".join(lines)
         return hints_str
 
