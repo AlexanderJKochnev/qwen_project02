@@ -14,39 +14,39 @@ class OpenAIProvider:
         self._http_client: httpx.AsyncClient | None = None
         self.base_url = settings.VLLM_URL or "http://vllm-node:8000/v1/"
 
-        async def get_client(self) -> AsyncOpenAI:
-            """Ленивая, потокобезопасная инициализация."""
-            if self._client is None:
-                async with self._lock:
-                    if self._client is None:
-                        # 1. Создаем правильный AsyncClient с адекватными пулами
-                        self._http_client = httpx.AsyncClient(
-                            limits=httpx.Limits(
-                                max_keepalive_connections=20,  # Увеличили для стабильности
-                                max_connections=100,  # Увеличили под нагрузку
-                                keepalive_expiry=30.0,
-                            ),
-                            timeout=httpx.Timeout(60.0, connect=10.0),
-                        )
-
-                        # 2. Передаем его в AsyncOpenAI.
-                        # Библиотека сама корректно подхватит его без ручных __aenter__
-                        self._client = AsyncOpenAI(
-                            base_url=self.base_url,
-                            api_key="token-not-needed",
-                            http_client=self._http_client,
-                            max_retries=2,  # Даем 2 попытки на случай микро-сбоев сети
-                        )
-            return self._client
-
-        async def close(self) -> None:
-            """Цивилизованно закрываем пулы при остановке FastAPI."""
+    async def get_client(self) -> AsyncOpenAI:
+        """Ленивая, потокобезопасная инициализация."""
+        if self._client is None:
             async with self._lock:
-                # Важно: закрываем именно httpx.AsyncClient, так как мы создали его вручную
-                if self._http_client is not None:
-                    await self._http_client.aclose()
-                    self._http_client = None
-                self._client = None
+                if self._client is None:
+                    # 1. Создаем правильный AsyncClient с адекватными пулами
+                    self._http_client = httpx.AsyncClient(
+                        limits=httpx.Limits(
+                            max_keepalive_connections=20,  # Увеличили для стабильности
+                            max_connections=100,  # Увеличили под нагрузку
+                            keepalive_expiry=30.0,
+                        ),
+                        timeout=httpx.Timeout(60.0, connect=10.0),
+                    )
+                    # 2. Передаем его в AsyncOpenAI.
+                    # Библиотека сама корректно подхватит его без ручных __aenter__
+                    self._client = AsyncOpenAI(
+                        base_url=self.base_url,
+                        api_key="token-not-needed",
+                        http_client=self._http_client,
+                        max_retries=2,  # Даем 2 попытки на случай микро-сбоев сети
+                    )
+        return self._client
+
+    async def close(self) -> None:
+        """Цивилизованно закрываем пулы при остановке FastAPI."""
+        async with self._lock:
+            # Важно: закрываем именно httpx.AsyncClient, так как мы создали его вручную
+            if self._http_client is not None:
+                await self._http_client.aclose()
+                self._http_client = None
+            self._client = None
+
 
 # Единственный инстанс провайдера
 openai_provider = OpenAIProvider()
