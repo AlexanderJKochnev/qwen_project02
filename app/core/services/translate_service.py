@@ -25,7 +25,11 @@ from app.core.schemas.translate_schema import (
     VLLMInputSchema,
 )
 from app.core.types import ModelType
-from app.core.utils.ahocorasick import clean_text_with_aho, get_extractor
+from app.core.utils.ahocorasick import (
+    clean_text_with_aho,
+    get_extractor,
+    get_translations_with_aho,
+)
 from app.core.utils.common_utils import jprint, replaceX
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -629,6 +633,9 @@ class TranslateService:
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
         # 2. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
+        translation_hints: dict = cls.get_hints_translator(
+            result.original, translator_auto
+        )
 
         logger.warning(f""" {result}
                         """)
@@ -747,5 +754,17 @@ class TranslateService:
         очистка текста от мусора
         """
         result = clean_text_with_aho(phrase, cleaner_auto)
-        logger.warning(phrase == result)
         return result
+
+    @classmethod
+    def get_hints_translator(
+        cls, phrase: str, translator_auto: ahocorasick.Automaton
+    ) -> dict:
+        """
+        получение подсказок для перевода
+        """
+        logger.warning("start=============")
+        translation_hints = get_translations_with_aho(phrase, translator_auto)
+        logger.warning(translation_hints)
+
+        return translation_hints
