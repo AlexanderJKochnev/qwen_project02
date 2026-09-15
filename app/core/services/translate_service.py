@@ -644,7 +644,8 @@ class TranslateService:
         )
         # 4. обработка первого user_prompt
         cls.__first_user_prompt_rendering__(result, translation_hints)
-
+        # 5. создание messages
+        await cls.pre_translate(result, translation_hints, openai_client)
         return result
 
     @classmethod
@@ -814,33 +815,61 @@ class TranslateService:
         )
 
     @classmethod
-    def __build_message__(
-        cls, system_prompt: str, user_prompt: str, params: dict
-    ) -> dict:
+    def __build_message__(cls, system_prompt: str, user_prompt: str, proption: dict):
         """
         построение структуры для передачи в vLLM
+        своя для кажой пары system/user prompts
+        меняет на месте
         """
-        params["messages"] = [
+        proption["messages"] = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        return params
 
     @classmethod
-    async def translate(
-        cls,
-        request_params: dict,
+    async def pre_translate(
+        cls, data: VLLMInputSchema, translation_hints: str, openai_client: AsyncOpenAI
     ):
+        """
+        подготовка к переводу и запуск перевода
+        - 0. __first_user_prompt_rendering__ рендеринг first user prompt (в случае диалога - цикл перебирающий промпты)
+        1. __build_message__ построение messages и включение его в params
+        2.
+        """
+        system_prompt = data.prompt[0].system_prompt
+        user_prompt = data.prompt[0].user_prompt
+
+        cls.__build_message__(system_prompt, user_prompt, data.proption)
+        logger.warning(f"{data.proption=}=====")
+
+    @classmethod
+    async def translate(cls, request_params: dict, openai_client: AsyncOpenAI):
         """
         перевод
         """
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
-        response = await cls.client.chat.completions.create(**request_params)
+        response = await openai_client.chat.completions.create(**request_params)
 
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
 
         completion_tokens = response.usage.completion_tokens
+
+        return {
+            "system_prompt": system_prompt,
+            "user_prompt": user_prompt,
+            "original": phrase,  # Изменился парсинг ответа: теперь текст лежит в .message.content
+            "content": response.choices[0].message.content.strip(),
+            "performance": {
+                "total_sec": total_duration_sec,
+                "gpu_s": gpu_duration_sec,
+                "tokens": completion_tokens,
+                "speed_tok_per_sec": round(
+                    completion_tokens / max(gpu_duration_sec, 0.001), 1
+                ),
+            },
+            "params": params,
+        }
