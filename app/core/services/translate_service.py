@@ -651,7 +651,7 @@ class TranslateService:
         # 6. запуск перевода
         response = await cls.run_translate(request_params, result, openai_client)
 
-        return result
+        return response
 
     @classmethod
     async def run_translate(
