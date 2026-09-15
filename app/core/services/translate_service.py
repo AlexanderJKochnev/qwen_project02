@@ -6,6 +6,7 @@ service layer for translation service
 import asyncio
 import json
 import time
+import ahocorasick
 from typing import Dict, Any, List, Tuple
 
 import httpx
@@ -24,6 +25,7 @@ from app.core.schemas.translate_schema import (
     VLLMInputSchema,
 )
 from app.core.types import ModelType
+from app.core.utils.ahocorasick import get_extractor
 from app.core.utils.common_utils import jprint, replaceX
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -624,6 +626,7 @@ class TranslateService:
         # структура с данными для перевода
         result: VLLMInputSchema = await cls.get_params(data_dict, session)
         # ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
 
         logger.warning(f""" {result}
                         """)
@@ -636,9 +639,7 @@ class TranslateService:
     ) -> VLLMInputSchema:  # Tuple[List[dict], dict, dict]:
         """
         загрузка параметров для настройки
-        возвращает
-
-
+        возвращает VLLMInputSchema
         """
         # 0.1. system_prompt/user prompts: str
         # 0.1.1.список уникальных system_prompts и user_prompts
@@ -689,7 +690,11 @@ class TranslateService:
         )
         # {Russian: ('_ru', 'ru'), ...}
         language: dict = {
-            key: {"name": val, "suff": lang_dict.get(val)[0], "iso": lang_dict.get(val)[1]}
+            key: {
+                "name": val,
+                "suff": lang_dict.get(val)[0],
+                "iso": lang_dict.get(val)[1],
+            }
             for key, val in language.items()
         }
         validated_language = LanguagePairOut.model_validate(language)
@@ -706,3 +711,30 @@ class TranslateService:
             proption=proption,
         )
         return result
+
+    @classmethod
+    async def get_ahocorasick(
+        cls, data: VLLMInputSchema, session: AsyncSession
+    ) -> Tuple[ahocorasick.Automaton, ahocorasick.Automaton]:
+        """
+        загрузка словарей aho corasick в память (await get_extractor...
+        при первойм использовании - грузит из базы данных - медленно
+        при последующих - берет из памяти - крайне быстро
+        (словари идентифицируются по названию и зависят от пары языков и типа словаря:
+         "cleaner": находит и удаляет мусорные знаки из текста
+         "translator_en_ru": помошник переводчика с английского на русский
+        """
+        logger.warning("===========start aho init")
+        lang_origin = data.language.origin_lang.iso
+        lang_destin = data.language.destin_lang.iso
+
+        cleaner_auto: ahocorasick.Automaton = await get_extractor(
+            "cleaner", session, {"shit": True}
+        )
+        task_type: str = f"translator_{lang_origin}_{lang_destin}"
+        db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
+        translator_auto: ahocorasick.Automaton = await get_extractor(
+            task_type, session, db_filter
+        )
+        logger.warning("===========finish aho init")
+        return cleaner_auto, translator_auto
