@@ -638,11 +638,11 @@ class TranslateService:
         # {'dessert fruit': {'фруктовый десерт'},
         #  'black cherry': {'черешня'},
         #  'peaty': {'фенольный', 'торфяной', 'дымный'}}
-        translation_hints: dict = cls.get_hints_translator(
+        translation_hints: str = cls.get_hints_translator(
             result.original, translator_auto
         )
         # 4. обработка user_prompt
-        cls.__prepair_user_prompt_tier1__(result)
+        # cls.__prepair_user_prompt_tier1__(result, translation_hints)
 
         return result
 
@@ -763,22 +763,28 @@ class TranslateService:
     @classmethod
     def get_hints_translator(
         cls, phrase: str, translator_auto: ahocorasick.Automaton
-    ) -> dict:
+    ) -> str:
         """
         получение подсказок для перевода.
         """
         translation_hints = get_translations_with_aho(phrase, translator_auto)
         logger.warning(translation_hints)
-
-        return translation_hints
+        hints_str = cls.__hints_prepaire__(translation_hints)
+        return hints_str
 
     @classmethod
-    def __prepair_user_prompt_tier1__(cls, data: VLLMInputSchema) -> bool:
+    def __hints_prepaire__(cls, hints: dict) -> str:
         """
-        заменяет на месте placeholders первого user_prompt
-        1. "{phrase}": текст оригинала
-        2. {lang} : язык перевода (English, Russian, ...
-        3. {translation_hints}
+        преобразует словарь подсказок в текстовую форму
         """
-        user_prompt_tier1 = data.prompt[0].user_prompt
-        logger.warning(f"{user_prompt_tier1=}")
+        if not hints:
+            return ""
+
+        lines = ["\n"]
+        for word, translation_set in hints.items():
+            variants = ", ".join(f"'{t}'" for t in sorted(translation_set))
+            # lines.append(f"- '{word}': can be translated as {variants}")
+            lines.append(f"- '{word}': {variants}")
+        hints_str = "\n".join(lines)
+        logger.warning(f"{hints_str=}")
+        return hints_str
