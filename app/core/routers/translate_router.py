@@ -63,7 +63,7 @@ class TranslateRouter:
         destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
-    ) -> VLLMInputSchema:
+    ) -> dict:
         """
         тестирование функций перевода
         author
