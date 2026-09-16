@@ -794,7 +794,7 @@ class TranslateService:
         получение оригинала и перевода для оценки
         """
         fields_name: List[str] = [
-            f"destination{suffix}"
+            f"description{suffix}"
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
         fields: List = [getattr(Drink, field_name) for field_name in fields_name]
