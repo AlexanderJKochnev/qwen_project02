@@ -34,10 +34,10 @@ from app.service_registry import get_search_dependencies, register_service
 # from app.core.utils.common_utils import jprint
 from app.core.repositories.sqlalchemy_repository import Repository
 
-joint = ". "
-_REINDEX_LOCK = asyncio.Lock()
-_reindex_task_lock = asyncio.Lock()
-BATCH_SIZE = 500  # Оптимально для баланса память/скорость
+# joint = ". "
+# _REINDEX_LOCK = asyncio.Lock()
+# _reindex_task_lock = asyncio.Lock()
+# BATCH_SIZE = 500  # Оптимально для баланса память/скорость
 
 
 class ServiceMeta(ABCMeta):
@@ -62,10 +62,9 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
     """
 
     __abstract__ = True
-    #  список уникальных полей по которым будет осуществляться поиск в методах
-    #  список уникальных полей для get_or_create, update_or_create
     model: ModelType
     repository: Repository
+    chunk_size = settings.PG_CHUNK
     # список уникальных полей по которым однозначно идентифицируется запись
     default: list = ["name"]
     # список полей исключенных из fts индексации
@@ -589,7 +588,7 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
         app_state = session._app_state
         background_tasks = background_tasks or session._background_tasks
         await cls.item_search_content_sync_background(
-            session_factory=DatabaseManager.session_maker,
+            # session_factory=DatabaseManager.session_maker,
             start_model=cls.model,
             start_id=id,
             skip_keys=cls.skip_keys,

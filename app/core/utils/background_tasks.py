@@ -32,6 +32,8 @@ from functools import wraps
 from typing import Callable
 from loguru import logger
 
+from app.core.config.database.db_async import DatabaseManager
+
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
 
@@ -90,7 +92,8 @@ def with_async_session(func: Callable) -> Callable:
     @wraps(func)
     async def wrapper(*args, **kwargs):
         # Извлекаем фабрику сессий из аргументов
-        session_factory = kwargs.pop("session_factory", None)
+        # session_factory = kwargs.pop("session_factory", None)
+        session_factory = DatabaseManager.session_maker
         if not session_factory:
             raise ValueError(
                 "session_factory обязателен для декоратора @with_async_session"
