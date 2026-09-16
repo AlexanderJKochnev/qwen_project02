@@ -208,7 +208,14 @@ class VLLMInputSchema(BaseModel):
     proption: ProptionSchema = Field(description="настройки LLM")
     drink: Optional[str] = Field('Wine', description="Категория напитка")
 
-class VLLMAnalysSchema(VLLMInputSchema):
+
+class TranslationHint(BaseModel):
+    """
+    подсказки переводчику
+    """
+    translation_hints: Optional[str] = Field(description="глоссарий с подсказакми переводчику в виде строки")
+
+class VLLMAnalysSchema(VLLMInputSchema, TranslationHint):
     """
     
     """

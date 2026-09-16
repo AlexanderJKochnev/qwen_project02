@@ -803,7 +803,6 @@ class TranslateService:
         # {description: description_ru}
         # result: dict = dict(resp.all())
         result = resp.all()[0]
-        logger.warning(f"{result=}")
         return result
 
     @classmethod
@@ -880,6 +879,25 @@ class TranslateService:
             lang=data.language.destin_lang.name,
             translation_hints=translation_hints,
             drink=data.drink,
+        )
+
+    @classmethod
+    def __analysis_user_prompt_rendering__(cls, data: VLLMAnalysSchema):
+        """
+        замена placeholders на актуальные значения
+         1. "{phrase}": текст оригинала
+         2. {lang_origin} : язык оригинала
+         3. {translation_hints}
+         4. {translate}: текст перевода
+         5. {lang_dest}: язык перевода
+        """
+        user_prompt: str = data.prompt[0].user_prompt
+        data.prompt[0].user_prompt = user_prompt.format(
+            phrase=data.original,
+            translate=data.translate,
+            lang_origin=data.language.origin_lang.name,
+            translation_hints=data.translation_hints,
+            lang_dest=data.language.destin_lang.name,
         )
 
     @classmethod
@@ -961,12 +979,53 @@ class TranslateService:
         )
         # 5. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
-        # 2. очистка от мусора
+        # 6. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
         result.translate = cls.clear_text(result.translate, cleaner_auto)
-        # 3. получение подсказок Dict[str, set]
+        # 7. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(
             result.original, translator_auto
         )
-        logger.warning(f'{translation_hints=}')
-        return result
+        result.translation_hints = translation_hints
+        # 8. обработка user_prompt (замена palceholders на фактические значения
+        cls.__analysis_user_prompt_rendering__(result)
+        # 5. построение messages
+        request_params: dict = cls.__get_request_params__(result)
+        # 6. запуск анализа
+        response = await cls.run_analyse(request_params, result, openai_client)
+        return response
+
+    @classmethod
+    async def run_analyse(
+        cls, request_params: dict, data: VLLMAnalysSchema, openai_client: AsyncOpenAI
+    ):
+        """
+        запуск оценки перевода с таймером
+        """
+        start_ms = time.time() * 1000
+        gpu_start = time.time() * 1000
+        # Вызываем chat.completions вместо completions
+        response = await openai_client.chat.completions.create(**request_params)
+
+        gpu_end_ms = time.time() * 1000
+        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
+        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+
+        completion_tokens = response.usage.completion_tokens
+
+        return {
+            "system_prompt": data.prompt[0].system_prompt,
+            "user_prompt": data.prompt[0].user_prompt,
+            "original": data.original,
+            "tranlsate": data.translate,
+            "content": response.choices[0].message.content.strip(),
+            "performance": {
+                "total_sec": total_duration_sec,
+                "gpu_s": gpu_duration_sec,
+                "tokens": completion_tokens,
+                "speed_tok_per_sec": round(
+                    completion_tokens / max(gpu_duration_sec, 0.001), 1
+                ),
+            },
+            "params": data.proption,
+        }
