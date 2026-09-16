@@ -12,6 +12,7 @@ from app.core.config.database.db_async import get_db
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
 from app.core.schemas.translate_schema import (
+    AnalyseInput,
     LanguagePair,
     Prompt,
     TranslateInput,
@@ -38,6 +39,13 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/analyse/test",
+            self.test_translate_analyses,
+            methods=['POST'],
+            openapi_extra={"x-request-schema": None},
+        )
+
 
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
@@ -85,4 +93,41 @@ class TranslateRouter:
         result = await translate_service.single_translate(
             validated_data, sesson, openai_client, request, background_tasks
         )
-        return result  # validated_data.model_dump(mode="json")
+        return result
+
+    async def test_translate_analyses(
+        self,
+        request: Request,
+        background_tasks: BackgroundTasks,
+        id: int = Form(
+            ..., description="id записи в Drink, перевод которой будет анализироваться"
+        ),
+        system_prompt: Prompts = Form(..., descrition="системный промпт"),
+        user_prompt: Writers = Form(..., descrition="пользовательский prompt"),
+        params: Preset = Form(..., descrition="настройки"),
+        origin_lang: Languages = Form(..., description="Язык оригинала"),
+        destin_lang: Languages = Form(..., description="Язык перевода"),
+        sesson: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ) -> dict:
+        """
+        тестирование функций перевода
+        author
+        """
+        # origin_lang = Languages["English"]  # default value for example
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
+
+        validated_data = AnalyseInput(
+            id=id,
+            prompts=[prompt],
+            language=language,
+            params=params,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+        )
+        translate_service = TranslateService
+        result = await translate_service.analyse_translate(
+            validated_data, sesson, openai_client, request, background_tasks
+        )
+        return result

@@ -109,6 +109,12 @@ class TranslateInput(BaseModel):
     language: LanguagePair
     drink: Optional[str] = Field('Wine', description="Категория напитка")
 
+class AnalyseInput(BaseModel):
+    id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
+    prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
+    params: Preset = Field(description="параметры перевода/генерации текста")
+    language: LanguagePair
+
 
 class Language(BaseModel):
     """ структура одного языка"""
@@ -201,3 +207,9 @@ class VLLMInputSchema(BaseModel):
     language: LanguagePairOut = Field(description="список пар языков")
     proption: ProptionSchema = Field(description="настройки LLM")
     drink: Optional[str] = Field('Wine', description="Категория напитка")
+
+class VLLMAnalysSchema(VLLMInputSchema):
+    """
+    
+    """
+    translate: str = Field(description="Перевод")

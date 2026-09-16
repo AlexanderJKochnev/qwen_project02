@@ -13,16 +13,17 @@ import httpx
 from fastapi import BackgroundTasks
 from openai import AsyncOpenAI
 from loguru import logger  # noqa: F401
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
+    AnalyseInput,
     LanguagePairOut,
     PromptOut,
     ProptionSchema,
-    TranslateInput,
-    VLLMInputSchema,
+    TranslateInput, VLLMAnalysSchema, VLLMInputSchema,
 )
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
@@ -31,6 +32,7 @@ from app.core.utils.ahocorasick import (
     get_translations_with_aho,
 )
 from app.core.utils.common_utils import jprint, replaceX
+from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
@@ -695,11 +697,35 @@ class TranslateService:
         загрузка параметров для настройки
         возвращает VLLMInputSchema
         """
-        # 0.1. system_prompt/user prompts: str
-        # 0.1.1.список уникальных system_prompts и user_prompts
+        # 0. оригинальный текст
+        original = data_dict.get("original")
+        # 1. область знаний
+        drink = data_dict.get("drink")
+        # 2. список уникальных system_prompts и user_prompts
+        prompts = await cls.__get_prompts__(data_dict, session)
+        # 3. params: str
+        proption = await cls.__get_proptions__(data_dict, session)
+        # 4. lang: str
+        validated_language = await cls.__get_languages__(data_dict, session)
+        result = VLLMInputSchema(
+            original=original,
+            prompt=prompts,
+            language=validated_language,
+            proption=proption,
+            drink=drink,
+        )
+        return result
+
+    @classmethod
+    async def __get_prompts__(
+        cls, data_dict: dict, session: AsyncSession
+    ) -> List[PromptOut]:
+        """
+        получение промптов
+        """
         original = data_dict.get("original")
         prompts = data_dict.get("prompts")
-        drink = data_dict.get("drink")
+
         sys_prompts = set()
         use_prompts = set()
         for item in prompts:
@@ -714,7 +740,7 @@ class TranslateService:
         )
         # row.name: (row.prompt,)
 
-        prompts = [
+        return [
             PromptOut(
                 system_prompt=system_dict.get(item.get("system_prompt"))[0],
                 user_prompt=user_dict.get(item.get("user_prompt"))[0],
@@ -722,22 +748,26 @@ class TranslateService:
             for item in prompts
         ]
 
+    @classmethod
+    async def __get_proptions__(
+        cls, data_dict: dict, session: AsyncSession
+    ) -> ProptionSchema:
         """
-        prompts = [
-            {
-                "system_prompt": system_dict.get(item.get("system_prompt"))[0],
-                "user_prompt": user_dict.get(item.get("user_prompt"))[0],
-            }
-            for item in prompts
-        ]
+        получение proption
         """
-        # 0.3. params: str
         params = data_dict.get("params")
         params_repository = ProptionRepository
         proption_dict: dict = await params_repository.get_proption(params, session)
         # валидируем
-        proption = ProptionSchema.model_validate(proption_dict)
-        # 0.4. lang: str
+        return ProptionSchema.model_validate(proption_dict)
+
+    @classmethod
+    async def __get_languages__(
+        cls, data_dict: dict, session: AsyncSession
+    ) -> LanguagePairOut:
+        """
+        получение языков
+        """
         language: dict = data_dict.get("language")
         lang_repository = ISOLanguageRepository
         lang_dict: dict = await lang_repository.get_langs(
@@ -752,22 +782,26 @@ class TranslateService:
             }
             for key, val in language.items()
         }
-        validated_language = LanguagePairOut.model_validate(language)
-        summary = {
-            "original": original,
-            "prompt": prompts,
-            "language": validated_language,
-            "proption": proption,
-            "drink": drink,
-        }
-        result = VLLMInputSchema(
-            original=original,
-            prompt=prompts,
-            language=validated_language,
-            proption=proption,
-            drink=drink,
-        )
-        return result
+        return LanguagePairOut.model_validate(language)
+
+    @classmethod
+    async def __get_origin_translate__(
+        cls, id: int, languages: LanguagePairOut, session: AsyncSession
+    ) -> Tuple[str, str]:
+        """
+        получение оригинала и перевода для оценки
+        """
+        fields_name: List[str] = [
+            f"destination{suffix}"
+            for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
+        ]
+        fields: List = [getattr(Drink, field_name) for field_name in fields_name]
+
+        query = select(fields).where(id=id)
+        resp = await session.execute(query)
+        # {description: ..., description_ru: ...}
+        result: dict = dict(resp.all())
+        return tuple(result.values)
 
     @classmethod
     async def get_ahocorasick(
@@ -884,3 +918,42 @@ class TranslateService:
         # Вызываем chat.completions вместо completions
         response = await openai_client.chat.completions.create(**request_params)
         return response
+
+    @classmethod
+    async def analyse_translate(
+        cls,
+        data: AnalyseInput,
+        session: AsyncSession,
+        openai_client: AsyncOpenAI,
+        request: Request,
+        background_tasks: BackgroundTasks,
+    ):
+        """
+        запуск простой одиночой задачи на анализ качественного перевода
+        на выходе список трудных слов
+        0. получение пары языков
+        1. определение полей для загрузки
+        2. загрузка переводов
+        3. формирование user prompt
+        4. формирование настроек
+        5. запрос
+        """
+        id = data.id
+        data_dict = data.model_dump(mode="json")
+        # 0. получение пары языков
+        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
+        # 1. определение полей для загрузки (по умолчанию 'description'
+        origin, translate = await cls.__get_origin_translate__(id, languages, session)
+        # 2. список уникальных system_prompts и user_prompts
+        prompts = await cls.__get_prompts__(data_dict, session)
+        # 3. params: str
+        proption = await cls.__get_proptions__(data_dict, session)
+        # 4. сборка
+        result = VLLMAnalysSchema(
+                original=origin,
+                translate=translate,
+                prompt=prompts,
+                language=languages,
+                proption=proption
+                )
+        return result
