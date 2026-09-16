@@ -15,7 +15,8 @@ from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
 from app.core.services.background_service import BackgroundService
 from app.core.services.click_service import FullTextSearch
-from app.core.services.translate_service import TranslateService
+
+# from app.core.services.translate_service import TranslateService
 from app.core.types import ModelType
 from app.core.utils.common_utils import (
     flatten_dict_with_localized_fields,
