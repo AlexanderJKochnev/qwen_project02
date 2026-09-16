@@ -54,7 +54,7 @@ class ServiceMeta(ABCMeta):
         return new_class
 
 
-class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
+class Service(BackgroundService, metaclass=ServiceMeta):
     """
     Base Service Layer
     """

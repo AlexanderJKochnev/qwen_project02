@@ -6,33 +6,19 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import get_db
-from app.core.enum import Categories, Preset, Prompts, Writers
+from app.core.enum import Preset, Prompts, Writers
 from app.core.routers.base import BaseRouter
-from app.core.utils.common_utils import compare_lists_compact, jprint
-from app.core.utils.pydantic_utils import inst_dict, orresponse
-from app.support import Category
-from app.support.category.service import CategoryService
-from app.support.category.repository import CategoryRepository
+from app.core.utils.common_utils import compare_lists_compact
+from app.core.utils.pydantic_utils import orresponse
+# from app.support import Category
+# from app.support.category.service import CategoryService
+# from app.support.category.repository import CategoryRepository
 from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, WriterRule
-from app.support.ollama.repository import PromptRepository, WriterRuleRepository
-from app.support.ollama.schemas import (
-    ISOLanguageCreate,
-    ISOLanguageRead,
-    LlmResponseSchema,
-    OllamaCreate,
-    PromptCreate,
-    ProptionCreate,
-    ProptionRead,
-    ProptionUpdate,
-    WriterRuleCreate,
-    WriterRuleUpdate,
-)
-from app.support.ollama.service import (
-    LLMService,
-    OllamaService,
-    PromptService,
-    WriterRuleService,
-)
+from app.support.ollama.repository import WriterRuleRepository
+from app.support.ollama.schemas import (ISOLanguageCreate, ISOLanguageRead, LlmResponseSchema, OllamaCreate,
+                                        PromptCreate, ProptionCreate, ProptionRead, WriterRuleCreate,
+                                        WriterRuleUpdate, )
+from app.support.ollama.service import (LLMService, OllamaService, PromptService, WriterRuleService, )
 
 writter_prompt = """Определи язык оригинала и переведи текст \"{phrase}\" на {lang} язык.
 Данный текст относится к области \"{drink}\" - обязательно подбирай слова из соответствующего словаря,
@@ -328,9 +314,9 @@ class ProptionRouter(BaseRouter):
         self,
         request: Request,
         preset: str = Form(..., description="уникальное название настройки"),
-        category: Categories = Form(
-            ..., description="категория к которой применен proption"
-        ),
+        # category: Categories = Form(
+        #     ..., description="категория к которой применен proption"
+        # ),
         temperature: float = Form(
             0.1, ge=0.0, le=2.0, description="Температура генерации..."
         ),
@@ -372,12 +358,12 @@ class ProptionRouter(BaseRouter):
 
         # Преобразуем stop из строки в список (если строка не пуста)
         # stop_list = [s.strip() for s in stop.split(',') if s.strip()] if stop else []
-        category_service = CategoryService
-        resp: dict = await category_service.get_by_field(
-            request, {"name": category}, session
-        )
+        # category_service = CategoryService
+        # resp: dict = await category_service.get_by_field(
+        #     request, {"name": category}, session
+        # )
         # response = await category_repo.get_by_field("name", category, session)
-        category_id = resp.get("id")
+        category_id = 1  # resp.get("id")
         data = ProptionCreate(
             preset=preset,
             category_id=category_id,
