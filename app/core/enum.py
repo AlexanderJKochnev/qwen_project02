@@ -209,3 +209,5 @@ IMAGE_PROCESSING = {
 ImageProcessing = Enum(
     "fieldname", {fieldname: fieldname for fieldname in IMAGE_PROCESSING.keys()}
 )
+
+INTL_FIELDS = {}

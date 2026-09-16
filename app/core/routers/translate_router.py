@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
+from app.core.config.project_config import settings
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
 from app.core.schemas.translate_schema import (
+    AnalyseBulk,
     AnalyseInput,
     LanguagePair,
     Prompt,
@@ -26,7 +28,7 @@ from app.dependencies import get_openai_client
 class TranslateRouter:
     router: APIRouter
     model: ModelType
-    service: TService
+    service: TranslateService
 
     def setup_routes(self):
         """
@@ -125,22 +127,22 @@ class TranslateRouter:
             system_prompt=system_prompt,
             user_prompt=user_prompt,
         )
-        translate_service = TranslateService
-        result = await translate_service.analyse_translate(
+        # translate_service = TranslateService
+        result = await self.service.analyse_translate(
             validated_data, sesson, openai_client, request, background_tasks
         )
         return result
 
-    async def run_translate_analyses(
+    async def run_translate_analyses_background(
         self,
         request: Request,
         background_tasks: BackgroundTasks,
-        id: int = Form(
-            ..., description="id записи в Drink, перевод которой будет анализироваться"
-        ),
-        system_prompt: Prompts = Form(..., description="системный промпт"),
-        user_prompt: Writers = Form(..., description="пользовательский prompt"),
-        params: Preset = Form(..., description="настройки"),
+        # id: int = Form(
+        #     ..., description="id записи в Drink, перевод которой будет анализироваться"
+        # ),
+        # system_prompt: Prompts = Form(..., description="системный промпт"),
+        # user_prompt: Writers = Form(..., description="пользовательский prompt"),
+        # params: Preset = Form(..., description="настройки"),
         origin_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
@@ -153,3 +155,20 @@ class TranslateRouter:
         запускает задачу в background
         prompts фиксированные !!!
         """
+        system_prompt = Prompts[settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT]
+        user_prompt = Writers[settings.TRANSLATE_ANALYSER_USER_PROMPT]
+        params = Preset["cold"]  # перенести потом в .env
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
+
+        validated_data = AnalyseBulk(
+            prompts=[prompt],
+            language=language,
+            params=params,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+        )
+        result = await self.service.analyse_translate(
+            validated_data, sesson, openai_client, request, background_tasks
+        )
+        return result

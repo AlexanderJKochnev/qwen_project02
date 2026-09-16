@@ -187,11 +187,12 @@ async def lifespan(app: FastAPI):
     logger.success('✅ Seaweed connected with url "http://seaweedfs_master:9333"')
 
     # VLLM SERVICE MANAGER
-    service_manager = ServiceManager(idle_timeout_minutes=10)
-    await service_manager.start()
-    app.state.service_manager = service_manager
-    service_manager.register("translation", TranslationService)
-    logger.success("✅ VLLM Service manager started")
+    # service_manager = ServiceManager(idle_timeout_minutes=10)
+    # await service_manager.start()
+    # app.state.service_manager = service_manager
+    # service_manager.register("translation", TranslationService)
+    # logger.success("✅ VLLM Service manager started")
+
     # REDIS
     # redis_manager = RedisManager()
     # await redis_manager.connect()
@@ -216,8 +217,8 @@ async def lifespan(app: FastAPI):
     logger.success("ChManager stopped")
     await sw_manager.stop()
     logger.success("Seaweed stopped")
-    await service_manager.stop()
-    logger.success("ServiceManager stopped")
+    # await service_manager.stop()
+    # logger.success("ServiceManager stopped")
     # await redis_manager.disconnect()
     # logger.success('RedisManager stopped')
     logger.remove(std_id)

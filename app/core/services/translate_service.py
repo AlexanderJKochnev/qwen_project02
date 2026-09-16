@@ -6,19 +6,26 @@ service layer for translation service
 import asyncio
 import json
 import time
+
+
 import ahocorasick
-from typing import Dict, Any, List, Tuple
+from typing import AsyncIterator, Dict, Any, List, Tuple
 
 import httpx
 from fastapi import BackgroundTasks
 from openai import AsyncOpenAI
 from loguru import logger  # noqa: F401
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import State
 from starlette.requests import Request
 
+from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
+    AnalysBulkOutSchema,
+    AnalyseBulk,
     AnalyseInput,
     LanguagePairOut,
     PromptOut,
@@ -33,6 +40,7 @@ from app.core.utils.ahocorasick import (
     get_extractor,
     get_translations_with_aho,
 )
+from app.core.utils.background_tasks import background_unique, with_async_session
 from app.core.utils.common_utils import jprint, replaceX
 from app.support import Drink
 from app.support.ollama.repository import (
@@ -1043,3 +1051,133 @@ class TranslateService:
             key, value = line.lstrip("- ").split(":", 1)
             result[key.strip()] = value.strip()
         data["content"] = result
+
+    @classmethod
+    async def bulk_analyse_translate(
+        cls,
+        data: AnalyseBulk,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        request: Request,
+        background_tasks: BackgroundTasks,
+    ):
+        """
+        # 1. получение пары языков
+        # 2. список уникальных system_prompts и user_prompts
+        # 3. получаем proption
+        # 4. сборка структуры
+        # 5. запуск background_tasks
+        """
+        data_dict = data.model_dump(mode="json")
+        app_state = session._app_state
+        # 0. получение пары языков
+        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
+        # 2. список уникальных system_prompts и user_prompts
+        prompts = await cls.__get_prompts__(data_dict, session)
+        # 3. params: str
+        proption = await cls.__get_proptions__(data_dict, session)
+        # 4. сборка структуры
+        pre_prompt = AnalysBulkOutSchema(
+            prompt=prompts, language=languages, proption=proption
+        )
+        # 5. запуск background_tasks
+        result = await cls.run_background_analysys_tasks(
+            session_factory=DatabaseManager.session_maker,
+            app_state=app_state,
+            pre_prompt=pre_prompt,
+            openai_client=openai_client,
+        )
+        return True
+
+    @classmethod
+    @background_unique
+    @with_async_session
+    async def run_background_analysys_tasks(
+        cls,
+        *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
+        session,  # Сюда декоратор запишет готовую сессию
+        app_state: State,
+        pre_prompt: AnalysBulkOutSchema,
+        openai_client: AsyncOpenAI,
+    ):
+        """
+        запуск в фоне анализа переводов и сохранения в TranslateHelper
+        0. получаем список полей для перевода
+        1. строим цикл
+        """
+        chunk = settings.PG_CHUNK
+        # 0. получаем список полей для перевода
+        if cls.model.__name__ == "Drink":
+            fields_core: list = settings.drink_fields
+        else:
+            fields_core: list = settings.handbooks_fields
+        languages = pre_prompt.language
+        for field in fields_core:
+            condition = and_(*(getattr(cls.model, f"{field}{lang}").is_not(None)
+                               for lang in (languages.origin_lang.suff, languages.destin_lang.suff)))
+            fields_name = (
+                f"{field}{suffix}" for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
+            )
+            fields: List = [getattr(cls.model, field_name) for field_name in fields_name]
+            query = select(*fields).where(condition)
+        
+        
+        # 0.1. имя задачи
+        task_name: str = f'bg_task_{cls.model.__name__}_{languages.origin_lang.iso}_{languages.destin_lang.iso}'
+        logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
+        # 0.2. генерация query
+        
+    
+    
+    @classmethod
+    async def iter_source_rows(cls,
+            languages: LanguagePairOut,
+            session: AsyncSession,
+            fields_core: list[str],
+            batch_size: int = settings.PG_CHUNK,
+            ) -> AsyncIterator[list[dict]]:
+        """
+        Отдаёт чанки словарей: [{'id': ..., 'field1_en': ..., 'field1_ru': ..., ...}, ...]
+        """
+        last_id = 0
+        src = languages.origin_lang.suff
+        dst = languages.destin_lang.suff
+        
+        # какие пары колонок реально нужны
+        col_pairs = []
+        for field in fields_core:
+            c_src = getattr(cls.model, f"{field}{src}")
+            c_dst = getattr(cls.model, f"{field}{dst}")
+            col_pairs.append((field, c_src, c_dst))
+        
+        while True:
+            cols = [cls.model.id]
+            for _, c_src, c_dst in col_pairs:
+                cols.extend([c_src, c_dst])
+            
+            conditions = [cls.model.id > last_id]
+            for _, c_src, c_dst in col_pairs:
+                conditions.append(c_src.is_not(None))
+                conditions.append(c_dst.is_not(None))
+            
+            stmt = (
+                    select(*cols)
+                    .where(and_(*conditions))
+                    .order_by(cls.model.id)
+                    .limit(batch_size)
+            )
+            rows = (await session.execute(stmt)).all()
+            if not rows:
+                break
+            
+            chunk = []
+            for row in rows:
+                rec = {"id": row[0]}
+                idx = 1
+                for field, _, _ in col_pairs:
+                    rec[f"{field}{src}"] = row[idx]; idx += 1
+                    rec[f"{field}{dst}"] = row[idx]; idx += 1
+                chunk.append(rec)
+            
+            last_id = rows[-1][0]
+            yield chunk
