@@ -1032,14 +1032,14 @@ class TranslateService:
         }
 
     @classmethod
-    def string_to_dict(cls, data: dict) -> dict:
+    def string_to_dict(cls, data: dict):
         """
         парсит значение content в словарь
         """
         result = {}
-        text = data.get('content')
+        text = data.get("content")
         for line in text.strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             key, value = line.lstrip("- ").split(":", 1)
             result[key.strip()] = value.strip()
-        data["content"] = text
+        data["content"] = result
