@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.enum import Languages, Preset, Prompts, Writers
+# from app.core.enum import Languages, Preset, Prompts, Writers
 
 
 class GenerationParams(BaseModel):
@@ -88,8 +88,8 @@ class LanguagePair(BaseModel):
         пара языков для перевода
         оригинал по умолчанию англ
     """
-    origin_lang: Languages = Field(description="язык оригинала")
-    destin_lang: Languages = Field(description="язык перевода")
+    origin_lang: str = Field(description="язык оригинала")
+    destin_lang: str = Field(description="язык перевода")
 
 class Prompt(BaseModel):
     """
@@ -98,20 +98,20 @@ class Prompt(BaseModel):
         user
         (для диалогов)
     """
-    system_prompt: Prompts = Field(description="системный промпт: автор")
-    user_prompt: Writers = Field(description="пользовательский промпт: правила перевода")
+    system_prompt: str = Field(description="системный промпт: автор")
+    user_prompt: str = Field(description="пользовательский промпт: правила перевода")
 
     
 class TranslateInput(BaseModel):
     original: str = Field(description="Текст для перевода")
     prompts: List[Prompt]
-    params: Preset = Field(description="параметры перевода/генерации текста")
+    params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
     drink: Optional[str] = Field('Wine', description="Категория напитка")
 
 class AnalyseBulk(BaseModel):
     prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
-    params: Preset = Field(description="параметры перевода/генерации текста")
+    params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
 
 
