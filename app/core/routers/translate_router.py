@@ -20,7 +20,7 @@ from app.core.schemas.translate_schema import (
     TranslateInput,
     VLLMInputSchema,
 )
-from app.core.services.translate_service import TranslateService
+from app.core.services.translate_service2 import TranslateService
 from app.core.types import ModelType
 from app.dependencies import get_openai_client
 

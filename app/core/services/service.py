@@ -15,6 +15,7 @@ from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
 from app.core.services.background_service import BackgroundService
 from app.core.services.click_service import FullTextSearch
+from app.core.services.translate_service2 import TranslateService
 
 # from app.core.services.translate_service import TranslateService
 from app.core.types import ModelType
@@ -55,7 +56,7 @@ class ServiceMeta(ABCMeta):
         return new_class
 
 
-class Service(BackgroundService, metaclass=ServiceMeta):
+class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
     """
     Base Service Layer
     """
@@ -201,7 +202,7 @@ class Service(BackgroundService, metaclass=ServiceMeta):
 
     @classmethod
     async def get_or_create(
-        cls, request: Request, data_dict: Union[BaseModel, dict], session: AsyncSession
+        cls, request: Request, data_dict: Union[BaseModel, dict], session: TrackedAsyncSession
     ) -> Tuple[dict, bool]:
         """
         создание или получение записи соотвествующей полученным данным (уникальные поля/соствной индекс)
