@@ -223,13 +223,13 @@ class VllmRouter(LightRouter):
         # session: AsyncSession = Depends(get_db),
         translation_service: TranslationService = Depends(get_translation_service),
         author: List[Prompts] = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         user_prompt: List[Writers] = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         params: List[Preset] = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         subcat: str = Form(..., description="id субкатегориии"),
         chunk: int = Form(1, description="размер выборки для тестирования"),
@@ -266,18 +266,18 @@ class VllmRouter(LightRouter):
         handbook: Handbooks = Query(..., description="справочник"),
         language_origin: Languages = Query(..., description="язык оригинала"),
         language_destination: Languages = Query(..., description="язык перевода"),
-        author: Prompts = Query(..., descrition="переводчик"),
-        user_prompt: Writers = Query(..., descrition="промпт"),
-        params: Preset = Query(..., descrition="настройки"),
+        author: Prompts = Query(..., description="переводчик"),
+        user_prompt: Writers = Query(..., description="промпт"),
+        params: Preset = Query(..., description="настройки"),
         chunk: int = Query(25, description="чанк"),
         score_threshold: int = Query(
             10, ge=1, le=10, description="нижний порог приемлемой оценки"
         ),
         expert_user_prompt: Writers = Query(
-            "Expert_not_for_translate", descrition="промпт эксперта"
+            "Expert_not_for_translate", description="промпт эксперта"
         ),
         expert_system_prompt: Prompts = Query(
-            "Expert_not_for_translate", descrition="переводчик"
+            "Expert_not_for_translate", description="переводчик"
         ),
     ):
         """
@@ -336,9 +336,9 @@ class VllmRouter(LightRouter):
         background_tasks: BackgroundTasks,
         session: AsyncSession = Depends(get_db),
         translation_service: TranslationService = Depends(get_translation_service),
-        user_prompt: Writers = Query(..., descrition="промпт"),
-        author: Prompts = Query(..., descrition="переводчик"),
-        params: Preset = Query(..., descrition="настройки"),
+        user_prompt: Writers = Query(..., description="промпт"),
+        author: Prompts = Query(..., description="переводчик"),
+        params: Preset = Query(..., description="настройки"),
         language_origin: Languages = Query(..., description="язык оригинала"),
         language_destination: Languages = Query(..., description="язык оригинала"),
         chunk: int = Query(25, description="чанк"),
@@ -349,10 +349,10 @@ class VllmRouter(LightRouter):
             8, ge=1, le=10, description="нижний порог приемлемой " "оценки"
         ),
         expert_user_prompt: Writers = Query(
-            "Expert_not_for_translate", descrition="промпт эксперта"
+            "Expert_not_for_translate", description="промпт эксперта"
         ),
         expert_system_prompt: Prompts = Query(
-            "Expert_not_for_translate", descrition="переводчик"
+            "Expert_not_for_translate", description="переводчик"
         ),
     ):
         """

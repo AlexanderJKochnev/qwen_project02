@@ -58,13 +58,13 @@ class TranslateRouter:
         original: str = Form(..., description="Текст для перевода."),
         category: str = Form(..., description="Категория напитка"),
         system_prompt: Prompts = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         user_prompt: Writers = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         params: Preset = Form(
-            ..., descrition="для выбора нескольких значений используй Alt"
+            ..., description="для выбора нескольких значений используй Alt"
         ),
         # original_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
@@ -101,9 +101,9 @@ class TranslateRouter:
         id: int = Form(
             ..., description="id записи в Drink, перевод которой будет анализироваться"
         ),
-        system_prompt: Prompts = Form(..., descrition="системный промпт"),
-        user_prompt: Writers = Form(..., descrition="пользовательский prompt"),
-        params: Preset = Form(..., descrition="настройки"),
+        system_prompt: Prompts = Form(..., description="системный промпт"),
+        user_prompt: Writers = Form(..., description="пользовательский prompt"),
+        params: Preset = Form(..., description="настройки"),
         origin_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
         sesson: AsyncSession = Depends(get_db),
@@ -130,3 +130,26 @@ class TranslateRouter:
             validated_data, sesson, openai_client, request, background_tasks
         )
         return result
+
+    async def run_translate_analyses(
+        self,
+        request: Request,
+        background_tasks: BackgroundTasks,
+        id: int = Form(
+            ..., description="id записи в Drink, перевод которой будет анализироваться"
+        ),
+        system_prompt: Prompts = Form(..., description="системный промпт"),
+        user_prompt: Writers = Form(..., description="пользовательский prompt"),
+        params: Preset = Form(..., description="настройки"),
+        origin_lang: Languages = Form(..., description="Язык оригинала"),
+        destin_lang: Languages = Form(..., description="Язык перевода"),
+        sesson: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ):
+        """
+        имя поля модели (name, description, ...)
+        пара языков
+        сравнивает переводы и выбирает пары для translatehelper
+        запускает задачу в background
+        prompts фиксированные !!!
+        """
