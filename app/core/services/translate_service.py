@@ -636,7 +636,6 @@ class TranslateService:
         result: VLLMInputSchema = await cls.get_params(data_dict, session)
         # 1. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
-        # ========================================================================
         # 2. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
         # 3. получение подсказок Dict[str, set]
@@ -648,10 +647,8 @@ class TranslateService:
         )
         # 4. обработка первого user_prompt
         cls.__first_user_prompt_rendering__(result, translation_hints)
-        # 5. создание соваря для обращения к модели
-        request_params: dict = cls.get_request_params(result)
-        logger.critical("============================")
-        jprint(request_params)
+        # 5. построение messages
+        request_params: dict = cls.__get_request_params__(result)
         # 6. запуск перевода
         response = await cls.run_translate(request_params, result, openai_client)
 
@@ -698,6 +695,7 @@ class TranslateService:
         """
         загрузка параметров для настройки
         возвращает VLLMInputSchema
+            ДЛЯ ПЕРЕВОДА
         """
         # 0. оригинальный текст
         original = data_dict.get("original")
@@ -903,9 +901,9 @@ class TranslateService:
         return proption_dict
 
     @classmethod
-    def get_request_params(cls, data: VLLMInputSchema) -> dict:
+    def __get_request_params__(cls, data: VLLMInputSchema) -> dict:
         """
-        получение параметров для перевода
+        построение messages
         """
         system_prompt = data.prompt[0].system_prompt
         user_prompt = data.prompt[0].user_prompt
@@ -961,4 +959,9 @@ class TranslateService:
             language=languages,
             proption=proption,
         )
+        # 5. load ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
+        # 2. очистка от мусора
+        result.original = cls.clear_text(result.original, cleaner_auto)
+        result.translate = cls.clear_text(result.translate, cleaner_auto)
         return result
