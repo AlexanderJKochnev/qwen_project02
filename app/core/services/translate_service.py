@@ -802,9 +802,9 @@ class TranslateService:
 
         query = select(*fields).where(model.id == id)
         resp = await session.execute(query)
-        # {description: ..., description_ru: ...}
+        # {description: description_ru}
         result: dict = dict(resp.all())
-        logger.warning(f'{result}')
+        logger.warning(f"{resp.all()=}, {type(resp.all())=}")
         return tuple(*result.values)
 
     @classmethod
