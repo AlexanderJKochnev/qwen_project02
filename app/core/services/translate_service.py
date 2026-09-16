@@ -804,7 +804,7 @@ class TranslateService:
         resp = await session.execute(query)
         # {description: description_ru}
         # result: dict = dict(resp.all())
-        result = resp.all()
+        result = resp.all()[0]
         logger.warning(f"{result=}")
         return result
 
