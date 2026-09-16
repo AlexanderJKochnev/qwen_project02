@@ -992,7 +992,8 @@ class TranslateService:
         # 5. построение messages
         request_params: dict = cls.__get_request_params__(result)
         # 6. запуск анализа
-        response = await cls.run_analyse(request_params, result, openai_client)
+        response: dict = await cls.run_analyse(request_params, result, openai_client)
+        cls.string_to_dict(response)
         return response
 
     @classmethod
@@ -1029,3 +1030,16 @@ class TranslateService:
             },
             "params": data.proption,
         }
+
+    @classmethod
+    def string_to_dict(cls, data: dict) -> dict:
+        """
+        парсит значение content в словарь
+        """
+        result = {}
+        text = data.get('content')
+        for line in text.strip().split("\n"):
+            # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
+            key, value = line.lstrip("- ").split(":", 1)
+            result[key.strip()] = value.strip()
+        data["content"] = text
