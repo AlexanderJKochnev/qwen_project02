@@ -805,7 +805,7 @@ class TranslateService:
         # {description: description_ru}
         # result: dict = dict(resp.all())
         result = resp.all()
-        logger.warning(f"{resp.all()=}, {type(resp.all())=}")
+        logger.warning(f"{result=}")
         return result
 
     @classmethod
