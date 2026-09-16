@@ -8,6 +8,9 @@ import ahocorasick
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import re
+import unicodedata
+
 from app.core.utils.pydantic_utils import get_service
 
 # Глобальные хранилища для боров и блокировка от состояния гонки
@@ -42,13 +45,20 @@ async def get_extractor(
     return _extractors[task_type]
 
 
-def clean_text_with_aho(text: str, auto: ahocorasick.Automaton) -> str:
+def clean_text_with_aho(
+    text: str, auto: ahocorasick.Automaton, deep: bool = True
+) -> str:
     """
     Заменяет мусорные подстроки. Работает через индексы за один проход,
     не ломает индексы при изменении длины строки и сохраняет регистр полезного текста.
+    text: очищаемый текст
+    auto: бор ahocorasick
+    deep: предочистка от разметки (медленно)
     """
     if not text:
         return text
+    if deep:
+        text = clean_text_without_aho(text)
 
     lower_text = text.lower()
     matches = []
@@ -215,3 +225,34 @@ def get_loaded_extractor_tasks() -> list[str]:
     """
     global _extractors
     return list(_extractors.keys())
+
+
+def clean_text_without_aho(text: str) -> str:
+    """
+    очистка текста от мусора
+    """
+    # 1. Нормализуем переводы строк
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+    # 2. Удаляем невидимые символы
+    text = text.replace("\u00a0", " ").replace("\u202f", " ")
+    text = re.sub(r"[\u200B\u200C\u200D\uFEFF\u2060]", "", text)
+    text = re.sub(r"[\u200E\u200F\u202A-\u202E]", "", text)
+    text = text.replace("\u00ad", "")
+
+    # 3. Нормализуем Unicode
+    text = unicodedata.normalize("NFC", text)
+
+    # 4. Схлопываем пробелы и табы
+    text = re.sub(r"[ \t]+", " ", text)
+
+    # 5. Склеиваем «мягкие» переносы внутри предложений
+    text = re.sub(r"(?<![.!?:])\n(?=[a-zа-я])", " ", text)
+
+    # 6. Схлопываем множественные пустые строки
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    # 7. Убираем ведущие/замыкающие пробелы
+    text = text.strip()
+
+    return text
