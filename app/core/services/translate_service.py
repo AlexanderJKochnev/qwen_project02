@@ -804,8 +804,8 @@ class TranslateService:
         resp = await session.execute(query)
         # {description: ..., description_ru: ...}
         result: dict = dict(resp.all())
-
-        return tuple(result.values)
+        logger.warning(f'{result}')
+        return tuple(*result.values)
 
     @classmethod
     async def get_ahocorasick(
