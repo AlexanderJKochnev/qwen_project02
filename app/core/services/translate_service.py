@@ -964,4 +964,9 @@ class TranslateService:
         # 2. очистка от мусора
         result.original = cls.clear_text(result.original, cleaner_auto)
         result.translate = cls.clear_text(result.translate, cleaner_auto)
+        # 3. получение подсказок Dict[str, set]
+        translation_hints: str = cls.get_hints_translator(
+            result.original, translator_auto
+        )
+        logger.warning(f'{translation_hints=}')
         return result
