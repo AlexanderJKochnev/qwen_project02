@@ -23,7 +23,9 @@ from app.core.schemas.translate_schema import (
     LanguagePairOut,
     PromptOut,
     ProptionSchema,
-    TranslateInput, VLLMAnalysSchema, VLLMInputSchema,
+    TranslateInput,
+    VLLMAnalysSchema,
+    VLLMInputSchema,
 )
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
@@ -950,10 +952,10 @@ class TranslateService:
         proption = await cls.__get_proptions__(data_dict, session)
         # 4. сборка
         result = VLLMAnalysSchema(
-                original=origin,
-                translate=translate,
-                prompt=prompts,
-                language=languages,
-                proption=proption
-                )
+            original=origin,
+            translate=translate,
+            prompt=prompts,
+            language=languages,
+            proption=proption,
+        )
         return result

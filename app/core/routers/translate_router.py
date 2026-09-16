@@ -42,10 +42,9 @@ class TranslateRouter:
         self.router.add_api_route(
             "/analyse/test",
             self.test_translate_analyses,
-            methods=['POST'],
+            methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
-
 
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
