@@ -432,7 +432,7 @@ class BackgroundService:
 
     @classmethod
     async def prepare_ch_repo(
-        cls, request: Request | State, model: ModelType
+        cls, app_state: State, model: ModelType
     ) -> ClickHouseRepository:
         """
         метод дублирует аналогичный метод из SearchCHService
@@ -442,7 +442,8 @@ class BackgroundService:
         3. возвращает ch_repo
         """
         ch_repo_factory: ClickHouseRepositoryFactory = (
-            get_clickhouse_repository_factory(request)
+            # get_clickhouse_repository_factory(request)
+            app_state.ch_repo_factory
         )
 
         table_name = f"{model.__tablename__}_fuzzy"
