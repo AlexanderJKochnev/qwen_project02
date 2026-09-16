@@ -202,7 +202,10 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
 
     @classmethod
     async def get_or_create(
-        cls, request: Request, data_dict: Union[BaseModel, dict], session: TrackedAsyncSession
+        cls,
+        request: Request,
+        data_dict: Union[BaseModel, dict],
+        session: TrackedAsyncSession,
     ) -> Tuple[dict, bool]:
         """
         создание или получение записи соотвествующей полученным данным (уникальные поля/соствной индекс)

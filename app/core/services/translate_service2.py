@@ -18,15 +18,31 @@ from starlette.requests import Request
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.translate_schema import (AnalysBulkOutSchema, AnalyseBulk, AnalyseInput, LanguagePairOut,
-                                               PromptOut, ProptionSchema, TranslateInput, VLLMAnalysSchema,
-                                               VLLMInputSchema, )
+from app.core.schemas.translate_schema import (
+    AnalysBulkOutSchema,
+    AnalyseBulk,
+    AnalyseInput,
+    LanguagePairOut,
+    PromptOut,
+    ProptionSchema,
+    TranslateInput,
+    VLLMAnalysSchema,
+    VLLMInputSchema,
+)
 from app.core.types import ModelType
-from app.core.utils.ahocorasick import (clean_text_with_aho, get_extractor, get_translations_with_aho, )
+from app.core.utils.ahocorasick import (
+    clean_text_with_aho,
+    get_extractor,
+    get_translations_with_aho,
+)
 from app.core.utils.background_tasks import background_unique, with_async_session
 from app.support import Drink
-from app.support.ollama.repository import (ISOLanguageRepository, PromptRepository, ProptionRepository,
-                                           WriterRuleRepository, )
+from app.support.ollama.repository import (
+    ISOLanguageRepository,
+    PromptRepository,
+    ProptionRepository,
+    WriterRuleRepository,
+)
 
 
 class TranslateService:
