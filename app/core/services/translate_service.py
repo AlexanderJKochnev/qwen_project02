@@ -793,13 +793,14 @@ class TranslateService:
         """
         получение оригинала и перевода для оценки
         """
+        model = Drink
         fields_name: List[str] = [
             f"description{suffix}"
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
         fields: List = [getattr(Drink, field_name) for field_name in fields_name]
 
-        query = select(fields).where(id=id)
+        query = select(*fields).where(model.id == id)
         resp = await session.execute(query)
         # {description: ..., description_ru: ...}
         result: dict = dict(resp.all())
