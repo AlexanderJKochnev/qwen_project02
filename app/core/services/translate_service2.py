@@ -555,11 +555,16 @@ class TranslateService:
         cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
         # 6. определение полей для загрузки (по умолчанию 'description')
         original, translate = await cls.__get_origin_translate__(id, languages, session)
-        # 6. очистка от мусора
+        # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
+        # 8. получение подсказок Dict[str, set]
+        translation_hints: str = cls.get_hints_translator(
+            original, translator_auto
+        )
+        
 
-        logger.critical(f"===={original=}, {translate=}======")
+        logger.critical(f"===={translation_hints=}")
         return None
 
         # 4. сборка
@@ -570,15 +575,7 @@ class TranslateService:
             language=languages,
             proption=proption,
         )
-        # 5. load ahocoracick
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
-        # 6. очистка от мусора
-        result.original = cls.clear_text(result.original, cleaner_auto)
-        result.translate = cls.clear_text(result.translate, cleaner_auto)
-        # 7. получение подсказок Dict[str, set]
-        translation_hints: str = cls.get_hints_translator(
-            result.original, translator_auto
-        )
+
         result.translation_hints = translation_hints
         # 8. обработка user_prompt (замена palceholders на фактические значения
         cls.__analysis_user_prompt_rendering__(result)
