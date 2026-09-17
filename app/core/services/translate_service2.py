@@ -550,11 +550,11 @@ class TranslateService:
         result: RequestParamsSchema = await cls.get_params(data, session)
 
         # 0. получение пары языков
-        validated_language: LanguagePairOut = await cls.__get_languages__(
-            data.language, session
-        )
-        logger.critical("======================")
-        jprint(result)
+        languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
+        # 1. определение полей для загрузки (по умолчанию 'description')
+        origin, translate = await cls.__get_origin_translate__(id, languages, session)
+
+        logger.critical(f"===={origin=}, {translate=}======")
         return None
 
         # 1. определение полей для загрузки (по умолчанию 'description'
