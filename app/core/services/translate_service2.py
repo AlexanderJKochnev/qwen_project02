@@ -24,6 +24,7 @@ from app.core.schemas.translate_schema import (
     AnalyseInput,
     LanguagePair,
     LanguagePairOut,
+    Prompt,
     PromptOut,
     ProptionSchema,
     TranslateInput,
@@ -624,6 +625,20 @@ class TranslateService:
             last_id = rows[-1][0]
             yield chunk
 
+    @staticmethod
+    def get_analyse_bulk(language: LanguagePair):
+        system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
+        user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
+        params = "cold"  # перенести потом в .env
+        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
+        return AnalyseBulk(
+            prompts=[prompt],
+            language=language,
+            params=params,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+        )
+
     @classmethod
     @background_unique_with_async
     async def run_translate_analysis(
@@ -636,6 +651,15 @@ class TranslateService:
     ):
         """
         анализирует одобренные переводы и добавляет подсказки в словарь
+        0. определяем промпты и proption
+        1. создаем структуру 'messages'
+        2. определяем пары полей для перевода
+        в цикле
+        3. получаем данные для перевода
+        4. передаем через семафор в vllm
+        5. получаем пары терминов
+        6. bulk update_or_create to TranslateHelper
         """
-        logger.critical(f"test run_translate_analysis. {language=}")
+        data: AnalyseBulk = cls.get_analyse_bulk(language)
+        logger.critical(f"test run_translate_analysis. {data=}")
         return {"result": True}
