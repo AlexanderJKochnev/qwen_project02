@@ -126,7 +126,6 @@ class TranslateRouter:
         """
         # origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
-        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
 
         validated_data = AnalyseBulk(
             id=id,
@@ -136,6 +135,7 @@ class TranslateRouter:
             user_prompt=UserMessage(content=user_prompt.value),
         )
         logger.warning(validated_data)
+
         result = await self.service.analyse_translate(
             id, validated_data, session, openai_client
         )

@@ -259,8 +259,7 @@ class TranslateInput(BaseModel):
     user_prompt: UserMessage
 
 
-class AnalyseBulk(ListPrompt, BaseModel):
-    # prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
+class AnalyseBulk(BaseModel):
     params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
     system_prompt: SystemMessage
