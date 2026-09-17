@@ -106,16 +106,6 @@ class ListPrompt(BaseModel):
     prompts: List[Prompt]
 
 
-class AnalyseBulk(ListPrompt, BaseModel):
-    # prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
-    params: str = Field(description="параметры перевода/генерации текста")
-    language: LanguagePair
-
-
-class AnalyseInput(AnalyseBulk):
-    id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
-
-
 class Language(BaseModel):
     """ структура одного языка"""
     name: str = Field(description="название языка")
@@ -267,3 +257,14 @@ class TranslateInput(BaseModel):
     drink: Optional[str] = Field('Wine', description="Категория напитка")
     system_prompt: SystemMessage
     user_prompt: UserMessage
+
+
+class AnalyseBulk(ListPrompt, BaseModel):
+    # prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
+    params: str = Field(description="параметры перевода/генерации текста")
+    language: LanguagePair
+    system_prompt: SystemMessage
+    user_prompt: UserMessage
+
+class AnalyseInput(AnalyseBulk):
+    id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
