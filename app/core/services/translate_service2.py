@@ -167,7 +167,9 @@ class TranslateService:
         request_params = proption.model_dump(mode="json")
         request_params["messages"] = [system_prompt, user_prompt]
 
-        result: RequestParamsSchema = RequestParamsSchema(**messages, **proption.model_dump(mode="json"))
+        result: RequestParamsSchema = RequestParamsSchema(
+            **messages, **proption.model_dump(mode="json")
+        )
         logger.warning("=============================")
         jprint(result.model_dump(mode="json"))
         return result
