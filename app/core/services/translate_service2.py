@@ -559,10 +559,7 @@ class TranslateService:
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
         # 8. получение подсказок Dict[str, set]
-        translation_hints: str = cls.get_hints_translator(
-            original, translator_auto
-        )
-        
+        translation_hints: str = cls.get_hints_translator(original, translator_auto)
 
         logger.critical(f"===={translation_hints=}")
         return None
