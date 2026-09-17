@@ -127,7 +127,7 @@ class TranslateRouter:
         # origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
 
-        validated_data = AnalyseBulk(
+        validated_data = AnalyseInput(
             id=id,
             language=language,
             params=params,
