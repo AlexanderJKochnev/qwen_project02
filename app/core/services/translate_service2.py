@@ -79,41 +79,51 @@ class TranslateService:
 
         """
         # 0. загрузка настроек/параметров (mode="json" - преобразует Enum и другие non Json в str)
-        data_dict = data.model_dump(mode="json")
         # структура с данными для перевода
-        result: VLLMInputSchema = await cls.get_params(data, session)
-        logger.critical(f"{result=}")
+        result: RequestParamsSchema = await cls.get_params(data, session)
+        # 1. get language
+        validated_language: LanguagePairOut = await cls.__get_languages__(
+            data.language, session
+        )
+        # 2. get context
+        drink = data.drink
         # 1. load ahocoracick
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(
+            validated_language, session
+        )
         # 2. очистка от мусора
-        result.original = cls.clear_text(result.original, cleaner_auto)
+        data.original = cls.clear_text(data.original, cleaner_auto)
         # 3. получение подсказок Dict[str, set]
         # {'dessert fruit': {'фруктовый десерт'},
         #  'black cherry': {'черешня'},
         #  'peaty': {'фенольный', 'торфяной', 'дымный'}}
         translation_hints: str = cls.get_hints_translator(
-            result.original, translator_auto
+            data.original, translator_auto
         )
-        # 4. обработка первого user_prompt
-        cls.__first_user_prompt_rendering__(result, translation_hints)
-        # 5. построение messages
-        request_params: dict = cls.__get_request_params__(result)
-        # 6. запуск перевода
-        response = await cls.run_translate(request_params, result, openai_client)
+        # 4. заполнение user_prompt
+        cls.__first_user_prompt_rendering__(
+            result, translation_hints, validated_language, drink
+        )
+        # 5. запуск перевода
+        response = await cls.run_translate(result, data, openai_client)
 
         return response
 
     @classmethod
     async def run_translate(
-        cls, request_params: dict, data: VLLMInputSchema, openai_client: AsyncOpenAI
+        cls,
+        request_params: RequestParamsSchema,
+        data: TranslateInput,
+        openai_client: AsyncOpenAI,
     ):
         """
         запуск перевода с таймером
         """
+        request_params_dict = request_params.model_dump(mode="json")
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
-        response = await openai_client.chat.completions.create(**request_params)
+        response = await openai_client.chat.completions.create(**request_params_dict)
 
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
@@ -122,8 +132,8 @@ class TranslateService:
         completion_tokens = response.usage.completion_tokens
 
         return {
-            "system_prompt": data.prompt[0].system_prompt,
-            "user_prompt": data.prompt[0].user_prompt,
+            "system_prompt": request_params.messages[0].content,
+            "user_prompt": request_params.messages[0].content,
             "original": data.original,
             "content": response.choices[0].message.content.strip(),
             "performance": {
@@ -140,13 +150,12 @@ class TranslateService:
     @classmethod
     async def get_params(
         cls, data: TranslateInput, session: AsyncSession
-    ) -> VLLMInputSchema:  # Tuple[List[dict], dict, dict]:
+    ) -> RequestParamsSchema:
         """
         загрузка параметров для настройки
         возвращает VLLMInputSchema
             ДЛЯ ПЕРЕВОДА
         """
-        data_dict = data.model_dump(mode="json")
         # 0. оригинальный текст
         original = data.original  # data_dict.get("original")
         # 1. область знаний
@@ -158,10 +167,6 @@ class TranslateService:
         await cls.__get_user_prompt__(user_prompt, session)
         # 3. params: str
         proption: ProptionSchema = await cls.__get_proptions__(data.params, session)
-        # 4. lang: str
-        validated_language: LanguagePairOut = await cls.__get_languages__(
-            data.language, session
-        )
         # 5. build structure RequestParamsSchema
         messages: dict = {"messages": [system_prompt, user_prompt]}
         request_params = proption.model_dump(mode="json")
@@ -170,19 +175,6 @@ class TranslateService:
         result: RequestParamsSchema = RequestParamsSchema(
             **messages, **proption.model_dump(mode="json")
         )
-        logger.warning("=============================")
-        jprint(result.model_dump(mode="json"))
-        return result
-        result = VLLMInputSchema(
-            original=original,
-            prompt=prompts,
-            language=validated_language,
-            proption=proption,
-            drink=drink,
-        )
-        logger.critical(f"{user_prompt}")
-        jprint(data.model_dump(mode="json"))
-
         return result
 
     @classmethod
@@ -268,7 +260,7 @@ class TranslateService:
 
     @classmethod
     async def get_ahocorasick(
-        cls, data: VLLMInputSchema, session: AsyncSession
+        cls, data: LanguagePairOut, session: AsyncSession
     ) -> Tuple[ahocorasick.Automaton, ahocorasick.Automaton]:
         """
         загрузка словарей aho corasick в память (await get_extractor...
@@ -278,8 +270,8 @@ class TranslateService:
          "cleaner": находит и удаляет мусорные знаки из текста
          "translator_en_ru": помошник переводчика с английского на русский
         """
-        lang_origin = data.language.origin_lang.iso
-        lang_destin = data.language.destin_lang.iso
+        lang_origin = data.origin_lang.iso
+        lang_destin = data.destin_lang.iso
 
         cleaner_auto: ahocorasick.Automaton = await get_extractor(
             "cleaner", session, {"shit": True}
@@ -327,17 +319,23 @@ class TranslateService:
         return hints_str
 
     @classmethod
-    def __first_user_prompt_rendering__(cls, data: VLLMInputSchema, translation_hints):
+    def __first_user_prompt_rendering__(
+        cls,
+        request_params: RequestParamsSchema,
+        translation_hints,
+        language: LanguagePairOut,
+        data: TranslateInput,
+    ):
         """
         подготовка первого user_prompt - замена placeholders на актуальные значения
          1. "{phrase}": текст оригинала
          2. {lang} : язык перевода
          3. {translation_hints}
+         ЗАМЕНА НА МЕСТЕ
         """
-        user_prompt: str = data.prompt[0].user_prompt
-        data.prompt[0].user_prompt = user_prompt.format(
+        request_params.messages[1].content.format(
             phrase=data.original,
-            lang=data.language.destin_lang.name,
+            lang=language.destin_lang.name,
             translation_hints=translation_hints,
             drink=data.drink,
         )
