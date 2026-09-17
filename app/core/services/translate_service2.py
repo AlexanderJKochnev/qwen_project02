@@ -46,6 +46,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
     with_async_session,
 )
+from app.core.utils.common_utils import jprint
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -156,8 +157,9 @@ class TranslateService:
         user_prompt: UserMessage = data.user_prompt
         await cls.__get_user_prompt__(user_prompt, session)
         logger.critical(f"{user_prompt}")
+        jprint(data.model_dump(mode="json"))
 
-        prompts = await cls.__get_prompts__(data.prompts, session)
+        # prompts = await cls.__get_prompts__(data.prompts, session)
         # 3. params: str
         proption = await cls.__get_proptions__(data_dict, session)
         # 4. lang: str
