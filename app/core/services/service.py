@@ -589,12 +589,13 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
         background_tasks = background_tasks or session._background_tasks
         await cls.item_search_content_sync_background(
             # session_factory=DatabaseManager.session_maker,
+            session=session,
             start_model=cls.model,
             start_id=id,
             skip_keys=cls.skip_keys,
             type_action=type_action,
-            app_state=app_state,
-            background_tasks=background_tasks,
+            # app_state=app_state,
+            # background_tasks=background_tasks,
         )
         logger.warning("background_tasks.add_task: status: ok")
         return True

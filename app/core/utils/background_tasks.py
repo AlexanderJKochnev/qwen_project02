@@ -1,30 +1,6 @@
 # app.core.utils.background_tasks.py
 """
-вызов функции с декораторами
-
-    @classmethod
-    @background_unique
-    @with_async_session
-    async def item_search_content_sync_background(
-        cls,
-        request: Request,
-        *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
-        session,  # Сюда декоратор запишет готовую сессию
-        start_model,
-        start_id: int,
-        path_str: str,
-        skip_keys: set,
-    ):
-
-    await YourClass.item_search_content_sync_background(
-        request=request,  # Можно позиционно, но лучше по имени
-        background_tasks=background_tasks,  # Перехватит @background_unique
-        session_factory=db_helper.async_session_factory,  # Перехватит @with_async_session и добавит session
-        start_model="SomeModel",
-        start_id=123,
-        path_str="/path",
-        skip_keys=set(),
-    )
+декораторы
 """
 
 import asyncio
@@ -32,7 +8,7 @@ from functools import wraps
 from typing import Callable
 from loguru import logger
 
-from app.core.config.database.db_async import DatabaseManager
+from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
@@ -93,6 +69,7 @@ def with_async_session(func: Callable) -> Callable:
     async def wrapper(*args, **kwargs):
         # Извлекаем фабрику сессий из аргументов
         # session_factory = kwargs.pop("session_factory", None)
+        # берем фабрику из-вне
         session_factory = DatabaseManager.session_maker
         if not session_factory:
             raise ValueError(
@@ -112,4 +89,61 @@ def with_async_session(func: Callable) -> Callable:
                 logger.error(f"Ошибка в транзакции {func.__name__}: {e}")
                 raise
 
+    return wrapper
+
+
+def background_unique_with_async(func: Callable) -> Callable:
+    """
+    любую функцию у которой есть в аргументах session: TrackedAsyncSession
+    запускает в background_tasks.
+    условия:
+    1. в аргументах должен быть session: TrackedAsyncSession
+    2. все аргументы должны передаваться как kwargs:
+       session=session, id=id, ...
+    actions:
+    1. получает из session app.state и background_tasks
+    2. регистрирует задачу в background_tasks
+    3. проверяет что бы была уникальной
+    4. запускает фабрику сессий.
+    5. подменяет переданную в аргументах сессию на локальную из фабрики
+    6. добавляет в аргумента app_state
+    """
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        # Извлекаем сессию из аргументов
+        session: TrackedAsyncSession = kwargs.pop("session", None)
+        if not session:
+            raise ValueError("session обязателен для декоратора @background_unique_with_async")
+        # берем фабрику из-вне
+        session_factory = DatabaseManager.session_maker
+        # получаем background_tasks & app.state
+        background_tasks = session._background_tasks
+        app_state = session._app_state
+
+        lock = _locks.setdefault(func.__name__, asyncio.Lock())
+        logger.warning(func.__name__)
+
+        async def task_with_lock():
+            async with lock:
+                logger.info(f"Запуск {func.__name__}")
+                # Открываем сессию непосредственно перед выполнением функции
+                async with session_factory() as session:
+                    try:
+                        # Передаем сессию внутрь функции вместо фабрики
+                        kwargs["session"] = session
+                        # kwargs["background_tasks"] = background_tasks
+                        kwargs["app_state"] = app_state
+                        result = await func(*args, **kwargs)
+                        await session.commit()
+                        return result
+                    except Exception as e:
+                        await session.rollback()
+                        logger.error(f"Ошибка в транзакции {func.__name__}: {e}")
+                        raise
+                logger.info(f"Завершен {func.__name__}")
+
+        background_tasks.add_task(task_with_lock)
+        logger.success(f"{func.__name__} добавлен в очередь")
+        return {"status": "queued", "task": func.__name__}
     return wrapper

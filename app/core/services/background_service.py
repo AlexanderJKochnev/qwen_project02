@@ -16,7 +16,11 @@ from app.core.repositories.clickhouse_repository import (
 from app.core.repositories.search_repository import SearchCHRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
-from app.core.utils.background_tasks import background_unique, with_async_session
+from app.core.utils.background_tasks import (
+    background_unique,
+    background_unique_with_async,
+    with_async_session,
+)
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.core.utils.reindexation import extract_text_optimized
 from app.dependencies import get_clickhouse_repository_factory
@@ -46,8 +50,7 @@ class BackgroundService:
     repository: Repository
 
     @classmethod
-    @background_unique
-    @with_async_session
+    @background_unique_with_async
     async def item_search_content_sync_background(
         cls,
         *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
@@ -56,7 +59,7 @@ class BackgroundService:
         start_id: int | List[int],
         skip_keys: set,
         type_action: int,  # 1: update, 2: create, ...
-        app_state: State,
+        app_state: State = None,
     ):
         """
         Точка входа для фоновой синхронизации поля search_content модели Item
@@ -125,7 +128,6 @@ class BackgroundService:
         pairs: List[Tuple[int, int]] = await get_pair(
             session, start_model, start_id, path_str, item_model
         )
-        logger.warning(f"{pairs=}")
         if not pairs:
             logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
             return
