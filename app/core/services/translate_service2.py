@@ -101,7 +101,7 @@ class TranslateService:
             data.original, translator_auto
         )
         # 4. заполнение user_prompt
-        result.messages[1].content = cls.__first_user_prompt_rendering__(
+        cls.__first_user_prompt_rendering__(
             result, translation_hints, validated_language, data
         )
         # 5. запуск перевода
@@ -333,7 +333,7 @@ class TranslateService:
          1. "{phrase}": текст оригинала
          2. {lang} : язык перевода
          3. {translation_hints}
-         ЗАМЕНА НА МЕСТЕ
+         ЗАМЕНА НА МЕСТЕ    нельзя - формат создает новую строку
         """
         txt = request_params.messages[1].content
         request_params.messages[1].content = txt.format(
@@ -343,7 +343,6 @@ class TranslateService:
             drink=data.drink,
         )
         logger.warning(f"{txt=}")
-        return txt
 
     @classmethod
     def __analysis_user_prompt_rendering__(cls, data: VLLMAnalysSchema):
