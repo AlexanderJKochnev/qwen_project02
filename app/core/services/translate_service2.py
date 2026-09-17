@@ -80,7 +80,7 @@ class TranslateService:
         data_dict = data.model_dump(mode="json")
         # структура с данными для перевода
         result: VLLMInputSchema = await cls.get_params(data, session)
-        logger.critical(f'{result=}')
+        logger.critical(f"{result=}")
         # 1. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
         # 2. очистка от мусора

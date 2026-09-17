@@ -100,7 +100,6 @@ class TranslateRouter:
             drink=category,
         )
         logger.warning(f"{validated_data=}")
-        return {"result": True}
         translate_service = TranslateService
         result = await translate_service.single_translate(
             validated_data, session, openai_client, request, background_tasks
