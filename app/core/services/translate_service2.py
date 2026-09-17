@@ -632,9 +632,10 @@ class TranslateService:
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
         language: LanguagePair,
+        app_state: State = None,
     ):
         """
         анализирует одобренные переводы и добавляет подсказки в словарь
         """
-        logger.critical("test run_translate_analysis")
+        logger.critical(f"test run_translate_analysis. {language=}")
         return {"result": True}

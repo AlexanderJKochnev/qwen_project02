@@ -31,8 +31,13 @@ from app.service_registry import get_repo, get_search_dependencies
     ПРИМЕНЯЙ К ЛЮБОМУ МЕТОДУ @background_unique_with_async
     И ЗАПУСКАЙ ЕГО В background
     условия
-    в аргументах должно быть session
-    все аргументы пеердаются как kwargs
+    в аргументах должно быть
+    *,
+    ... любые аргументы
+    session: TrackedAsyncSession,
+    app_state: State = None
+    
+    все аргументы передаются как kwargs
 """
 
 
