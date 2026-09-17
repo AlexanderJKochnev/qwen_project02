@@ -553,7 +553,7 @@ class TranslateService:
         validated_language: LanguagePairOut = await cls.__get_languages__(
             data.language, session
         )
-        logger.critical('======================')
+        logger.critical("======================")
         jprint(result)
         return None
 
