@@ -343,6 +343,7 @@ class TranslateService:
             translation_hints=translation_hints,
             drink=data.drink,
         )
+        logger.warning(f"{txt=}")
         return txt
 
     @classmethod
