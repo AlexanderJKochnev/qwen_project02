@@ -144,7 +144,7 @@ class TranslateService:
                     completion_tokens / max(gpu_duration_sec, 0.001), 1
                 ),
             },
-            "params": data.proption,
+            "params": data.params,
         }
 
     @classmethod
