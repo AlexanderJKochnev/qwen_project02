@@ -22,6 +22,7 @@ from app.core.schemas.translate_schema import (
     AnalysBulkOutSchema,
     AnalyseBulk,
     AnalyseInput,
+    LanguagePair,
     LanguagePairOut,
     PromptOut,
     ProptionSchema,
@@ -35,7 +36,11 @@ from app.core.utils.ahocorasick import (
     get_extractor,
     get_translations_with_aho,
 )
-from app.core.utils.background_tasks import background_unique, with_async_session
+from app.core.utils.background_tasks import (
+    background_unique,
+    background_unique_with_async,
+    with_async_session,
+)
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -618,3 +623,18 @@ class TranslateService:
 
             last_id = rows[-1][0]
             yield chunk
+
+    @classmethod
+    @background_unique_with_async
+    async def run_translate_analysis(
+        cls,
+        *,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        language: LanguagePair,
+    ):
+        """
+        анализирует одобренные переводы и добавляет подсказки в словарь
+        """
+        logger.critical("test run_translate_analysis")
+        return {"result": True}

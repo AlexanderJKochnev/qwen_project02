@@ -47,6 +47,12 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/analyse/bulk",
+            self.run_translate_analyses,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
 
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
@@ -133,28 +139,25 @@ class TranslateRouter:
         )
         return result
 
-    async def run_translate_analyses_background(
+    async def run_translate_analyses(
         self,
-        request: Request,
-        background_tasks: BackgroundTasks,
-        # id: int = Form(
-        #     ..., description="id записи в Drink, перевод которой будет анализироваться"
-        # ),
-        # system_prompt: Prompts = Form(..., description="системный промпт"),
-        # user_prompt: Writers = Form(..., description="пользовательский prompt"),
-        # params: Preset = Form(..., description="настройки"),
         origin_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
-        sesson: AsyncSession = Depends(get_db),
+        session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
-    ):
+    ) -> dict:
         """
-        имя поля модели (name, description, ...)
         пара языков
         сравнивает переводы и выбирает пары для translatehelper
         запускает задачу в background
         prompts фиксированные !!!
         """
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        result = await self.service.run_translate_analysis(
+            session=session, openai_client=openai_client, language=language
+        )
+        return result
+
         system_prompt = Prompts[settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT]
         user_prompt = Writers[settings.TRANSLATE_ANALYSER_USER_PROMPT]
         params = Preset["cold"]  # перенести потом в .env

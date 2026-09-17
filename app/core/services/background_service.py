@@ -27,14 +27,19 @@ from app.dependencies import get_clickhouse_repository_factory
 from app.service_registry import get_repo, get_search_dependencies
 
 """
-    сервис миксин для запуска фоновых задач
-    в качестве примера см.:
-    async def item_search_content_sync_background - задача по обновлению инвертированного индекса для items
+    ДЛЯ ПРИМЕРА - НАСЛЕДОВАТЬ ЕГО НЕ ОБЯЗАТЕЛЬНО
+    ПРИМЕНЯЙ К ЛЮБОМУ МЕТОДУ @background_unique_with_async
+    И ЗАПУСКАЙ ЕГО В background
+    условия
+    в аргументах должно быть session
+    все аргументы пеердаются как kwargs
 """
 
 
 class BackgroundService:
     """
+    НИЖЕ ПРОСТО ПРИМЕРЫ - НА САМОМ ДЕЛЕ ИСПОЛЬЗУЯ ДЕКОРАТОР
+    @background_unique_with_async
     run_sync_background:            запуск фоновой синхронизации
         _get_item_drink_pairs:      Получаем ID пар ITEM_ID, DRINK_ID для обработки (индекс hash)
         _process_pairs:             Обработка пар ITEM_ID, DRINK_ID
