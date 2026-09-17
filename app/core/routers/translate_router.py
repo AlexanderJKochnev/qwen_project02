@@ -88,11 +88,11 @@ class TranslateRouter:
         """
         origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
-        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
+        # prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
 
         validated_data = TranslateInput(
             original=original,
-            prompts=[prompt],
+            # prompts=[prompt],
             language=language,
             params=params,
             system_prompt=SystemMessage(content=system_prompt.value),

@@ -29,7 +29,9 @@ from app.core.schemas.translate_schema import (
     PromptOut,
     ProptionSchema,
     RequestParamsSchema,
+    SystemMessage,
     TranslateInput,
+    UserMessage,
     VLLMAnalysSchema,
     VLLMInputSchema,
 )
@@ -141,11 +143,19 @@ class TranslateService:
         возвращает VLLMInputSchema
             ДЛЯ ПЕРЕВОДА
         """
+        data_dict = data.model_dump(mode="json")
         # 0. оригинальный текст
         original = data.original  # data_dict.get("original")
         # 1. область знаний
         drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
+        system_prompt: str = data.system_prompt
+        await cls.__get_system_prompt__(system_prompt)
+        logger.critical(f"{system_prompt=}")
+        user_prompt: str = data.user_prompt.content
+        logger.critical(f'{user_prompt}')
+
+        
         prompts = await cls.__get_prompts__(data.prompts, session)
         # 3. params: str
         proption = await cls.__get_proptions__(data_dict, session)
@@ -168,6 +178,22 @@ class TranslateService:
         pass
 
     @classmethod
+    async def __get_system_prompt__(cls, data: SystemMessage, session: AsyncSession):
+        """get system prompt by name"""
+        role: str = data.content
+        repository = PromptRepository
+        result = await repository.get_role(role, session)
+        data.content = result
+
+    @classmethod
+    async def __get_user_prompt__(cls, data: UserMessage, session: AsyncSession):
+        """get user prompt by name"""
+        role: str = data.content
+        repository = WriterRuleRepository
+        result = await repository.get_user_prompt(role, session)
+        data.content = result
+
+    @classmethod
     async def __get_prompts__(
         cls, data: ListPrompt, session: AsyncSession
     ) -> List[PromptOut]:
@@ -186,7 +212,7 @@ class TranslateService:
         user_prompt_repository = WriterRuleRepository
         system_dict: dict = await sys_prompt_repository.get_roles(sys_prompts, session)
         # row.role: (row.id, row.system_prompt, row.role)
-        user_dict: dict = await user_prompt_repository.get_user_prompt(
+        user_dict: dict = await user_prompt_repository.get_user_prompts(
             use_prompts, session
         )
         # row.name: (row.prompt,)
@@ -520,9 +546,9 @@ class TranslateService:
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
         # 1. список уникальных system_prompts и user_prompts
-        prompts = await cls.__get_prompts__(data_dict, session)
+        # prompts = await cls.__get_prompts__(data_dict, session)
         # 2. params: str
-        proption = await cls.__get_proptions__(data_dict, session)
+        # proption = await cls.__get_proptions__(data_dict, session)
 
     @classmethod
     async def analyse_translate(

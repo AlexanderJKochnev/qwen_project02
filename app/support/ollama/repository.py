@@ -124,6 +124,12 @@ class PromptRepository(Repository):
         }
         return prompts
 
+    @classmethod
+    async def get_role(cls, data: str, session: AsyncSession) -> Union[str, None]:
+        query = select(cls.model.system_prompt).where(cls.model.role == data)
+        resp = await session.execute(query)
+        return resp.scalar_one_or_none()
+
 
 class ProptionRepository(Repository):
     model = Proption
@@ -184,7 +190,7 @@ class WriterRuleRepository(Repository):
     model = WriterRule
 
     @classmethod
-    async def get_user_prompt(
+    async def get_user_prompts(
         cls, data: Union[Set[str], str], session: AsyncSession
     ) -> dict:
         """
@@ -208,3 +214,11 @@ class WriterRuleRepository(Repository):
             for row in resp.all()
         }
         return result
+
+    @classmethod
+    async def ger_user_prompt(
+        cls, data: str, session: AsyncSession
+    ) -> Union[str, None]:
+        query = select(cls.model.prompt).where(cls.model.name == data)
+        resp = await session.execute(query)
+        return resp.scalar_one_or_none()
