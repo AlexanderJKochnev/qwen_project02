@@ -134,8 +134,6 @@ class TranslateRouter:
             system_prompt=SystemMessage(content=system_prompt.value),
             user_prompt=UserMessage(content=user_prompt.value),
         )
-        logger.warning(validated_data)
-
         result = await self.service.analyse_translate(
             id, validated_data, session, openai_client
         )

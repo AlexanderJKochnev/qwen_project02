@@ -4,7 +4,7 @@ service layer for translation service
 """
 
 import time
-from typing import AsyncIterator, List, Tuple
+from typing import AsyncIterator, List, Tuple, Union
 
 import ahocorasick
 from fastapi import BackgroundTasks
@@ -152,7 +152,7 @@ class TranslateService:
 
     @classmethod
     async def get_params(
-        cls, data: TranslateInput, session: AsyncSession
+        cls, data: Union[TranslateInput, AnalyseInput], session: AsyncSession
     ) -> RequestParamsSchema:
         """
         загрузка параметров для настройки
@@ -160,9 +160,9 @@ class TranslateService:
             ДЛЯ ПЕРЕВОДА
         """
         # 0. оригинальный текст
-        original = data.original  # data_dict.get("original")
+        # original = data.original  # data_dict.get("original")
         # 1. область знаний
-        drink = data.drink  # data_dict.get("drink")
+        # drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
         await cls.__get_system_prompt__(system_prompt, session)
@@ -179,13 +179,6 @@ class TranslateService:
             **messages, **proption.model_dump(mode="json")
         )
         return result
-
-    @classmethod
-    async def get_message(cls):
-        """
-        получает данные и возвращает messages
-        """
-        pass
 
     @classmethod
     async def __get_system_prompt__(cls, data: SystemMessage, session: AsyncSession):
@@ -554,17 +547,17 @@ class TranslateService:
         5. запрос
         """
         id = data.id
-        data_dict = data.model_dump(mode="json")
+        result: RequestParamsSchema = cls.get_params(data, session)
 
         # 0. получение пары языков
-        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
-        # 1. список уникальных system_prompts и user_prompts
+        validated_language: LanguagePairOut = await cls.__get_languages__(
+            data.language, session
+        )
+        logger.critical('======================')
+        jprint(result)
+        return None
 
-        prompts = await cls.__get_prompts__(data_dict, session)
-        # 2. params: str
-        proption = await cls.__get_proptions__(data_dict, session)
-
-        # 3. определение полей для загрузки (по умолчанию 'description'
+        # 1. определение полей для загрузки (по умолчанию 'description'
         origin, translate = await cls.__get_origin_translate__(id, languages, session)
 
         # 4. сборка
