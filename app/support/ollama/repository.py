@@ -216,7 +216,7 @@ class WriterRuleRepository(Repository):
         return result
 
     @classmethod
-    async def ger_user_prompt(
+    async def get_user_prompt(
         cls, data: str, session: AsyncSession
     ) -> Union[str, None]:
         query = select(cls.model.prompt).where(cls.model.name == data)
