@@ -101,8 +101,9 @@ class TranslateService:
             data.original, translator_auto
         )
         # 4. заполнение user_prompt
-        cls.__first_user_prompt_rendering__(
-            result, translation_hints, validated_language, data
+        txt = result.messages[1].content
+        result.messages[1].content = cls.__first_user_prompt_rendering__(
+            txt, translation_hints, validated_language, data
         )
         # 5. запуск перевода
         response = await cls.run_translate(result, data, openai_client)
@@ -323,7 +324,7 @@ class TranslateService:
     @classmethod
     def __first_user_prompt_rendering__(
         cls,
-        request_params: RequestParamsSchema,
+        txt: str,
         translation_hints,
         language: LanguagePairOut,
         data: TranslateInput,
@@ -333,16 +334,13 @@ class TranslateService:
          1. "{phrase}": текст оригинала
          2. {lang} : язык перевода
          3. {translation_hints}
-         ЗАМЕНА НА МЕСТЕ    нельзя - формат создает новую строку
         """
-        txt = request_params.messages[1].content
-        request_params.messages[1].content = txt.format(
+        return txt.format(
             phrase=data.original,
             lang=language.destin_lang.name,
             translation_hints=translation_hints,
             drink=data.drink,
         )
-        logger.warning(f"{txt=}")
 
     @classmethod
     def __analysis_user_prompt_rendering__(cls, data: VLLMAnalysSchema):
