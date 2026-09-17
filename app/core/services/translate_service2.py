@@ -537,7 +537,7 @@ class TranslateService:
         data: AnalyseInput,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
-    ):
+    ) -> dict:
         """
         ЭТО ПРОСТО ТЕСТИРОВАНИЕ !!!
         запуск простой одиночой задачи на анализ качественного перевода
@@ -570,9 +570,9 @@ class TranslateService:
             user_prompt, translation_hints, languages, data
         )
 
-        response = await cls.run_analyse(result, data, openai_client)
+        response: dict = await cls.run_analyse(result, data, openai_client)
         logger.critical(f"===={translation_hints=}")
-        return None
+        return response
 
         # 4. сборка
         result = VLLMAnalysSchema(
