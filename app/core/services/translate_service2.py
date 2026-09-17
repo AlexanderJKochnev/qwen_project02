@@ -163,12 +163,12 @@ class TranslateService:
             data.language, session
         )
         # 5. build structure RequestParamsSchema
-        messages: dict = {'messages': [system_prompt, user_prompt]}
+        messages: dict = {"messages": [system_prompt, user_prompt]}
         request_params = proption.model_dump(mode="json")
         request_params["messages"] = [system_prompt, user_prompt]
 
-        result: RequestParamsSchema = RequestParamsSchema(**messages, **proption)
-        logger.warning('=============================')
+        result: RequestParamsSchema = RequestParamsSchema(**messages, **proption.model_dump(mode="json"))
+        logger.warning("=============================")
         jprint(result.model_dump(mode="json"))
         return result
         result = VLLMInputSchema(
