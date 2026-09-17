@@ -311,7 +311,7 @@ class TranslateService:
             phrase=data.original,
             translate=data.translate,
             lang_origin=language.origin_lang.name,
-            translation_hints=data.translation_hints,
+            translation_hints=translation_hints,
             lang_dest=language.destin_lang.name,
         )
 
