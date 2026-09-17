@@ -151,10 +151,10 @@ class TranslateService:
         drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
-        await cls.__get_system_prompt__(system_prompt)
+        await cls.__get_system_prompt__(system_prompt, session)
         logger.critical(f"{system_prompt=}")
         user_prompt: UserMessage = data.user_prompt
-        await cls.__get_user_prompt__(user_prompt)
+        await cls.__get_user_prompt__(user_prompt, session)
         logger.critical(f"{user_prompt}")
 
         prompts = await cls.__get_prompts__(data.prompts, session)
