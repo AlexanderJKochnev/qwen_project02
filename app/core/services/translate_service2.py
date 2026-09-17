@@ -531,7 +531,7 @@ class TranslateService:
     async def analyse_translate(
         cls,
         id: int,
-        data: AnalyseBulk,
+        data: AnalyseInput,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
     ):
@@ -547,7 +547,7 @@ class TranslateService:
         5. запрос
         """
         id = data.id
-        result: RequestParamsSchema = cls.get_params(data, session)
+        result: RequestParamsSchema = await cls.get_params(data, session)
 
         # 0. получение пары языков
         validated_language: LanguagePairOut = await cls.__get_languages__(
