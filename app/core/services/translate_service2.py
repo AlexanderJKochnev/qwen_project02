@@ -551,14 +551,16 @@ class TranslateService:
 
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
-        # 1. определение полей для загрузки (по умолчанию 'description')
-        origin, translate = await cls.__get_origin_translate__(id, languages, session)
+        # 5. load ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
+        # 6. определение полей для загрузки (по умолчанию 'description')
+        original, translate = await cls.__get_origin_translate__(id, languages, session)
+        # 6. очистка от мусора
+        original = cls.clear_text(original, cleaner_auto)
+        translate = cls.clear_text(translate, cleaner_auto)
 
-        logger.critical(f"===={origin=}, {translate=}======")
+        logger.critical(f"===={original=}, {translate=}======")
         return None
-
-        # 1. определение полей для загрузки (по умолчанию 'description'
-        origin, translate = await cls.__get_origin_translate__(id, languages, session)
 
         # 4. сборка
         result = VLLMAnalysSchema(
