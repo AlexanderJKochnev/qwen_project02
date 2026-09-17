@@ -203,7 +203,7 @@ class VLLMInputSchema(BaseModel):
     
     """
     original: str = Field(description="Текст для перевода")
-    prompt: List[PromptOut] = Field(description="список пар промптов system + user")
+    # prompt: List[PromptOut] = Field(description="список пар промптов system + user")
     language: LanguagePairOut = Field(description="список пар языков")
     proption: ProptionSchema = Field(description="настройки LLM")
     drink: Optional[str] = Field('Wine', description="Категория напитка")
@@ -256,7 +256,8 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
     """
     готовая схема для загрузки в vLLM
     """
-    model: str = Field("/model")
+    # model: str = Field("/model")
+    model: Literal["/model"] = "/model"
 
 
 class TranslateInput(BaseModel):

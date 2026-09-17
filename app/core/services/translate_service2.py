@@ -25,6 +25,7 @@ from app.core.schemas.translate_schema import (
     LanguagePair,
     LanguagePairOut,
     ListPrompt,
+    MessagesSchema,
     Prompt,
     PromptOut,
     ProptionSchema,
@@ -153,17 +154,23 @@ class TranslateService:
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
         await cls.__get_system_prompt__(system_prompt, session)
-        logger.critical(f"{system_prompt=}")
         user_prompt: UserMessage = data.user_prompt
         await cls.__get_user_prompt__(user_prompt, session)
-        logger.critical(f"{user_prompt}")
-        jprint(data.model_dump(mode="json"))
-
-        # prompts = await cls.__get_prompts__(data.prompts, session)
         # 3. params: str
-        proption = await cls.__get_proptions__(data_dict, session)
+        proption: ProptionSchema = await cls.__get_proptions__(data.params, session)
         # 4. lang: str
-        validated_language = await cls.__get_languages__(data_dict, session)
+        validated_language: LanguagePairOut = await cls.__get_languages__(
+            data.language, session
+        )
+        # 5. build structure RequestParamsSchema
+        messages: dict = {'messages': [system_prompt, user_prompt]}
+        request_params = proption.model_dump(mode="json")
+        request_params["messages"] = [system_prompt, user_prompt]
+
+        result: RequestParamsSchema = RequestParamsSchema(**messages, **proption)
+        logger.warning('=============================')
+        jprint(result.model_dump(mode="json"))
+        return result
         result = VLLMInputSchema(
             original=original,
             prompt=prompts,
@@ -171,6 +178,9 @@ class TranslateService:
             proption=proption,
             drink=drink,
         )
+        logger.critical(f"{user_prompt}")
+        jprint(data.model_dump(mode="json"))
+
         return result
 
     @classmethod
@@ -197,47 +207,16 @@ class TranslateService:
         data.content = result
 
     @classmethod
-    async def __get_prompts__(
-        cls, data: ListPrompt, session: AsyncSession
-    ) -> List[PromptOut]:
-        """
-        получение промптов
-        """
-        # original = data_dict.get("original")
-        prompts = data.prompts  # data_dict.get("prompts")
-
-        sys_prompts = set()
-        use_prompts = set()
-        for item in prompts:
-            sys_prompts.add(item.get("system_prompt"))
-            use_prompts.add(item.get("user_prompt"))
-        sys_prompt_repository = PromptRepository
-        user_prompt_repository = WriterRuleRepository
-        system_dict: dict = await sys_prompt_repository.get_roles(sys_prompts, session)
-        # row.role: (row.id, row.system_prompt, row.role)
-        user_dict: dict = await user_prompt_repository.get_user_prompts(
-            use_prompts, session
-        )
-        # row.name: (row.prompt,)
-
-        return [
-            PromptOut(
-                system_prompt=system_dict.get(item.get("system_prompt"))[0],
-                user_prompt=user_dict.get(item.get("user_prompt"))[0],
-            )
-            for item in prompts
-        ]
-
-    @classmethod
     async def __get_proptions__(
-        cls, data_dict: dict, session: AsyncSession
+        cls, proption_name: str, session: AsyncSession
     ) -> ProptionSchema:
         """
         получение proption
         """
-        params = data_dict.get("params")
         params_repository = ProptionRepository
-        proption_dict: dict = await params_repository.get_proption(params, session)
+        proption_dict: dict = await params_repository.get_proption(
+            proption_name, session
+        )
         # валидируем
         return ProptionSchema.model_validate(proption_dict)
 
@@ -578,6 +557,7 @@ class TranslateService:
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
         # 1. список уникальных system_prompts и user_prompts
+
         prompts = await cls.__get_prompts__(data_dict, session)
         # 2. params: str
         proption = await cls.__get_proptions__(data_dict, session)
