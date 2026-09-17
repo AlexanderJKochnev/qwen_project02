@@ -335,9 +335,8 @@ class TranslateService:
          3. {translation_hints}
          ЗАМЕНА НА МЕСТЕ
         """
-        logger.critical(f"===={request_params.messages[1].content=}")
         txt = request_params.messages[1].content
-        txt.format(
+        request_params.messages[1].content = txt.format(
             phrase=data.original,
             lang=language.destin_lang.name,
             translation_hints=translation_hints,
