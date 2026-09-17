@@ -136,14 +136,13 @@ def background_unique_with_async(func: Callable) -> Callable:
                         kwargs["session"] = session
                         # kwargs["background_tasks"] = background_tasks
                         kwargs["app_state"] = app_state
-                        result = await func(*args, **kwargs)
+                        await func(*args, **kwargs)
                         await session.commit()
-                        return result
+                        logger.info(f"Завершен {func.__name__}")
                     except Exception as e:
                         await session.rollback()
                         logger.error(f"Ошибка в транзакции {func.__name__}: {e}")
                         raise
-                logger.info(f"Завершен {func.__name__}")
 
         background_tasks.add_task(task_with_lock)
         logger.success(f"{func.__name__} добавлен в очередь")
