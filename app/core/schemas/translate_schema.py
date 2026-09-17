@@ -264,6 +264,8 @@ class AnalyseBulk(BaseModel):
     language: LanguagePair
     system_prompt: SystemMessage
     user_prompt: UserMessage
+    original: Optional[str] = None
+    translate: Optional[str] = None
 
 class AnalyseInput(AnalyseBulk):
     id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")

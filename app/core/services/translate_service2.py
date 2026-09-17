@@ -111,46 +111,6 @@ class TranslateService:
         return response
 
     @classmethod
-    async def run_translate(
-        cls,
-        request_params: RequestParamsSchema,
-        data: TranslateInput,
-        openai_client: AsyncOpenAI,
-    ):
-        """
-        запуск перевода с таймером
-        """
-        request_params_dict = request_params.model_dump(mode="json")
-        logger.critical("-------------------------")
-        jprint(request_params_dict)
-        start_ms = time.time() * 1000
-        gpu_start = time.time() * 1000
-        # Вызываем chat.completions вместо completions
-        response = await openai_client.chat.completions.create(**request_params_dict)
-
-        gpu_end_ms = time.time() * 1000
-        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
-        total_duration_sec = (gpu_end_ms - start_ms) / 1000
-
-        completion_tokens = response.usage.completion_tokens
-
-        return {
-            "system_prompt": request_params.messages[0].content,
-            "user_prompt": request_params.messages[1].content,
-            "original": data.original,
-            "content": response.choices[0].message.content.strip(),
-            "performance": {
-                "total_sec": total_duration_sec,
-                "gpu_s": gpu_duration_sec,
-                "tokens": completion_tokens,
-                "speed_tok_per_sec": round(
-                    completion_tokens / max(gpu_duration_sec, 0.001), 1
-                ),
-            },
-            "params": data.params,
-        }
-
-    @classmethod
     async def get_params(
         cls, data: Union[TranslateInput, AnalyseInput], session: AsyncSession
     ) -> RequestParamsSchema:
@@ -336,7 +296,9 @@ class TranslateService:
         )
 
     @classmethod
-    def __analysis_user_prompt_rendering__(cls, data: VLLMAnalysSchema):
+    def __analysis_user_prompt_rendering__(
+        cls, txt: str, translation_hints, language: LanguagePairOut, data: AnalyseInput
+    ):
         """
         замена placeholders на актуальные значения
          1. "{phrase}": текст оригинала
@@ -345,8 +307,7 @@ class TranslateService:
          4. {translate}: текст перевода
          5. {lang_dest}: язык перевода
         """
-        user_prompt: str = data.prompt[0].user_prompt
-        data.prompt[0].user_prompt = user_prompt.format(
+        return txt.format(
             phrase=data.original,
             translate=data.translate,
             lang_origin=data.language.origin_lang.name,
@@ -395,16 +356,20 @@ class TranslateService:
         return response
 
     @classmethod
-    async def run_analyse(
-        cls, request_params: dict, data: VLLMAnalysSchema, openai_client: AsyncOpenAI
+    async def run_translate(
+        cls,
+        request_params: RequestParamsSchema,
+        data: TranslateInput,
+        openai_client: AsyncOpenAI,
     ):
         """
-        запуск оценки перевода с таймером
+        запуск перевода с таймером
         """
+        request_params_dict = request_params.model_dump(mode="json")
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
-        response = await openai_client.chat.completions.create(**request_params)
+        response = await openai_client.chat.completions.create(**request_params_dict)
 
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
@@ -413,8 +378,46 @@ class TranslateService:
         completion_tokens = response.usage.completion_tokens
 
         return {
-            "system_prompt": data.prompt[0].system_prompt,
-            "user_prompt": data.prompt[0].user_prompt,
+            "system_prompt": request_params.messages[0].content,
+            "user_prompt": request_params.messages[1].content,
+            "original": data.original,
+            "content": response.choices[0].message.content.strip(),
+            "performance": {
+                "total_sec": total_duration_sec,
+                "gpu_s": gpu_duration_sec,
+                "tokens": completion_tokens,
+                "speed_tok_per_sec": round(
+                    completion_tokens / max(gpu_duration_sec, 0.001), 1
+                ),
+            },
+            "params": data.params,
+        }
+
+    @classmethod
+    async def run_analyse(
+        cls,
+        request_params: RequestParamsSchema,
+        data: AnalyseInput,
+        openai_client: AsyncOpenAI,
+    ):
+        """
+        запуск оценки перевода с таймером
+        """
+        request_params_dict = request_params.model_dump(mode="json")
+        start_ms = time.time() * 1000
+        gpu_start = time.time() * 1000
+        # Вызываем chat.completions вместо completions
+        response = await openai_client.chat.completions.create(**request_params_dict)
+
+        gpu_end_ms = time.time() * 1000
+        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
+        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+
+        completion_tokens = response.usage.completion_tokens
+
+        return {
+            "system_prompt": request_params.messages[0].content,
+            "user_prompt": request_params.messages[1].content,
             "original": data.original,
             "tranlsate": data.translate,
             "content": response.choices[0].message.content.strip(),
@@ -426,7 +429,7 @@ class TranslateService:
                     completion_tokens / max(gpu_duration_sec, 0.001), 1
                 ),
             },
-            "params": data.proption,
+            "params": data.params,
         }
 
     @classmethod
@@ -558,9 +561,16 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
+        data.original = original
+        data.translate = translate
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
+        user_prompt: str = result.messages[1].content
+        result.messages[1].content = cls.__analysis_user_prompt_rendering__(
+            user_prompt, translation_hints, languages, data
+        )
 
+        response = await cls.run_analyse(result, data, openai_client)
         logger.critical(f"===={translation_hints=}")
         return None
 
@@ -573,8 +583,6 @@ class TranslateService:
             proption=proption,
         )
 
-        result.translation_hints = translation_hints
-        # 8. обработка user_prompt (замена palceholders на фактические значения
         cls.__analysis_user_prompt_rendering__(result)
         # 5. построение messages
         request_params: dict = cls.__get_request_params__(result)
