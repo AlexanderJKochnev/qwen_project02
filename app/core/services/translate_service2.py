@@ -153,9 +153,8 @@ class TranslateService:
         await cls.__get_system_prompt__(system_prompt)
         logger.critical(f"{system_prompt=}")
         user_prompt: str = data.user_prompt.content
-        logger.critical(f'{user_prompt}')
+        logger.critical(f"{user_prompt}")
 
-        
         prompts = await cls.__get_prompts__(data.prompts, session)
         # 3. params: str
         proption = await cls.__get_proptions__(data_dict, session)

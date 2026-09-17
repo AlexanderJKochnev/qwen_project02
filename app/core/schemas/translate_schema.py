@@ -259,7 +259,7 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
     model: str = Field("/model")
 
 
-class TranslateInput(ListPrompt, BaseModel):
+class TranslateInput(BaseModel):
     original: str = Field(description="Текст для перевода")
     params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
