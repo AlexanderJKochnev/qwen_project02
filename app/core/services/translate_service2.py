@@ -102,7 +102,7 @@ class TranslateService:
         )
         # 4. заполнение user_prompt
         cls.__first_user_prompt_rendering__(
-            result, translation_hints, validated_language, drink
+            result, translation_hints, validated_language, data
         )
         # 5. запуск перевода
         response = await cls.run_translate(result, data, openai_client)
