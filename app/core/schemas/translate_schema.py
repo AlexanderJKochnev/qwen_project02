@@ -1,5 +1,5 @@
 # app.core.schemas.translate_schema.py
-from typing import List, Optional
+from typing import List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -101,16 +101,13 @@ class Prompt(BaseModel):
     system_prompt: str = Field(description="системный промпт: автор")
     user_prompt: str = Field(description="пользовательский промпт: правила перевода")
 
-    
-class TranslateInput(BaseModel):
-    original: str = Field(description="Текст для перевода")
-    prompts: List[Prompt]
-    params: str = Field(description="параметры перевода/генерации текста")
-    language: LanguagePair
-    drink: Optional[str] = Field('Wine', description="Категория напитка")
 
-class AnalyseBulk(BaseModel):
-    prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
+class ListPrompt(BaseModel):
+    prompts: List[Prompt]
+
+
+class AnalyseBulk(ListPrompt, BaseModel):
+    # prompts: List[Prompt]  # List для совместимости, тут Prompt всегда один
     params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
 
@@ -230,3 +227,42 @@ class AnalysBulkOutSchema(BaseModel):
     prompt: List[PromptOut] = Field(description="список пар промптов system + user")
     language: LanguagePairOut = Field(description="список пар языков")
     proption: ProptionSchema = Field(description="настройки LLM")
+
+
+class ContentSchema(BaseModel):
+    content: str = Field(description='промпт')
+
+
+class SystemMessage(ContentSchema):
+    role: Literal["system"] = "system"
+
+
+class UserMessage(ContentSchema):
+    role: Literal["user"] = "user"
+
+
+class AssistantMessage(ContentSchema):
+    """ ответы ассистента """
+    role: Literal["assistant"] = "assistant"
+
+
+class MessagesSchema:
+    messages: List[Union[SystemMessage, UserMessage, AssistantMessage]] = Field(
+            ...,
+            description="Список сообщений в правильном для LLM порядке"
+            )
+
+class RequestParamsSchema(MessagesSchema, ProptionSchema):
+    """
+    готовая схема для загрузки в vLLM
+    """
+    model: str = Field("/model")
+
+
+class TranslateInput(ListPrompt, BaseModel):
+    original: str = Field(description="Текст для перевода")
+    params: str = Field(description="параметры перевода/генерации текста")
+    language: LanguagePair
+    drink: Optional[str] = Field('Wine', description="Категория напитка")
+    system_prompt: SystemMessage
+    user_prompt: UserMessage

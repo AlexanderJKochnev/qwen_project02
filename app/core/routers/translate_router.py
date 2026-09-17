@@ -4,6 +4,7 @@
 """
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form
+from loguru import logger
 from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -17,7 +18,9 @@ from app.core.schemas.translate_schema import (
     AnalyseInput,
     LanguagePair,
     Prompt,
+    SystemMessage,
     TranslateInput,
+    UserMessage,
     VLLMInputSchema,
 )
 from app.core.services.translate_service2 import TranslateService
@@ -76,7 +79,7 @@ class TranslateRouter:
         ),
         # original_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
-        sesson: AsyncSession = Depends(get_db),
+        session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ) -> dict:
         """
@@ -92,13 +95,15 @@ class TranslateRouter:
             prompts=[prompt],
             language=language,
             params=params,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
+            system_prompt=SystemMessage(content=system_prompt.value),
+            user_prompt=UserMessage(content=user_prompt.value),
             drink=category,
         )
+        logger.warning(f"{validated_data=}")
+        return {"result": True}
         translate_service = TranslateService
         result = await translate_service.single_translate(
-            validated_data, sesson, openai_client, request, background_tasks
+            validated_data, session, openai_client, request, background_tasks
         )
         return result
 
@@ -114,7 +119,7 @@ class TranslateRouter:
         params: Preset = Form(..., description="настройки"),
         origin_lang: Languages = Form(..., description="Язык оригинала"),
         destin_lang: Languages = Form(..., description="Язык перевода"),
-        sesson: AsyncSession = Depends(get_db),
+        session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
         """
@@ -125,17 +130,9 @@ class TranslateRouter:
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
 
-        validated_data = AnalyseInput(
-            id=id,
-            prompts=[prompt],
-            language=language,
-            params=params,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-        )
-        # translate_service = TranslateService
+        validated_data = AnalyseBulk(prompts=[prompt], language=language, params=params)
         result = await self.service.analyse_translate(
-            validated_data, sesson, openai_client, request, background_tasks
+            id, validated_data, session, openai_client
         )
         return result
 
@@ -155,23 +152,5 @@ class TranslateRouter:
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         result = await self.service.run_translate_analysis(
             session=session, openai_client=openai_client, language=language
-        )
-        return result
-
-        system_prompt = Prompts[settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT]
-        user_prompt = Writers[settings.TRANSLATE_ANALYSER_USER_PROMPT]
-        params = Preset["cold"]  # перенести потом в .env
-        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
-        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
-
-        validated_data = AnalyseBulk(
-            prompts=[prompt],
-            language=language,
-            params=params,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-        )
-        result = await self.service.analyse_translate(
-            validated_data, sesson, openai_client, request, background_tasks
         )
         return result

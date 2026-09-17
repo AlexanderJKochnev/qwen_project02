@@ -24,9 +24,11 @@ from app.core.schemas.translate_schema import (
     AnalyseInput,
     LanguagePair,
     LanguagePairOut,
+    ListPrompt,
     Prompt,
     PromptOut,
     ProptionSchema,
+    RequestParamsSchema,
     TranslateInput,
     VLLMAnalysSchema,
     VLLMInputSchema,
@@ -75,7 +77,7 @@ class TranslateService:
         # 0. загрузка настроек/параметров (mode="json" - преобразует Enum и другие non Json в str)
         data_dict = data.model_dump(mode="json")
         # структура с данными для перевода
-        result: VLLMInputSchema = await cls.get_params(data_dict, session)
+        result: VLLMInputSchema = await cls.get_params(data, session)
         # 1. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
         # 2. очистка от мусора
@@ -132,7 +134,7 @@ class TranslateService:
 
     @classmethod
     async def get_params(
-        cls, data_dict: dict, session: AsyncSession
+        cls, data: TranslateInput, session: AsyncSession
     ) -> VLLMInputSchema:  # Tuple[List[dict], dict, dict]:
         """
         загрузка параметров для настройки
@@ -140,11 +142,11 @@ class TranslateService:
             ДЛЯ ПЕРЕВОДА
         """
         # 0. оригинальный текст
-        original = data_dict.get("original")
+        original = data.original  # data_dict.get("original")
         # 1. область знаний
-        drink = data_dict.get("drink")
+        drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
-        prompts = await cls.__get_prompts__(data_dict, session)
+        prompts = await cls.__get_prompts__(data.prompts, session)
         # 3. params: str
         proption = await cls.__get_proptions__(data_dict, session)
         # 4. lang: str
@@ -159,14 +161,21 @@ class TranslateService:
         return result
 
     @classmethod
+    async def get_message(cls):
+        """
+        получает данные и возвращает messages
+        """
+        pass
+
+    @classmethod
     async def __get_prompts__(
-        cls, data_dict: dict, session: AsyncSession
+        cls, data: ListPrompt, session: AsyncSession
     ) -> List[PromptOut]:
         """
         получение промптов
         """
-        original = data_dict.get("original")
-        prompts = data_dict.get("prompts")
+        # original = data_dict.get("original")
+        prompts = data.prompts  # data_dict.get("prompts")
 
         sys_prompts = set()
         use_prompts = set()
@@ -205,12 +214,12 @@ class TranslateService:
 
     @classmethod
     async def __get_languages__(
-        cls, data_dict: dict, session: AsyncSession
+        cls, data: LanguagePair, session: AsyncSession
     ) -> LanguagePairOut:
         """
         получение языков
         """
-        language: dict = data_dict.get("language")
+        language: dict = data.model_dump(mode="json")
         lang_repository = ISOLanguageRepository
         lang_dict: dict = await lang_repository.get_langs(
             set(language.values()), session
@@ -383,62 +392,6 @@ class TranslateService:
         return response
 
     @classmethod
-    async def analyse_translate(
-        cls,
-        data: AnalyseInput,
-        session: AsyncSession,
-        openai_client: AsyncOpenAI,
-        request: Request,
-        background_tasks: BackgroundTasks,
-    ):
-        """
-        запуск простой одиночой задачи на анализ качественного перевода
-        на выходе список трудных слов
-        0. получение пары языков
-        1. определение полей для загрузки
-        2. загрузка переводов
-        3. формирование user prompt
-        4. формирование настроек
-        5. запрос
-        """
-        id = data.id
-        data_dict = data.model_dump(mode="json")
-        # 0. получение пары языков
-        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
-        # 1. определение полей для загрузки (по умолчанию 'description'
-        origin, translate = await cls.__get_origin_translate__(id, languages, session)
-        # 2. список уникальных system_prompts и user_prompts
-        prompts = await cls.__get_prompts__(data_dict, session)
-        # 3. params: str
-        proption = await cls.__get_proptions__(data_dict, session)
-        # 4. сборка
-        result = VLLMAnalysSchema(
-            original=origin,
-            translate=translate,
-            prompt=prompts,
-            language=languages,
-            proption=proption,
-        )
-        # 5. load ahocoracick
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
-        # 6. очистка от мусора
-        result.original = cls.clear_text(result.original, cleaner_auto)
-        result.translate = cls.clear_text(result.translate, cleaner_auto)
-        # 7. получение подсказок Dict[str, set]
-        translation_hints: str = cls.get_hints_translator(
-            result.original, translator_auto
-        )
-        result.translation_hints = translation_hints
-        # 8. обработка user_prompt (замена palceholders на фактические значения
-        cls.__analysis_user_prompt_rendering__(result)
-        # 5. построение messages
-        request_params: dict = cls.__get_request_params__(result)
-        # 6. запуск анализа
-        response: dict = await cls.run_analyse(request_params, result, openai_client)
-        cls.string_to_dict(response)
-        return response
-
-    @classmethod
     async def run_analyse(
         cls, request_params: dict, data: VLLMAnalysSchema, openai_client: AsyncOpenAI
     ):
@@ -485,89 +438,6 @@ class TranslateService:
             key, value = line.lstrip("- ").split(":", 1)
             result[key.strip()] = value.strip()
         data["content"] = result
-
-    @classmethod
-    async def bulk_analyse_translate(
-        cls,
-        data: AnalyseBulk,
-        session: TrackedAsyncSession,
-        openai_client: AsyncOpenAI,
-        request: Request,
-        background_tasks: BackgroundTasks,
-    ):
-        """
-        # 1. получение пары языков
-        # 2. список уникальных system_prompts и user_prompts
-        # 3. получаем proption
-        # 4. сборка структуры
-        # 5. запуск background_tasks
-        """
-        data_dict = data.model_dump(mode="json")
-        app_state = session._app_state
-        # 0. получение пары языков
-        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
-        # 2. список уникальных system_prompts и user_prompts
-        prompts = await cls.__get_prompts__(data_dict, session)
-        # 3. params: str
-        proption = await cls.__get_proptions__(data_dict, session)
-        # 4. сборка структуры
-        pre_prompt = AnalysBulkOutSchema(
-            prompt=prompts, language=languages, proption=proption
-        )
-        # 5. запуск background_tasks
-        result = await cls.run_background_analysys_tasks(
-            session_factory=DatabaseManager.session_maker,
-            app_state=app_state,
-            pre_prompt=pre_prompt,
-            openai_client=openai_client,
-        )
-        return True
-
-    @classmethod
-    @background_unique
-    @with_async_session
-    async def run_background_analysys_tasks(
-        cls,
-        *,  # <--- ВСЕ аргументы ниже можно передать ТОЛЬКО по имени (как kwargs)
-        session,  # Сюда декоратор запишет готовую сессию
-        app_state: State,
-        pre_prompt: AnalysBulkOutSchema,
-        openai_client: AsyncOpenAI,
-    ):
-        """
-        запуск в фоне анализа переводов и сохранения в TranslateHelper
-        0. получаем список полей для перевода
-        1. строим цикл
-        """
-        chunk = settings.PG_CHUNK
-        # 0. получаем список полей для перевода
-        if cls.model.__name__ == "Drink":
-            fields_core: list = settings.drink_fields
-        else:
-            fields_core: list = settings.handbooks_fields
-        languages = pre_prompt.language
-        for field in fields_core:
-            condition = and_(
-                *(
-                    getattr(cls.model, f"{field}{lang}").is_not(None)
-                    for lang in (languages.origin_lang.suff, languages.destin_lang.suff)
-                )
-            )
-            fields_name = (
-                f"{field}{suffix}"
-                for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
-            )
-            fields: List = [
-                getattr(cls.model, field_name) for field_name in fields_name
-            ]
-            query = select(*fields).where(condition)
-
-        # 0.1. имя задачи
-        task_name: str = (
-            f"bg_task_{cls.model.__name__}_{languages.origin_lang.iso}_{languages.destin_lang.iso}"
-        )
-        logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
-        # 0.2. генерация query
 
     @classmethod
     async def iter_source_rows(
@@ -639,6 +509,80 @@ class TranslateService:
             user_prompt=user_prompt,
         )
 
+    # -------------------------------------------------
+    @classmethod
+    async def get_request_params_schema(
+        cls, data: AnalyseBulk, session: TrackedAsyncSession
+    ) -> RequestParamsSchema:
+        """
+        получение структуры RequestParamsSchema
+        """
+        # 0. получение пары языков
+        languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
+        # 1. список уникальных system_prompts и user_prompts
+        prompts = await cls.__get_prompts__(data_dict, session)
+        # 2. params: str
+        proption = await cls.__get_proptions__(data_dict, session)
+
+    @classmethod
+    async def analyse_translate(
+        cls,
+        id: int,
+        data: AnalyseBulk,
+        session: AsyncSession,
+        openai_client: AsyncOpenAI,
+    ):
+        """
+        ЭТО ПРОСТО ТЕСТИРОВАНИЕ !!!
+        запуск простой одиночой задачи на анализ качественного перевода
+        на выходе список трудных слов
+        0. получение пары языков
+        1. определение полей для загрузки
+        2. загрузка переводов
+        3. формирование user prompt
+        4. формирование настроек
+        5. запрос
+        """
+        id = data.id
+        data_dict = data.model_dump(mode="json")
+
+        # 0. получение пары языков
+        languages: LanguagePairOut = await cls.__get_languages__(data_dict, session)
+        # 1. список уникальных system_prompts и user_prompts
+        prompts = await cls.__get_prompts__(data_dict, session)
+        # 2. params: str
+        proption = await cls.__get_proptions__(data_dict, session)
+
+        # 3. определение полей для загрузки (по умолчанию 'description'
+        origin, translate = await cls.__get_origin_translate__(id, languages, session)
+
+        # 4. сборка
+        result = VLLMAnalysSchema(
+            original=origin,
+            translate=translate,
+            prompt=prompts,
+            language=languages,
+            proption=proption,
+        )
+        # 5. load ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
+        # 6. очистка от мусора
+        result.original = cls.clear_text(result.original, cleaner_auto)
+        result.translate = cls.clear_text(result.translate, cleaner_auto)
+        # 7. получение подсказок Dict[str, set]
+        translation_hints: str = cls.get_hints_translator(
+            result.original, translator_auto
+        )
+        result.translation_hints = translation_hints
+        # 8. обработка user_prompt (замена palceholders на фактические значения
+        cls.__analysis_user_prompt_rendering__(result)
+        # 5. построение messages
+        request_params: dict = cls.__get_request_params__(result)
+        # 6. запуск анализа
+        response: dict = await cls.run_analyse(request_params, result, openai_client)
+        cls.string_to_dict(response)
+        return response
+
     @classmethod
     @background_unique_with_async
     async def run_translate_analysis(
@@ -651,7 +595,7 @@ class TranslateService:
     ):
         """
         анализирует одобренные переводы и добавляет подсказки в словарь
-        0. определяем промпты и proption
+        0. определяем промпты, proption, language
         1. создаем структуру 'messages'
         2. определяем пары полей для перевода
         в цикле
@@ -661,5 +605,9 @@ class TranslateService:
         6. bulk update_or_create to TranslateHelper
         """
         data: AnalyseBulk = cls.get_analyse_bulk(language)
+        data_dict: data.model_dump(mode="json")
+        langs = cls.__get_languages__()
+
         logger.critical(f"test run_translate_analysis. {data=}")
-        return {"result": True}
+
+        # return {"result": True}
