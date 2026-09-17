@@ -539,7 +539,7 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
         return res == ParentModel
 
     @classmethod
-    async def reindexation(cls, request: Request, background_tasks: BackgroundTasks):
+    async def reindexation(cls, session: TrackedAsyncSession):
         """
         полная переиндексация
         проверить как это работает в рамках исправдения Background repo
@@ -557,13 +557,13 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
         """
         app_state = request.app.state
         await cls.item_search_content_sync_background(
-            session_factory=DatabaseManager.session_maker,
+            session=session,
             start_model=None,
             start_id=None,
             skip_keys=cls.skip_keys,
             type_action=1,
-            app_state=app_state,
-            background_tasks=background_tasks,
+            # app_state=app_state,
+            # background_tasks=background_tasks,
         )
         return True
 

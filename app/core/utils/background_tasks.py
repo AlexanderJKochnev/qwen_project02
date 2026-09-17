@@ -16,8 +16,8 @@ _locks: dict[str, asyncio.Lock] = {}
 
 def background(func: Callable) -> Callable:
     """Декоратор для асинхронных методов, которые должны выполняться только в фоне
-    @backround
     @classmethod
+    @background
     def ...
     как вызвать из роутера
     async def process(background_tasks: BackgroundTasks):
@@ -95,7 +95,7 @@ def with_async_session(func: Callable) -> Callable:
 def background_unique_with_async(func: Callable) -> Callable:
     """
     любую функцию у которой есть в аргументах session: TrackedAsyncSession
-    запускает в background_tasks.
+    запускает в background_tasks только один раз одновременно
     условия:
     1. в аргументах должен быть session: TrackedAsyncSession
     2. все аргументы должны передаваться как kwargs:
@@ -114,7 +114,9 @@ def background_unique_with_async(func: Callable) -> Callable:
         # Извлекаем сессию из аргументов
         session: TrackedAsyncSession = kwargs.pop("session", None)
         if not session:
-            raise ValueError("session обязателен для декоратора @background_unique_with_async")
+            raise ValueError(
+                "session обязателен для декоратора @background_unique_with_async"
+            )
         # берем фабрику из-вне
         session_factory = DatabaseManager.session_maker
         # получаем background_tasks & app.state
@@ -146,4 +148,61 @@ def background_unique_with_async(func: Callable) -> Callable:
         background_tasks.add_task(task_with_lock)
         logger.success(f"{func.__name__} добавлен в очередь")
         return {"status": "queued", "task": func.__name__}
+
+    return wrapper
+
+
+def background_with_async(func: Callable) -> Callable:
+    """
+    любую функцию у которой есть в аргументах session: TrackedAsyncSession
+    запускает в background_tasks сколько угодна раз одновременно!!!
+    условия:
+    1. в аргументах должен быть session: TrackedAsyncSession
+    2. все аргументы должны передаваться как kwargs:
+       session=session, id=id, ...
+    actions:
+    1. получает из session app.state и background_tasks
+    2. регистрирует задачу в background_tasks
+    3. проверяет что бы была уникальной
+    4. запускает фабрику сессий.
+    5. подменяет переданную в аргументах сессию на локальную из фабрики
+    6. добавляет в аргумента app_state
+    """
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        # Извлекаем сессию из аргументов
+        session: TrackedAsyncSession = kwargs.pop("session", None)
+        if not session:
+            raise ValueError(
+                "session обязателен для декоратора @background_unique_with_async"
+            )
+        # берем фабрику из-вне
+        session_factory = DatabaseManager.session_maker
+        # получаем background_tasks & app.state
+        background_tasks = session._background_tasks
+        app_state = session._app_state
+
+        async def task_with_async():
+            logger.info(f"Запуск {func.__name__}")
+            # Открываем сессию непосредственно перед выполнением функции
+            async with session_factory() as session:
+                try:
+                    # Передаем сессию внутрь функции вместо фабрики
+                    kwargs["session"] = session
+                    # kwargs["background_tasks"] = background_tasks
+                    kwargs["app_state"] = app_state
+                    result = await func(*args, **kwargs)
+                    await session.commit()
+                    return result
+                except Exception as e:
+                    await session.rollback()
+                    logger.error(f"Ошибка в транзакции {func.__name__}: {e}")
+                    raise
+            logger.info(f"Завершен {func.__name__}")
+
+        background_tasks.add_task(task_with_async)
+        logger.success(f"{func.__name__} добавлен в очередь")
+        return {"status": "queued", "task": func.__name__}
+
     return wrapper

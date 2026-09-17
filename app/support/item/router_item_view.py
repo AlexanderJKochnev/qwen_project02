@@ -225,7 +225,7 @@ class ItemViewRouter:
         """
         # await self.service.run_reindex_worker(DatabaseManager.session_maker, force_all,
         # background_tasks=background_tasks)
-        await self.service.reindexation(background_tasks)
+        await self.service.reindexation(session)
         return {"result": "Reindexation started in backgound taska"}
 
     async def search_smart(
