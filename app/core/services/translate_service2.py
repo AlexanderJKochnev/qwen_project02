@@ -80,6 +80,7 @@ class TranslateService:
         data_dict = data.model_dump(mode="json")
         # структура с данными для перевода
         result: VLLMInputSchema = await cls.get_params(data, session)
+        logger.critical(f'{result=}')
         # 1. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(result, session)
         # 2. очистка от мусора
@@ -149,10 +150,11 @@ class TranslateService:
         # 1. область знаний
         drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
-        system_prompt: str = data.system_prompt
+        system_prompt: SystemMessage = data.system_prompt
         await cls.__get_system_prompt__(system_prompt)
         logger.critical(f"{system_prompt=}")
-        user_prompt: str = data.user_prompt.content
+        user_prompt: UserMessage = data.user_prompt
+        await cls.__get_user_prompt__(user_prompt)
         logger.critical(f"{user_prompt}")
 
         prompts = await cls.__get_prompts__(data.prompts, session)
