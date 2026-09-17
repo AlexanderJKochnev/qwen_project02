@@ -120,6 +120,8 @@ class TranslateService:
         запуск перевода с таймером
         """
         request_params_dict = request_params.model_dump(mode="json")
+        logger.critical("-------------------------")
+        jprint(request_params_dict)
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
@@ -133,7 +135,7 @@ class TranslateService:
 
         return {
             "system_prompt": request_params.messages[0].content,
-            "user_prompt": request_params.messages[0].content,
+            "user_prompt": request_params.messages[1].content,
             "original": data.original,
             "content": response.choices[0].message.content.strip(),
             "performance": {
