@@ -444,8 +444,7 @@ class TranslateService:
         -> получить результат и обработать result.content
         """
         # 0. поиск prompt
-        if 1 == 1:
-            # try:
+        try:
             system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
@@ -457,12 +456,16 @@ class TranslateService:
             data2.user_prompt = user_prompt
             response: dict = await cls.single_translate(data2, session, openai_client)
             result = response.get("content")
+            if result:
+                res_dict = cls.string_to_dict(result)
+                logger.critical(res_dict)
+                
+                
+
             logger.warning(f"======={result=}========")
-        """
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
-        """
 
     # ---END lemmatization---
     @classmethod
