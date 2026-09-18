@@ -457,7 +457,7 @@ class TranslateService:
             response: dict = await cls.single_translate(data2, session, openai_client)
             cls.string_to_dict(response)
             result = response.get("content")
-            logger.critical(f'{result=}')
+            logger.critical(f"{result=}")
             for key, val in source.items():
                 source[key] = result[val]
             return source
@@ -588,9 +588,11 @@ class TranslateService:
         response: dict = await cls.run_analyse(result, data, openai_client)
         cls.string_to_dict(response)
         content = response.get("content")
-        response["content"] = await cls.lemmatization(
+        lemma = await cls.lemmatization(
             content, data, session, openai_client
         )
+        if lemma:
+            response["content"] = lemma
         return response
 
     @classmethod
