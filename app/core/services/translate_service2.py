@@ -451,12 +451,12 @@ class TranslateService:
                 return None
             logger.warning(f"{source=}")
             original: str = cls.__list_to_text__(list(source.values()))
-            logger.warning(f'{original=}')
+            logger.warning(f"{original=}")
             data2 = TranslateInput(**data.model_dump(mode="json"))
             data2.original = original
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
-            logger.warning('===================================')
+            logger.warning(f"===={data2}==============")
             response: dict = await cls.single_translate(data2, session, openai_client)
             # result = response.get("content")
             logger.warning(f"======={response=}========")
