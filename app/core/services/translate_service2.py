@@ -564,11 +564,11 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        data = AnalyseBulk(**data, original=original, translate=translate)
-        
+        data = AnalyseBulk(**data.model_dump(mode="json"), original=original, translate=translate)
+
         # data.original = original
         # data.translate = translate
-        
+
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         user_prompt: str = result.messages[1].content
