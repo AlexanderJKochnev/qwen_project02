@@ -564,7 +564,10 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        data = AnalyseBulk(**data.model_dump(mode="json"), original=original, translate=translate)
+        data = AnalyseBulk(data,
+            # **data.model_dump(mode="json"),
+            original=original, translate=translate
+        )
 
         # data.original = original
         # data.translate = translate
