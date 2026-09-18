@@ -588,9 +588,7 @@ class TranslateService:
         response: dict = await cls.run_analyse(result, data, openai_client)
         cls.string_to_dict(response)
         content = response.get("content")
-        lemma = await cls.lemmatization(
-            content, data, session, openai_client
-        )
+        lemma = await cls.lemmatization(content, data, session, openai_client)
         if lemma:
             response["content"] = lemma
         return response
