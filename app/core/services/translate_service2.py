@@ -582,10 +582,10 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        logger.critical(f"{response.get('content')}")
+        # logger.critical(f"{response.get('content')}")
         cls.string_to_dict(response)
         content = response.get("content")
-        resp = cls.lemmatization(content, data, session, openai_client)
+        resp = await cls.lemmatization(content, data, session, openai_client)
         return response
 
     @classmethod
