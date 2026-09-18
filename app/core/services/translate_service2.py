@@ -449,6 +449,7 @@ class TranslateService:
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
                 return None
+            logger.warning(f'{source=}')
             original: str = cls.__list_to_text__(list(source.values()))
             data2 = TranslateInput(**data.model_dump(mode="json"))
             data2.original = original
