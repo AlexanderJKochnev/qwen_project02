@@ -110,6 +110,7 @@ class TranslateService:
         # drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
+        logger.critical(f"{system_prompt=}")
         await cls.__get_system_prompt__(system_prompt, session)
         user_prompt: UserMessage = data.user_prompt
         await cls.__get_user_prompt__(user_prompt, session)
@@ -446,7 +447,7 @@ class TranslateService:
         """
         # 0. поиск prompt
         if 1 == 1:
-        # try:
+            # try:
             system_prompt = (SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT),)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
