@@ -69,7 +69,7 @@ class TranslateService:
         validated_language: LanguagePairOut = await cls.__get_languages__(
             data.language, session
         )
-        logger.warning(f'====={validated_language=}')
+        logger.warning(f"====={validated_language=}")
         # 2. get context
         drink = data.drink
         # 1. load ahocoracick
