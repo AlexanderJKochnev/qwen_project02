@@ -69,7 +69,6 @@ class TranslateService:
         validated_language: LanguagePairOut = await cls.__get_languages__(
             data.language, session
         )
-        logger.warning(f"====={validated_language=}")
         # 2. get context
         drink = data.drink
         # 1. load ahocoracick
@@ -110,7 +109,6 @@ class TranslateService:
         # drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
-        logger.critical(f"{system_prompt=}")
         await cls.__get_system_prompt__(system_prompt, session)
         user_prompt: UserMessage = data.user_prompt
         await cls.__get_user_prompt__(user_prompt, session)
@@ -452,17 +450,14 @@ class TranslateService:
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
                 return None
-            logger.warning(f"{source=}")
             original: str = cls.__list_to_text__(list(source.values()))
-            logger.warning(f"{original=}")
             data2 = TranslateInput(**data.model_dump(mode="json"))
             data2.original = original
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
-            logger.warning(f"===={data2}==============")
             response: dict = await cls.single_translate(data2, session, openai_client)
-            # result = response.get("content")
-            logger.warning(f"======={response=}========")
+            result = response.get("content")
+            logger.warning(f"======={result=}========")
         """
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
@@ -590,7 +585,6 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        # logger.critical(f"{response.get('content')}")
         cls.string_to_dict(response)
         content = response.get("content")
         resp = await cls.lemmatization(content, data, session, openai_client)
