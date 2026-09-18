@@ -450,7 +450,7 @@ class TranslateService:
             if not all((system_prompt, system_prompt)):
                 return None
             original: str = cls.__list_to_text__(list(source.values()))
-            data2 = InputSchema(**data.model_dump(mode="json"))
+            data2 = TranslateInput(**data.model_dump(mode="json"))
             data2.original = original
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
