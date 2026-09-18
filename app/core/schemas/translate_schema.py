@@ -261,6 +261,7 @@ class TranslateInput(InputSchema):
     drink: Optional[str] = Field('Wine', description="Категория напитка")
 
 class AnalyseBulk(InputSchema):
+    original: str = Field(description="Текст для перевода")
     translate: Optional[str] = None
 
 class AnalyseInput(AnalyseBulk):
