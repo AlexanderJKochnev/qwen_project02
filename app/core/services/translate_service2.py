@@ -7,20 +7,18 @@ import time
 from typing import AsyncIterator, List, Tuple, Union
 
 import ahocorasick
-from fastapi import BackgroundTasks
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import State
-from starlette.requests import Request
 
 from app.core.config.database.db_async import TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
-    AnalyseBulk,
-    AnalyseInput,
+    AnalyseBulk,  # AnalyseInput,
+    InputSchema,
     LanguagePair,
     LanguagePairOut,
     Prompt,
@@ -58,12 +56,7 @@ class TranslateService:
 
     @classmethod
     async def single_translate(
-        cls,
-        data: TranslateInput,
-        session: AsyncSession,
-        openai_client: AsyncOpenAI,
-        request: Request,
-        background_tasks: BackgroundTasks,
+        cls, data: TranslateInput, session: AsyncSession, openai_client: AsyncOpenAI
     ):
         """
         запуск простой одиночой задачи на перевод
@@ -103,7 +96,7 @@ class TranslateService:
 
     @classmethod
     async def get_params(
-        cls, data: Union[TranslateInput, AnalyseInput], session: AsyncSession
+        cls, data: Union[TranslateInput, AnalyseBulk], session: AsyncSession
     ) -> RequestParamsSchema:
         """
         загрузка параметров для настройки
@@ -266,6 +259,20 @@ class TranslateService:
         return hints_str
 
     @classmethod
+    def __list_to_text__(cls, hints: list) -> str:
+        """
+        преобраует лист в текстовую форму лдя промпта
+        """
+        if not hints:
+            return ""
+
+        lines = ["\n"]
+        for word in hints:
+            lines.append(f"- '{word}'")
+        hints_str = "\n".join(lines)
+        return hints_str
+
+    @classmethod
     def __translate_user_prompt_rendering__(
         cls,
         txt: str,
@@ -288,7 +295,7 @@ class TranslateService:
 
     @classmethod
     def __analysis_user_prompt_rendering__(
-        cls, txt: str, translation_hints, language: LanguagePairOut, data: AnalyseInput
+        cls, txt: str, translation_hints, language: LanguagePairOut, data: AnalyseBulk
     ):
         """
         замена placeholders на актуальные значения
@@ -364,7 +371,7 @@ class TranslateService:
     async def run_analyse(
         cls,
         request_params: RequestParamsSchema,
-        data: AnalyseInput,
+        data: AnalyseBulk,
         openai_client: AsyncOpenAI,
     ):
         """
@@ -412,6 +419,46 @@ class TranslateService:
             result[key.strip()] = value.strip()
         data["content"] = result
 
+    # ---START lemmatization---
+    @classmethod
+    async def lemmatization(
+        cls, source: dict, data: Union[TranslateInput, AnalyseBulk], session: TrackedAsyncSession,
+            openai_client: AsyncOpenAI
+    ) -> Union[dict, None]:
+        """
+        приведение слов/выражений к начальной форме
+        (пока на русском языке потом остальные)
+        source: {id: word}
+        return: {id: word_lemmatized}
+        -> заполнить TranslateInput
+        --> original:
+        --> params: cold
+        --> language: (два языка origin/translate)
+        --> drink: dump
+        --> system_prompt:
+        --> user_prompt:
+        -> передать в single_translate
+        -> получить результат и обработать result.content
+        """
+        # 0. поиск prompt
+        try:
+            system_prompt = (SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT),)
+            user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
+            if not all(system_prompt, system_prompt):
+                return None
+            original: str = cls.__list_to_text__(list(source.values()))
+            data2 = InputSchema(**data.model_dump(mode="json"))
+            data2.original = original
+            data2.system_prompt = system_prompt
+            data2.user_prompt = user_prompt
+            response: dict = await cls.single_translate(data2, session, openai_client )
+            result = response.get('content')
+            logger.warning(f'======={result=}========')
+        except Exception as e:
+            logger.error(f"TranslateService.lemmatization error: {e}")
+            return None
+
+    # ---END lemmatization---
     @classmethod
     async def iter_source_rows(
         cls,
@@ -488,7 +535,7 @@ class TranslateService:
     async def analyse_translate(
         cls,
         id: int,
-        data: AnalyseInput,
+        data: AnalyseBulk,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
     ) -> dict:
@@ -503,7 +550,6 @@ class TranslateService:
         4. формирование настроек
         5. запрос
         """
-        id = data.id
         result: RequestParamsSchema = await cls.get_params(data, session)
 
         # 0. получение пары языков
@@ -527,6 +573,8 @@ class TranslateService:
         response: dict = await cls.run_analyse(result, data, openai_client)
         logger.critical(f"{response.get('content')}")
         cls.string_to_dict(response)
+        content = response.get("content")
+        resp = cls.lemmatization(content, data, session, openai_client)
         return response
 
     @classmethod

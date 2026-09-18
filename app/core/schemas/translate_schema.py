@@ -250,21 +250,17 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
     model: Literal["/model"] = "/model"
 
 
-class TranslateInput(BaseModel):
+class InputSchema(BaseModel):
     original: str = Field(description="Текст для перевода")
     params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
+    system_prompt: SystemMessage
+    user_prompt: UserMessage
+    
+class TranslateInput(InputSchema):
     drink: Optional[str] = Field('Wine', description="Категория напитка")
-    system_prompt: SystemMessage
-    user_prompt: UserMessage
 
-
-class AnalyseBulk(BaseModel):
-    params: str = Field(description="параметры перевода/генерации текста")
-    language: LanguagePair
-    system_prompt: SystemMessage
-    user_prompt: UserMessage
-    original: Optional[str] = None
+class AnalyseBulk(InputSchema):
     translate: Optional[str] = None
 
 class AnalyseInput(AnalyseBulk):

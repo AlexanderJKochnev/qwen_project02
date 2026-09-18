@@ -254,6 +254,9 @@ class Settings(BaseSettings):
     # ПЕРЕВОД ТЕКСТОВ
     TRANSLATOR_SYSTEM_PROMT: str = "переводчик"
     TRANSLATOR_USER_PROMPT: str = "Точный перевод"
+    # ЛЕММАТИЗАЦИЯ
+    LEMMA_RUS_SYSTEM_PROMPT: str = "Lemmatizer"
+    LEMMA_RUS_USER_PROMPT: str = "Lemmatization"
 
     # === CLICKHOUSE ===
     CH_HOST: str = "localhost"

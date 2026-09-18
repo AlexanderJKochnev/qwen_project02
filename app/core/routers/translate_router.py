@@ -15,7 +15,7 @@ from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.routers.base import TService
 from app.core.schemas.translate_schema import (
     AnalyseBulk,
-    AnalyseInput,
+    # AnalyseInput,
     LanguagePair,
     Prompt,
     SystemMessage,
@@ -101,7 +101,7 @@ class TranslateRouter:
         )
         translate_service = TranslateService
         result = await translate_service.single_translate(
-            validated_data, session, openai_client, request, background_tasks
+            validated_data, session, openai_client
         )
         return result
 
@@ -127,8 +127,7 @@ class TranslateRouter:
         # origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
 
-        validated_data = AnalyseInput(
-            id=id,
+        validated_data = AnalyseBulk(
             language=language,
             params=params,
             system_prompt=SystemMessage(content=system_prompt.value),
