@@ -455,8 +455,8 @@ class TranslateService:
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
             response: dict = await cls.single_translate(data2, session, openai_client)
-            result = response.get("content")
-            logger.warning(f"======={result=}========")
+            # result = response.get("content")
+            logger.warning(f"======={response=}========")
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
