@@ -455,12 +455,9 @@ class TranslateService:
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
             response: dict = await cls.single_translate(data2, session, openai_client)
+            cls.string_to_dict(response)
             result = response.get("content")
-            if result:
-                res_dict = cls.string_to_dict(result)
-                logger.critical(res_dict)
-                
-                
+            logger.critical(result)
 
             logger.warning(f"======={result=}========")
         except Exception as e:
