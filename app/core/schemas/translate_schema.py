@@ -251,13 +251,13 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
 
 
 class InputSchema(BaseModel):
-    original: str = Field(description="Текст для перевода")
     params: str = Field(description="параметры перевода/генерации текста")
     language: LanguagePair
     system_prompt: SystemMessage
     user_prompt: UserMessage
     
 class TranslateInput(InputSchema):
+    original: str = Field(description="Текст для перевода")
     drink: Optional[str] = Field('Wine', description="Категория напитка")
 
 class AnalyseBulk(InputSchema):

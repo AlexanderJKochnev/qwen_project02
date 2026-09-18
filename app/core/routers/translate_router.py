@@ -4,24 +4,19 @@
 """
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form
-from loguru import logger
 from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
-from app.core.config.project_config import settings
 from app.core.enum import Languages, Preset, Prompts, Writers
-from app.core.routers.base import TService
 from app.core.schemas.translate_schema import (
-    AnalyseBulk,
-    # AnalyseInput,
+    AnalyseBulk,  # AnalyseInput,
+    InputSchema,
     LanguagePair,
-    Prompt,
     SystemMessage,
     TranslateInput,
     UserMessage,
-    VLLMInputSchema,
 )
 from app.core.services.translate_service2 import TranslateService
 from app.core.types import ModelType
@@ -127,7 +122,7 @@ class TranslateRouter:
         # origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
 
-        validated_data = AnalyseBulk(
+        validated_data = InputSchema(
             language=language,
             params=params,
             system_prompt=SystemMessage(content=system_prompt.value),

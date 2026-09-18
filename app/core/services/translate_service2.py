@@ -422,8 +422,11 @@ class TranslateService:
     # ---START lemmatization---
     @classmethod
     async def lemmatization(
-        cls, source: dict, data: Union[TranslateInput, AnalyseBulk], session: TrackedAsyncSession,
-            openai_client: AsyncOpenAI
+        cls,
+        source: dict,
+        data: Union[TranslateInput, AnalyseBulk],
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
         """
         приведение слов/выражений к начальной форме
@@ -451,9 +454,9 @@ class TranslateService:
             data2.original = original
             data2.system_prompt = system_prompt
             data2.user_prompt = user_prompt
-            response: dict = await cls.single_translate(data2, session, openai_client )
-            result = response.get('content')
-            logger.warning(f'======={result=}========')
+            response: dict = await cls.single_translate(data2, session, openai_client)
+            result = response.get("content")
+            logger.warning(f"======={result=}========")
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
@@ -535,7 +538,7 @@ class TranslateService:
     async def analyse_translate(
         cls,
         id: int,
-        data: AnalyseBulk,
+        data: InputSchema,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
     ) -> dict:
@@ -561,8 +564,11 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        data.original = original
-        data.translate = translate
+        data = AnalyseBulk(**data, original=original, translate=translate)
+        
+        # data.original = original
+        # data.translate = translate
+        
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         user_prompt: str = result.messages[1].content
