@@ -572,22 +572,6 @@ class TranslateService:
 
         response: dict = await cls.run_analyse(result, data, openai_client)
         logger.critical(f"===={translation_hints=}")
-        return response
-
-        # 4. сборка
-        result = VLLMAnalysSchema(
-            original=origin,
-            translate=translate,
-            prompt=prompts,
-            language=languages,
-            proption=proption,
-        )
-
-        cls.__analysis_user_prompt_rendering__(result)
-        # 5. построение messages
-        request_params: dict = cls.__get_request_params__(result)
-        # 6. запуск анализа
-        response: dict = await cls.run_analyse(request_params, result, openai_client)
         cls.string_to_dict(response)
         return response
 
