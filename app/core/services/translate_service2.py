@@ -457,9 +457,9 @@ class TranslateService:
             response: dict = await cls.single_translate(data2, session, openai_client)
             cls.string_to_dict(response)
             result = response.get("content")
-            logger.critical(result)
-
-            logger.warning(f"======={result=}========")
+            for key, val in source.items():
+                source[key] = result[val]
+            return source
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
@@ -587,7 +587,7 @@ class TranslateService:
         response: dict = await cls.run_analyse(result, data, openai_client)
         cls.string_to_dict(response)
         content = response.get("content")
-        resp = await cls.lemmatization(content, data, session, openai_client)
+        response['content'] = await cls.lemmatization(content, data, session, openai_client)
         return response
 
     @classmethod
