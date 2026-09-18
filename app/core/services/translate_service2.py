@@ -448,7 +448,7 @@ class TranslateService:
         # 0. поиск prompt
         if 1 == 1:
             # try:
-            system_prompt = (SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT),)
+            system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
                 return None
