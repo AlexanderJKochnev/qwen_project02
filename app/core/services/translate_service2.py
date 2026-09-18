@@ -413,6 +413,7 @@ class TranslateService:
         """
         result = {}
         text = data.get("content")
+        text = text.replace("'", "")
         for line in text.strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             key, value = line.lstrip("- ").split(":", 1)
