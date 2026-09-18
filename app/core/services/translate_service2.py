@@ -15,26 +15,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import State
 from starlette.requests import Request
 
-from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.database.db_async import TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
-    AnalysBulkOutSchema,
     AnalyseBulk,
     AnalyseInput,
     LanguagePair,
     LanguagePairOut,
-    ListPrompt,
-    MessagesSchema,
     Prompt,
-    PromptOut,
     ProptionSchema,
     RequestParamsSchema,
     SystemMessage,
     TranslateInput,
     UserMessage,
-    VLLMAnalysSchema,
-    VLLMInputSchema,
 )
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
@@ -43,11 +37,8 @@ from app.core.utils.ahocorasick import (
     get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
-    background_unique,
     background_unique_with_async,
-    with_async_session,
 )
-from app.core.utils.common_utils import jprint
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -102,7 +93,7 @@ class TranslateService:
         )
         # 4. заполнение user_prompt
         txt = result.messages[1].content
-        result.messages[1].content = cls.__first_user_prompt_rendering__(
+        result.messages[1].content = cls.__translate_user_prompt_rendering__(
             txt, translation_hints, validated_language, data
         )
         # 5. запуск перевода
@@ -275,7 +266,7 @@ class TranslateService:
         return hints_str
 
     @classmethod
-    def __first_user_prompt_rendering__(
+    def __translate_user_prompt_rendering__(
         cls,
         txt: str,
         translation_hints,
@@ -315,36 +306,12 @@ class TranslateService:
             lang_dest=language.destin_lang.name,
         )
 
-    @classmethod
-    def __build_message__(
-        cls, system_prompt: str, user_prompt: str, proption: ProptionSchema
-    ) -> dict:
+    def user_prompt_rendering(self, txt: str, **kwargs):
         """
-        построение структуры для передачи в vLLM
-        своя для кажой пары system/user prompts
-        меняет на месте
+        универсальный рендеринг user_prompt
+        на входе kwargs словарь {placeholder: value}
         """
-        if isinstance(proption, ProptionSchema):  # на всякий случай проверяем
-            proption_dict = proption.model_dump(mode="json")
-        proption_dict["messages"] = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ]
-        proption_dict["model"] = "/model"  # "gemma-3-4b-it"
-        return proption_dict
-
-    @classmethod
-    def __get_request_params__(cls, data: VLLMInputSchema) -> dict:
-        """
-        построение messages
-        """
-        system_prompt = data.prompt[0].system_prompt
-        user_prompt = data.prompt[0].user_prompt
-        # параметры для vllm
-        request_params: dict = cls.__build_message__(
-            system_prompt, user_prompt, data.proption
-        )
-        return request_params
+        return txt.format(**kwargs)
 
     @classmethod
     async def translate(cls, request_params: dict, openai_client: AsyncOpenAI):
@@ -516,19 +483,6 @@ class TranslateService:
         )
 
     # -------------------------------------------------
-    @classmethod
-    async def get_request_params_schema(
-        cls, data: AnalyseBulk, session: TrackedAsyncSession
-    ) -> RequestParamsSchema:
-        """
-        получение структуры RequestParamsSchema
-        """
-        # 0. получение пары языков
-        languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
-        # 1. список уникальных system_prompts и user_prompts
-        # prompts = await cls.__get_prompts__(data_dict, session)
-        # 2. params: str
-        # proption = await cls.__get_proptions__(data_dict, session)
 
     @classmethod
     async def analyse_translate(
@@ -571,7 +525,7 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        logger.critical(f"===={translation_hints=}")
+        logger.critical(f"{response.get('content')}")
         cls.string_to_dict(response)
         return response
 
