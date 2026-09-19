@@ -635,9 +635,7 @@ class TranslateService:
         # 1) тянем только нужные колонки — без оверхеда
         rows = (
             await session.execute(
-                select(model.id, model.word, model.drow).where(
-                    model.destin == "en"
-                )
+                select(model.id, model.word, model.drow).where(model.destin == "en")
             )
         ).all()
 
