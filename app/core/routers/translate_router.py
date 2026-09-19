@@ -102,8 +102,6 @@ class TranslateRouter:
 
     async def test_translate_analyses(
         self,
-        request: Request,
-        background_tasks: BackgroundTasks,
         id: int = Form(
             ..., description="id записи в Drink, перевод которой будет анализироваться"
         ),

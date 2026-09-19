@@ -5,15 +5,18 @@ from typing import Dict, List, Tuple, Type
 
 from fastapi import HTTPException  # , BackgroundTasks,
 from loguru import logger
+from openai import AsyncOpenAI
 # from openai import AsyncOpenAI
 from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config.database.db_async import TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.services.array_service import SetArrayService
 from app.core.services.service import Service
 from app.core.services.translate_service import TranslationService
+from app.core.services.translate_service2 import TranslateService
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import clean_text_with_aho, get_translations_with_aho
 from app.core.utils.alchemy_utils import get_model_by_tablename, get_models_with_columns
@@ -820,8 +823,7 @@ class DrinkTranslateScoreService(Service):
     model = DrinkTranslateScore
     repository = DrinkTranslateScoreRepository
 
-
-class TranslateHelperService(SetArrayService, Service):
+class TranslateHelperService(TranslateService, SetArrayService, Service):
     default = [
         "word",
         "origin",
@@ -830,6 +832,8 @@ class TranslateHelperService(SetArrayService, Service):
     repository = TranslateHelperRepository
     model = TranslateHelper
     array_fields = ("drow",)
+    SEP = "\x00"          # безопасный разделитель
+    BATCH_SIZE = 500      # подбирается под лимит контекста vllm
 
     @classmethod
     async def get_dict(cls, session: AsyncSession, filter: dict) -> dict:
@@ -865,3 +869,80 @@ class TranslateHelperService(SetArrayService, Service):
         # 2.1. выборка записей по origin.icontaint(word)
         # 2.2. перевод с подсказками
         pass
+    
+    
+    @classmethod
+    async def lemmatize_translate_helper(cls, session: TrackedAsyncSession, openai_client: AsyncOpenAI) -> None:
+        # 1) тянем только нужные колонки — без оверхеда
+        rows = (await session.execute(
+                select(cls.model.id, cls.model.word, cls.model.drow).where(cls.model.destin == 'en')
+                )).all()
+        
+        if not rows:
+            return
+        
+        # 2) уникальные пары (word, drow_item) по всей таблице
+        unique_pairs: set[tuple[str, str]] = set()
+        for _, word, drow in rows:
+            for item in drow:
+                unique_pairs.add((word, item))
+        
+        if not unique_pairs:
+            return
+        
+        # 3) готовим словарь для LLM в формате {key: value}
+        #    key = f"{word}\x00{item}", value = item (что лемматизировать)
+        #    собираем плоский dict {key: item} — лемматизатор сам решит как
+        #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
+        pairs_list = list(unique_pairs)
+        logger.warning(f'{pairs_list=}')
+        
+        # 4) батчим и вызываем лемматизатор
+        #    key_map: key -> (word, original_item) для обратного разбора
+        key_map: dict[str, tuple[str, str]] = {}
+        for word, item in pairs_list:
+            key_map[f"{word}{cls.SEP}{item}"] = (word, item)
+        
+        keys = list(key_map.keys())
+        
+        # лемматизатор принимает {слово/фраза: перевод}
+        # здесь "слово/фраза" — уникальный key, "перевод" — сам item
+        # (item — то, что нужно привести к начальной форме)
+        lemmas: dict[str, str] = {}
+        
+        for i in range(0, len(keys), cls.BATCH_SIZE):
+            batch_keys = keys[i:i + cls.BATCH_SIZE]
+            batch_dict = {k: key_map[k][1] for k in batch_keys}
+            
+            # >>> вызов твоего асинхронного лемматизатора
+            result = await cls.lemmatization(batch_dict)
+            # ожидаем: {key: lemma}
+            lemmas.update(result)
+        
+        # 5) обратный маппинг (word, original_item) -> lemma
+        #    + проверим, есть ли реальные изменения
+        replace_map: dict[tuple[str, str], str] = {}
+        for key, (word, item) in key_map.items():
+            lemma = lemmas.get(key)
+            if lemma and lemma != item:
+                replace_map[(word, item)] = lemma
+        
+        if not replace_map:
+            return
+        
+        # 6) обновляем только изменившиеся строки
+        updates: list[dict] = []
+        for row_id, word, drow in rows:
+            new_drow = [replace_map.get((word, item), item) for item in drow]
+            if new_drow != drow:
+                updates.append({"id": row_id, "drow": new_drow})
+        
+        if not updates:
+            return
+        
+        # 7) bulk update — один round-trip вместо N
+        await session.execute(
+                update(TranslateHelper),
+                updates,                 # executemany
+                )
+        await session.commit()

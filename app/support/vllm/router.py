@@ -4,15 +4,17 @@ from typing import List, Optional
 
 # app.suport.ollama.router.py
 from fastapi import BackgroundTasks, Depends, Form, HTTPException, Query
+from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config.database.db_async import DatabaseManager, get_db
 from app.core.enum import Drinkfield, Handbooks, Languages, Preset, Prompts, Writers
 from app.core.routers.base import BaseRouter, LightRouter
+from app.core.schemas.translate_schema import LanguagePair
 from app.core.services.translate_service import TranslationService
 from app.core.utils.common_utils import jprint
-from app.dependencies import get_translation_service
+from app.dependencies import get_openai_client, get_translation_service
 from app.support.ollama.repository import ISOLanguageRepository
 from app.support.vllm.dataclasses import (
     DrinkTranslateData,
@@ -538,3 +540,19 @@ class TranslateHelperRouter(BaseRouter):
     ):  # = Query(..., description="да/нет")):
         filter = {"shit": replace}
         return await self.service.get_dict(session, filter)
+
+    async def run_lemmatization(
+        self,
+        origin_lang: Languages = Form(..., description="Язык оригинала"),
+        destin_lang: Languages = Form(..., description="Язык перевода"),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ) -> dict:
+        """
+        пробегает по таблице и приводить переводы на русском языке в начальную форму
+        """
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        result = await self.service.run_translate_analysis(
+            session=session, openai_client=openai_client, language=language
+        )
+        return {"result": True}

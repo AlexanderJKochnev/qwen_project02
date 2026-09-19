@@ -425,7 +425,7 @@ class TranslateService:
     async def lemmatization(
         cls,
         source: dict,
-        data: Union[TranslateInput, AnalyseBulk],
+        data: Union[TranslateInput, AnalyseBulk, InputSchema],
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
@@ -524,13 +524,16 @@ class TranslateService:
             yield chunk
 
     @staticmethod
-    def get_analyse_bulk(language: LanguagePair):
+    def get_inputschema_structure(language: LanguagePair) -> InputSchema:
+        """
+        собирает структуру  InputSchema для анализа словоформ и приведения их в начальную форму
+        """
         system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
         user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
+        system_prompt = SystemMessage(content=settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT)
+        user_prompt = UserMessage(content=settings.TRANSLATE_ANALYSER_USER_PROMPT)
         params = "cold"  # перенести потом в .env
-        prompt = Prompt(system_prompt=system_prompt, user_prompt=user_prompt)
-        return AnalyseBulk(
-            prompts=[prompt],
+        return InputSchema(
             language=language,
             params=params,
             system_prompt=system_prompt,
@@ -605,20 +608,17 @@ class TranslateService:
         app_state: State = None,
     ):
         """
-        анализирует одобренные переводы и добавляет подсказки в словарь
+        нормализует TranslateHelper
         0. определяем промпты, proption, language
-        1. создаем структуру 'messages'
-        2. определяем пары полей для перевода
+        1. создаем структуру InputSchema
+        2. Получение данных для лемматизации
         в цикле
         3. получаем данные для перевода
         4. передаем через семафор в vllm
         5. получаем пары терминов
         6. bulk update_or_create to TranslateHelper
         """
-        data: AnalyseBulk = cls.get_analyse_bulk(language)
-        data_dict: data.model_dump(mode="json")
-        langs = cls.__get_languages__()
-
-        logger.critical(f"test run_translate_analysis. {data=}")
-
-        # return {"result": True}
+        # 1. создаем структуру InputSchema
+        data: InputSchema = cls.get_inputschema_structure(language)
+        logger.critical(f"{data=}")
+        # 2. получение данных для лемматизации
