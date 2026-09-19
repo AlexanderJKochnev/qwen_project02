@@ -4,7 +4,7 @@ service layer for translation service
 """
 
 import time
-from typing import AsyncIterator, List, Tuple, Union
+from typing import AsyncIterator, List, Tuple, Type, Union
 
 import ahocorasick
 from loguru import logger  # noqa: F401
