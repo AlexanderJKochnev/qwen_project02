@@ -265,7 +265,7 @@ class TranslateService:
     @classmethod
     def __list_to_text__(cls, hints: list) -> str:
         """
-        преобраует лист в текстовую форму лдя промпта
+        преобраует лист в текстовую форму для промпта
         """
         if not hints:
             return ""
@@ -422,7 +422,7 @@ class TranslateService:
         for n, line in enumerate(text.strip().split("\n")):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             print(f"{n}: {line}")
-            key, value = line.lstrip("- ").split(":", 1)
+            key, value = line.lstrip("- ").split("->", 1)
             result[key.strip()] = value.strip()
         data["content"] = result
 
@@ -469,7 +469,7 @@ class TranslateService:
             result = response.get("content")
             for key, val in source.items():
                 source[key] = result[val]
-            jprint(source)
+            # jprint(source)
             return source
         """
         except Exception as e:
