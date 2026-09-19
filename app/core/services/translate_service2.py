@@ -458,7 +458,7 @@ class TranslateService:
             original: str = cls.__list_to_text__(list(source.values()))
             logger.critical(f"{original=}")
             data_dict = data.model_dump(mode="json")
-            data2 = TranslateInput(**data.model_dump(mode="json"))
+            # data2 = TranslateInput(**data.model_dump(mode="json"))
             data_dict["original"] = original
             data_dict["system_prompt"] = system_prompt
             data_dict["user_prompt"] = user_prompt
