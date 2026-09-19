@@ -466,9 +466,9 @@ class TranslateService:
             response: dict = await cls.single_translate(data2, session, openai_client)
             cls.string_to_dict(response)
             result = response.get("content")
-            logger.critical(f"{result=}")
             for key, val in source.items():
                 source[key] = result[val]
+            jprint(source)
             return source
         """
         except Exception as e:
