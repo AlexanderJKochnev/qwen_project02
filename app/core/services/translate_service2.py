@@ -4,7 +4,7 @@ service layer for translation service
 """
 
 import time
-from typing import AsyncIterator, List, Tuple, Type, Union
+from typing import AsyncIterator, Dict, List, Tuple, Type, Union
 
 import ahocorasick
 from loguru import logger  # noqa: F401
@@ -55,6 +55,8 @@ class TranslateService:
 
     model: ModelType
     repostory: Repository
+    SEP = "\x00"  # безопасный разделитель
+    BATCH_SIZE = 500  # подбирается под лимит контекста vllm
 
     @classmethod
     async def single_translate(
@@ -627,7 +629,8 @@ class TranslateService:
         pairs_list: Union[List[Tuple[str, str]], None] = await cls.get_translate_helper(
             TranslateHelper, session
         )
-        jprint(pairs_list)
+        key_map = cls.get_key_map(pairs_list, cls.SEP)
+        jprint(key_map)
         return None
 
     @classmethod
@@ -661,3 +664,15 @@ class TranslateService:
         pairs_list = list(unique_pairs)
         # logger.warning(f"{pairs_list=}")
         return pairs_list
+
+    @staticmethod
+    def get_key_map(
+        pairs_list: List[Tuple[str, str]], SEP: str
+    ) -> Dict[str, tuple[str, str]]:
+        """
+        #    key_map: key -> (word, original_item) для обратного разбора
+        """
+        key_map: Dict[str, tuple[str, str]] = {}
+        for word, item in pairs_list:
+            key_map[f"{word}{SEP}{item}"] = (word, item)
+        return key_map
