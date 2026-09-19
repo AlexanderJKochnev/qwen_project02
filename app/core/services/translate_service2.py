@@ -647,8 +647,9 @@ class TranslateService:
         # 2) уникальные пары (word, drow_item) по всей таблице
         unique_pairs: set[tuple[str, str]] = set()
         for _, word, drow in rows:
-            for item in drow:
-                unique_pairs.add((word, item))
+            if word:
+                for item in drow:
+                    unique_pairs.add((word, item))
 
         if not unique_pairs:
             return
