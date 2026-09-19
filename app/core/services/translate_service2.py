@@ -37,6 +37,7 @@ from app.core.utils.ahocorasick import (
 from app.core.utils.background_tasks import (
     background_unique_with_async,
 )
+from app.core.utils.common_utils import jprint
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -626,6 +627,7 @@ class TranslateService:
         pairs_list: Union[List[Tuple[str, str]], None] = await cls.get_translate_helper(
             TranslateHelper, session
         )
+        jprint(pairs_list)
         return None
 
     @classmethod
@@ -635,7 +637,7 @@ class TranslateService:
         # 1) тянем только нужные колонки — без оверхеда
         rows = (
             await session.execute(
-                select(model.id, model.word, model.drow).where(model.destin == "en")
+                select(model.id, model.word, model.drow).where(model.destin == "ru")
             )
         ).all()
 
@@ -656,5 +658,5 @@ class TranslateService:
         #    собираем плоский dict {key: item} — лемматизатор сам решит как
         #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
         pairs_list = list(unique_pairs)
-        logger.warning(f"{pairs_list=}")
+        # logger.warning(f"{pairs_list=}")
         return pairs_list
