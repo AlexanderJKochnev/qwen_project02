@@ -473,7 +473,7 @@ class TranslateService:
             cls.string_to_dict(response)
             result = response.get("content")
             for key, val in source.items():
-                source[key] = result[val]
+                source[key] = result.get(val, val)
             # jprint(source)
             return source
         """
