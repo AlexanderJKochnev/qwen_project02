@@ -8,7 +8,10 @@ from typing import List, NamedTuple, Optional, Tuple
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.services.raw_sql import RawSql

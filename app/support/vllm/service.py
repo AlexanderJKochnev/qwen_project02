@@ -823,7 +823,7 @@ class DrinkTranslateScoreService(Service):
     model = DrinkTranslateScore
     repository = DrinkTranslateScoreRepository
 
-class TranslateHelperService(TranslateService, SetArrayService, Service):
+class TranslateHelperService(SetArrayService, Service):
     default = [
         "word",
         "origin",
@@ -915,9 +915,9 @@ class TranslateHelperService(TranslateService, SetArrayService, Service):
             batch_dict = {k: key_map[k][1] for k in batch_keys}
             
             # >>> вызов твоего асинхронного лемматизатора
-            result = await cls.lemmatization(batch_dict)
+            # result = await cls.lemmatization(batch_dict)
             # ожидаем: {key: lemma}
-            lemmas.update(result)
+            # lemmas.update(result)
         
         # 5) обратный маппинг (word, original_item) -> lemma
         #    + проверим, есть ли реальные изменения
