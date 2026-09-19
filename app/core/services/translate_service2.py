@@ -419,11 +419,16 @@ class TranslateService:
         text = data.get("content")
         text = text.replace("'", "")
         logger.critical(f"{text=}")
-        for n, line in enumerate(text.strip().split("\n")):
+        m = 0
+        for line in text.strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
-            print(f"{n}: {line}")
-            key, value = line.lstrip("- ").split("->", 1)
-            result[key.strip()] = value.strip()
+            try:
+                key, value = line.lstrip("- ").split("->", 1)
+                result[key.strip()] = value.strip()
+                m += 1
+            except Exception as e:
+                logger.error(f'ошибка преобразования string_to_dict. "{line}"')
+        logger.info(f"обработано {m} записей")
         data["content"] = result
 
     # ---START lemmatization---
