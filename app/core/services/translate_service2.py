@@ -456,7 +456,6 @@ class TranslateService:
             if not all((system_prompt, system_prompt)):
                 return None
             original: str = cls.__list_to_text__(list(source.values()))
-            logger.critical(f"{original=}")
             data_dict = data.model_dump(mode="json")
             # data2 = TranslateInput(**data.model_dump(mode="json"))
             data_dict["original"] = original
