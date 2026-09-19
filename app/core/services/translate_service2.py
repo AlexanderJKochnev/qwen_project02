@@ -629,8 +629,13 @@ class TranslateService:
         pairs_list: Union[List[Tuple[str, str]], None] = await cls.get_translate_helper(
             TranslateHelper, session
         )
+        if not pairs_list:
+            return None
         key_map = cls.get_key_map(pairs_list, cls.SEP)
-        jprint(key_map)
+        if not key_map:
+            return None
+        replace_map = await cls.batch_lemmatisation(key_map, data, session, openai_client)
+        jprint(replace_map)
         return None
 
     @classmethod
@@ -676,3 +681,39 @@ class TranslateService:
         for word, item in pairs_list:
             key_map[f"{word}{SEP}{item}"] = (word, item)
         return key_map
+
+    @classmethod
+    async def batch_lemmatisation(cls, key_map: Dict[str, tuple[str, str]],
+                                  data: InputSchema,
+                                  session: TrackedAsyncSession,
+                                  openai_client: AsyncOpenAI) -> dict[tuple[str, str], str]:
+        """
+        лемматизация больших списков чанками
+        """
+        keys = list(key_map.keys())
+
+        # лемматизатор принимает {слово/фраза: перевод}
+        # здесь "слово/фраза" — уникальный key, "перевод" — сам item
+        # (item — то, что нужно привести к начальной форме)
+        lemmas: dict[str, str] = {}
+
+        for i in range(0, len(keys), cls.BATCH_SIZE):
+            batch_keys = keys[i : i + cls.BATCH_SIZE]
+            batch_dict = {k: key_map[k][1] for k in batch_keys}
+
+            # >>> вызов твоего асинхронного лемматизатора
+            result = await cls.lemmatization(batch_dict, data, session, openai_client)
+            # ожидаем: {key: lemma}
+            lemmas.update(result)
+
+        # 5) обратный маппинг (word, original_item) -> lemma
+        #    + проверим, есть ли реальные изменения
+        replace_map: dict[tuple[str, str], str] = {}
+        for key, (word, item) in key_map.items():
+            lemma = lemmas.get(key)
+            if lemma and lemma != item:
+                replace_map[(word, item)] = lemma
+
+        if not replace_map:
+            return None
+        return replace_map
