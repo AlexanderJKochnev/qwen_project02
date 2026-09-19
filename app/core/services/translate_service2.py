@@ -456,10 +456,13 @@ class TranslateService:
             if not all((system_prompt, system_prompt)):
                 return None
             original: str = cls.__list_to_text__(list(source.values()))
+            logger.critical(f"{original=}")
+            data_dict = data.model_dump(mode="json")
             data2 = TranslateInput(**data.model_dump(mode="json"))
-            data2.original = original
-            data2.system_prompt = system_prompt
-            data2.user_prompt = user_prompt
+            data_dict["original"] = original
+            data_dict["system_prompt"] = system_prompt
+            data_dict["user_prompt"] = user_prompt
+            data2 = TranslateInput(**data_dict)
             response: dict = await cls.single_translate(data2, session, openai_client)
             cls.string_to_dict(response)
             result = response.get("content")
@@ -708,7 +711,6 @@ class TranslateService:
         for i in range(0, len(keys), cls.BATCH_SIZE):
             batch_keys = keys[i : i + cls.BATCH_SIZE]
             batch_dict = {k: key_map[k][1] for k in batch_keys}
-            jprint(batch_dict)
             # >>> вызов твоего асинхронного лемматизатора
             result = await cls.lemmatization(batch_dict, data, session, openai_client)
             # ожидаем: {key: lemma}
