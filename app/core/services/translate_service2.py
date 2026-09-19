@@ -450,7 +450,7 @@ class TranslateService:
         """
         # 0. поиск prompt
         if 1 == 1:
-        # try:
+            # try:
             system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
@@ -708,7 +708,7 @@ class TranslateService:
         for i in range(0, len(keys), cls.BATCH_SIZE):
             batch_keys = keys[i : i + cls.BATCH_SIZE]
             batch_dict = {k: key_map[k][1] for k in batch_keys}
-
+            jprint(batch_dict)
             # >>> вызов твоего асинхронного лемматизатора
             result = await cls.lemmatization(batch_dict, data, session, openai_client)
             # ожидаем: {key: lemma}
