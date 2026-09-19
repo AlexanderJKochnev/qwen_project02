@@ -634,7 +634,9 @@ class TranslateService:
         key_map = cls.get_key_map(pairs_list, cls.SEP)
         if not key_map:
             return None
-        replace_map = await cls.batch_lemmatisation(key_map, data, session, openai_client)
+        replace_map = await cls.batch_lemmatisation(
+            key_map, data, session, openai_client
+        )
         jprint(replace_map)
         return None
 
@@ -683,10 +685,13 @@ class TranslateService:
         return key_map
 
     @classmethod
-    async def batch_lemmatisation(cls, key_map: Dict[str, tuple[str, str]],
-                                  data: InputSchema,
-                                  session: TrackedAsyncSession,
-                                  openai_client: AsyncOpenAI) -> dict[tuple[str, str], str]:
+    async def batch_lemmatisation(
+        cls,
+        key_map: Dict[str, tuple[str, str]],
+        data: InputSchema,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+    ) -> dict[tuple[str, str], str]:
         """
         лемматизация больших списков чанками
         """
