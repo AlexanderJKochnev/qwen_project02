@@ -449,7 +449,8 @@ class TranslateService:
         -> получить результат и обработать result.content
         """
         # 0. поиск prompt
-        try:
+        if 1 == 1:
+        # try:
             system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
@@ -466,9 +467,11 @@ class TranslateService:
             for key, val in source.items():
                 source[key] = result[val]
             return source
+        """
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
+        """
 
     # ---END lemmatization---
     @classmethod
