@@ -418,7 +418,6 @@ class TranslateService:
         result = {}
         text = data.get("content")
         text = text.replace("'", "")
-        logger.critical(f"{text=}")
         m = 0
         for line in text.strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
@@ -428,7 +427,6 @@ class TranslateService:
                 m += 1
             except Exception as e:
                 logger.error(f'ошибка преобразования string_to_dict. "{line}"')
-        logger.info(f"обработано {m} записей")
         data["content"] = result
 
     # ---START lemmatization---
@@ -713,14 +711,18 @@ class TranslateService:
         # здесь "слово/фраза" — уникальный key, "перевод" — сам item
         # (item — то, что нужно привести к начальной форме)
         lemmas: dict[str, str] = {}
-
+        m: int = 0
         for i in range(0, len(keys), cls.BATCH_SIZE):
             batch_keys = keys[i : i + cls.BATCH_SIZE]
             batch_dict = {k: key_map[k][1] for k in batch_keys}
             # >>> вызов твоего асинхронного лемматизатора
+            logger.critical("before")
             result = await cls.lemmatization(batch_dict, data, session, openai_client)
+            logger.critical("after")
             # ожидаем: {key: lemma}
             lemmas.update(result)
+            m += cls.BATCH_SIZE
+            logger.info(f"обработано {m} записей")
 
         # 5) обратный маппинг (word, original_item) -> lemma
         #    + проверим, есть ли реальные изменения
