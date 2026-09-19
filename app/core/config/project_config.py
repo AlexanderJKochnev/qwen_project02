@@ -257,6 +257,7 @@ class Settings(BaseSettings):
     # ЛЕММАТИЗАЦИЯ
     LEMMA_RUS_SYSTEM_PROMPT: str = "Lemmatizer"
     LEMMA_RUS_USER_PROMPT: str = "Lemmatization"
+    LEMMA_BATCH_SIZE: int = 20
 
     # === CLICKHOUSE ===
     CH_HOST: str = "localhost"

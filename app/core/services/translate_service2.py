@@ -56,7 +56,7 @@ class TranslateService:
     model: ModelType
     repostory: Repository
     SEP = "\x00"  # безопасный разделитель
-    BATCH_SIZE = 500  # подбирается под лимит контекста vllm
+    BATCH_SIZE = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
 
     @classmethod
     async def single_translate(
