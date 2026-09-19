@@ -6,19 +6,15 @@
 from typing import List, NamedTuple, Optional, Tuple
 
 from fastapi import Request
-from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repositories.clickhouse_repository import (
-    ClickHouseRepository,
-    ClickHouseRepositoryFactory,
-)
+from app.core.repositories.clickhouse_repository import (ClickHouseRepository, ClickHouseRepositoryFactory, )
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.services.raw_sql import RawSql
 from app.core.types import ModelType
 from app.core.utils.fts_tokenizer import tokenized_string
 from app.dependencies import get_clickhouse_repository_factory
-from app.core.services.raw_sql import RawSql
 
 
 class CleanedSearchQuery(NamedTuple):
