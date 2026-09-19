@@ -44,6 +44,7 @@ from app.support.ollama.repository import (
     ProptionRepository,
     WriterRuleRepository,
 )
+from app.support.vllm.model import TranslateHelper
 
 
 class TranslateService:
@@ -622,3 +623,40 @@ class TranslateService:
         data: InputSchema = cls.get_inputschema_structure(language)
         logger.critical(f"{data=}")
         # 2. получение данных для лемматизации
+        pairs_list: Union[List[Tuple[str, str]], None] = await cls.get_translate_helper(
+            TranslateHelper, session
+        )
+        return None
+
+    @classmethod
+    async def get_translate_helper(
+        cls, model: Type[ModelType], session: TrackedAsyncSession
+    ) -> Union[List[Tuple[str, str]], None]:
+        # 1) тянем только нужные колонки — без оверхеда
+        rows = (
+            await session.execute(
+                select(cls.model.id, cls.model.word, cls.model.drow).where(
+                    cls.model.destin == "en"
+                )
+            )
+        ).all()
+
+        if not rows:
+            return
+
+        # 2) уникальные пары (word, drow_item) по всей таблице
+        unique_pairs: set[tuple[str, str]] = set()
+        for _, word, drow in rows:
+            for item in drow:
+                unique_pairs.add((word, item))
+
+        if not unique_pairs:
+            return
+
+        # 3) готовим словарь для LLM в формате {key: value}
+        #    key = f"{word}\x00{item}", value = item (что лемматизировать)
+        #    собираем плоский dict {key: item} — лемматизатор сам решит как
+        #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
+        pairs_list = list(unique_pairs)
+        logger.warning(f"{pairs_list=}")
+        return pairs_list
