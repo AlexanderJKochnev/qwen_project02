@@ -773,4 +773,4 @@ class TranslateService:
             updates,  # executemany
         )
         await session.commit()
-        logger.success(f'TranslatedHelper table updated with {len(replace_map)}')
+        logger.success(f"TranslatedHelper table updated with {len(replace_map)}")
