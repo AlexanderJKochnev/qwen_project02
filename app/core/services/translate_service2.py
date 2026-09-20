@@ -57,7 +57,6 @@ class TranslateService:
     repostory: Repository
     SEP = "\x00"  # безопасный разделитель
     BATCH_SIZE = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
-    logger.critical((f"{BATCH_SIZE=}"))
 
     @classmethod
     async def single_translate(
@@ -671,7 +670,7 @@ class TranslateService:
         return rows
 
     @classmethod
-    def get_translate_helper_tier2(rows: Sequence[Row[tuple[Any, Any, Any]]]):
+    def get_translate_helper_tier2(cls, rows: Sequence[Row[tuple[Any, Any, Any]]]):
         """
         получаем уникальные записи
         """
