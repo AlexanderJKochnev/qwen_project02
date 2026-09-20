@@ -4,12 +4,12 @@ service layer for translation service
 """
 
 import time
-from typing import AsyncIterator, Dict, List, Tuple, Type, Union
+from typing import Any, AsyncIterator, Dict, List, Sequence, Tuple, Type, Union
 
 import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import and_, select
+from sqlalchemy import and_, Row, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import State
 
@@ -637,8 +637,11 @@ class TranslateService:
         data: InputSchema = cls.get_inputschema_structure(language)
         logger.critical(f"{data=}")
         # 2. получение данных для лемматизации
-        pairs_list: Union[List[Tuple[str, str]], None] = await cls.get_translate_helper(
+        rows: Sequence[Row[tuple[Any, Any, Any]]] = await cls.get_translate_helper(
             TranslateHelper, session
+        )
+        pairs_list: Union[List[Tuple[str, str]], None] = cls.get_translate_helper_tier2(
+            rows
         )
         if not pairs_list:
             return None
@@ -649,12 +652,13 @@ class TranslateService:
             key_map, data, session, openai_client
         )
         jprint(replace_map)
-        return None
+        result = await cls.update_translate_helper(rows, replace_map, session)
+        return
 
     @classmethod
     async def get_translate_helper(
         cls, model: Type[ModelType], session: TrackedAsyncSession
-    ) -> Union[List[Tuple[str, str]], None]:
+    ) -> Union[Sequence[Row[tuple[Any, Any, Any]]], None]:
         # 1) тянем только нужные колонки — без оверхеда
         rows = (
             await session.execute(
@@ -664,7 +668,13 @@ class TranslateService:
 
         if not rows:
             return
+        return rows
 
+    @classmethod
+    def get_translate_helper_tier2(rows: Sequence[Row[tuple[Any, Any, Any]]]):
+        """
+        получаем уникальные записи
+        """
         # 2) уникальные пары (word, drow_item) по всей таблице
         unique_pairs: set[tuple[str, str]] = set()
         for _, word, drow in rows:
@@ -679,7 +689,7 @@ class TranslateService:
         #    key = f"{word}\x00{item}", value = item (что лемматизировать)
         #    собираем плоский dict {key: item} — лемматизатор сам решит как
         #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
-        pairs_list = list(unique_pairs)
+        pairs_list: set[tuple[str, str]] = list(unique_pairs)
         # logger.warning(f"{pairs_list=}")
         return pairs_list
 
@@ -736,3 +746,31 @@ class TranslateService:
         if not replace_map:
             return None
         return replace_map
+
+    @classmethod
+    @background_unique_with_async
+    async def update_translate_helper(
+        cls,
+        rows: Sequence[Row[tuple[Any, Any, Any]]],
+        replace_map: dict,
+        session: TrackedAsyncSession,
+    ):
+        """
+        обновление таблицы translate helper
+        """
+        updates: list[dict] = []
+        for row_id, word, drow in rows:
+            new_drow = [replace_map.get((word, item), item) for item in drow]
+            if new_drow != drow:
+                updates.append({"id": row_id, "drow": new_drow})
+
+        if not updates:
+            return
+
+        # 7) bulk update — один round-trip вместо N
+        await session.execute(
+            update(TranslateHelper),
+            updates,  # executemany
+        )
+        await session.commit()
+        logger.success(f'TranslatedHelper table updated with {len(replace_map)}')
