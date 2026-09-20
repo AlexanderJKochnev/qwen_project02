@@ -749,7 +749,6 @@ class TranslateService:
         return replace_map
 
     @classmethod
-    @background_unique_with_async
     async def update_translate_helper(
         cls,
         *,
