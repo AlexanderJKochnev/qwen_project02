@@ -57,7 +57,8 @@ class TranslateService:
     repostory: Repository
     SEP = "\x00"  # безопасный разделитель
     BATCH_SIZE = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
-    logger.critical((f'{BATCH_SIZE=}'))
+    logger.critical((f"{BATCH_SIZE=}"))
+
     @classmethod
     async def single_translate(
         cls, data: TranslateInput, session: AsyncSession, openai_client: AsyncOpenAI
