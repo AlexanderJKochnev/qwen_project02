@@ -651,9 +651,9 @@ class TranslateService:
             key_map, data, session, openai_client
         )
         jprint(replace_map)
-        result = await cls.update_translate_helper(session=session,
-                                                   rows=rows,
-                                                   replace_map=replace_map)
+        result = await cls.update_translate_helper(
+            session=session, rows=rows, replace_map=replace_map
+        )
         return
 
     @classmethod
@@ -755,8 +755,7 @@ class TranslateService:
         *,
         session: TrackedAsyncSession,
         rows: Sequence[Row[tuple[Any, Any, Any]]],
-        replace_map: dict
-        
+        replace_map: dict,
     ):
         """
         обновление таблицы translate helper
