@@ -40,6 +40,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
 )
 from app.core.utils.common_utils import jprint
+from app.core.utils.logger_decorators import log_progress
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -864,9 +865,3 @@ class TranslateService:
         total = await session.scalar(stmt)
         updated_count = 0
         logger.info(f"🔄 Начало обработки {total} записей")
-
-        # Логируем прогресс каждые 5%
-        next_log_percent = 5
-        start_time = asyncio.get_event_loop().time()
-        for i in range(0, total, chunk_size):
-            chunk = pairs[i : i + chunk_size]

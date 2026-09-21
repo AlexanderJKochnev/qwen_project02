@@ -144,7 +144,6 @@ class BackgroundService:
             return
         logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
         # Обрабатываем с прогресс-баром
-        # Обрабатываем с прогресс-баром
         updated_count = 0
         async for weight in cls._process_pairs_(
             # request,
