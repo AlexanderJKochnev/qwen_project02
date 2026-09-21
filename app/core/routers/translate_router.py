@@ -51,6 +51,12 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/ahocorasik_grabber",
+            self.run_ahocorasick_grabber,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
 
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
