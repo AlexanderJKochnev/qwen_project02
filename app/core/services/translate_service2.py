@@ -831,7 +831,7 @@ class TranslateService:
             )
             return
         await cls.__pg_batching__(
-            session, language, openai_client, language, origin_field, destin_field
+            session, openai_client, language, origin_field, destin_field
         )
         return
 
