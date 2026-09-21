@@ -46,7 +46,7 @@ paging = get_paging
 
 class ItemRouter(
     ArrayRouter,
-    TranslateRouter,
+    # TranslateRouter,
     SearchCHRouter,
     ChimeraRouter,
     BaseRouter,

@@ -8,6 +8,7 @@ from starlette.requests import Request
 
 from app.core.config.database.db_async import get_db
 from app.core.routers.base import BaseRouter
+from app.core.routers.translate_router import TranslateRouter
 from app.core.services.array_service import ArrayService
 
 # from app.core.config.project_config import settings
@@ -25,7 +26,7 @@ from app.support.drink.schemas import (
 # from app.support.drink.repository import DrinkRepository
 
 
-class DrinkRouter(BaseRouter):
+class DrinkRouter(TranslateRouter, BaseRouter):
     def __init__(self, prefix: str = "/drinks"):
         # self.read_api_schema = DrinkReadApi
         super().__init__(model=Drink, prefix=prefix, include_in_schema=True)
