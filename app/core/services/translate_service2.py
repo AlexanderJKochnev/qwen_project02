@@ -830,7 +830,9 @@ class TranslateService:
                 f"'{field_name}{destin_suffix}'"
             )
             return
-        await cls.__pg_batching__(session, language, openai_client, language, origin_field, destin_field)
+        await cls.__pg_batching__(
+            session, language, openai_client, language, origin_field, destin_field
+        )
         return
 
     @classmethod
