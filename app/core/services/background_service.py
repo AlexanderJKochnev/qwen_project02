@@ -144,7 +144,9 @@ class BackgroundService:
             return
         logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
         # Обрабатываем с прогресс-баром
-        await cls._process_pairs_(
+        # Обрабатываем с прогресс-баром
+        updated_count = 0
+        async for weight in cls._process_pairs_(
             # request,
             session,
             pairs,
@@ -155,7 +157,11 @@ class BackgroundService:
             search_repo,
             drink_repository,
             item_repository,
-        )
+            total=len(pairs),
+        ):
+            updated_count += weight
+
+        return updated_count
 
     @classmethod
     async def _get_item_drink_by_item_(
@@ -261,7 +267,7 @@ class BackgroundService:
         search_repo,
         drink_repository,
         item_repository,
-    ) -> int:
+    ):
         """
         Async-генератор. На каждом чанке:
           - грузит drinks, считает updates, пишет в БД и ClickHouse;
@@ -370,6 +376,7 @@ class BackgroundService:
         await session.flush()
         logger.debug(f"✏️ Обновлено Item: {updated}/{len(updates)}")
 
+    @staticmethod
     def extract_text_optimized(data: Any, skip_keys: set = None) -> str:
         """
         Извлекает текст из глубоко вложенных словарей
