@@ -3,6 +3,7 @@
 service layer for translation service
 """
 
+import asyncio
 import time
 from typing import Any, AsyncIterator, Dict, List, Sequence, Set, Tuple, Type, Union
 
@@ -641,6 +642,7 @@ class TranslateService:
         rows: Sequence[Row[tuple[Any, Any, Any]]] = await cls.get_translate_helper(
             TranslateHelper, session
         )
+        # отбор уникальных записей из TranslateHelper
         pairs_list: Union[Set[Tuple[str, str]], None] = cls.get_translate_helper_tier2(
             rows
         )
@@ -652,7 +654,7 @@ class TranslateService:
         replace_map = await cls.batch_lemmatisation(
             key_map, data, session, openai_client
         )
-        jprint(replace_map)
+        # jprint(replace_map)
         result = await cls.update_translate_helper(
             session=session, rows=rows, replace_map=replace_map
         )
@@ -686,7 +688,6 @@ class TranslateService:
     ) -> set[tuple[str, str]]:
         """
         отбор уникальных записей из TranslateHelper
-        gjlujnjdrf
         """
         # 2) уникальные пары (word, drow_item) по всей таблице
         unique_pairs: set[tuple[str, str]] = set()
@@ -860,8 +861,12 @@ class TranslateService:
 
         # кол-во записей:
         stmt = select(func.count()).select_from(model).where(*filter)
-        total_count = await session.scalar(stmt)
+        total = await session.scalar(stmt)
+        updated_count = 0
+        logger.info(f"🔄 Начало обработки {total} записей")
 
-        logger.info(f"🔄 Начало обработки {total_count} записей")
-
-        # rows = (await session.execute(query)).all()
+        # Логируем прогресс каждые 5%
+        next_log_percent = 5
+        start_time = asyncio.get_event_loop().time()
+        for i in range(0, total, chunk_size):
+            chunk = pairs[i : i + chunk_size]

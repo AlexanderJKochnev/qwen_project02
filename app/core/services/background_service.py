@@ -22,6 +22,7 @@ from app.core.utils.background_tasks import (
     with_async_session,
 )
 from app.core.utils.fts_tokenizer import tokenized_string
+from app.core.utils.logger_decorators import log_progress
 from app.core.utils.reindexation import extract_text_optimized
 from app.dependencies import get_clickhouse_repository_factory
 from app.service_registry import get_repo, get_search_dependencies
@@ -248,9 +249,9 @@ class BackgroundService:
             raise
 
     @classmethod
+    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def _process_pairs_(
         cls,
-        # request: Request,
         session: AsyncSession,
         pairs: list,
         skip_keys: set,
@@ -262,6 +263,12 @@ class BackgroundService:
         item_repository,
     ) -> int:
         """
+        Async-генератор. На каждом чанке:
+          - грузит drinks, считает updates, пишет в БД и ClickHouse;
+          - yield-ит размер чанка (вес) — для прогресса в декораторе.
+
+        Требует прокрутки: async for _ in _process_pairs_(..., total=len(pairs)): pass
+
         _load_drinks_batch
         _process_chunk
         _bulk_update_items
@@ -270,57 +277,22 @@ class BackgroundService:
 
         skip_keys: список полей не участвующих в индексе
         """
-        chunk_size = cls.chunk_size
-        total = len(pairs)
-        updated_count = 0
+        for i in range(0, len(pairs), cls.chunk_size):
+            chunk = pairs[i : i + cls.chunk_size]
 
-        logger.info(f"🔄 Начало обработки {total} записей")
-
-        # Логируем прогресс каждые 5%
-        next_log_percent = 5
-        start_time = asyncio.get_event_loop().time()
-
-        for i in range(0, total, chunk_size):
-            chunk = pairs[i : i + chunk_size]
-
-            # Получаем Drink данные для чанка {drink_id: drink_dict, ...}
-            drinks: Dict[Any, dict] = await cls._load_drinks_batch_(
+            drinks = await cls._load_drinks_batch_(
                 session, chunk, drink_model, drink_repository
             )
-            # Обрабатываем чанк
-            chunk_updates: list = cls._process_chunk_(chunk, drinks, skip_keys)
-            # Сохраняем результаты
-            if chunk_updates:
-                await item_repository.bulk_update(
-                    chunk_updates, session, model=item_model
-                )
-                updated_count += len(chunk_updates)
-                # ids = [a for a, b in chunk_updates]
-                ids = [a["id"] for a in chunk_updates]
-                # обновление в clickhouse
-                ch_count = await item_repository.update_insert(ch_repo, session, ids)
-            # Логируем прогресс
-            current_percent = (updated_count / total) * 100
-            if current_percent >= next_log_percent:
-                elapsed = asyncio.get_event_loop().time() - start_time
-                speed = updated_count / elapsed if elapsed > 0 else 0
-                logger.info(
-                    f"📈 Прогресс: {current_percent:.1f}% "
-                    f"({updated_count}/{total}) "
-                    f"скорость: {speed:.0f} зап/сек"
-                )
-                next_log_percent += 5
+            chunk_updates = cls._process_chunk_(chunk, drinks, skip_keys)
 
-            # Даем время другим задачам
-            await asyncio.sleep(0.01)
-        # Финальный лог
-        elapsed = asyncio.get_event_loop().time() - start_time
-        logger.success(
-            f"✅ Обработка завершена: {updated_count} записей за {elapsed:.1f} сек, "
-            f"средняя скорость: {updated_count / elapsed:.0f} зап/сек"
-        )
+            if not chunk_updates:
+                continue
 
-        return updated_count
+            await item_repository.bulk_update(chunk_updates, session, model=item_model)
+            ids = [a["id"] for a in chunk_updates]
+            await item_repository.update_insert(ch_repo, session, ids)
+
+            yield len(chunk_updates)
 
     @classmethod
     async def _load_drinks_batch_(
