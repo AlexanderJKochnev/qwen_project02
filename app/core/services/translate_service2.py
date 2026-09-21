@@ -749,7 +749,7 @@ class TranslateService:
             logger.critical("after")
             # ожидаем: {key: lemma}
             lemmas.update(result)
-            m += len[batch_keys]
+            m += len(batch_keys)
             logger.info(f"обработано {m} записей")
 
         # 5) обратный маппинг (word, original_item) -> lemma
