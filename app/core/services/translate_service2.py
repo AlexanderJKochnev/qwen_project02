@@ -660,7 +660,8 @@ class TranslateService:
             session=session, rows=rows, replace_map=replace_map
         )
         # обновление ahocorasick
-        await cls.translate_helper_repository.refresh_corasick(session)
+        translate_helper_repository = TranslateHelperRepository
+        await translate_helper_repository.refresh_corasick(session)
         return
 
     @classmethod
@@ -748,7 +749,7 @@ class TranslateService:
             logger.critical("after")
             # ожидаем: {key: lemma}
             lemmas.update(result)
-            m += cls.BATCH_SIZE
+            m += len[batch_keys]
             logger.info(f"обработано {m} записей")
 
         # 5) обратный маппинг (word, original_item) -> lemma
