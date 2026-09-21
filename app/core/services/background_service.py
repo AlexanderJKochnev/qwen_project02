@@ -144,7 +144,7 @@ class BackgroundService:
             return
         logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
         # Обрабатываем с прогресс-баром
-        updated_count = await cls._process_pairs_(
+        await cls._process_pairs_(
             # request,
             session,
             pairs,
