@@ -655,7 +655,7 @@ class TranslateService:
         replace_map = await cls.batch_lemmatisation(
             key_map, data, session, openai_client
         )
-        # jprint(replace_map)
+        jprint(replace_map)
         result = await cls.update_translate_helper(
             session=session, rows=rows, replace_map=replace_map
         )
@@ -738,6 +738,7 @@ class TranslateService:
         # (item — то, что нужно привести к начальной форме)
         lemmas: dict[str, str] = {}
         m: int = 0
+        logger.warning(f"total amount of records: {len(keys)}")
         for i in range(0, len(keys), cls.BATCH_SIZE):
             batch_keys = keys[i : i + cls.BATCH_SIZE]
             batch_dict = {k: key_map[k][1] for k in batch_keys}
