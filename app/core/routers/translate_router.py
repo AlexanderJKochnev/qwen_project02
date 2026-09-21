@@ -139,6 +139,7 @@ class TranslateRouter:
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ) -> dict:
         """
+        лемматизирует словарь в TranslateHelper
         пара языков
         сравнивает переводы и выбирает пары для translatehelper
         запускает задачу в background
@@ -147,5 +148,33 @@ class TranslateRouter:
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         result = await self.service.run_translate_analysis(
             session=session, openai_client=openai_client, language=language
+        )
+        return result
+
+    async def run_ahocorasick_grabber(
+        self,
+        field_name: str = Form(
+            "description",
+            description="Наименовение поля данные из которого будут использоаны",
+        ),
+        origin_lang: Languages = Form(..., description="Язык оригинала"),
+        destin_lang: Languages = Form(..., description="Язык перевода"),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ) -> dict:
+        """
+        запуск в background_tasks:
+        1. цикл по одобренным переводам
+        2. выбор сложных в переводе пар слов
+        3. лемматизация
+        4. сохранение в TranslateHelper
+        Поиск только во полях description (name, title, subtitle - не учавствуют - там в 90% транслитерация)
+        """
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        result = await self.service.run_ahocorasick_grabber(
+            session=session,
+            openai_client=openai_client,
+            language=language,
+            field_name=field_name,
         )
         return result

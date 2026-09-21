@@ -4,13 +4,14 @@ service layer for translation service
 """
 
 import time
-from typing import Any, AsyncIterator, Dict, List, Sequence, Tuple, Type, Union
+from typing import Any, AsyncIterator, Dict, List, Sequence, Set, Tuple, Type, Union
 
 import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import and_, Row, select, update
+from sqlalchemy import and_, func, Row, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
 
 from app.core.config.database.db_async import TrackedAsyncSession
@@ -46,6 +47,7 @@ from app.support.ollama.repository import (
     WriterRuleRepository,
 )
 from app.support.vllm.model import TranslateHelper
+from app.support.vllm.repository import TranslateHelperRepository
 
 
 class TranslateService:
@@ -57,6 +59,7 @@ class TranslateService:
     repostory: Repository
     SEP = "\x00"  # безопасный разделитель
     BATCH_SIZE = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
+    translate_helper_repository: TranslateHelperRepository
 
     @classmethod
     async def single_translate(
@@ -634,12 +637,11 @@ class TranslateService:
         """
         # 1. создаем структуру InputSchema
         data: InputSchema = cls.get_inputschema_structure(language)
-        logger.critical(f"{data=}")
         # 2. получение данных для лемматизации
         rows: Sequence[Row[tuple[Any, Any, Any]]] = await cls.get_translate_helper(
             TranslateHelper, session
         )
-        pairs_list: Union[List[Tuple[str, str]], None] = cls.get_translate_helper_tier2(
+        pairs_list: Union[Set[Tuple[str, str]], None] = cls.get_translate_helper_tier2(
             rows
         )
         if not pairs_list:
@@ -654,12 +656,17 @@ class TranslateService:
         result = await cls.update_translate_helper(
             session=session, rows=rows, replace_map=replace_map
         )
+        # обновление ahocorasick
+        await cls.translate_helper_repository.refresh_corasick(session)
         return
 
     @classmethod
     async def get_translate_helper(
         cls, model: Type[ModelType], session: TrackedAsyncSession
     ) -> Union[Sequence[Row[tuple[Any, Any, Any]]], None]:
+        """
+        получаем данные из TranslateHelper
+        """
         # 1) тянем только нужные колонки — без оверхеда
         rows = (
             await session.execute(
@@ -674,9 +681,12 @@ class TranslateService:
         return rows
 
     @classmethod
-    def get_translate_helper_tier2(cls, rows: Sequence[Row[tuple[Any, Any, Any]]]):
+    def get_translate_helper_tier2(
+        cls, rows: Sequence[Row[tuple[Any, Any, Any]]]
+    ) -> set[tuple[str, str]]:
         """
-        получаем уникальные записи
+        отбор уникальных записей из TranslateHelper
+        gjlujnjdrf
         """
         # 2) уникальные пары (word, drow_item) по всей таблице
         unique_pairs: set[tuple[str, str]] = set()
@@ -698,7 +708,7 @@ class TranslateService:
 
     @staticmethod
     def get_key_map(
-        pairs_list: List[Tuple[str, str]], SEP: str
+        pairs_list: Set[Tuple[str, str]], SEP: str
     ) -> Dict[str, tuple[str, str]]:
         """
         #    key_map: key -> (word, original_item) для обратного разбора
@@ -777,3 +787,79 @@ class TranslateService:
         )
         await session.commit()
         logger.success(f"TranslatedHelper table updated with {len(replace_map)}")
+
+    @classmethod
+    @background_unique_with_async
+    async def run_ahocorasick_grabber(
+        cls,
+        *,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        language: LanguagePair,
+        field_name: str,
+        app_state: State = None,
+    ):
+        """
+        запуск в background_tasks:
+        1. цикл по одобренным переводам
+        2. выбор сложных в переводе пар слов
+        3. лемматизация
+        4. сохранение в TranslateHelper
+        Поиск только во полях description (name, title, subtitle - не учавствуют - там в 90% транслитерация)
+        """
+        # 0. создаем структуру InputSchema
+        data: InputSchema = cls.get_inputschema_structure(language)
+        # 1. get language
+        validated_language: LanguagePairOut = await cls.__get_languages__(
+            data.language, session
+        )
+        # 2. get suffix fields
+        origin_suffix = validated_language.origin_lang.suff
+        destin_suffix = validated_language.destin_lang.suff
+        # 3. get columns
+        origin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{origin_suffix}"
+        )
+        destin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{destin_suffix}"
+        )
+        if not all((origin_field, destin_field)):
+            logger.error(
+                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
+                f"'{field_name}{origin_suffix}' и"
+                f"'{field_name}{destin_suffix}'"
+            )
+            return
+        await cls.__pg_batching__(session, language, openai_client, language, origin_field, destin_field)
+        return
+
+    @classmethod
+    async def __pg_batching__(
+        cls,
+        session: AsyncSession,
+        openai_client: AsyncOpenAI,
+        language: LanguagePair,
+        origin_field: InstrumentedAttribute,
+        destin_field: InstrumentedAttribute,
+    ):
+        """
+        ЗАПУСК ЦИКЛА:
+        1. ch
+        """
+        model = cls.model
+        chunk_size = settings.PG_CHUNK
+        filter = (origin_field.is_not(None), destin_field.is_not(None))
+        query = (
+            select(model.id, origin_field, destin_field)
+            .where(*filter)
+            .order_by(model.id)
+            .limit(chunk_size)
+        )
+
+        # кол-во записей:
+        stmt = select(func.count()).select_from(model).where(*filter)
+        total_count = session.scalar(stmt)
+
+        logger.info(f"🔄 Начало обработки {stmt} записей")
+
+        # rows = (await session.execute(query)).all()
