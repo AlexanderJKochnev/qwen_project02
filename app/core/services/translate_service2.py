@@ -860,8 +860,8 @@ class TranslateService:
 
         # кол-во записей:
         stmt = select(func.count()).select_from(model).where(*filter)
-        total_count = session.scalar(stmt)
+        total_count = await session.scalar(stmt)
 
-        logger.info(f"🔄 Начало обработки {stmt} записей")
+        logger.info(f"🔄 Начало обработки {total_count} записей")
 
         # rows = (await session.execute(query)).all()
