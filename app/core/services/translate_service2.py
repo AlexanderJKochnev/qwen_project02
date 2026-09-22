@@ -900,8 +900,6 @@ class TranslateService:
         last_id, sem = None, asyncio.Semaphore(max_concurrent)
         while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
             last_id = rows[-1].id
-            logger.critical("=====================")
-            jprint(rows)
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
             results = await cls.__send_batch__(openai_client, payload, sem)
             yield await cls.__save__(session, rows, results)
@@ -920,7 +918,7 @@ class TranslateService:
     @classmethod
     def __to_input__(
         cls,
-        row,
+        row: Tuple[int, str, str],
         languages: Tuple[str, str],
         rps_data_dict: dict,  # RequestParamsSchema.model_dump
         aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
@@ -942,8 +940,8 @@ class TranslateService:
             data_dict.get("messages")[1]
             .get("content")
             .format(
-                phrase=cls.clear_text(row.origin_field),
-                translate=cls.clear_text(row.destin_field),
+                phrase=cls.clear_text(row[1]),
+                translate=cls.clear_text(row[2]),
                 lang_origin=languages[0],
                 lang_dest=languages[0],
             )
@@ -952,14 +950,10 @@ class TranslateService:
 
     # ---- 2.3 ОТПРАВКА ----------------------------------------------
     @classmethod
-    async def __send_batch__(cls, client, payload, sem):
+    async def __send_batch__(cls, client: AsyncOpenAI, payload: dict, sem: asyncio.Semaphore):
         async def one(data):
             async with sem:
-                params = cls._build_request_params(data).model_dump(
-                    mode="json"
-                )  # заглушка
-                return await client.chat.completions.create(**params)
-
+                return await client.chat.completions.create(**payload)
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
 
     # ---- 2.4 ЗАПИСЬ ------------------------------------------------
