@@ -209,7 +209,7 @@ def background_with_async(func: Callable) -> Callable:
 
 def background_unique1(func: Callable) -> Callable:
     """Декоратор: одновременно выполняется только одна задача с таким именем"""
-    
+
     @wraps(func)
     async def wrapper(*args, **kwargs):
         session: TrackedAsyncSession = kwargs.pop("session", None)

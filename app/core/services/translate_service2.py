@@ -38,7 +38,9 @@ from app.core.utils.ahocorasick import (
     get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
-    background_unique, background_unique1, background_unique_with_async,
+    background_unique,
+    background_unique1,
+    background_unique_with_async,
 )
 from app.core.utils.common_utils import jprint
 from app.core.utils.logger_decorators import log_progress
