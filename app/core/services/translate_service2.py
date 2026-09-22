@@ -778,7 +778,7 @@ class TranslateService:
         обновление таблицы translate helper
         """
         if not replace_map:
-            logger.critical('replace_map is empty')
+            logger.critical("replace_map is empty")
             return
         updates: list[dict] = []
         for row_id, word, drow in rows:
@@ -854,7 +854,7 @@ class TranslateService:
         chunk_size: int = settings.PG_CHUNK
         max_concurrent: int = 10
         query: Select = (
-            select(cls.model.id, cls.model.origin_field, cls.model.destin_field)
+            select(cls.model.id, origin_field, destin_field)
             .where(*filter)
             .order_by(cls.model.id)
             .limit(chunk_size)
