@@ -1007,13 +1007,18 @@ class TranslateService:
     @classmethod
     async def __save__(cls, session, rows, results):
         """ """
+        """
         ups = [
-            # val
-            {r.id: res.choices[0].message.content.strip()}
-            for r, res in zip(rows, results)
-            # for res in results
+            val
+            for res in results
             if not isinstance(res, Exception)
-            # and (val := cls._str_to_dict_(res.choices[0].message.content.strip()))
+            and (val := cls._str_to_dict_(res.choices[0].message.content.strip()))
+        ]
+        """
+        ups = [
+            {"id": r.id, "destin_field": res.choices[0].message.content.strip()}
+            for r, res in zip(rows, results)
+            if not isinstance(res, Exception)
         ]
         cls.butcher.extend(ups)
         """
