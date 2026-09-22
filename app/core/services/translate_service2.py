@@ -554,6 +554,7 @@ class TranslateService:
         """
         # system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
         # user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
+        logger.critical(f'{settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT=}')
         system_prompt = SystemMessage(content=settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT)
         user_prompt = UserMessage(content=settings.TRANSLATE_ANALYSER_USER_PROMPT)
         params = "cold"  # перенести потом в .env
@@ -845,6 +846,8 @@ class TranslateService:
         if total == 0:
             return
         rps_data: RequestParamsSchema = await cls.get_params(data, session)
+        logger.critical("================")
+        jprint(rps_data)
         lang_names: Tuple[str, str] = (
             validated_language.origin_lang.name,
             validated_language.destin_lang.name,
