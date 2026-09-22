@@ -984,6 +984,8 @@ class TranslateService:
         ]
         """
         if not ups:
+            logger.critical(f"------SAVE {len(cls.butcher)} ------")
+            jprint(cls.butcher)
             return 0
         return len(ups)
 
