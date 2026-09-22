@@ -71,16 +71,20 @@ class TranslateRouter:
         category: str = Form("wine", description="Категория напитка"),
         system_prompt: Prompts = Form(
             "M. F. K. Fisher",
-            description="для выбора нескольких значений используй Alt",
+            description="system prompt (автор)",
         ),
         user_prompt: Writers = Form(
-            ..., description="для выбора нескольких значений используй Alt"
+            "Точный перевод", description="User prompt (задание что нужно сделать)"
         ),
         params: Preset = Form(
-            ..., description="для выбора нескольких значений используй Alt"
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
         ),
         # original_lang: Languages = Form(..., description="Язык оригинала"),
-        destin_lang: Languages = Form(..., description="Язык перевода"),
+        destin_lang: Languages = Form(
+            "Russian",
+            description="Язык перевода (язык оригинала определяется автоматически)",
+        ),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ) -> dict:
