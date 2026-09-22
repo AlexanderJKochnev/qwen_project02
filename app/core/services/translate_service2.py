@@ -523,7 +523,7 @@ class TranslateService:
         languages: LanguagePairOut,
         session: AsyncSession,
         fields_core: list[str],
-        batch_size: int = 10 or settings.PG_CHUNK,
+        batch_size: int = 50 or settings.PG_CHUNK,
     ) -> AsyncIterator[list[dict]]:
         """
         Отдаёт чанки словарей: [{'id': ..., 'field1_en': ..., 'field1_ru': ..., ...}, ...]
@@ -881,7 +881,7 @@ class TranslateService:
         )
         rps_data_dict: dict = rps_data.model_dump(mode="json")
         updated_count: int = 0
-        chunk_size: int = 10 or settings.PG_CHUNK
+        chunk_size: int = 40 or settings.PG_CHUNK
         max_concurrent: int = 10
         query: Select = (
             select(cls.model.id, origin_field, destin_field)
