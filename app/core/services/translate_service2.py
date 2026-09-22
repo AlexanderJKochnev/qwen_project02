@@ -874,7 +874,7 @@ class TranslateService:
             query=query,
             max_concurrent=max_concurrent,
             filter=filter,
-            aho=Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
+            aho=aho,  # (cleaner_auto, translator_auto)
             total=total,
         ):
             updated_count += weight
@@ -934,15 +934,15 @@ class TranslateService:
 
         # копия шаблога rps_data_dict (иначе заполнение будет затирать предыдущие словари
         data_dict: dict = orjson.loads(orjson.dumps(rps_data_dict))
-        # translation_hints: str = cls.get_hints_translator(original, translator_auto)
-        # data_dict.messages[1].content
+        translation_hints: str = cls.get_hints_translator(languages[0], aho[1])
         data_dict["messages"][1]["content"] = (
             data_dict.get("messages")[1]
             .get("content")
             .format(
-                phrase=cls.clear_text(row[1]),
-                translate=cls.clear_text(row[2]),
+                phrase=cls.clear_text(row[1], aho[0]),
+                translate=cls.clear_text(row[2], aho[0]),
                 lang_origin=languages[0],
+                translation_hints=translation_hints,
                 lang_dest=languages[0],
             )
         )
