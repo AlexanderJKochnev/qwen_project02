@@ -449,18 +449,22 @@ class TranslateService:
         """
         парсит значение content в словарь
         """
-        result = {}
-        text = text.replace("'", "")
-        m = 0
-        for line in text.strip().split("\n"):
-            # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
-            try:
-                key, value = line.lstrip("- ").split("->", 1)
-                result[key.strip()] = value.strip()
-                m += 1
-            except Exception as e:
-                logger.error(f'ошибка преобразования string_to_dict. "{line}"')
-        return result
+        try:
+            result = {}
+            text = text.replace("'", "")
+            m = 0
+            for line in text.strip().split("\n"):
+                # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
+                try:
+                    key, value = line.lstrip("- ").split("->", 1)
+                    result[key.strip()] = value.strip()
+                    m += 1
+                except Exception as e:
+                    logger.error(f'ошибка преобразования string_to_dict. "{line}"')
+            return result
+        except Exception as e:
+            logger.error(f"_str_to_dict_. {e}")
+            return None
 
     # ---START lemmatization---
     @classmethod
@@ -1000,11 +1004,12 @@ class TranslateService:
     async def __save__(cls, session, rows, results):
         """ """
         ups = [
-            cls._str_to_dict_(res.choices[0].message.content.strip())
+            val
             # res.choices[0].message.content.strip()
             # for r, res in zip(rows, results)
             for res in results
             if not isinstance(res, Exception)
+            and (val := cls._str_to_dict_(res.choices[0].message.content.strip()))
         ]
         cls.butcher.extend(ups)
         """
