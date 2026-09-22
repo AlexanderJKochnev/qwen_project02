@@ -74,7 +74,8 @@ class TranslateRouter:
             description="system prompt (автор)",
         ),
         user_prompt: Writers = Form(
-            "Точный перевод", description="User prompt (задание что нужно сделать)"
+            "Точный перевод",
+            description="User prompt (задание что нужно сделать и правила)",
         ),
         params: Preset = Form(
             "cold",
@@ -116,19 +117,26 @@ class TranslateRouter:
         id: int = Form(
             ..., description="id записи в Drink, перевод которой будет анализироваться"
         ),
-        system_prompt: Prompts = Form(..., description="системный промпт"),
-        user_prompt: Writers = Form(..., description="пользовательский prompt"),
-        params: Preset = Form(..., description="настройки"),
-        origin_lang: Languages = Form(..., description="Язык оригинала"),
-        destin_lang: Languages = Form(..., description="Язык перевода"),
+        system_prompt: Prompts = Form(
+            "GlossaryAnalyzer2", description="системный промпт"
+        ),
+        user_prompt: Writers = Form(
+            "Анализ перевода2 ",
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        params: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
         """
-        тестирование функций перевода
-        author
+        анализ перевода:
+        сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
         """
-        # origin_lang = Languages["English"]  # default value for example
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
 
         validated_data = InputSchema(
@@ -144,8 +152,8 @@ class TranslateRouter:
 
     async def run_translate_analyses(
         self,
-        origin_lang: Languages = Form(..., description="Язык оригинала"),
-        destin_lang: Languages = Form(..., description="Язык перевода"),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ) -> dict:
@@ -168,8 +176,8 @@ class TranslateRouter:
             "description",
             description="Наименовение поля данные из которого будут использоаны",
         ),
-        origin_lang: Languages = Form(..., description="Язык оригинала"),
-        destin_lang: Languages = Form(..., description="Язык перевода"),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ) -> dict:
