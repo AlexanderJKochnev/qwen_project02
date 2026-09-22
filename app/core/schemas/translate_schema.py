@@ -266,3 +266,16 @@ class AnalyseBulk(InputSchema):
 
 class AnalyseInput(AnalyseBulk):
     id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
+    
+class UserPromptAnalysRendering(BaseModel):
+    phrase: Optional[str] = None
+    translate: Optional[str] = None
+    lang_origin: Optional[str] = None
+    translation_hints: Optional[str] = None
+    lang_dest: Optional[str] = None
+    
+class UserPromptTranslateRendering(BaseModel):
+    phrase: Optional[str] = None
+    lang: Optional[str] = None
+    translation_hints: Optional[str] = None
+    drink: Optional[str] = None

@@ -8,9 +8,10 @@ import time
 from typing import Any, AsyncIterator, Dict, List, Sequence, Set, Tuple, Type, Union
 
 import ahocorasick
+import orjson
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import and_, func, Row, select, update
+from sqlalchemy import and_, case, func, Row, select, Select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
@@ -105,12 +106,16 @@ class TranslateService:
 
     @classmethod
     async def get_params(
-        cls, data: Union[TranslateInput, AnalyseBulk], session: AsyncSession
+        cls,
+        data: Union[TranslateInput, AnalyseBulk, InputSchema],
+        session: AsyncSession,
     ) -> RequestParamsSchema:
         """
         загрузка параметров для настройки
-        возвращает VLLMInputSchema
-            ДЛЯ ПЕРЕВОДА
+        Proption
+        System Prompt
+        User Prompt (with placeholders)
+        возвращает VLLMInputSchema c placeholder
         """
         # 0. оригинальный текст
         # original = data.original  # data_dict.get("original")
@@ -547,8 +552,8 @@ class TranslateService:
         """
         собирает структуру  InputSchema для анализа словоформ и приведения их в начальную форму
         """
-        system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
-        user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
+        # system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
+        # user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
         system_prompt = SystemMessage(content=settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT)
         user_prompt = UserMessage(content=settings.TRANSLATE_ANALYSER_USER_PROMPT)
         params = "cold"  # перенести потом в .env
@@ -580,8 +585,9 @@ class TranslateService:
         4. формирование настроек
         5. запрос
         """
+        # получение структуры RequestParamsSchema с пласхолдерами
         result: RequestParamsSchema = await cls.get_params(data, session)
-
+        # получение данных для замены пласхолдеров
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
         # 5. load ahocoracick
@@ -597,9 +603,6 @@ class TranslateService:
             original=original,
             translate=translate,
         )
-
-        # data.original = original
-        # data.translate = translate
 
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
@@ -655,7 +658,6 @@ class TranslateService:
         replace_map = await cls.batch_lemmatisation(
             key_map, data, session, openai_client
         )
-        jprint(replace_map)
         result = await cls.update_translate_helper(
             session=session, rows=rows, replace_map=replace_map
         )
@@ -836,36 +838,149 @@ class TranslateService:
                 f"'{field_name}{destin_suffix}'"
             )
             return
-        await cls.__pg_batching__(
-            session, openai_client, language, origin_field, destin_field
+        filter: Tuple = (origin_field.is_not(None), destin_field.is_not(None))
+        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
+        total: int = await session.scalar(stmt)  # кол-во записей
+        if total == 0:
+            return
+        rps_data: RequestParamsSchema = await cls.get_params(data, session)
+        lang_names: Tuple[str, str] = (
+            validated_language.origin_lang.name,
+            validated_language.destin_lang.name,
         )
+        rps_data_dict: dict = rps_data.model_dump(mode="json")
+        updated_count: int = 0
+        chunk_size: int = settings.PG_CHUNK
+        max_concurrent: int = 10
+        query: Select = (
+            select(cls.model.id, cls.model.origin_field, cls.model.destin_field)
+            .where(*filter)
+            .order_by(cls.model.id)
+            .limit(chunk_size)
+        )
+        # запуск/получение ahocoresick
+        aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
+            await cls.get_ahocorasick(validated_language, session)
+        )
+
+        async for weight in cls.__pg_batching__(
+            session,
+            openai_client,
+            lang_names,
+            rps_data_dict,
+            origin_field,
+            destin_field,
+            query=query,
+            max_concurrent=max_concurrent,
+            filter=filter,
+            aho=Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
+            total=total,
+        ):
+            updated_count += weight
         return
 
     @classmethod
+    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
-        language: LanguagePair,
+        lang_names: Tuple[str, str],  # ('English', 'Russian'
+        rps_data: dict,  # RequestParamsSchema.model_dump,
         origin_field: InstrumentedAttribute,
         destin_field: InstrumentedAttribute,
+        # chunk_size: int,
+        query: Select,
+        max_concurrent: int,
+        filter: Tuple,
+        aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
     ):
-        """
-        ЗАПУСК ЦИКЛА:
-        1. ch
-        """
-        model = cls.model
-        chunk_size = settings.PG_CHUNK
-        filter = (origin_field.is_not(None), destin_field.is_not(None))
-        query = (
-            select(model.id, origin_field, destin_field)
-            .where(*filter)
-            .order_by(model.id)
-            .limit(chunk_size)
-        )
+        """конвейер"""
+        last_id, sem = None, asyncio.Semaphore(max_concurrent)
+        while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
+            last_id = rows[-1].id
+            payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
+            results = await cls.__send_batch__(openai_client, payload, sem)
+            yield await cls.__save__(session, rows, results)
 
-        # кол-во записей:
-        stmt = select(func.count()).select_from(model).where(*filter)
-        total = await session.scalar(stmt)
-        updated_count = 0
-        logger.info(f"🔄 Начало обработки {total} записей")
+    # ---- 2.1 ЧТЕНИЕ ------------------------------------------------
+    @classmethod
+    async def __fetch_chunk__(cls, session, filter: Tuple, last_id: int, q: Select):
+        """
+        запрос данных из PG
+        """
+        if last_id is not None:
+            q = q.where(cls.model.id > last_id)
+        return (await session.execute(q)).all()
+
+    # ---- 2.2 МАППИНГ -----------------------------------------------
+    @classmethod
+    def __to_input__(
+        cls,
+        row,
+        languages: Tuple[str, str],
+        rps_data_dict: dict,  # RequestParamsSchema.model_dump
+        aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
+    ) -> dict:
+        """
+        заполнение пласхолдеров словаря data_dict.messages[1].content
+        phrase=data.original,
+            translate=data.translate,
+            lang_origin=language.origin_lang.name,
+            translation_hints=translation_hints,
+            lang_dest=language.destin_lang.name,
+        """
+
+        # копия шаблога rps_data_dict (иначе заполнение будет затирать предыдущие словари
+        data_dict: dict = orjson.loads(orjson.dumps(rps_data_dict))
+        # translation_hints: str = cls.get_hints_translator(original, translator_auto)
+        # data_dict.messages[1].content
+        data_dict["messages"][1]["content"] = (
+            data_dict.get("messages")[1]
+            .get("content")
+            .format(
+                phrase=cls.clear_text(row.origin_field),
+                translate=cls.clear_text(row.destin_field),
+                lang_origin=languages[0],
+                lang_dest=languages[0],
+            )
+        )
+        return data_dict  # RequestParamsSchema(original=row.origin_field)
+
+    # ---- 2.3 ОТПРАВКА ----------------------------------------------
+    @classmethod
+    async def __send_batch__(cls, client, payload, sem):
+        async def one(data):
+            async with sem:
+                params = cls._build_request_params(data).model_dump(
+                    mode="json"
+                )  # заглушка
+                return await client.chat.completions.create(**params)
+
+        return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
+
+    # ---- 2.4 ЗАПИСЬ ------------------------------------------------
+    @classmethod
+    async def __save__(cls, session, rows, results):
+        ups = [
+            {"id": r.id, "destin_field": res.choices[0].message.content.strip()}
+            for r, res in zip(rows, results)
+            if not isinstance(res, Exception)
+        ]
+        logger.critical("==========================")
+        jprint(ups)
+        if not ups:
+            return 0
+        whens = {u["id"]: u["destin_field"] for u in ups}
+        stmt = (
+            update(cls.model)
+            .where(cls.model.id.in_(whens))
+            .values(
+                destin_field=case(
+                    whens, value=cls.model.id, else_=cls.model.destin_field
+                )
+            )
+        )
+        await session.execute(stmt)
+        await session.commit()
+        return len(ups)
