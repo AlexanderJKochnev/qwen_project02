@@ -398,7 +398,7 @@ class TranslateService:
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
         response = await openai_client.chat.completions.create(**request_params_dict)
-
+        logger.warning(f"{response=}")
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
@@ -638,7 +638,7 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        logger.critical(f'{response=}')
+        # logger.critical(f"{response=}")
         cls.string_to_dict(response)
         content = response.get("content")
         lemma = await cls.lemmatization(content, data, session, openai_client)
