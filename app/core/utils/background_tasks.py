@@ -205,3 +205,33 @@ def background_with_async(func: Callable) -> Callable:
         return {"status": "queued", "task": func.__name__}
 
     return wrapper
+
+
+def background_unique1(func: Callable) -> Callable:
+    """Декоратор: одновременно выполняется только одна задача с таким именем"""
+    
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        session: TrackedAsyncSession = kwargs.pop("session", None)
+        if not session:
+            raise ValueError(
+                "session обязателен для декоратора @background_unique_with_async"
+            )
+
+        background_tasks = kwargs.pop("background_tasks")
+        app_state = session._app_state
+        lock = _locks.setdefault(func.__name__, asyncio.Lock())
+        logger.warning(func.__name__)
+
+        async def task_with_lock():
+            async with lock:
+                logger.info(f"Запуск {func.__name__}")
+                kwargs["app_state"] = app_state
+                await func(*args, **kwargs)
+                logger.info(f"Завершен {func.__name__}")
+
+        background_tasks.add_task(task_with_lock)
+        logger.success(f"{func.__name__} добавлен в очередь")
+        return {"status": "queued", "task": func.__name__}
+
+    return wrapper
