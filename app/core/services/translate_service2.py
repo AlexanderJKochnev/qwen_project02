@@ -404,12 +404,12 @@ class TranslateService:
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
 
         completion_tokens = response.usage.completion_tokens
-
+        logger.warning(f'{request_params.messages=}')
         return {
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
             "original": data.original,
-            "tranlsate": data.translate,
+            "translate": data.translate,
             "content": response.choices[0].message.content.strip(),
             "performance": {
                 "total_sec": total_duration_sec,
