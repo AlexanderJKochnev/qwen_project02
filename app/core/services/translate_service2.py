@@ -958,7 +958,8 @@ class TranslateService:
         logger.critical("1. ===========")
 
         async def one(data):
-            logger.warning(data)
+            logger.warning("2. =============")
+            jprint(data)
             async with sem:
                 result = await client.chat.completions.create(**data)
                 logger.warning(result)
