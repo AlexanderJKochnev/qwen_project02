@@ -925,7 +925,10 @@ class TranslateService:
         filter: Tuple,
         aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton],
     ):
-        """конвейер"""
+        """конвейер
+        __fetch_chunk__
+
+        """
         last_id, sem = None, asyncio.Semaphore(max_concurrent)
         while True:
             # while rows := await cls.__fetch_chunk__(session, filter, last_id, query):

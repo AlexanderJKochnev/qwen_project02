@@ -68,9 +68,10 @@ class TranslateRouter:
         request: Request,
         background_tasks: BackgroundTasks,
         original: str = Form(..., description="Текст для перевода."),
-        category: str = Form(..., description="Категория напитка"),
+        category: str = Form("wine", description="Категория напитка"),
         system_prompt: Prompts = Form(
-            ..., description="для выбора нескольких значений используй Alt"
+            "M. F. K. Fisher",
+            description="для выбора нескольких значений используй Alt",
         ),
         user_prompt: Writers = Form(
             ..., description="для выбора нескольких значений используй Alt"
