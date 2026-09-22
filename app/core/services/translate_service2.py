@@ -900,6 +900,8 @@ class TranslateService:
         last_id, sem = None, asyncio.Semaphore(max_concurrent)
         while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
             last_id = rows[-1].id
+            logger.critical("=====================")
+            jprint(rows)
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
             results = await cls.__send_batch__(openai_client, payload, sem)
             yield await cls.__save__(session, rows, results)
