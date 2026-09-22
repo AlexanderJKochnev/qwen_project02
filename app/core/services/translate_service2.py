@@ -1016,9 +1016,10 @@ class TranslateService:
         ]
         """
         ups = [
-            {"id": r.id, "destin_field": res.choices[0].message.content.strip()}
+            {r.id: val}
             for r, res in zip(rows, results)
             if not isinstance(res, Exception)
+            and (val := cls._str_to_dict_(res.choices[0].message.content.strip()))
         ]
         cls.butcher.extend(ups)
         """
