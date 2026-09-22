@@ -1008,7 +1008,7 @@ class TranslateService:
     async def __save__(cls, session, rows, results):
         """ """
         ups = [
-            val
+            {id: val}
             # res.choices[0].message.content.strip()
             # for r, res in zip(rows, results)
             for res in results
