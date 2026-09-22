@@ -218,7 +218,7 @@ def background_unique1(func: Callable) -> Callable:
                 "session обязателен для декоратора @background_unique_with_async"
             )
 
-        background_tasks = kwargs.pop("background_tasks")
+        background_tasks = session._background_tasks
         app_state = session._app_state
         lock = _locks.setdefault(func.__name__, asyncio.Lock())
         logger.warning(func.__name__)
