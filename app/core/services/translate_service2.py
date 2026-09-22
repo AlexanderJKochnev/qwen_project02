@@ -60,9 +60,10 @@ class TranslateService:
 
     model: ModelType
     repostory: Repository
-    SEP = "\x00"  # безопасный разделитель
-    BATCH_SIZE = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
+    SEP: str = "\x00"  # безопасный разделитель
+    BATCH_SIZE: int = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
     translate_helper_repository: TranslateHelperRepository
+    butcher: list = []
 
     @classmethod
     async def single_translate(
@@ -961,7 +962,6 @@ class TranslateService:
         async def one(data):
             async with sem:
                 response = await client.chat.completions.create(**data)
-                logger.warning(response.choices[0].message.content.strip())
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
@@ -969,15 +969,24 @@ class TranslateService:
     # ---- 2.4 ЗАПИСЬ ------------------------------------------------
     @classmethod
     async def __save__(cls, session, rows, results):
+        """ """
+        ups = [
+            res.choices[0].message.content.strip()
+            for r, res in zip(rows, results)
+            if not isinstance(res, Exception)
+        ]
+        cls.butcher.extend(ups)
+        """
         ups = [
             {"id": r.id, "destin_field": res.choices[0].message.content.strip()}
             for r, res in zip(rows, results)
             if not isinstance(res, Exception)
         ]
-        logger.critical("__save__===================")
-        jprint(ups)
+        """
         if not ups:
             return 0
+        return len(ups)
+
         whens = {u["id"]: u["destin_field"] for u in ups}
         stmt = (
             update(cls.model)
