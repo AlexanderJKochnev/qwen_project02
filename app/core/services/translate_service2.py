@@ -957,7 +957,9 @@ class TranslateService:
     ):
         async def one(data):
             async with sem:
-                return await client.chat.completions.create(**data)
+                result = await client.chat.completions.create(**data)
+                logger.warning(result)
+                return result
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
 
