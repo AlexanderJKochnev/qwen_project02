@@ -901,7 +901,7 @@ class TranslateService:
         while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
-            logger.critical("=====================")
+            logger.critical("__pg_batching__==========")
             jprint(payload[0])
             results = await cls.__send_batch__(openai_client, payload, sem)
             yield await cls.__save__(session, rows, results)
@@ -955,6 +955,8 @@ class TranslateService:
     async def __send_batch__(
         cls, client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
     ):
+        logger.critical("1. ===========")
+
         async def one(data):
             async with sem:
                 result = await client.chat.completions.create(**data)
@@ -971,7 +973,7 @@ class TranslateService:
             for r, res in zip(rows, results)
             if not isinstance(res, Exception)
         ]
-        logger.critical("==========================")
+        logger.critical("__save__===================")
         jprint(ups)
         if not ups:
             return 0
