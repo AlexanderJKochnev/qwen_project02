@@ -500,7 +500,7 @@ class TranslateService:
         languages: LanguagePairOut,
         session: AsyncSession,
         fields_core: list[str],
-        batch_size: int = settings.PG_CHUNK,
+        batch_size: int = 10 or settings.PG_CHUNK,
     ) -> AsyncIterator[list[dict]]:
         """
         Отдаёт чанки словарей: [{'id': ..., 'field1_en': ..., 'field1_ru': ..., ...}, ...]
