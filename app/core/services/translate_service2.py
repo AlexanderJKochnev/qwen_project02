@@ -423,7 +423,7 @@ class TranslateService:
         }
 
     @classmethod
-    def string_to_dict(cls, data: dict | str):
+    def string_to_dict(cls, data: dict):
         """
         парсит значение content в словарь
         """
@@ -443,6 +443,24 @@ class TranslateService:
             except Exception as e:
                 logger.error(f'ошибка преобразования string_to_dict. "{line}"')
         data["content"] = result
+
+    @classmethod
+    def str_to_dict_(cls, text: str) -> dict:
+        """
+        парсит значение content в словарь
+        """
+        result = {}
+        text = text.replace("'", "")
+        m = 0
+        for line in text.strip().split("\n"):
+            # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
+            try:
+                key, value = line.lstrip("- ").split("->", 1)
+                result[key.strip()] = value.strip()
+                m += 1
+            except Exception as e:
+                logger.error(f'ошибка преобразования string_to_dict. "{line}"')
+        return result
 
     # ---START lemmatization---
     @classmethod
@@ -910,14 +928,14 @@ class TranslateService:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, filter, last_id, query)
             if not rows:
+                logger.critical(f"{len(cls.butcher)=}")
+                jprint(cls.butcher)
                 break
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
             results = await cls.__send_batch__(openai_client, payload, sem)
             async with DatabaseManager.session_maker() as session:
                 weight = await cls.__save__(session, rows, results)
-            logger.critical(f"{len(cls.butcher)=}")
-            jprint(cls.butcher)
             yield weight
             # yield await cls.__save__(session, rows, results)
 
@@ -982,7 +1000,7 @@ class TranslateService:
     async def __save__(cls, session, rows, results):
         """ """
         ups = [
-            cls.string_to_dict(res.choices[0].message.content)
+            cls.str_to_dict(res.choices[0].message.content.strip())
             # res.choices[0].message.content.strip()
             # for r, res in zip(rows, results)
             for res in results
