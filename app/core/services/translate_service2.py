@@ -423,12 +423,15 @@ class TranslateService:
         }
 
     @classmethod
-    def string_to_dict(cls, data: dict):
+    def string_to_dict(cls, data: dict | str):
         """
         парсит значение content в словарь
         """
         result = {}
-        text = data.get("content")
+        if isinstance(data, dict):
+            text: str = data.get("content")
+        else:
+            text: str = data
         text = text.replace("'", "")
         m = 0
         for line in text.strip().split("\n"):
@@ -979,7 +982,7 @@ class TranslateService:
     async def __save__(cls, session, rows, results):
         """ """
         ups = [
-            cls.string_to_dict(res.choices[0].message)
+            cls.string_to_dict(res.choices[0].message.content)
             # res.choices[0].message.content.strip()
             # for r, res in zip(rows, results)
             for res in results
