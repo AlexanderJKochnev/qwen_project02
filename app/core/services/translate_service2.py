@@ -901,6 +901,7 @@ class TranslateService:
         while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
+            logger.critical(payload)
             results = await cls.__send_batch__(openai_client, payload, sem)
             yield await cls.__save__(session, rows, results)
 
