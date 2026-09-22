@@ -958,15 +958,11 @@ class TranslateService:
     async def __send_batch__(
         cls, client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
     ):
-        logger.critical("1. ===========")
-
         async def one(data):
-            logger.warning("2. =============")
-            jprint(data)
             async with sem:
-                result = await client.chat.completions.create(**data)
-                logger.warning(result)
-                return result
+                response = await client.chat.completions.create(**data)
+                logger.warning(response.choices[0].message.content.strip())
+                return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
 
