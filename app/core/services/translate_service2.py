@@ -902,6 +902,8 @@ class TranslateService:
             # while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, filter, last_id, query)
+            if not rows:
+                break
             logger.critical(f"========== {len(rows)=} =============")
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
