@@ -554,7 +554,7 @@ class TranslateService:
         """
         # system_prompt = settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT
         # user_prompt = settings.TRANSLATE_ANALYSER_USER_PROMPT
-        logger.critical(f'{settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT=}')
+        logger.critical(f"{settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT=}")
         system_prompt = SystemMessage(content=settings.TRANSLATE_ANALYSER_SYSTEM_PROMPT)
         user_prompt = UserMessage(content=settings.TRANSLATE_ANALYSER_USER_PROMPT)
         params = "cold"  # перенести потом в .env
@@ -846,7 +846,7 @@ class TranslateService:
         if total == 0:
             return
         rps_data: RequestParamsSchema = await cls.get_params(data, session)
-        logger.critical("================")
+        logger.critical("====rps_data=====")
         jprint(rps_data)
         lang_names: Tuple[str, str] = (
             validated_language.origin_lang.name,
@@ -866,7 +866,7 @@ class TranslateService:
         aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
             await cls.get_ahocorasick(validated_language, session)
         )
-
+        return
         async for weight in cls.__pg_batching__(
             session,
             openai_client,
