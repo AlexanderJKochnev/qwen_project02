@@ -38,8 +38,6 @@ from app.core.utils.ahocorasick import (
     get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
-    background_unique,
-    background_unique1,
     background_unique_with_async,
     background_unique_without_session__,
 )
