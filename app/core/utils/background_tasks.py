@@ -212,7 +212,7 @@ def background_unique1(func: Callable) -> Callable:
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        session: TrackedAsyncSession = kwargs.pop("session", None)
+        session: TrackedAsyncSession = kwargs.get("session", None)
         if not session:
             raise ValueError(
                 "session обязателен для декоратора @background_unique_with_async"
