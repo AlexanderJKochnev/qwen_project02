@@ -978,9 +978,9 @@ class TranslateService:
     @classmethod
     async def __save__(cls, session, rows, results):
         """ """
-        ups = [
-            res.choices[0].message.content.strip()
-            for r, res in zip(rows, results)
+        ups = [cls.string_to_dict(res.choices[0].message.content.strip())
+            # for r, res in zip(rows, results)
+            for res in results
             if not isinstance(res, Exception)
         ]
         cls.butcher.extend(ups)
