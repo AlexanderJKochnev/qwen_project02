@@ -850,7 +850,6 @@ class TranslateService:
             return
         async with DatabaseManager.session_maker() as session:
             rps_data: RequestParamsSchema = await cls.get_params(data, session)
-        logger.critical("====rps_data=====")
         lang_names: Tuple[str, str] = (
             validated_language.origin_lang.name,
             validated_language.destin_lang.name,
@@ -910,12 +909,13 @@ class TranslateService:
                 rows = await cls.__fetch_chunk__(session, filter, last_id, query)
             if not rows:
                 break
-            logger.critical(f"========== {len(rows)=} =============")
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
             results = await cls.__send_batch__(openai_client, payload, sem)
             async with DatabaseManager.session_maker() as session:
                 weight = await cls.__save__(session, rows, results)
+            logger.critical(f"{len(cls.butcher)=}")
+            jprint(cls.butcher)
             yield weight
             # yield await cls.__save__(session, rows, results)
 

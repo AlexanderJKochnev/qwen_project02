@@ -207,8 +207,17 @@ def background_with_async(func: Callable) -> Callable:
     return wrapper
 
 
-def background_unique1(func: Callable) -> Callable:
-    """Декоратор: одновременно выполняется только одна задача с таким именем"""
+def background_unique_without_session__(func: Callable) -> Callable:
+    """
+    Декоратор: одновременно выполняется только одна задача с таким именем
+    сессия в аргументах используется только для получения app_state и background_tasks
+    метод с таким декоратором должен сам создавать сессии:
+    async with DatabaseManager.session_maker() as session:
+        validated_language: LanguagePairOut = await cls.__get_languages__(
+            data.language, session
+        )
+    это для мультисессионных методов (postgresql, openai ...
+    """
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
