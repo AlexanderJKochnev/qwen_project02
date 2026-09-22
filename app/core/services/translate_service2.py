@@ -903,7 +903,7 @@ class TranslateService:
         """конвейер"""
         last_id, sem = None, asyncio.Semaphore(max_concurrent)
         while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
-            logger.critical(f'========== {rows=} =============')
+            logger.critical(f"========== {len(rows)=} =============")
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
             # logger.critical("__pg_batching__==========")
