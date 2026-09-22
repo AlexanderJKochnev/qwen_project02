@@ -445,7 +445,7 @@ class TranslateService:
         data["content"] = result
 
     @classmethod
-    def str_to_dict_(cls, text: str) -> dict:
+    def _str_to_dict_(cls, text: str) -> dict:
         """
         парсит значение content в словарь
         """
@@ -1000,7 +1000,7 @@ class TranslateService:
     async def __save__(cls, session, rows, results):
         """ """
         ups = [
-            cls.str_to_dict(res.choices[0].message.content.strip())
+            cls._str_to_dict_(res.choices[0].message.content.strip())
             # res.choices[0].message.content.strip()
             # for r, res in zip(rows, results)
             for res in results
