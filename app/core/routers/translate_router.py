@@ -121,7 +121,7 @@ class TranslateRouter:
             "GlossaryAnalyzer2", description="системный промпт"
         ),
         user_prompt: Writers = Form(
-            "Анализ перевода2 ",
+            "Анализ перевода2",
             description="User prompt (задание что нужно сделать и правила)",
         ),
         params: Preset = Form(
