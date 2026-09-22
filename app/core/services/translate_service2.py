@@ -38,6 +38,7 @@ from app.core.utils.ahocorasick import (
     get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
+    background_unique,
     background_unique_with_async,
 )
 from app.core.utils.common_utils import jprint
@@ -798,11 +799,11 @@ class TranslateService:
         logger.success(f"TranslatedHelper table updated with {len(replace_map)}")
 
     @classmethod
-    @background_unique_with_async
+    @background_unique
     async def run_ahocorasick_grabber(
         cls,
         *,
-        session: TrackedAsyncSession,
+        # session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
         language: LanguagePair,
         field_name: str,
@@ -819,9 +820,10 @@ class TranslateService:
         # 0. создаем структуру InputSchema
         data: InputSchema = cls.get_inputschema_structure(language)
         # 1. get language
-        validated_language: LanguagePairOut = await cls.__get_languages__(
-            data.language, session
-        )
+        async with DatabaseManager.session_maker() as session:
+            validated_language: LanguagePairOut = await cls.__get_languages__(
+                data.language, session
+            )
         # 2. get suffix fields
         origin_suffix = validated_language.origin_lang.suff
         destin_suffix = validated_language.destin_lang.suff
@@ -841,10 +843,12 @@ class TranslateService:
             return
         filter: Tuple = (origin_field.is_not(None), destin_field.is_not(None))
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
-        total: int = await session.scalar(stmt)  # кол-во записей
+        async with DatabaseManager.session_maker() as session:
+            total: int = await session.scalar(stmt)  # кол-во записей
         if total == 0:
             return
-        rps_data: RequestParamsSchema = await cls.get_params(data, session)
+        async with DatabaseManager.session_maker() as session:
+            rps_data: RequestParamsSchema = await cls.get_params(data, session)
         logger.critical("====rps_data=====")
         lang_names: Tuple[str, str] = (
             validated_language.origin_lang.name,
@@ -861,11 +865,12 @@ class TranslateService:
             .limit(chunk_size)
         )
         # запуск/получение ahocoresick
-        aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
-            await cls.get_ahocorasick(validated_language, session)
-        )
+        async with DatabaseManager.session_maker() as session:
+            aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
+                await cls.get_ahocorasick(validated_language, session)
+            )
         async for weight in cls.__pg_batching__(
-            session,
+            # session,
             openai_client,
             lang_names,
             rps_data_dict,
@@ -884,7 +889,7 @@ class TranslateService:
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
-        session1: AsyncSession,
+        # session1: AsyncSession,
         openai_client: AsyncOpenAI,
         lang_names: Tuple[str, str],  # ('English', 'Russian'
         rps_data: dict,  # RequestParamsSchema.model_dump,
@@ -991,7 +996,7 @@ class TranslateService:
             jprint(cls.butcher)
             return 0
         return len(ups)
-
+        """
         whens = {u["id"]: u["destin_field"] for u in ups}
         stmt = (
             update(cls.model)
@@ -1005,3 +1010,4 @@ class TranslateService:
         await session.execute(stmt)
         await session.commit()
         return len(ups)
+        """
