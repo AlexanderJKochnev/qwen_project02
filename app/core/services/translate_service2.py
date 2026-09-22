@@ -953,11 +953,11 @@ class TranslateService:
     # ---- 2.3 ОТПРАВКА ----------------------------------------------
     @classmethod
     async def __send_batch__(
-        cls, client: AsyncOpenAI, payload: dict, sem: asyncio.Semaphore
+        cls, client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
     ):
         async def one(data):
             async with sem:
-                return await client.chat.completions.create(**payload)
+                return await client.chat.completions.create(**data)
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
 
