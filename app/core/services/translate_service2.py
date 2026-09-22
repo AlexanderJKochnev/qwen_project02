@@ -852,7 +852,7 @@ class TranslateService:
         )
         rps_data_dict: dict = rps_data.model_dump(mode="json")
         updated_count: int = 0
-        chunk_size: int = settings.PG_CHUNK
+        chunk_size: int = 10 or settings.PG_CHUNK
         max_concurrent: int = 10
         query: Select = (
             select(cls.model.id, origin_field, destin_field)
