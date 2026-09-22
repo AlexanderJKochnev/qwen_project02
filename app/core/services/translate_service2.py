@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
 
-from app.core.config.database.db_async import TrackedAsyncSession
+from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
@@ -124,7 +124,6 @@ class TranslateService:
         # drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
-        logger.critical(f"{system_prompt=}")
         await cls.__get_system_prompt__(system_prompt, session)
         user_prompt: UserMessage = data.user_prompt
         await cls.__get_user_prompt__(user_prompt, session)
@@ -146,7 +145,6 @@ class TranslateService:
         role: str = data.content
         repository = PromptRepository
         result = await repository.get_role(role, session)
-        logger.critical(f"{role=},  system prompt.{result=}")
         data.content = result
 
     @classmethod
@@ -485,7 +483,6 @@ class TranslateService:
             result = response.get("content")
             for key, val in source.items():
                 source[key] = result.get(val, val)
-            # jprint(source)
             return source
         """
         except Exception as e:
@@ -849,7 +846,6 @@ class TranslateService:
             return
         rps_data: RequestParamsSchema = await cls.get_params(data, session)
         logger.critical("====rps_data=====")
-        jprint(rps_data)
         lang_names: Tuple[str, str] = (
             validated_language.origin_lang.name,
             validated_language.destin_lang.name,
@@ -888,7 +884,7 @@ class TranslateService:
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
-        session: AsyncSession,
+        session1: AsyncSession,
         openai_client: AsyncOpenAI,
         lang_names: Tuple[str, str],  # ('English', 'Russian'
         rps_data: dict,  # RequestParamsSchema.model_dump,
@@ -902,14 +898,18 @@ class TranslateService:
     ):
         """конвейер"""
         last_id, sem = None, asyncio.Semaphore(max_concurrent)
-        while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
+        while True:
+            # while rows := await cls.__fetch_chunk__(session, filter, last_id, query):
+            async with DatabaseManager.session_maker() as session:
+                rows = await cls.__fetch_chunk__(session, filter, last_id, query)
             logger.critical(f"========== {len(rows)=} =============")
             last_id = rows[-1].id
             payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
-            # logger.critical("__pg_batching__==========")
-            # jprint(payload[0])
             results = await cls.__send_batch__(openai_client, payload, sem)
-            yield await cls.__save__(session, rows, results)
+            async with DatabaseManager.session_maker() as session:
+                weight = await cls.__save__(session, rows, results)
+            yield weight
+            # yield await cls.__save__(session, rows, results)
 
     # ---- 2.1 ЧТЕНИЕ ------------------------------------------------
     @classmethod
