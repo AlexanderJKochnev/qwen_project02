@@ -777,8 +777,9 @@ class TranslateService:
         """
         обновление таблицы translate helper
         """
-        logger.critical(f"=========={replace_map=}===================")
-        jprint(replace_map)
+        if not replace_map:
+            logger.critical('replace_map is empty')
+            return
         updates: list[dict] = []
         for row_id, word, drow in rows:
             new_drow = [replace_map.get((word, item), item) for item in drow]
