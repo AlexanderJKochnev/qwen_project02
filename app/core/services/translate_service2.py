@@ -65,6 +65,7 @@ class TranslateService:
     BATCH_SIZE: int = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
     translate_helper_repository: TranslateHelperRepository
     butcher: list = []
+    watermark = settings.watermark
 
     @classmethod
     async def single_translate(
@@ -368,7 +369,7 @@ class TranslateService:
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
             "original": data.original,
-            "content": response.choices[0].message.content.strip(),
+            "content": f"{response.choices[0].message.content.strip()}{cls.watermark}",
             "performance": {
                 "total_sec": total_duration_sec,
                 "gpu_s": gpu_duration_sec,
@@ -899,8 +900,7 @@ class TranslateService:
         filter: Tuple = (
             origin_field.is_not(None),
             destin_field.is_not(None),
-            func.right(destin_field, 1)
-            != settings.watermark,  # только человеческий перевод
+            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
         )
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
