@@ -632,6 +632,7 @@ class TranslateService:
         original, translate = await cls.__get_origin_translate__(id, languages, session)
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
+            return
         logger.warning(f"1. {original=}, {len(original.strip())}")
         logger.warning(f"1. {translate=}, {len(translate.strip())}")
         # 7. очистка от мусора
