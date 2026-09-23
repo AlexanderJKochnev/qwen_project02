@@ -258,6 +258,7 @@ class TranslateService:
         hints_str = hints_prepaire(translation_hints)
         return hints_str
 
+    # 1. -----------------
     @classmethod
     def __translate_user_prompt_rendering__(
         cls,
@@ -306,6 +307,8 @@ class TranslateService:
         """
         return txt.format(**kwargs)
 
+    # 2. -----------------
+
     @classmethod
     async def run_translate(
         cls,
@@ -314,7 +317,7 @@ class TranslateService:
         openai_client: AsyncOpenAI,
     ):
         """
-        запуск перевода с таймером
+        запуск перевода с таймером !!!
         """
         request_params_dict = request_params.model_dump(mode="json")
         start_ms = time.time() * 1000
@@ -383,12 +386,14 @@ class TranslateService:
             "params": data.params,
         }
 
+    # 3. ---------------
+
     @classmethod
-    def string_to_dict(cls, data: dict):
+    def string_to_dict(cls, data: dict) -> dict:
         """
         парсит значение content в словарь
         """
-        result = {}
+        result: dict = {}
         if isinstance(data, dict):
             text: str = data.get("content")
         else:
@@ -403,7 +408,8 @@ class TranslateService:
                 m += 1
             except Exception as e:
                 logger.error(f'ошибка преобразования string_to_dict. "{line}"')
-        data["content"] = result
+        # data["content"] = result
+        return result
 
     @classmethod
     def _str_to_dict_(cls, text: str) -> dict:
@@ -480,8 +486,8 @@ class TranslateService:
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
             response: dict = await cls.single_translate(data2, session, openai_client)
-            cls.string_to_dict(response)
-            result = response.get("content")
+            result: dict = cls.string_to_dict(response)
+            # result = response.get("content")
             for key, val in source.items():
                 source[key] = result.get(val, val)
             return source
@@ -635,6 +641,8 @@ class TranslateService:
         cls.string_to_dict(response)
         content = response.get("content")
         lemma = await cls.lemmatization(content, data, session, openai_client)
+        logger.critical('=======LEMMA=============')
+        jprint(lemma)
         if lemma:
             response["content"] = lemma
         return response
