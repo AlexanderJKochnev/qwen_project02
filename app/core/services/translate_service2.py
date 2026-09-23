@@ -893,7 +893,7 @@ class TranslateService:
         filter: Tuple = (
             origin_field.is_not(None),
             destin_field.is_not(None),
-            func.strpos(destin_field, settings.watermark) == 0,
+            func.right(destin_field, 1) == settings.watermark,
         )
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
