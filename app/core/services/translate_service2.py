@@ -630,11 +630,13 @@ class TranslateService:
         cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
         # 6. определение полей для загрузки (по умолчанию 'description')
         original, translate = await cls.__get_origin_translate__(id, languages, session)
+        logger.warning(f"1. {original=}")
+        logger.warning(f"1. {translate=}")
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        logger.warning(f"{original=}")
-        logger.warning(f"{translate=}")
+        logger.warning(f"2. {original=}")
+        logger.warning(f"2. {translate=}")
 
         data = AnalyseBulk(
             # data,
