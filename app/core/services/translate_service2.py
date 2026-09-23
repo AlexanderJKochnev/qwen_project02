@@ -286,20 +286,6 @@ class TranslateService:
         return hints_str
 
     @classmethod
-    def __list_to_text__(cls, hints: list) -> str:
-        """
-        преобраует лист в текстовую форму для промпта
-        """
-        if not hints:
-            return ""
-
-        lines = ["\n"]
-        for word in hints:
-            lines.append(f"- '{word}'")
-        hints_str = "\n".join(lines)
-        return hints_str
-
-    @classmethod
     def __translate_user_prompt_rendering__(
         cls,
         txt: str,
@@ -501,14 +487,28 @@ class TranslateService:
         -> передать в single_translate
         -> получить результат и обработать result.content
         """
+
         # 0. поиск prompt
-        if 1 == 1:
-            # try:
+        def list_to_text(hints: list) -> str:
+            """
+            преобраует лист в текстовую форму для промпта
+            """
+            if not hints:
+                return ""
+
+            lines = ["\n"]
+            for word in hints:
+                lines.append(f"- '{word}'")
+            hints_str = "\n".join(lines)
+            return hints_str
+
+        # if 1 == 1:
+        try:
             system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
                 return None
-            original: str = cls.__list_to_text__(list(source.values()))
+            original: str = list_to_text(list(source.values()))
             data_dict = data.model_dump(mode="json")
             # data2 = TranslateInput(**data.model_dump(mode="json"))
             data_dict["original"] = original
@@ -521,11 +521,10 @@ class TranslateService:
             for key, val in source.items():
                 source[key] = result.get(val, val)
             return source
-        """
+
         except Exception as e:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
-        """
 
     # ---END lemmatization---
     @classmethod
