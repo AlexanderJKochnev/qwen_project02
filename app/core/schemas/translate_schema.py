@@ -206,9 +206,6 @@ class TranslationHint(BaseModel):
     translation_hints: Optional[str] = Field(None, description="глоссарий с подсказакми переводчику в виде строки")
 
 class VLLMAnalysSchema(VLLMInputSchema, TranslationHint):
-    """
-    
-    """
     translate: str = Field(description="Перевод")
 
 

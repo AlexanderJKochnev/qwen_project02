@@ -119,12 +119,11 @@ class TranslateService:
         System Prompt
         User Prompt (with placeholders)
         возвращает VLLMInputSchema c placeholder
+        0. __get_system_prompt__
+        1. __get_user_prompt__
+        2. __get_proptions__
+
         """
-        # 0. оригинальный текст
-        # original = data.original  # data_dict.get("original")
-        # 1. область знаний
-        # drink = data.drink  # data_dict.get("drink")
-        # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
         data.system_prompt.content: str = await cls.__get_system_prompt__(
             system_prompt, session
@@ -135,10 +134,10 @@ class TranslateService:
         )
         # 3. params: str
         proption: ProptionSchema = await cls.__get_proptions__(data.params, session)
-        # 5. build structure RequestParamsSchema
+        # 4. build structure RequestParamsSchema
         messages: dict = {"messages": [system_prompt, user_prompt]}
-        request_params = proption.model_dump(mode="json")
-        request_params["messages"] = [system_prompt, user_prompt]
+        # request_params = proption.model_dump(mode="json")
+        # request_params["messages"] = [system_prompt, user_prompt]
 
         result: RequestParamsSchema = RequestParamsSchema(
             **messages, **proption.model_dump(mode="json")
