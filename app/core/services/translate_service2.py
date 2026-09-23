@@ -266,7 +266,7 @@ class TranslateService:
         получение подсказок для перевода.
         """
 
-        def __hints_prepaire__(hints: dict) -> str:
+        def hints_prepaire(hints: dict) -> str:
             """
             преобразует словарь подсказок в текстовую форму
             """
@@ -282,7 +282,7 @@ class TranslateService:
             return hints_str
 
         translation_hints = get_translations_with_aho(phrase, translator_auto)
-        hints_str = cls.__hints_prepaire__(translation_hints)
+        hints_str = hints_prepaire(translation_hints)
         return hints_str
 
     @classmethod
