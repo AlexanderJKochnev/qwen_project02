@@ -254,6 +254,8 @@ class Settings(BaseSettings):
     # ПЕРЕВОД ТЕКСТОВ
     TRANSLATOR_SYSTEM_PROMT: str = "переводчик"
     TRANSLATOR_USER_PROMPT: str = "Точный перевод"
+    # WATERMARK
+    WATERMARK: str = "200B"
     # ЛЕММАТИЗАЦИЯ
     LEMMA_RUS_SYSTEM_PROMPT: str = "Lemmatizer"
     LEMMA_RUS_USER_PROMPT: str = "Lemmatization"
@@ -300,6 +302,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"
     )
+
+    @property
+    def watermark(self):
+        return chr(int(self.WATERMARK, 16))
 
     @property
     def seaweed_url(self) -> str:

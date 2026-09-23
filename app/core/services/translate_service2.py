@@ -195,14 +195,18 @@ class TranslateService:
 
     @classmethod
     async def __get_origin_translate__(
-        cls, id: int, languages: LanguagePairOut, session: AsyncSession
+        cls,
+        id: int,
+        languages: LanguagePairOut,
+        session: AsyncSession,
+        field_pref: str = "description",
     ) -> Tuple[str, str]:
         """
         получение оригинала и перевода для оценки
         """
         model = Drink
         fields_name: List[str] = [
-            f"description{suffix}"
+            f"{field_pref}{suffix}"
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
         fields: List = [getattr(Drink, field_name) for field_name in fields_name]
@@ -618,21 +622,21 @@ class TranslateService:
         4. формирование настроек
         5. запрос
         """
+
         # получение структуры RequestParamsSchema с пласхолдерами
         result: RequestParamsSchema = await cls.get_params(data, session)
-        logger.critical("------617-------")
-        jprint(result)
 
         # получение данных для замены пласхолдеров
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
+        # 5. load ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
         # 6. определение полей для загрузки (по умолчанию 'description')
+
         original, translate = await cls.__get_origin_translate__(id, languages, session)
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
             return
-        # 5. load ahocoracick
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
 
         logger.warning(f"1. {original=}, {len(original.strip())}")
         logger.warning(f"1. {translate=}, {len(translate.strip())}")
@@ -886,7 +890,11 @@ class TranslateService:
                 f"'{field_name}{destin_suffix}'"
             )
             return
-        filter: Tuple = (origin_field.is_not(None), destin_field.is_not(None))
+        filter: Tuple = (
+            origin_field.is_not(None),
+            destin_field.is_not(None),
+            func.strpos(destin_field, settings.watermark) > 0,
+        )
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
             total: int = await session.scalar(stmt)  # кол-во записей
