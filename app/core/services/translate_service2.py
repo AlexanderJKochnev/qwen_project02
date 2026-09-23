@@ -198,33 +198,6 @@ class TranslateService:
         return LanguagePairOut.model_validate(language)
 
     @classmethod
-    async def __get_origin_translate__(
-        cls,
-        id: int,
-        languages: LanguagePairOut,
-        session: AsyncSession,
-        field_pref: str = "description",
-    ) -> Row[Tuple[str, ...]]:
-        """
-        получение оригинала и перевода для оценки
-        0. определение полей
-        1. загрузка из  базы данных
-        """
-        model = Drink
-        fields_name: List[str] = [
-            f"{field_pref}{suffix}"
-            for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
-        ]
-        fields: List = [getattr(Drink, field_name) for field_name in fields_name]
-
-        query = select(*fields).where(model.id == id)
-        resp = await session.execute(query)
-        # {description: description_ru}
-        # result: dict = dict(resp.all())
-        result = resp.all()[0]
-        return result
-
-    @classmethod
     async def get_ahocorasick(
         cls, data: LanguagePairOut, session: AsyncSession
     ) -> Tuple[ahocorasick.Automaton, ahocorasick.Automaton]:
@@ -332,15 +305,6 @@ class TranslateService:
         на входе kwargs словарь {placeholder: value}
         """
         return txt.format(**kwargs)
-
-    @classmethod
-    async def translate(cls, request_params: dict, openai_client: AsyncOpenAI):
-        """
-        перевод
-        """
-        # Вызываем chat.completions вместо completions
-        response = await openai_client.chat.completions.create(**request_params)
-        return response
 
     @classmethod
     async def run_translate(
@@ -674,6 +638,33 @@ class TranslateService:
         if lemma:
             response["content"] = lemma
         return response
+
+    @classmethod
+    async def __get_origin_translate__(
+        cls,
+        id: int,
+        languages: LanguagePairOut,
+        session: AsyncSession,
+        field_pref: str = "description",
+    ) -> Row[Tuple[str, ...]]:
+        """
+        получение оригинала и перевода для оценки
+        0. определение полей
+        1. загрузка из  базы данных
+        """
+        model = Drink
+        fields_name: List[str] = [
+            f"{field_pref}{suffix}"
+            for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
+        ]
+        fields: List = [getattr(Drink, field_name) for field_name in fields_name]
+
+        query = select(*fields).where(model.id == id)
+        resp = await session.execute(query)
+        # {description: description_ru}
+        # result: dict = dict(resp.all())
+        result = resp.all()[0]
+        return result
 
     @classmethod
     @background_unique_with_async
