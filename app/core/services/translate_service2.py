@@ -641,7 +641,7 @@ class TranslateService:
         cls.string_to_dict(response)
         content = response.get("content")
         lemma = await cls.lemmatization(content, data, session, openai_client)
-        logger.critical('=======LEMMA=============')
+        logger.critical("=======LEMMA=============")
         jprint(lemma)
         if lemma:
             response["content"] = lemma
