@@ -265,6 +265,7 @@ class TranslateService:
         """
         получение подсказок для перевода.
         """
+
         def __hints_prepaire__(hints: dict) -> str:
             """
             преобразует словарь подсказок в текстовую форму
