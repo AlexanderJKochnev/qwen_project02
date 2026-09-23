@@ -473,7 +473,7 @@ class TranslateService:
             return hints_str
 
         if 1 == 1:
-        # try:
+            # try:
             system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
             user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
             if not all((system_prompt, system_prompt)):
@@ -496,6 +496,7 @@ class TranslateService:
             logger.error(f"TranslateService.lemmatization error: {e}")
             return None
         """
+
     # ---END lemmatization---
     @classmethod
     async def iter_source_rows(
