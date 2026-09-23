@@ -599,7 +599,7 @@ class TranslateService:
         data: InputSchema,
         session: AsyncSession,
         openai_client: AsyncOpenAI,
-    ) -> dict:
+    ) -> Union[dict, None]:
         """
         ЭТО ПРОСТО ТЕСТИРОВАНИЕ !!!
         запуск простой одиночой задачи на анализ качественного перевода
@@ -626,13 +626,14 @@ class TranslateService:
         # получение данных для замены пласхолдеров
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
-        # 5. load ahocoracick
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
         # 6. определение полей для загрузки (по умолчанию 'description')
         original, translate = await cls.__get_origin_translate__(id, languages, session)
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
             return
+        # 5. load ahocoracick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
+        
         logger.warning(f"1. {original=}, {len(original.strip())}")
         logger.warning(f"1. {translate=}, {len(translate.strip())}")
         # 7. очистка от мусора
