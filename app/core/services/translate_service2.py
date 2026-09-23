@@ -125,9 +125,13 @@ class TranslateService:
         # drink = data.drink  # data_dict.get("drink")
         # 2. список уникальных system_prompts и user_prompts
         system_prompt: SystemMessage = data.system_prompt
-        await cls.__get_system_prompt__(system_prompt, session)
+        data.system_prompt.content: str = await cls.__get_system_prompt__(
+            system_prompt, session
+        )
         user_prompt: UserMessage = data.user_prompt
-        await cls.__get_user_prompt__(user_prompt, session)
+        data.user_prompt.content: str = await cls.__get_user_prompt__(
+            user_prompt, session
+        )
         # 3. params: str
         proption: ProptionSchema = await cls.__get_proptions__(data.params, session)
         # 5. build structure RequestParamsSchema
@@ -141,20 +145,20 @@ class TranslateService:
         return result
 
     @classmethod
-    async def __get_system_prompt__(cls, data: SystemMessage, session: AsyncSession):
+    async def __get_system_prompt__(
+        cls, data: SystemMessage, session: AsyncSession
+    ) -> str:
         """get system prompt by name"""
         role: str = data.content
         repository = PromptRepository
-        result = await repository.get_role(role, session)
-        data.content = result
+        return await repository.get_role(role, session)
 
     @classmethod
-    async def __get_user_prompt__(cls, data: UserMessage, session: AsyncSession):
+    async def __get_user_prompt__(cls, data: UserMessage, session: AsyncSession) -> str:
         """get user prompt by name"""
         role: str = data.content
         repository = WriterRuleRepository
-        result = await repository.get_user_prompt(role, session)
-        data.content = result
+        return await repository.get_user_prompt(role, session)
 
     @classmethod
     async def __get_proptions__(
@@ -200,9 +204,11 @@ class TranslateService:
         languages: LanguagePairOut,
         session: AsyncSession,
         field_pref: str = "description",
-    ) -> Tuple[str, str]:
+    ) -> Row[Tuple[str, ...]]:
         """
         получение оригинала и перевода для оценки
+        0. определение полей
+        1. загрузка из  базы данных
         """
         model = Drink
         fields_name: List[str] = [
@@ -228,7 +234,8 @@ class TranslateService:
         при последующих - берет из памяти - крайне быстро
         (словари идентифицируются по названию и зависят от пары языков и типа словаря:
          "cleaner": находит и удаляет мусорные знаки из текста
-         "translator_en_ru": помошник переводчика с английского на русский
+         "translator_en_ru": помошник переводчика с английского на русский)
+         возвращает сслыки на словарь для очистки и словарь translate_helper
         """
         lang_origin = data.origin_lang.iso
         lang_destin = data.destin_lang.iso
@@ -258,24 +265,23 @@ class TranslateService:
         """
         получение подсказок для перевода.
         """
+        def __hints_prepaire__(hints: dict) -> str:
+            """
+            преобразует словарь подсказок в текстовую форму
+            """
+            if not hints:
+                return ""
+
+            lines = ["\n"]
+            for word, translation_set in hints.items():
+                variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
+                # lines.append(f"- '{word}': can be translated as {variants}")
+                lines.append(f"- '{word}' -> {variants}")
+            hints_str = "\n".join(lines)
+            return hints_str
+
         translation_hints = get_translations_with_aho(phrase, translator_auto)
         hints_str = cls.__hints_prepaire__(translation_hints)
-        return hints_str
-
-    @classmethod
-    def __hints_prepaire__(cls, hints: dict) -> str:
-        """
-        преобразует словарь подсказок в текстовую форму
-        """
-        if not hints:
-            return ""
-
-        lines = ["\n"]
-        for word, translation_set in hints.items():
-            variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
-            # lines.append(f"- '{word}': can be translated as {variants}")
-            lines.append(f"- '{word}' -> {variants}")
-        hints_str = "\n".join(lines)
         return hints_str
 
     @classmethod
@@ -893,7 +899,8 @@ class TranslateService:
         filter: Tuple = (
             origin_field.is_not(None),
             destin_field.is_not(None),
-            func.right(destin_field, 1) != settings.watermark,  # только человеческий перевод
+            func.right(destin_field, 1)
+            != settings.watermark,  # только человеческий перевод
         )
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
