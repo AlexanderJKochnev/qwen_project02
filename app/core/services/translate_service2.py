@@ -630,10 +630,10 @@ class TranslateService:
         cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
         # 6. определение полей для загрузки (по умолчанию 'description')
         original, translate = await cls.__get_origin_translate__(id, languages, session)
-        if len(original.strip()) == 0 and len(translate.strip()) == 0:
+        if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
-        logger.warning(f"1. {original=}")
-        logger.warning(f"1. {translate=}")
+        logger.warning(f"1. {original=}, {len(original.strip())}")
+        logger.warning(f"1. {translate=}, {len(translate.strip())}")
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
