@@ -404,7 +404,7 @@ class TranslateService:
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
 
         completion_tokens = response.usage.completion_tokens
-        logger.warning(f'{request_params.messages=}')
+        logger.warning(f"{request_params.messages=}")
         return {
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
@@ -604,6 +604,7 @@ class TranslateService:
         ЭТО ПРОСТО ТЕСТИРОВАНИЕ !!!
         запуск простой одиночой задачи на анализ качественного перевода
         на выходе список трудных слов
+        0. get_params
         0. получение пары языков
         1. определение полей для загрузки
         2. загрузка переводов
@@ -613,6 +614,9 @@ class TranslateService:
         """
         # получение структуры RequestParamsSchema с пласхолдерами
         result: RequestParamsSchema = await cls.get_params(data, session)
+        logger.critical("------617-------")
+        jprint(result)
+        
         # получение данных для замены пласхолдеров
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
