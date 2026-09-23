@@ -605,6 +605,12 @@ class TranslateService:
         запуск простой одиночой задачи на анализ качественного перевода
         на выходе список трудных слов
         0. get_params
+        1. __get_languages__
+        2. get_ahocorasick
+        3. __get_origin_translate__
+        4. clear_text
+
+
         0. получение пары языков
         1. определение полей для загрузки
         2. загрузка переводов
@@ -616,7 +622,7 @@ class TranslateService:
         result: RequestParamsSchema = await cls.get_params(data, session)
         logger.critical("------617-------")
         jprint(result)
-        
+
         # получение данных для замены пласхолдеров
         # 0. получение пары языков
         languages: LanguagePairOut = await cls.__get_languages__(data.language, session)
@@ -627,6 +633,9 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
+        logger.warning(f"{original=}")
+        logger.warning(f"{translate=}")
+
         data = AnalyseBulk(
             # data,
             **data.model_dump(mode="json"),
