@@ -633,7 +633,7 @@ class TranslateService:
             return
         # 5. load ahocoracick
         cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
-        
+
         logger.warning(f"1. {original=}, {len(original.strip())}")
         logger.warning(f"1. {translate=}, {len(translate.strip())}")
         # 7. очистка от мусора
