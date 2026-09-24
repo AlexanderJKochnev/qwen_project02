@@ -457,6 +457,7 @@ class TranslateService:
         -> передать в single_translate
         -> получить результат и обработать result.content
         """
+        logger.critical(f"========================{len(source)=}")
 
         # 0. поиск prompt
         def list_to_text(hints: list) -> str:
@@ -487,7 +488,7 @@ class TranslateService:
             data2 = TranslateInput(**data_dict)
             jprint(data2)
             response: dict = await cls.single_translate(data2, session, openai_client)
-            logger.warning(response)
+            logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
             jprint(result)
             # result = response.get("content")
