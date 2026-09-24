@@ -363,7 +363,7 @@ class TranslateService:
         gpu_start = time.time() * 1000
         # обращение к openai thru vllm
         response = await openai_client.chat.completions.create(**request_params_dict)
-        logger.warning(f"{response=}")
+
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
@@ -437,8 +437,8 @@ class TranslateService:
     @classmethod
     async def lemmatization(
         cls,
-        source: dict,
-        data: Union[TranslateInput, AnalyseBulk, InputSchema],
+        source: dict,  # словарь: phrase: translated_prase
+        data: Union[TranslateInput, AnalyseBulk, InputSchema],  # структура с языками
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
@@ -486,7 +486,9 @@ class TranslateService:
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
             response: dict = await cls.single_translate(data2, session, openai_client)
+            logger.warning(response)
             result: dict = cls.string_to_dict(response)
+            jprint(result)
             # result = response.get("content")
             for key, val in source.items():
                 source[key] = result.get(val, val)
@@ -560,13 +562,9 @@ class TranslateService:
             logger.critical("nothing to compaire")
             return
 
-        logger.warning(f"1. {original=}, {len(original.strip())}")
-        logger.warning(f"1. {translate=}, {len(translate.strip())}")
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        logger.warning(f"2. {original=}")
-        logger.warning(f"2. {translate=}")
 
         data = AnalyseBulk(
             # data,
