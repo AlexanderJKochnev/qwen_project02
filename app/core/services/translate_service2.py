@@ -1095,7 +1095,7 @@ class TranslateService:
             return
         # 6. получение структуры RequestParamsSchema с пласхолдерами
         async with DatabaseManager.session_maker() as session:
-            request: RequestParamsSchema = await cls.get_params(data, session)
+            result: RequestParamsSchema = await cls.get_params(data, session)
         # 7. load ahocoracick
         async with DatabaseManager.session_maker() as session:
             cleaner_auto, translator_auto = await cls.get_ahocorasick(
