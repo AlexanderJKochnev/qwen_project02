@@ -485,6 +485,7 @@ class TranslateService:
             data_dict["system_prompt"] = system_prompt
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
+            jprint(data2)
             response: dict = await cls.single_translate(data2, session, openai_client)
             logger.warning(response)
             result: dict = cls.string_to_dict(response)
