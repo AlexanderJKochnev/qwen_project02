@@ -494,8 +494,6 @@ class TranslateService:
             response: dict = await cls.single_translate(data2, session, openai_client)
             # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
-            logger.warning(f"{len(source)}, {sys.getsizeof(source)=}")
-            jprint(result)
             # result = response.get("content")
             for key, val in source.items():
                 source[key] = result.get(val, val)
