@@ -1089,6 +1089,7 @@ class TranslateService:
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
             total: int = await session.scalar(stmt)  # кол-во записей
+            logger.warning(f'{total=}')
         if total == 0:
             # нет записей для обработки валим
             return
@@ -1104,9 +1105,9 @@ class TranslateService:
         # 8. получаем список ids
         async with DatabaseManager.session_maker() as session:
             query: Select = select(cls.model.id).where(*filter)
-            result = await session.execute(stmt)
-            ids_list: List[int] = result.scalars().all()
-        logger.warning(ids_list)
+            result = await session.scalars(stmt)
+            ids_list: List[int] = result.all()
+        logger.warning(f'{ids_list=}')
         return
         lang_names: Tuple[str, str] = (
             languages.origin_lang.name,
