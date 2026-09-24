@@ -620,13 +620,11 @@ class TranslateService:
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
         fields: List = [getattr(model, field_name) for field_name in fields_name]
-        logger.critical(f"{id}: __get_origin_translate__")
         query = select(*fields).where(model.id == id)
         resp = await session.execute(query)
         # {description: description_ru}
         # result: dict = dict(resp.all())
         result = resp.all()[0]
-        logger.warning(f"=={result=}")
         return result
 
     @classmethod
@@ -1135,7 +1133,7 @@ class TranslateService:
             else:
                 original = cls.clear_text(original, cleaner_auto)
                 translate = cls.clear_text(translate, cleaner_auto)
-
+                logger.warning(f'{original=}: {translate=}')
                 data_x = AnalyseBulk(
                     **data.model_dump(mode="json"),
                     original=original,
