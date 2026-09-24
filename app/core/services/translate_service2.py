@@ -105,8 +105,9 @@ class TranslateService:
             txt, translation_hints, validated_language, data
         )
         # 5. запуск перевода
-        response = await cls.run_translate(result, data, openai_client)
-
+        response = await cls.run_translate(result, openai_client)
+        response["original"] = data.original
+        response["params"] = data.params
         return response
 
     @classmethod
@@ -315,7 +316,7 @@ class TranslateService:
     async def run_translate(
         cls,
         request_params: RequestParamsSchema,
-        data: TranslateInput,
+        # data: TranslateInput,
         openai_client: AsyncOpenAI,
     ):
         """
@@ -339,7 +340,7 @@ class TranslateService:
         return {
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
-            "original": data.original,
+            # "original": data.original,
             "content": add_wtm(response.choices[0].message.content.strip()),
             "performance": {
                 "total_sec": total_duration_sec,
@@ -349,7 +350,7 @@ class TranslateService:
                     completion_tokens / max(gpu_duration_sec, 0.001), 1
                 ),
             },
-            "params": data.params,
+            # "params": data.params,
         }
 
     @classmethod
@@ -443,7 +444,7 @@ class TranslateService:
         cls,
         source: dict,  # словарь: phrase: translated_prase
         data: Union[TranslateInput, AnalyseBulk, InputSchema],  # структура с языками
-        session: TrackedAsyncSession,
+        # session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
         """
@@ -491,7 +492,8 @@ class TranslateService:
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
             # jprint(data2)
-            response: dict = await cls.single_translate(data2, session, openai_client)
+            # response: dict = await cls.single_translate(data2, session, openai_client)
+            response: dict = await cls.run_translate(data2, openai_client)
             # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
             # result = response.get("content")
@@ -587,7 +589,12 @@ class TranslateService:
 
         response: dict = await cls.run_analyse(result, data, openai_client)
         content = cls.string_to_dict(response)
-        lemma = await cls.lemmatization(content, data, session, openai_client)
+        lemma = await cls.lemmatization(
+            content,
+            data,
+            # session,
+            openai_client,
+        )
         logger.critical("=======LEMMA=============")
         jprint(lemma)
         if lemma:
@@ -749,7 +756,12 @@ class TranslateService:
             batch_dict = {k: key_map[k][1] for k in batch_keys}
             # >>> вызов твоего асинхронного лемматизатора
             logger.critical("before")
-            result = await cls.lemmatization(batch_dict, data, session, openai_client)
+            result = await cls.lemmatization(
+                batch_dict,
+                data,
+                # session,
+                openai_client,
+            )
             logger.critical("after")
             # ожидаем: {key: lemma}
             lemmas.update(result)
@@ -1138,7 +1150,10 @@ class TranslateService:
                 response: dict = await cls.run_analyse(result, data_x, openai_client)
                 content = cls.string_to_dict(response)
                 lemma: dict = await cls.lemmatization(
-                    content, data_x, session, openai_client
+                    content,
+                    data_x,
+                    # session,
+                    openai_client,
                 )
                 logger.warning(f"{id}: -----------")
                 jprint(lemma)
