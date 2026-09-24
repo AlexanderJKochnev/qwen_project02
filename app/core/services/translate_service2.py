@@ -1138,7 +1138,7 @@ class TranslateService:
                     original=original,
                     translate=translate,
                 )
-                logger.warning(f'{data_x.model_dump()=}')
+                logger.warning(f"{data_x.model_dump()=}")
                 # 8. получение подсказок Dict[str, set]
                 translation_hints: str = cls.get_hints_translator(
                     original, translator_auto
