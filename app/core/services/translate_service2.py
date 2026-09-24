@@ -1111,7 +1111,7 @@ class TranslateService:
         # 9. запускаем асинхронный цикл
         for id in ids_list:
             async with DatabaseManager.session_maker() as session:
-                original, translate = cls.__get_origin_translate__(
+                original, translate = await cls.__get_origin_translate__(
                     id, languages, session
                 )
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
