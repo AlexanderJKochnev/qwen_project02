@@ -57,6 +57,12 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/ahocorasik_grabber2",
+            self.run_ahocorasick_grabber2,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
 
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
@@ -174,7 +180,7 @@ class TranslateRouter:
         self,
         field_name: str = Form(
             "description",
-            description="Наименовение поля данные из которого будут использоаны",
+            description="Наименовение поля данные из которого будут использованы",
         ),
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
@@ -191,6 +197,34 @@ class TranslateRouter:
         """
         language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         result = await self.service.run_ahocorasick_grabber(
+            session=session,
+            openai_client=openai_client,
+            language=language,
+            field_name=field_name,
+        )
+        return result
+
+    async def run_ahocorasick_grabber2(
+        self,
+        field_name: str = Form(
+            "description",
+            description="Наименовение поля данные из которого будут использованы",
+        ),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ) -> dict:
+        """
+        запуск в background_tasks:
+        1. цикл по одобренным переводам
+        2. выбор сложных в переводе пар слов
+        3. лемматизация
+        4. сохранение в TranslateHelper
+        Поиск только во полях description (name, title, subtitle - не учавствуют - там в 90% транслитерация)
+        """
+        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        result = await self.service.run_ahocorasick_grabber2(
             session=session,
             openai_client=openai_client,
             language=language,

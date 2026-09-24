@@ -1028,3 +1028,117 @@ class TranslateService:
         await session.commit()
         return len(ups)
         """
+
+    # ----------------------------------
+
+    @classmethod
+    @background_unique_without_session__
+    async def run_ahocorasick_grabber2(
+        cls,
+        *,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        language: LanguagePair,
+        field_name: str,
+        app_state: State = None,
+    ):
+        """
+        запуск в background_tasks:
+        0. создаем структуру InputSchema
+        1. get language
+        2. get suffix fields
+        3. get columns / определение полей для анализа
+        4. get filter
+
+
+        1. получение списка ids для
+        """
+
+        # 0. создаем структуру InputSchema
+        data: InputSchema = cls.get_inputschema_structure(language)
+        # 1. get language
+        async with DatabaseManager.session_maker() as session:
+            languages: LanguagePairOut = await cls.__get_languages__(
+                data.language, session
+            )
+            # 2. get suffix fields
+            origin_suffix = languages.origin_lang.suff
+            destin_suffix = languages.destin_lang.suff
+
+        # 3. get columns
+        origin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{origin_suffix}"
+        )
+        destin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{destin_suffix}"
+        )
+        if not all((origin_field, destin_field)):
+            logger.error(
+                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
+                f"'{field_name}{origin_suffix}' и"
+                f"'{field_name}{destin_suffix}'"
+            )
+            return
+        # 4. get filter
+        filter: Tuple = (
+            origin_field.is_not(None),
+            destin_field.is_not(None),
+            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
+        )
+        # 5. get total count
+        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
+        async with DatabaseManager.session_maker() as session:
+            total: int = await session.scalar(stmt)  # кол-во записей
+        if total == 0:
+            # нет записей для обработки валим
+            return
+        # 6. получение структуры RequestParamsSchema с пласхолдерами
+        async with DatabaseManager.session_maker() as session:
+            rps_data: RequestParamsSchema = await cls.get_params(data, session)
+        # 7. load ahocoracick
+        async with DatabaseManager.session_maker() as session:
+            cleaner_auto, translator_auto = await cls.get_ahocorasick(
+                languages, session
+            )
+
+        # 8. получаем список ids
+        async with DatabaseManager.session_maker() as session:
+            query: Select = select(cls.model.id).where(**filter)
+            result = await session.execute(stmt)
+            ids_list: List[int] = result.scalars().all()
+        logger.warning(ids_list)
+        return
+        lang_names: Tuple[str, str] = (
+            languages.origin_lang.name,
+            languages.destin_lang.name,
+        )
+        rps_data_dict: dict = rps_data.model_dump(mode="json")
+        updated_count: int = 0
+        chunk_size: int = 40 or settings.PG_CHUNK
+        max_concurrent: int = 10
+        query: Select = (
+            select(cls.model.id, origin_field, destin_field)
+            .where(*filter)
+            .order_by(cls.model.id)
+            .limit(chunk_size)
+        )
+        # запуск/получение ahocoresick
+        async with DatabaseManager.session_maker() as session:
+            aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
+                await cls.get_ahocorasick(validated_language, session)
+            )
+        async for weight in cls.__pg_batching__(
+            # session,
+            openai_client,
+            lang_names,
+            rps_data_dict,
+            origin_field,
+            destin_field,
+            query=query,
+            max_concurrent=max_concurrent,
+            filter=filter,
+            aho=aho,  # (cleaner_auto, translator_auto)
+            total=total,
+        ):
+            updated_count += weight
+        return
