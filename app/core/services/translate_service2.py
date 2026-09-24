@@ -316,7 +316,7 @@ class TranslateService:
     async def run_translate(
         cls,
         request_params: RequestParamsSchema,
-        # data: TranslateInput,
+        data: TranslateInput,
         openai_client: AsyncOpenAI,
     ):
         """
@@ -444,7 +444,7 @@ class TranslateService:
         cls,
         source: dict,  # словарь: phrase: translated_prase
         data: Union[TranslateInput, AnalyseBulk, InputSchema],  # структура с языками
-        # session: TrackedAsyncSession,
+        session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
         """
@@ -492,8 +492,8 @@ class TranslateService:
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
             # jprint(data2)
-            # response: dict = await cls.single_translate(data2, session, openai_client)
-            response: dict = await cls.run_translate(data2, openai_client)
+            response: dict = await cls.single_translate(data2, session, openai_client)
+            # response: dict = await cls.run_translate(data2, openai_client)
             # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
             # result = response.get("content")
@@ -1107,7 +1107,9 @@ class TranslateService:
             return
         # 6. получение структуры RequestParamsSchema с пласхолдерами
         async with DatabaseManager.session_maker() as session:
-            result: RequestParamsSchema = await cls.get_params(data, session)
+            request_params_schema: RequestParamsSchema = await cls.get_params(
+                data, session
+            )
         # 7. load ahocoracick
         async with DatabaseManager.session_maker() as session:
             cleaner_auto, translator_auto = await cls.get_ahocorasick(
@@ -1143,16 +1145,20 @@ class TranslateService:
                 translation_hints: str = cls.get_hints_translator(
                     original, translator_auto
                 )
-                user_prompt: str = result.messages[1].content
-                result.messages[1].content = cls.__analysis_user_prompt_rendering__(
-                    user_prompt, translation_hints, languages, data_x
+                user_prompt: str = request_params_schema.messages[1].content
+                request_params_schema.messages[1].content = (
+                    cls.__analysis_user_prompt_rendering__(
+                        user_prompt, translation_hints, languages, data_x
+                    )
                 )
-                response: dict = await cls.run_analyse(result, data_x, openai_client)
+                response: dict = await cls.run_analyse(
+                    request_params_schema, data_x, openai_client
+                )
                 content = cls.string_to_dict(response)
                 lemma: dict = await cls.lemmatization(
                     content,
                     data_x,
-                    # session,
+                    session,
                     openai_client,
                 )
                 logger.warning(f"{id}: -----------")
