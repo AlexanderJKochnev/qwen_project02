@@ -461,7 +461,7 @@ class TranslateService:
         -> передать в single_translate
         -> получить результат и обработать result.content
         """
-        source = dict(list(source.items())[0:7])
+        # source = dict(list(source.items())[0:7])
 
         # 0. поиск prompt
         def list_to_text(hints: list) -> str:
