@@ -105,7 +105,7 @@ class TranslateService:
             txt, translation_hints, validated_language, data
         )
         # 5. запуск перевода
-        response = await cls.run_translate(result, openai_client)
+        response = await cls.run_translate(result, data, openai_client)
         response["original"] = data.original
         response["params"] = data.params
         return response
