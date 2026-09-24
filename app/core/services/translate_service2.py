@@ -498,61 +498,6 @@ class TranslateService:
         """
 
     # ---END lemmatization---
-    @classmethod
-    async def iter_source_rows(
-        cls,
-        languages: LanguagePairOut,
-        session: AsyncSession,
-        fields_core: list[str],
-        batch_size: int = 50 or settings.PG_CHUNK,
-    ) -> AsyncIterator[list[dict]]:
-        """
-        Отдаёт чанки словарей: [{'id': ..., 'field1_en': ..., 'field1_ru': ..., ...}, ...]
-        """
-        last_id = 0
-        src = languages.origin_lang.suff
-        dst = languages.destin_lang.suff
-
-        # какие пары колонок реально нужны
-        col_pairs = []
-        for field in fields_core:
-            c_src = getattr(cls.model, f"{field}{src}")
-            c_dst = getattr(cls.model, f"{field}{dst}")
-            col_pairs.append((field, c_src, c_dst))
-
-        while True:
-            cols = [cls.model.id]
-            for _, c_src, c_dst in col_pairs:
-                cols.extend([c_src, c_dst])
-
-            conditions = [cls.model.id > last_id]
-            for _, c_src, c_dst in col_pairs:
-                conditions.append(c_src.is_not(None))
-                conditions.append(c_dst.is_not(None))
-
-            stmt = (
-                select(*cols)
-                .where(and_(*conditions))
-                .order_by(cls.model.id)
-                .limit(batch_size)
-            )
-            rows = (await session.execute(stmt)).all()
-            if not rows:
-                break
-
-            chunk = []
-            for row in rows:
-                rec = {"id": row[0]}
-                idx = 1
-                for field, _, _ in col_pairs:
-                    rec[f"{field}{src}"] = row[idx]
-                    idx += 1
-                    rec[f"{field}{dst}"] = row[idx]
-                    idx += 1
-                chunk.append(rec)
-
-            last_id = rows[-1][0]
-            yield chunk
 
     @staticmethod
     def get_inputschema_structure(language: LanguagePair) -> InputSchema:
@@ -638,8 +583,9 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        # logger.critical(f"{response=}")
+        logger.critical(f"{response=}")
         response = cls.string_to_dict(response)
+        logger.critical(f"{response=}")
         content = response.get("content")
         lemma = await cls.lemmatization(content, data, session, openai_client)
         logger.critical("=======LEMMA=============")
