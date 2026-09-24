@@ -1105,9 +1105,9 @@ class TranslateService:
         # 8. получаем список ids
         async with DatabaseManager.session_maker() as session:
             q: Select = select(cls.model.id).where(*filter)
-            result = await session.scalars(q)
+            response = await session.scalars(q)
             # result = await session.scalars(stmt)
-            ids_list: List[int] = result.all()
+            ids_list: List[int] = response.all()
         # 9. запускаем асинхронный цикл
         for id in ids_list:
             async with DatabaseManager.session_maker() as session:
