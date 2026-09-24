@@ -66,7 +66,7 @@ class TranslateService:
     BATCH_SIZE: int = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
     translate_helper_repository: TranslateHelperRepository
     butcher: list = []
-    # watermark = settings.watermark
+    watermark = settings.watermark
 
     @classmethod
     async def single_translate(
@@ -361,7 +361,7 @@ class TranslateService:
         request_params_dict = request_params.model_dump(mode="json")
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
-        # Вызываем chat.completions вместо completions
+        # обращение к openai thru vllm
         response = await openai_client.chat.completions.create(**request_params_dict)
         logger.warning(f"{response=}")
         gpu_end_ms = time.time() * 1000
@@ -369,7 +369,6 @@ class TranslateService:
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
 
         completion_tokens = response.usage.completion_tokens
-        logger.warning(f"{request_params.messages=}")
         return {
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
