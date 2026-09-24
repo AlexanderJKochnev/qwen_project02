@@ -326,7 +326,9 @@ class TranslateService:
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
         response = await openai_client.chat.completions.create(**request_params_dict)
-        logger.critical('----------response--openai_client.chat.completions.create(**request_params_dict)--')
+        logger.critical(
+            "----------response--openai_client.chat.completions.create(**request_params_dict)--"
+        )
         jprint(response)
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
