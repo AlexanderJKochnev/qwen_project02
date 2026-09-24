@@ -1095,7 +1095,7 @@ class TranslateService:
             return
         # 6. получение структуры RequestParamsSchema с пласхолдерами
         async with DatabaseManager.session_maker() as session:
-            rps_data: RequestParamsSchema = await cls.get_params(data, session)
+            request: RequestParamsSchema = await cls.get_params(data, session)
         # 7. load ahocoracick
         async with DatabaseManager.session_maker() as session:
             cleaner_auto, translator_auto = await cls.get_ahocorasick(
@@ -1108,7 +1108,41 @@ class TranslateService:
             result = await session.scalars(q)
             # result = await session.scalars(stmt)
             ids_list: List[int] = result.all()
-        logger.warning(f"{ids_list=}")
+        # 9. запускаем асинхронный цикл
+        for id in ids_list:
+            async with DatabaseManager.session_maker() as session:
+                original, translate = cls.__get_origin_translate__(
+                    id, languages, session
+                )
+            if len(original.strip()) == 0 or len(translate.strip()) == 0:
+                logger.critical(f"nothing to compaire for {id}")
+                continue
+            else:
+                original = cls.clear_text(original, cleaner_auto)
+                translate = cls.clear_text(translate, cleaner_auto)
+
+                data_x = AnalyseBulk(
+                    **data.model_dump(mode="json"),
+                    original=original,
+                    translate=translate,
+                )
+
+                # 8. получение подсказок Dict[str, set]
+                translation_hints: str = cls.get_hints_translator(
+                    original, translator_auto
+                )
+                user_prompt: str = result.messages[1].content
+                result.messages[1].content = cls.__analysis_user_prompt_rendering__(
+                    user_prompt, translation_hints, languages, data_x
+                )
+                response: dict = await cls.run_analyse(result, data_x, openai_client)
+                content = cls.string_to_dict(response)
+                lemma: dict = await cls.lemmatization(
+                    content, data_x, session, openai_client
+                )
+                logger.warning(f"{id}: -----------")
+                jprint(lemma)
+                await asyncio.sleep(0)  # передача управления планировщику (Event Loop)
 
         return
         lang_names: Tuple[str, str] = (
