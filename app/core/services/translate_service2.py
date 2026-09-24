@@ -607,12 +607,12 @@ class TranslateService:
         0. определение полей
         1. загрузка из  базы данных
         """
-        model = Drink
+        model = cls.model
         fields_name: List[str] = [
             f"{field_pref}{suffix}"
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
-        fields: List = [getattr(Drink, field_name) for field_name in fields_name]
+        fields: List = [getattr(model, field_name) for field_name in fields_name]
 
         query = select(*fields).where(model.id == id)
         resp = await session.execute(query)
@@ -1109,6 +1109,7 @@ class TranslateService:
             # result = await session.scalars(stmt)
             ids_list: List[int] = result.all()
         logger.warning(f"{ids_list=}")
+
         return
         lang_names: Tuple[str, str] = (
             languages.origin_lang.name,
