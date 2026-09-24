@@ -43,6 +43,7 @@ from app.core.utils.background_tasks import (
 )
 from app.core.utils.common_utils import jprint
 from app.core.utils.logger_decorators import log_progress
+from app.core.utils.watermark import add_wtm
 from app.support import Drink
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -65,7 +66,7 @@ class TranslateService:
     BATCH_SIZE: int = settings.LEMMA_BATCH_SIZE  # подбирается под лимит контекста vllm
     translate_helper_repository: TranslateHelperRepository
     butcher: list = []
-    watermark = settings.watermark
+    # watermark = settings.watermark
 
     @classmethod
     async def single_translate(
@@ -335,7 +336,7 @@ class TranslateService:
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
             "original": data.original,
-            "content": f"{response.choices[0].message.content.strip()}{cls.watermark}",
+            "content": add_wtm(response.choices[0].message.content.strip()),
             "performance": {
                 "total_sec": total_duration_sec,
                 "gpu_s": gpu_duration_sec,
