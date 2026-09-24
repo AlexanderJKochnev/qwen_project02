@@ -1103,7 +1103,7 @@ class TranslateService:
 
         # 8. получаем список ids
         async with DatabaseManager.session_maker() as session:
-            query: Select = select(cls.model.id).where(**filter)
+            query: Select = select(cls.model.id).where(*filter)
             result = await session.execute(stmt)
             ids_list: List[int] = result.scalars().all()
         logger.warning(ids_list)
