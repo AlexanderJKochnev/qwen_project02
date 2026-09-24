@@ -620,7 +620,7 @@ class TranslateService:
             for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
         ]
         fields: List = [getattr(model, field_name) for field_name in fields_name]
-
+        logger.critical(f'{id}: __get_origin_translate__')
         query = select(*fields).where(model.id == id)
         resp = await session.execute(query)
         # {description: description_ru}
@@ -1123,10 +1123,10 @@ class TranslateService:
             # result = await session.scalars(stmt)
             ids_list: List[int] = response.all()
         # 9. запускаем асинхронный цикл
-        for id in ids_list:
+        for id in ids_list[0:5]:
             async with DatabaseManager.session_maker() as session:
                 original, translate = await cls.__get_origin_translate__(
-                    id, languages, session
+                    id, languages, session, field_name
                 )
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
                 logger.critical(f"nothing to compaire for {id}")
