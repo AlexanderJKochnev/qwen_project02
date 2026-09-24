@@ -1083,7 +1083,7 @@ class TranslateService:
         filter: Tuple = (
             origin_field.is_not(None),
             destin_field.is_not(None),
-            # func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
+            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
         )
         # 5. get total count
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
