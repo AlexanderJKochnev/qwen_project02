@@ -4,6 +4,7 @@ service layer for translation service
 """
 
 import asyncio
+import sys
 import time
 from typing import Any, AsyncIterator, Dict, List, Sequence, Set, Tuple, Type, Union
 
@@ -457,8 +458,8 @@ class TranslateService:
         -> передать в single_translate
         -> получить результат и обработать result.content
         """
-        source = dict(list(source.items())[0:10])
-
+        source = dict(list(source.items())[0:7])
+        
         # 0. поиск prompt
         def list_to_text(hints: list) -> str:
             """
@@ -486,10 +487,11 @@ class TranslateService:
             data_dict["system_prompt"] = system_prompt
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
-            jprint(data2)
+            # jprint(data2)
             response: dict = await cls.single_translate(data2, session, openai_client)
-            logger.warning(f"{response=}")
+            # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
+            logger.warning(f'{len(source)}, {sys.getsizeof(source)=}')
             jprint(result)
             # result = response.get("content")
             for key, val in source.items():
