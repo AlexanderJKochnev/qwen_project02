@@ -1155,14 +1155,16 @@ class TranslateService:
                     request_params_schema, data_x, openai_client
                 )
                 content = cls.string_to_dict(response)
+                """
                 lemma: dict = await cls.lemmatization(
                     content,
                     data_x,
                     session,
                     openai_client,
                 )
+                """
                 logger.warning(f"{id}: -----------")
-                jprint(lemma)
+                jprint(content)
                 await asyncio.sleep(0)  # передача управления планировщику (Event Loop)
 
         return
