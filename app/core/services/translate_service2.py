@@ -326,7 +326,8 @@ class TranslateService:
         gpu_start = time.time() * 1000
         # Вызываем chat.completions вместо completions
         response = await openai_client.chat.completions.create(**request_params_dict)
-
+        logger.critical('----------response--openai_client.chat.completions.create(**request_params_dict)--')
+        jprint(response)
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
@@ -459,7 +460,7 @@ class TranslateService:
         -> получить результат и обработать result.content
         """
         source = dict(list(source.items())[0:7])
-        
+
         # 0. поиск prompt
         def list_to_text(hints: list) -> str:
             """
@@ -491,7 +492,7 @@ class TranslateService:
             response: dict = await cls.single_translate(data2, session, openai_client)
             # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
-            logger.warning(f'{len(source)}, {sys.getsizeof(source)=}')
+            logger.warning(f"{len(source)}, {sys.getsizeof(source)=}")
             jprint(result)
             # result = response.get("content")
             for key, val in source.items():
