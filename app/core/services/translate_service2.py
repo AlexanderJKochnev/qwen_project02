@@ -592,7 +592,7 @@ class TranslateService:
         lemma = await cls.lemmatization(
             content,
             data,
-            # session,
+            session,
             openai_client,
         )
         logger.critical("=======LEMMA=============")
