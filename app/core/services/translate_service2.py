@@ -583,10 +583,7 @@ class TranslateService:
         )
 
         response: dict = await cls.run_analyse(result, data, openai_client)
-        logger.critical(f"{response=}")
-        response = cls.string_to_dict(response)
-        logger.critical(f"{response=}")
-        content = response.get("content")
+        content = cls.string_to_dict(response)
         lemma = await cls.lemmatization(content, data, session, openai_client)
         logger.critical("=======LEMMA=============")
         jprint(lemma)
