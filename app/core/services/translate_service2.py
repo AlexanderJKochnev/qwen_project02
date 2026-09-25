@@ -556,8 +556,8 @@ class TranslateService:
     ) -> dict:
         """ """
         # добавить 2 этап
-        system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
-        user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
+        system_prompt = settings.LEMMA_RUS_SYSTEM_PROMPT
+        user_prompt = settings.LEMMA_RUS_USER_PROMPT
         # второй этап обработки vllm
         data2 = data.model_copy(
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
