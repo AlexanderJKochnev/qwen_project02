@@ -562,7 +562,8 @@ class TranslateService:
         data2 = data.model_copy(
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
         )
-        return data2.model_dump()
+        result = [data, data2]
+        return result
 
     @classmethod
     async def analyse_translate(
