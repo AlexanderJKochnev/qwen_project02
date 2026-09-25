@@ -559,8 +559,9 @@ class TranslateService:
         system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
         user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
         # второй этап обработки vllm
-        data2 = data.model_copy(update={"system_prompt": system_prompt,
-                                        "user_prompt": user_prompt})
+        data2 = data.model_copy(
+            update={"system_prompt": system_prompt, "user_prompt": user_prompt}
+        )
         return data2.model_dump()
 
     @classmethod
