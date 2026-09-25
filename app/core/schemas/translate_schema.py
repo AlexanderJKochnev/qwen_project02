@@ -260,8 +260,8 @@ class TranslateInput(InputSchema):
 class AnalyseBulk(InputSchema):
     original: str = Field(description="Текст для перевода")
     translate: Optional[str] = None
-    analyse_system_prompt: SystemMessage
-    user_prompt = UserMessage
+    # analyse_system_prompt: SystemMessage
+    # user_prompt = UserMessage
 
 class AnalyseInput(AnalyseBulk):
     id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
