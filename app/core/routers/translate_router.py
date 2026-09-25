@@ -11,7 +11,6 @@ from starlette.requests import Request
 from app.core.config.database.db_async import get_db
 from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.schemas.translate_schema import (
-    AnalyseBulk,  # AnalyseInput,
     InputSchema,
     LanguagePair,
     SystemMessage,

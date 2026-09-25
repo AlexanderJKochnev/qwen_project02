@@ -21,7 +21,7 @@ from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSessi
 from app.core.config.project_config import settings
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
-    AnalyseBulk,  # AnalyseInput,
+    AnalyseBulk,
     InputSchema,
     LanguagePair,
     LanguagePairOut,
@@ -462,7 +462,7 @@ class TranslateService:
     @classmethod
     async def lemmatization(
         cls,
-        source: dict,  # словарь: phrase: translated_prase
+        source: Union[dict, str],  # словарь: phrase: translated_prase
         data: Union[TranslateInput, AnalyseBulk, InputSchema],  # структура с языками
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
@@ -556,9 +556,12 @@ class TranslateService:
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
         """
-        ЭТО ПРОСТО ТЕСТИРОВАНИЕ !!!
         запуск простой одиночой задачи на анализ качественного перевода
         на выходе список трудных слов
+        два этапа
+        I. поиск трудностей перевода
+        II. лемматизация
+
         0. get_params
         1. __get_languages__
         2. get_ahocorasick

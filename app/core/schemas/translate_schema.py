@@ -85,8 +85,9 @@ class GenerationParams(BaseModel):
 
 class LanguagePair(BaseModel):
     """
-        пара языков для перевода
-        оригинал по умолчанию англ
+        на входе.
+        пара языков для перевода.
+        оригинал по умолчанию англ.
     """
     origin_lang: str = Field(description="язык оригинала")
     destin_lang: str = Field(description="язык перевода")
@@ -188,34 +189,6 @@ class ProptionSchema(BaseModel):
         return [item for item in v if item]
 
 
-class VLLMInputSchema(BaseModel):
-    """
-    
-    """
-    original: str = Field(description="Текст для перевода")
-    # prompt: List[PromptOut] = Field(description="список пар промптов system + user")
-    language: LanguagePairOut = Field(description="список пар языков")
-    proption: ProptionSchema = Field(description="настройки LLM")
-    drink: Optional[str] = Field('Wine', description="Категория напитка")
-
-
-class TranslationHint(BaseModel):
-    """
-    подсказки переводчику
-    """
-    translation_hints: Optional[str] = Field(None, description="глоссарий с подсказакми переводчику в виде строки")
-
-class VLLMAnalysSchema(VLLMInputSchema, TranslationHint):
-    translate: str = Field(description="Перевод")
-
-
-class AnalysBulkOutSchema(BaseModel):
-    """ """
-    prompt: List[PromptOut] = Field(description="список пар промптов system + user")
-    language: LanguagePairOut = Field(description="список пар языков")
-    proption: ProptionSchema = Field(description="настройки LLM")
-
-
 class ContentSchema(BaseModel):
     content: str = Field(description='промпт')
 
@@ -262,19 +235,3 @@ class AnalyseBulk(InputSchema):
     translate: Optional[str] = None
     # analyse_system_prompt: SystemMessage
     # user_prompt = UserMessage
-
-class AnalyseInput(AnalyseBulk):
-    id: int = Field(description="id записи в Drink, перевод которой будет анализироваться")
-    
-class UserPromptAnalysRendering(BaseModel):
-    phrase: Optional[str] = None
-    translate: Optional[str] = None
-    lang_origin: Optional[str] = None
-    translation_hints: Optional[str] = None
-    lang_dest: Optional[str] = None
-    
-class UserPromptTranslateRendering(BaseModel):
-    phrase: Optional[str] = None
-    lang: Optional[str] = None
-    translation_hints: Optional[str] = None
-    drink: Optional[str] = None
