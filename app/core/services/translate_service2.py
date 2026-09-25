@@ -43,6 +43,7 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import jprint
+from app.core.utils.converters import list_dict_to_dict_list1
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.watermark import add_wtm
 from app.support import Drink
@@ -545,7 +546,7 @@ class TranslateService:
             user_prompt=user_prompt,
         )
 
-    # -------------------------------------------------
+    # ------analyse_translate2---------------------
     @classmethod
     async def analyse_translate2(
         cls,
@@ -563,7 +564,19 @@ class TranslateService:
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
         )
         result = [data, data2]
+
+        return cls.__get_params__(result, session)
+
+    @classmethod
+    def __get_params__(cls, data: List[NewInputSchema], session: TrackedAsyncSession):
+        """ """
+        fields = NewInputSchema.model_fields.keys()
+        result = dict(
+            zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
+        )
         return result
+
+    # ------analyse_translate2 END---------------------
 
     @classmethod
     async def analyse_translate(

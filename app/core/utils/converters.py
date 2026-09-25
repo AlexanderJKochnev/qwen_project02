@@ -698,3 +698,12 @@ def str_to_ids_sorted(id_string: str) -> Tuple[int, ...]:
             unique_ids.append(id_val)
             seen.add(id_val)
     return tuple(unique_ids)
+
+
+def list_dict_to_dict_list1(data: List[dict]) -> dict:
+    """
+    конвертирует список словарей в словарь списков
+    самый быстрый - но порядок ключей в словарях должен совпадать
+    """
+    keys = data[0].keys()
+    return dict(zip(keys, zip(*(d.values() for d in data))))
