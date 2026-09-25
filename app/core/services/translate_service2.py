@@ -148,6 +148,26 @@ class TranslateService:
         return result
 
     @classmethod
+    async def __get_prompts__(cls, names: list, session, type: str) -> dict:
+        """
+        get list of prompts by names
+        names: list список имен промтов
+        type: System, User, Proption
+        return: dict {name: prompt}
+        """
+        repositories: dict = {
+            "System": PromptRepository,
+            "User": WriterRuleRepository,
+            "Proption": ProptionRepository,
+        }
+
+        repository: Union[
+            PromptRepository, WriterRuleRepository, ProptionRepository
+        ] = repositories.get(type)
+        if repository:
+            return await repository.get_prompts(names, session)
+
+    @classmethod
     async def __get_system_prompt__(
         cls, data: SystemMessage, session: AsyncSession
     ) -> str:
@@ -1138,7 +1158,6 @@ class TranslateService:
                     original=original,
                     translate=translate,
                 )
-                logger.warning(f"{data_x.model_dump()=}")
                 # 8. получение подсказок Dict[str, set]
                 translation_hints: str = cls.get_hints_translator(
                     original, translator_auto
@@ -1149,6 +1168,7 @@ class TranslateService:
                         user_prompt, translation_hints, languages, data_x
                     )
                 )
+
                 response: dict = await cls.run_analyse(
                     request_params_schema, data_x, openai_client
                 )

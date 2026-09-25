@@ -1,5 +1,5 @@
 # app.suport.ollama.repository.py
-from typing import Set, Union
+from typing import List, Set, Union
 
 from ollama import GenerateResponse, ListResponse
 from sqlalchemy import select
@@ -130,6 +130,18 @@ class PromptRepository(Repository):
         resp = await session.execute(query)
         return resp.scalar_one_or_none()
 
+    @classmethod
+    async def get_prompts(cls, names: List[str], session) -> dict:
+        """
+        names: list список имен промтов
+        return: dict {name: prompt}
+        """
+        query = select(cls.model.role, cls.model.system_prompt).where(
+            cls.model.role.in_(names)
+        )
+        response = await session.execute(query)
+        result: dict = {row.role: row.system_prompt for row in response.all()}
+
 
 class ProptionRepository(Repository):
     model = Proption
@@ -142,6 +154,16 @@ class ProptionRepository(Repository):
         result: cls.model = await cls.get_by_field_v2({"preset": proption}, session)
         params: dict = inst_dict(result)
         return params
+
+    @classmethod
+    async def get_prompts(cls, names: List[str], session) -> dict:
+        """
+        names: list список имен промтов
+        return: dict {name: {}}
+        """
+        query = select(cls.model).where(cls.model.preset.in_(names))
+        response = await session.execute(query)
+        result: dict = {row.preset: inst_dict(row) for row in response.all()}
 
 
 class ISOLanguageRepository(Repository):
@@ -222,3 +244,15 @@ class WriterRuleRepository(Repository):
         query = select(cls.model.prompt).where(cls.model.name == data)
         resp = await session.execute(query)
         return resp.scalar_one_or_none()
+
+    @classmethod
+    async def get_prompts(cls, names: List[str], session) -> dict:
+        """
+        names: list список имен промтов
+        return: dict {name: prompt}
+        """
+        query = select(cls.model.name, cls.model.prompt).where(
+            cls.model.name.in_(names)
+        )
+        response = await session.execute(query)
+        result: dict = {row.name: row.prompt for row in response.all()}
