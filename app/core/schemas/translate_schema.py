@@ -92,20 +92,6 @@ class LanguagePair(BaseModel):
     origin_lang: str = Field(description="язык оригинала")
     destin_lang: str = Field(description="язык перевода")
 
-class Prompt(BaseModel):
-    """
-        пара промптов
-        system
-        user
-        (для диалогов)
-    """
-    system_prompt: str = Field(description="системный промпт: автор")
-    user_prompt: str = Field(description="пользовательский промпт: правила перевода")
-
-
-class ListPrompt(BaseModel):
-    prompts: List[Prompt]
-
 
 class Language(BaseModel):
     """ структура одного языка"""
@@ -117,16 +103,6 @@ class LanguagePairOut(BaseModel):
     """ структура пары языков"""
     origin_lang: Language = Field(description='язык оригинала')
     destin_lang: Language = Field(description='язык перевода')
-    
-class PromptOut(BaseModel):
-    """
-        пара промптов
-        system
-        user
-        (для диалогов)
-    """
-    system_prompt: str = Field(description="системный промпт: автор")
-    user_prompt: str = Field(description="пользовательский промпт: правила перевода")
 
 
 class ProptionSchema(BaseModel):
@@ -212,6 +188,16 @@ class MessagesSchema:
             description="Список сообщений в правильном для LLM порядке"
             )
 
+class MessageDictSchema:
+    system: SystemMessage
+    user: UserMessage
+    assistance: Optional[AssistantMessage] = None
+
+
+class MessageDictList:
+    messages: List[MessageDictSchema]
+
+
 class RequestParamsSchema(MessagesSchema, ProptionSchema):
     """
     готовая схема для загрузки в vLLM
@@ -235,3 +221,25 @@ class AnalyseBulk(InputSchema):
     translate: Optional[str] = None
     # analyse_system_prompt: SystemMessage
     # user_prompt = UserMessage
+
+
+class NewInputSchema(BaseModel):
+    """
+    system_prompt
+    user_prompt
+    assistance_prompt [Optional]
+    proption
+    category [Optional] ?
+    -----
+    customize:
+        original/translate
+        
+    """
+    system_prompt: str = Field(description="название системного промпта")
+    user_prompt: str = Field(description="название пользовательского промпта")
+    assistance_prompt: Optional[str] = Field(None, description="название промпта ассистента")
+    proption: str = Field(description="название настройки для этого этапа vllm")
+    category: Optional[str] = Field(description="категория/область знаний")
+    langs: LanguagePair
+    
+    

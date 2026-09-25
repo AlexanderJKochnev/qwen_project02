@@ -25,7 +25,7 @@ from app.core.schemas.translate_schema import (
     InputSchema,
     LanguagePair,
     LanguagePairOut,
-    Prompt,
+    NewInputSchema,
     ProptionSchema,
     RequestParamsSchema,
     SystemMessage,
@@ -546,6 +546,22 @@ class TranslateService:
         )
 
     # -------------------------------------------------
+    @classmethod
+    async def analyse_translate2(
+        cls,
+        id: int,
+        data: NewInputSchema,
+        session: TrackedAsyncSession,
+        opepai_client: AsyncOpenAI,
+    ) -> dict:
+        """ """
+        # добавить 2 этап
+        system_prompt = SystemMessage(content=settings.LEMMA_RUS_SYSTEM_PROMPT)
+        user_prompt = UserMessage(content=settings.LEMMA_RUS_USER_PROMPT)
+        # второй этап обработки vllm
+        data2 = data.model_copy(update={"system_prompt": system_prompt,
+                                        "user_prompt": user_prompt})
+        return data2.model_dump()
 
     @classmethod
     async def analyse_translate(

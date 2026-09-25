@@ -13,6 +13,7 @@ from app.core.enum import Languages, Preset, Prompts, Writers
 from app.core.schemas.translate_schema import (
     InputSchema,
     LanguagePair,
+    NewInputSchema,
     SystemMessage,
     TranslateInput,
     UserMessage,
@@ -41,6 +42,12 @@ class TranslateRouter:
         self.router.add_api_route(
             "/analyse/test",
             self.test_translate_analyses,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/analyse/test2",
+            self.test_translate_analyses2,
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
@@ -203,30 +210,39 @@ class TranslateRouter:
         )
         return result
 
-    async def run_ahocorasick_grabber2(
+    async def test_translate_analyses2(
         self,
-        field_name: str = Form(
-            "description",
-            description="Наименовение поля данные из которого будут использованы",
+        id: int = Form(
+            ..., description="id записи в Drink, перевод которой будет анализироваться"
+        ),
+        system_prompt: Prompts = Form(
+            "GlossaryAnalyzer2", description="системный промпт"
+        ),
+        user_prompt: Writers = Form(
+            "Анализ перевода2",
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        params: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
         ),
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
-    ) -> dict:
+    ):
         """
-        запуск в background_tasks:
-        1. цикл по одобренным переводам
-        2. выбор сложных в переводе пар слов
-        3. лемматизация
-        4. сохранение в TranslateHelper
-        Поиск только во полях description (name, title, subtitle - не учавствуют - там в 90% транслитерация)
+        анализ перевода:
+        сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
         """
-        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
-        result = await self.service.run_ahocorasick_grabber2(
-            session=session,
-            openai_client=openai_client,
-            language=language,
-            field_name=field_name,
+        langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        data = NewInputSchema(
+            langs=langs,
+            system_prompt=system_prompt.value,
+            user_prompt=user_prompt,
+            proption=params.value,
+            category="wine",
         )
+
+        result = await self.service.analyse_translate2(id, data, session, openai_client)
         return result
