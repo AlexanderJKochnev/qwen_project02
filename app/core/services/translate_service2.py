@@ -565,7 +565,7 @@ class TranslateService:
         )
         result = [data, data2]
 
-        return cls.__get_params__(result, session)
+        return await cls.__get_params__(result, session)
 
     @classmethod
     async def __get_params__(
@@ -593,7 +593,7 @@ class TranslateService:
                 names = {v for k in tmp for v in k.model_dump().values()}
             else:
                 names = set(tmp)
-            logger.critical(f'{key=}, {val=}')
+            logger.critical(f"{key=}, {val=}")
             response = await val.get_prompts(names, session)
             logger.critical("======================")
             jprint(response)
