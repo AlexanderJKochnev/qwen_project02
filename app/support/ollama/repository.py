@@ -183,8 +183,8 @@ class ProptionRepository(Repository):
             m.presence_penalty,
             m.thinking,
             m.active,
-            m.created_at,
-            m.updated_at,
+            # m.created_at,
+            # m.updated_at,
             m.id,
         ).where(m.preset.in_(names))
         response = await session.execute(query)
