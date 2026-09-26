@@ -627,11 +627,11 @@ class TranslateService:
             return result
 
         dd: dict = await upload_datas(data, session)
+        logger.warning(f"==========={dd.keys()=}")
         tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
         request_params_schema_adv: List[RequestParamsSchemaAdv] = []
         for item in data:
-            logger.warning(get_nested2(dd, "system_prompt", item.system_prompt))
             system_prompt: SystemMessage = SystemMessage(
                 content=get_nested2(dd, "system_prompt", item.system_prompt)
             )
