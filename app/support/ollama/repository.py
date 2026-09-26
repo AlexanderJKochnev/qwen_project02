@@ -167,9 +167,10 @@ class ProptionRepository(Repository):
         """
         logger.warning(f"{names=}===============")
         m = cls.model
-        query = select(m.preset, m.temperature, m.top_p, m.seed).where(
-            m.preset.in_(names)
-        )
+        query = select(
+            m
+            # m.preset, m.temperature, m.top_p, m.seed)
+        ).where(m.preset.in_(names))
         compiled_pg = query.compile(
             dialect=postgresql.dialect(),
             compile_kwargs={"literal_binds": True},
@@ -178,7 +179,8 @@ class ProptionRepository(Repository):
         response = await session.execute(query)
         rows = response.all()
         for r in rows:
-            print(repr(r), type(r), [(type(c), repr(c)) for c in r])
+            print(r.model_dump())
+            # print(repr(r), type(r), [(type(c), repr(c)) for c in r])
 
         logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: row for row in response.all()}
