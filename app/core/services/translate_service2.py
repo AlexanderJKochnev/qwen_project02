@@ -636,7 +636,10 @@ class TranslateService:
             logger.critical(f"===={type(item)=}=============")
             jprint(item)
             logger.warning(f"{item.system_prompt=}")
-            logger.warning(f"==={dd.get(item.system_prompt)=}")
+            logger.warning(f"==={dd["system_prompt"][item.system_prompt]=}")
+            logger.warning(
+                f"==={get_nested2(dd, "system_prompt", item.system_prompt)=}"
+            )
 
             continue
             logger.critical(f"{dd.get(item.system_prompt)=}")

@@ -402,6 +402,24 @@ def json_flattern(self, data: dict, parent: str = "") -> dict:
     return result
 
 
+def get_nested2(d, *keys, default=None) -> dict:
+    """
+    Безопасно достаёт значение по цепочке ключей из вложенных словарей.
+
+    :param d: исходный словарь
+    :param keys: цепочка ключей
+    :param default: что вернуть, если путь не найден
+    """
+    current = d
+    for key in keys:
+        if not isinstance(current, dict):
+            return default
+        if key not in current:
+            return default
+        current = current[key]
+    return current
+
+
 def get_nested(d: dict, path: str) -> Any:
     """
     Получить значение из вложенного словаря по пути с точками.
