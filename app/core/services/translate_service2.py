@@ -559,16 +559,38 @@ class TranslateService:
         opepai_client: AsyncOpenAI,
     ) -> dict:
         """ """
-        # добавить 2 этап
+        # 0. добавить 2 этап
         system_prompt = settings.LEMMA_RUS_SYSTEM_PROMPT
         user_prompt = settings.LEMMA_RUS_USER_PROMPT
-        # второй этап обработки vllm
         data2 = data.model_copy(
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
         )
         result = [data, data2]
+        # 1. получить настройки для обоих этапов
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            result, session
+        )
+        languages: LanguagePairOut = LanguagePairOut(request_params_list[0])
+        # 2. load ahocoracick (в тех случаях где это надо)
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(languages, session)
+        # 6. определение полей для загрузки (по умолчанию 'description'), загрузка данных
+        original, translate = await cls.__get_origin_translate__(id, languages, session)
+        if len(original.strip()) == 0 or len(translate.strip()) == 0:
+            logger.critical("nothing to compaire")
+            return
 
-        return await cls.__get_params__(result, session)
+        # 7. очистка от мусора
+        original = cls.clear_text(original, cleaner_auto)
+        translate = cls.clear_text(translate, cleaner_auto)
+        return {"original": original, "translate": translate, "id": id}
+        # 8. получение подсказок Dict[str, set]
+        translation_hints: str = cls.get_hints_translator(original, translator_auto)
+
+        # 9.
+        user_prompt: str = result.messages[1].content
+        result.messages[1].content = cls.__analysis_user_prompt_rendering__(
+            user_prompt, translation_hints, languages, data
+        )
 
     @classmethod
     async def __get_params__(
@@ -655,11 +677,6 @@ class TranslateService:
                     message="there is no data to fullfill RequestParamsSchemaAdv",
                     status_code=505,
                 )
-            logger.warning(f"1. {messages=}")
-            logger.warning(f"2. {proption=}")
-            logger.warning(f"3. {languages=}")
-            logger.warning(f"4. {category=}")
-
             request_params_schema_adv.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
