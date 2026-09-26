@@ -219,7 +219,7 @@ class ISOLanguageRepository(Repository):
             data = [names]
         def_lang: str = settings.DEFAULT_LANG
         query = select(cls.model.name_en, cls.model.iso_639_1).where(
-            ISOLanguage.name_en.in_(data)
+            ISOLanguage.name_en.in_(names)
         )
         response = await session.execute(query)
         if not response:
