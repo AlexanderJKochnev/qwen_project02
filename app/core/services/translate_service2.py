@@ -586,10 +586,10 @@ class TranslateService:
         # 7. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        return {"original": original, "translate": translate, "id": id}
+        # return {"original": original, "translate": translate, "id": id}
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
-
+        return {"hints": translation_hints}
         # 9.
         user_prompt: str = result.messages[1].content
         result.messages[1].content = cls.__analysis_user_prompt_rendering__(
