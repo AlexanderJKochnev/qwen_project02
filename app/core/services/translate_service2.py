@@ -574,31 +574,59 @@ class TranslateService:
         """
         заполнение List[RequestParamsSchema]
         """
-        fields = NewInputSchema.model_fields.keys()
-        result = dict(
-            zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
-        )
-        result.pop("assistance_prompt")
-        repos: dict = {
-            "system_prompt": PromptRepository,
-            "user_prompt": WriterRuleRepository,
-            # "assistance_prompt": None,
-            "proption": ProptionRepository,
-            "langs": ISOLanguageRepository,
-        }
-        for key, val in repos.items():
-            if not val:
-                continue
-            tmp = result.get(key)
-            if isinstance(tmp[0], LanguagePair):
-                names = {v for k in tmp for v in k.model_dump().values()}
-            else:
-                names = list(set(tmp))
-            response: dict = await val.get_prompts(names, session)
-            result[key] = response
-        logger.critical(f"----result----")
-        jprint(result)
-        return data
+
+        async def upload_datas(
+            data: List[NewInputSchema], session: TrackedAsyncSession
+        ) -> dict:
+            """
+             загрузка данных их справочников
+             return:
+             {
+                 'system_prompt': {
+                     'Lemmatizer': "... some text ...",
+                     'GlossaryAnalyzer2': " ... words ..."
+                 },
+                 'user_prompt': {
+                     'Анализ перевода2': "... text ...",
+                     'Lemmatization': "... text ..."
+                 },
+                 'proption': {
+                    'cold': {'preset': 'cold', 'num_ctx': 8192, 'temperature': 0.1, 'top_p': 0.5, 'top_k': 20, 'seed': 1, 'num_predict': 1000, 'repeat_penalty': 1.0, 'stop': None, 'min_p': 0.05, 'typical_p': 0.92, 'frequency_penalty': 0.1, 'presence_penalty': 0.0, 'thinking': False, 'active': False, 'id': 7}
+                 },
+                 'category': ('wine', 'wine'),
+                 'langs': {
+                    'English': {'name': 'English', 'suff': '_{iso}', 'iso': 'en'},
+                    'Russian': {'name': 'Russian', 'suff': '_{iso}', 'iso': 'ru'}
+            }
+            """
+            fields = NewInputSchema.model_fields.keys()
+            result = dict(
+                zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
+            )
+            result.pop("assistance_prompt")
+            repos: dict = {
+                "system_prompt": PromptRepository,
+                "user_prompt": WriterRuleRepository,
+                # "assistance_prompt": None,
+                "proption": ProptionRepository,
+                "langs": ISOLanguageRepository,
+            }
+            for key, val in repos.items():
+                if not val:
+                    continue
+                tmp = result.get(key)
+                if isinstance(tmp[0], LanguagePair):
+                    names = {v for k in tmp for v in k.model_dump().values()}
+                else:
+                    names = list(set(tmp))
+                response: dict = await val.get_prompts(names, session)
+                result[key] = response
+            logger.critical(f"----result----")
+            return result
+
+        data_list_dict: List[Dict] = [x.model_dump(exclude_none=True, exclude_unset=True) for x in data]
+
+        return data_list_dict
 
     # ------analyse_translate2 END---------------------
 
