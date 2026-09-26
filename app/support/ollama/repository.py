@@ -168,21 +168,26 @@ class ProptionRepository(Repository):
         logger.warning(f"{names=}===============")
         m = cls.model
         query = select(
-            m
-            # m.preset, m.temperature, m.top_p, m.seed)
+            m.preset,
+            m.num_ctx,
+            m.temperature,
+            m.top_p,
+            m.top_k,
+            m.seed,
+            m.num_predict,
+            m.repeat_penalty,
+            m.stop,
+            m.min_p,
+            m.typical_p,
+            m.frequency_penalty,
+            m.presence_penalty,
+            m.thinking,
+            m.active,
+            m.created_at,
+            m.updated_at,
+            m.id,
         ).where(m.preset.in_(names))
-        compiled_pg = query.compile(
-            dialect=postgresql.dialect(),
-            compile_kwargs={"literal_binds": True},
-        )
-        logger.warning(f"{str(compiled_pg)=}")
         response = await session.execute(query)
-        rows = response.all()
-        for row in rows:
-            print(row.tuple())
-            print(dict(row._mapping))
-
-        logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: row for row in response.all()}
         logger.critical("++++++++++++++++")
         jprint(result)
