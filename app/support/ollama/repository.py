@@ -178,9 +178,12 @@ class ProptionRepository(Repository):
         logger.warning(f"{str(compiled_pg)=}")
         response = await session.execute(query)
         rows = response.all()
-        for r in rows:
-            print(r, type(r))
-            # print(repr(r), type(r), [(type(c), repr(c)) for c in r])
+        row = rows[0]
+        print(type(row))  # <class 'sqlalchemy.engine.row.Row'>
+        print(len(row))  # 1
+        print(row[0])  # <Proption ...>
+        print(row.keys())  # ('Proption',)  или  ('proptions',)
+        print(dict(row._mapping))  # {'Proption': <Proption ...>}
 
         logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: row for row in response.all()}
