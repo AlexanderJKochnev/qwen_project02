@@ -424,7 +424,10 @@ class TranslateService:
         """
         запуск оценки перевода с таймером
         """
-        request_params_dict = request_params.model_dump(mode="json", include=set(RequestParamsSchema.model_fields))
+        request_params_dict = request_params.model_dump(
+            mode="json", include=set(RequestParamsSchema.model_fields)
+        )
+        logger.warning(f'{request_params_dict.keys()=}')
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # обращение к openai thru vllm
