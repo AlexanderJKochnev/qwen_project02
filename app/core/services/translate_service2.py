@@ -632,7 +632,10 @@ class TranslateService:
 
         result: List[RequestParamsSchemaAdv]
         for item in data:
-            logger.critical(f'{dd.get(item.system_prompt)=}')
+            logger.critical(f'===={type(item)=}=============')
+            jprint(item)
+            continue
+            logger.critical(f"{dd.get(item.system_prompt)=}")
             system_prompt: SystemMessage = SystemMessage(
                 content=dd.get(item.system_prompt)
             )
@@ -652,7 +655,7 @@ class TranslateService:
             result.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
-        return result
+        return data
 
     # ------analyse_translate2 END---------------------
 
