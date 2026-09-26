@@ -569,11 +569,29 @@ class TranslateService:
 
     @classmethod
     def __get_params__(cls, data: List[NewInputSchema], session: TrackedAsyncSession):
-        """ """
+        """
+        заполнение List[RequestParamsSchema]
+        """
         fields = NewInputSchema.model_fields.keys()
         result = dict(
             zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
         )
+        repos: dict = {
+            "system_prompt": PromptRepository,
+            "user_prompt": WriterRuleRepository,
+            "assistance_prompt": None,
+            "proption": ProptionRepository,
+            "langs": ISOLanguageRepository,
+        }
+        for key, val in repos.items():
+            if not val:
+                continue
+            tmp = result.get(key)
+            if isinstance(tmp[0], dict):
+                names = {v for k in tmp for v in k.values()}
+            else:
+                names = set(tmp)
+            result[key] = names
         return result
 
     # ------analyse_translate2 END---------------------
