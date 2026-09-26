@@ -165,7 +165,6 @@ class ProptionRepository(Repository):
         names: list список имен промтов
         return: dict {name: {}}
         """
-        logger.warning(f"{names=}===============")
         m = cls.model
         query = select(
             m.preset,
@@ -188,7 +187,7 @@ class ProptionRepository(Repository):
             m.id,
         ).where(m.preset.in_(names))
         response = await session.execute(query)
-        result: dict = {row.get('preset'): row for row in response.mappings().all()}
+        result: dict = {row.get("preset"): row for row in response.mappings().all()}
         return result
 
 

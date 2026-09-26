@@ -588,15 +588,14 @@ class TranslateService:
         for key, val in repos.items():
             if not val:
                 continue
-            # if key == "proption":
-            #     continue
             tmp = result.get(key)
             if isinstance(tmp[0], LanguagePair):
                 names = {v for k in tmp for v in k.model_dump().values()}
             else:
                 names = list(set(tmp))
-            response = await val.get_prompts(names, session)
-            result[key] = response
+            response: dict = await val.get_prompts(names, session)
+            logger.critical("------------------------")
+            jprint(response)
         return result
 
     # ------analyse_translate2 END---------------------
