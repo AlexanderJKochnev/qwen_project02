@@ -587,8 +587,8 @@ class TranslateService:
             if not val:
                 continue
             tmp = result.get(key)
-            if not isinstance(tmp[0], dict):
-                logger.critical(f'================================={tmp=}')
+            if not isinstance(tmp[0], str):
+                logger.critical(f"================================={tmp=}")
                 names = {v for k in tmp for v in k.values()}
             else:
                 names = set(tmp)
