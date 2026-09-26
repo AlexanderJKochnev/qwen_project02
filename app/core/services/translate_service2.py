@@ -656,11 +656,11 @@ class TranslateService:
 
             languages: dict = {"origin_lang": origin_lang, "destin_lang": destin_lang}
             category: dict = {"category": item.category}
-            logger.warning(f'{messages=}')
-            logger.warning(f'{proption=}')
-            logger.warning(f'{languages=}')
-            logger.warning(f'{category=}')
-            
+            logger.warning(f"1. {messages=}")
+            logger.warning(f"2. {proption=}")
+            logger.warning(f"3. {languages=}")
+            logger.warning(f"4. {category=}")
+
             request_params_schema_adv.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
