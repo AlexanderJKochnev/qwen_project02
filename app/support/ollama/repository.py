@@ -12,6 +12,7 @@ from app.core.config.project_config import settings
 
 # from app.core.config.database.ollama_async import get_ollama_manager
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.utils.common_utils import jprint
 from app.core.utils.pydantic_utils import inst_dict
 from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, WriterRule
 
@@ -166,6 +167,8 @@ class ProptionRepository(Repository):
         query = select(cls.model).where(cls.model.preset.in_(names))
         response = await session.execute(query)
         result: dict = {row.preset: inst_dict(row) for row in response.all()}
+        logger.critical("++++++++++++++++")
+        jprint(result)
         return result
 
 

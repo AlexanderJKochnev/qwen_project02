@@ -588,8 +588,8 @@ class TranslateService:
         for key, val in repos.items():
             if not val:
                 continue
-            if key == "proption":
-                continue
+            # if key == "proption":
+            #     continue
             tmp = result.get(key)
             if isinstance(tmp[0], LanguagePair):
                 names = {v for k in tmp for v in k.model_dump().values()}
@@ -597,8 +597,6 @@ class TranslateService:
                 names = list(set(tmp))
             logger.critical(f"{key=}, {val=}, {names}")
             response = await val.get_prompts(names, session)
-            logger.critical("======================")
-            jprint(response)
             result[key] = response
         return result
 
