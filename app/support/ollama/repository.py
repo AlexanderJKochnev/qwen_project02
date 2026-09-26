@@ -1,6 +1,7 @@
 # app.suport.ollama.repository.py
 from typing import List, Set, Union
 
+from loguru import logger
 from ollama import GenerateResponse, ListResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
