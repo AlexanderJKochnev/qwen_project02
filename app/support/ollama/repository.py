@@ -188,6 +188,10 @@ class ProptionRepository(Repository):
             m.id,
         ).where(m.preset.in_(names))
         response = await session.execute(query)
+        for row in response.all():
+            print(row)
+        return
+        
         result: dict = {row.preset: row for row in response.all()}
         logger.critical("++++++++++++++++")
         jprint(result)
