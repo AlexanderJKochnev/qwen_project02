@@ -645,9 +645,9 @@ class TranslateService:
         # 10. запрос в vllm
         response = await cls.run_analyse2(tier1, openai_client)
         # 11. обработка результата
-        
+
         content = cls.string_to_dict(response)
-        response['content'] = content
+        response["content"] = content
         return response
         lemma = await cls.lemmatization(
             content,
