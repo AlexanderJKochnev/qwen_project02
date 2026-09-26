@@ -174,7 +174,7 @@ class ProptionRepository(Repository):
         logger.warning(f"{str(compiled_pg)=}")
         response = await session.execute(query)
         logger.warning(f"=={response.all()=}")
-        result: dict = {row.preset: inst_dict(row) for row in response.all()}
+        result: dict = {row.preset: row for row in response.all()}
         logger.critical("++++++++++++++++")
         jprint(result)
         return result
