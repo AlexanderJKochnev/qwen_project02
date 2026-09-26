@@ -594,8 +594,9 @@ class TranslateService:
             else:
                 names = list(set(tmp))
             response: dict = await val.get_prompts(names, session)
-            logger.critical("------------------------")
-            jprint(response)
+            result[key] = response
+        logger.critical(f"----result----")
+        jprint(result)
         return data
 
     # ------analyse_translate2 END---------------------
