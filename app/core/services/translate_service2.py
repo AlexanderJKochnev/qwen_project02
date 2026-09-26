@@ -588,7 +588,7 @@ class TranslateService:
         for key, val in repos.items():
             if not val:
                 continue
-            if key == 'proption':
+            if key == "proption":
                 continue
             tmp = result.get(key)
             if isinstance(tmp[0], LanguagePair):
