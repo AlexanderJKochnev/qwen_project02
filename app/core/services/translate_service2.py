@@ -587,9 +587,8 @@ class TranslateService:
             if not val:
                 continue
             tmp = result.get(key)
-            if not isinstance(tmp[0], str):
-                logger.critical(f"================================={tmp=}")
-                names = {v for k in tmp for v in k.values()}
+            if isinstance(tmp[0], LanguagePair):
+                names = {v for k in tmp for v in k.model_dump().values()}
             else:
                 names = set(tmp)
             result[key] = names
