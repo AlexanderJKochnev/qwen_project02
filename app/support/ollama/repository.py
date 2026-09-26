@@ -170,7 +170,7 @@ class ProptionRepository(Repository):
         compiled_pg = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
-        logger.warning(f'{compiled_pg=}')
+        logger.warning(f"{compiled_pg=}")
         response = await session.execute(query)
         logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: inst_dict(row) for row in response.all()}
