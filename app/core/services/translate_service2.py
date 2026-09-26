@@ -632,6 +632,7 @@ class TranslateService:
 
         result: List[RequestParamsSchemaAdv]
         for item in data:
+            logger.critical(f'{dd.get(item.system_prompt)=}')
             system_prompt: SystemMessage = SystemMessage(
                 content=dd.get(item.system_prompt)
             )
