@@ -646,7 +646,7 @@ class TranslateService:
             """
             # logger.critical(f'========{get_nested2(dd,"langs", item.langs.origin_lang)=}')
             # continue
-            proption: dict = get_nested2(dd, 'proption', item.proption)
+            proption: dict = get_nested2(dd, "proption", item.proption)
             origin_lang: Language = Language(
                 **get_nested2(dd, "langs", item.langs.origin_lang)
             )
