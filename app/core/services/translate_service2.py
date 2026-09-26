@@ -596,7 +596,7 @@ class TranslateService:
             response: dict = await val.get_prompts(names, session)
             logger.critical("------------------------")
             jprint(response)
-        return result
+        return data
 
     # ------analyse_translate2 END---------------------
 
