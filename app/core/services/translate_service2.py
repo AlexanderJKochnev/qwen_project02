@@ -578,10 +578,11 @@ class TranslateService:
         result = dict(
             zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
         )
+        result.pop("assistance_prompt")
         repos: dict = {
             "system_prompt": PromptRepository,
             "user_prompt": WriterRuleRepository,
-            "assistance_prompt": None,
+            # "assistance_prompt": None,
             "proption": ProptionRepository,
             "langs": ISOLanguageRepository,
         }
