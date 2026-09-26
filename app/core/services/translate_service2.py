@@ -629,7 +629,7 @@ class TranslateService:
         dd: dict = await upload_datas(data, session)
         tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
-        result: List[RequestParamsSchemaAdv]
+        request_params_schema_adv: List[RequestParamsSchemaAdv]
         for item in data:
             logger.warning(get_nested2(dd, "system_prompt", item.system_prompt))
             system_prompt: SystemMessage = SystemMessage(
@@ -656,10 +656,10 @@ class TranslateService:
 
             languages: dict = {"origin_lang": origin_lang, "destin_lang": destin_lang}
             category: dict = {"category": item.category}
-            result.append(
+            request_params_schema_adv.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
-        return dd
+        return request_params_schema_adv
 
     # ------analyse_translate2 END---------------------
 
