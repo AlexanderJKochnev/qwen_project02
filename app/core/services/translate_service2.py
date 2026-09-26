@@ -651,7 +651,10 @@ class TranslateService:
 
             category: dict = {"category": item.category}
             if not all((messages, proption, languages, category)):
-                raise AppBaseException(message="there is no data to fullfill RequestParamsSchemaAdv", status_code=505)
+                raise AppBaseException(
+                    message="there is no data to fullfill RequestParamsSchemaAdv",
+                    status_code=505,
+                )
             logger.warning(f"1. {messages=}")
             logger.warning(f"2. {proption=}")
             logger.warning(f"3. {languages=}")
