@@ -179,7 +179,7 @@ class ProptionRepository(Repository):
         response = await session.execute(query)
         rows = response.all()
         for r in rows:
-            print(r.model_dump())
+            print(r, type(r))
             # print(repr(r), type(r), [(type(c), repr(c)) for c in r])
 
         logger.warning(f"=={response.all()=}")
