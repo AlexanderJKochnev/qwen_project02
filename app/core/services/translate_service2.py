@@ -593,13 +593,14 @@ class TranslateService:
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         user_prompt: str = tier1.messages[1].content
         placeholders: dict = {
-            'phrase': original,
-            'translate': translate,
-            'lang_origin': tier1.origin_lang.name,
-            'lang_dest': tier1.destin_lang.name,
-            'translation_hints': translation_hints
+            "phrase": original,
+            "translate": translate,
+            "lang_origin": tier1.origin_lang.name,
+            "lang_dest": tier1.destin_lang.name,
+            "translation_hints": translation_hints,
         }
-        return placeholders
+        tier1.messages[1].content = user_prompt.format(**placeholders)
+        return request_params_list
         result.messages[1].content = cls.__analysis_user_prompt_rendering__(
             user_prompt, translation_hints, languages, data
         )
