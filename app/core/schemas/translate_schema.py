@@ -202,8 +202,12 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
     """
     готовая схема для загрузки в vLLM
     """
-    # model: str = Field("/model")
+    category: Optional[str] = None
     model: Literal["/model"] = "/model"
+
+
+class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut):
+    pass
 
 
 class InputSchema(BaseModel):

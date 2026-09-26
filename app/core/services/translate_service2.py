@@ -23,11 +23,13 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
     AnalyseBulk,
     InputSchema,
+    Language,
     LanguagePair,
     LanguagePairOut,
     NewInputSchema,
     ProptionSchema,
     RequestParamsSchema,
+    RequestParamsSchemaAdv,
     SystemMessage,
     TranslateInput,
     UserMessage,
@@ -624,9 +626,32 @@ class TranslateService:
             logger.critical(f"----result----")
             return result
 
-        data_list_dict: List[Dict] = [x.model_dump(exclude_none=True, exclude_unset=True) for x in data]
+        dd: dict = await upload_datas(data, session)
 
-        return data_list_dict
+        tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
+
+        result: List[RequestParamsSchemaAdv]
+        for item in data:
+            system_prompt: SystemMessage = SystemMessage(
+                content=dd.get(item.system_prompt)
+            )
+            user_prompt: UserMessage = UserMessage(content=dd.get(item.user_prompt))
+            messages: dict = {"messages": [system_prompt, user_prompt]}
+            """
+            proption: ProptionSchema = ProptionSchema.model_validate(
+                dd.get(item.proption)
+            )
+            """
+            proption: dict = {"proption": dd.get(item.proption)}
+            origin_lang: Language = Language(**dd["langs"][item.langs.origin_lang])
+            destin_lang: Language = Language(**dd["langs"][item.langs.destin_lang])
+
+            languages: dict = {"origin_lang": origin_lang, "destin_lang": destin_lang}
+            category: dict = {"category": item.category}
+            result.append(
+                RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
+            )
+        return result
 
     # ------analyse_translate2 END---------------------
 
