@@ -587,7 +587,7 @@ class TranslateService:
             if not val:
                 continue
             tmp = result.get(key)
-            if isinstance(tmp[0], dict):
+            if not isinstance(tmp[0], dict):
                 names = {v for k in tmp for v in k.values()}
             else:
                 names = set(tmp)
