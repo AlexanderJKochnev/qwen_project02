@@ -166,7 +166,10 @@ class ProptionRepository(Repository):
         return: dict {name: {}}
         """
         logger.warning(f"{names=}===============")
-        query = select(cls.model).where(cls.model.preset.in_(names))
+        m = cls.model
+        query = select(m.preset, m.temperature, m.top_p, m.seed).where(
+            m.preset.in_(names)
+        )
         compiled_pg = query.compile(
             dialect=postgresql.dialect(),
             compile_kwargs={"literal_binds": True},
