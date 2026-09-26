@@ -627,8 +627,6 @@ class TranslateService:
             return result
 
         dd: dict = await upload_datas(data, session)
-        logger.critical("-----dd------")
-        jprint(dd)
         tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
         result: List[RequestParamsSchemaAdv]
@@ -646,6 +644,8 @@ class TranslateService:
                 dd.get(item.proption)
             )
             """
+            logger.critical(f'========{get_nested2("langs", item.langs.origin_lang)=}')
+            continue
             proption: dict = get_nested2(dd, item.proption)
             origin_lang: Language = Language(
                 **get_nested2("langs", item.langs.origin_lang)
@@ -659,7 +659,7 @@ class TranslateService:
             result.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
-        return result
+        return dd
 
     # ------analyse_translate2 END---------------------
 
