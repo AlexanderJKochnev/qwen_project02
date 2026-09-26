@@ -4,6 +4,7 @@ from typing import List, Set, Union
 from loguru import logger
 from ollama import GenerateResponse, ListResponse
 from sqlalchemy import select
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # from fastapi import Request
@@ -166,8 +167,12 @@ class ProptionRepository(Repository):
         """
         logger.warning(f"{names=}===============")
         query = select(cls.model).where(cls.model.preset.in_(names))
+        compiled_pg = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        logger.warning(f'{compiled_pg=}')
         response = await session.execute(query)
-        logger.warning(f'=={response.all()=}')
+        logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: inst_dict(row) for row in response.all()}
         logger.critical("++++++++++++++++")
         jprint(result)
