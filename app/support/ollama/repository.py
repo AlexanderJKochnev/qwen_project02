@@ -250,7 +250,7 @@ class ISOLanguageRepository(Repository):
         return {
             name: {
                 "name": name,
-                "suff": "" if name == def_lang else "_{iso}",
+                "suff": "" if name == def_lang else f"_{iso}",
                 "iso": iso,
             }
             for name, iso in response
