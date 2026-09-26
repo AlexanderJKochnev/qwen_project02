@@ -627,13 +627,16 @@ class TranslateService:
             return result
 
         dd: dict = await upload_datas(data, session)
-
+        logger.critical("-----dd------")
+        jprint(dd)
         tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
         result: List[RequestParamsSchemaAdv]
         for item in data:
             logger.critical(f"===={type(item)=}=============")
             jprint(item)
+            logger.warning(f"{item.system_prompt=}")
+
             continue
             logger.critical(f"{dd.get(item.system_prompt)=}")
             system_prompt: SystemMessage = SystemMessage(
