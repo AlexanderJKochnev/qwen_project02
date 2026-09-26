@@ -589,9 +589,17 @@ class TranslateService:
         # return {"original": original, "translate": translate, "id": id}
         # 8. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
-        return {"hints": translation_hints}
-        # 9.
-        user_prompt: str = result.messages[1].content
+        # 9. заполнение user prompts 1 этапа
+        tier1: RequestParamsSchemaAdv = request_params_list[0]
+        user_prompt: str = tier1.messages[1].content
+        placeholders: dict = {
+            'phrase': original,
+            'translate': translate,
+            'lang_origin': tier1.origin_lang.name,
+            'lang_dest': tier1.destin_lang.name,
+            'translation_hints': translation_hints
+        }
+        return placeholders
         result.messages[1].content = cls.__analysis_user_prompt_rendering__(
             user_prompt, translation_hints, languages, data
         )
@@ -778,8 +786,6 @@ class TranslateService:
         0. определение полей
         1. загрузка из  базы данных
         """
-        logger.warning(f"{languages.origin_lang.suff=}, {languages.destin_lang.suff=}")
-        jprint(languages)
         model = cls.model
         fields_name: List[str] = [
             f"{field_pref}{suffix}"
