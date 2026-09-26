@@ -167,9 +167,7 @@ class ProptionRepository(Repository):
         """
         logger.warning(f"{names=}===============")
         query = select(cls.model).where(cls.model.preset.in_(names))
-        compiled_pg = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
+        compiled_pg = query.compile(dialect=postgresql.dialect())
         logger.warning(f"{compiled_pg=}")
         response = await session.execute(query)
         logger.warning(f"=={response.all()=}")
