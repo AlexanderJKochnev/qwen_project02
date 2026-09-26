@@ -642,7 +642,25 @@ class TranslateService:
             "translation_hints": translation_hints,
         }
         tier1.messages[1].content = user_prompt.format(**placeholders)
-        result = await cls.run_analyse2(tier1, openai_client)
+        # 10. запрос в vllm
+        response = await cls.run_analyse2(tier1, openai_client)
+        # 11. обработка результата
+        
+        content = cls.string_to_dict(response)
+        response['content'] = content
+        return response
+        lemma = await cls.lemmatization(
+            content,
+            data,
+            session,
+            openai_client,
+        )
+        logger.critical("=======LEMMA=============")
+        jprint(lemma)
+        if lemma:
+            response["content"] = lemma
+        return response
+
         return result
 
     @classmethod
