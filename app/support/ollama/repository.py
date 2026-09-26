@@ -176,7 +176,7 @@ class ProptionRepository(Repository):
         rows = response.all()
         for r in rows:
             print(repr(r), type(r), [(type(c), repr(c)) for c in r])
-            
+
         logger.warning(f"=={response.all()=}")
         result: dict = {row.preset: row for row in response.all()}
         logger.critical("++++++++++++++++")
