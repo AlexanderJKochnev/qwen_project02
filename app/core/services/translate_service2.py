@@ -632,7 +632,7 @@ class TranslateService:
 
         result: List[RequestParamsSchemaAdv]
         for item in data:
-            logger.critical(f'===={type(item)=}=============')
+            logger.critical(f"===={type(item)=}=============")
             jprint(item)
             continue
             logger.critical(f"{dd.get(item.system_prompt)=}")
