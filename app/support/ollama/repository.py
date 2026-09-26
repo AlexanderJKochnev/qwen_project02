@@ -141,8 +141,8 @@ class PromptRepository(Repository):
             cls.model.role.in_(names)
         )
         response = await session.execute(query)
-        logger.warning(f"000.=== {response.all()=}")
         result: dict = {row.role: row.system_prompt for row in response.all()}
+        return result
 
 
 class ProptionRepository(Repository):
@@ -166,6 +166,7 @@ class ProptionRepository(Repository):
         query = select(cls.model).where(cls.model.preset.in_(names))
         response = await session.execute(query)
         result: dict = {row.preset: inst_dict(row) for row in response.all()}
+        return result
 
 
 class ISOLanguageRepository(Repository):
@@ -282,3 +283,4 @@ class WriterRuleRepository(Repository):
         )
         response = await session.execute(query)
         result: dict = {row.name: row.prompt for row in response.all()}
+        return result
