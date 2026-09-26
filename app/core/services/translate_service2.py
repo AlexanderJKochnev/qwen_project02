@@ -769,7 +769,7 @@ class TranslateService:
     async def __get_origin_translate__(
         cls,
         id: int,
-        languages: LanguagePairOut,
+        languages: Union[LanguagePairOut, RequestParamsSchemaAdv],
         session: AsyncSession,
         field_pref: str = "description",
     ) -> Row[Tuple[str, ...]]:
@@ -778,6 +778,8 @@ class TranslateService:
         0. определение полей
         1. загрузка из  базы данных
         """
+        logger.warning(f"{languages.origin_lang.suff=}, {languages.destin_lang.suff=}")
+        jprint(languages)
         model = cls.model
         fields_name: List[str] = [
             f"{field_pref}{suffix}"
