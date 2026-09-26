@@ -633,34 +633,33 @@ class TranslateService:
 
         result: List[RequestParamsSchemaAdv]
         for item in data:
-            logger.critical(f"===={type(item)=}=============")
-            jprint(item)
-            logger.warning(f"{item.system_prompt=}")
-            logger.warning(f"==={dd["system_prompt"][item.system_prompt]=}")
             logger.warning(get_nested2(dd, "system_prompt", item.system_prompt))
-
-            continue
-            logger.critical(f"{dd.get(item.system_prompt)=}")
             system_prompt: SystemMessage = SystemMessage(
-                content=dd.get(item.system_prompt)
+                content=get_nested2(dd, "system_prompt", item.system_prompt)
             )
-            user_prompt: UserMessage = UserMessage(content=dd.get(item.user_prompt))
+            user_prompt: UserMessage = UserMessage(
+                content=get_nested2(dd, "user_prompt", item.user_prompt)
+            )
             messages: dict = {"messages": [system_prompt, user_prompt]}
             """
             proption: ProptionSchema = ProptionSchema.model_validate(
                 dd.get(item.proption)
             )
             """
-            proption: dict = {"proption": dd.get(item.proption)}
-            origin_lang: Language = Language(**dd["langs"][item.langs.origin_lang])
-            destin_lang: Language = Language(**dd["langs"][item.langs.destin_lang])
+            proption: dict = get_nested2(dd, item.proption)
+            origin_lang: Language = Language(
+                **get_nested2("langs", item.langs.origin_lang)
+            )
+            destin_lang: Language = Language(
+                **get_nested2("langs", item.langs.destin_lang)
+            )
 
             languages: dict = {"origin_lang": origin_lang, "destin_lang": destin_lang}
             category: dict = {"category": item.category}
             result.append(
                 RequestParamsSchemaAdv(**messages, **proption, **languages, **category)
             )
-        return data
+        return result
 
     # ------analyse_translate2 END---------------------
 
