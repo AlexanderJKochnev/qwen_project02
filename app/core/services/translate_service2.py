@@ -595,7 +595,6 @@ class TranslateService:
                 names = {v for k in tmp for v in k.model_dump().values()}
             else:
                 names = list(set(tmp))
-            logger.critical(f"{key=}, {val=}, {names}")
             response = await val.get_prompts(names, session)
             result[key] = response
         return result

@@ -164,9 +164,10 @@ class ProptionRepository(Repository):
         names: list список имен промтов
         return: dict {name: {}}
         """
-        logger.warning(f'{names=}===============')
+        logger.warning(f"{names=}===============")
         query = select(cls.model).where(cls.model.preset.in_(names))
         response = await session.execute(query)
+        logger.warning(f'=={response.all()=}')
         result: dict = {row.preset: inst_dict(row) for row in response.all()}
         logger.critical("++++++++++++++++")
         jprint(result)
