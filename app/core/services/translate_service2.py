@@ -415,6 +415,43 @@ class TranslateService:
             "params": data.params,
         }
 
+    @classmethod
+    async def run_analyse2(
+        cls,
+        request_params: RequestParamsSchemaAdv,
+        openai_client: AsyncOpenAI,
+    ):
+        """
+        запуск оценки перевода с таймером
+        """
+        request_params_dict = request_params.model_dump(mode="json")
+        start_ms = time.time() * 1000
+        gpu_start = time.time() * 1000
+        # обращение к openai thru vllm
+        response = await openai_client.chat.completions.create(**request_params_dict)
+
+        gpu_end_ms = time.time() * 1000
+        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
+        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+
+        completion_tokens = response.usage.completion_tokens
+        return {
+            "system_prompt": request_params.messages[0].content,
+            "user_prompt": request_params.messages[1].content,
+            "original": request_params.original,
+            "translate": request_params.translate,
+            "content": response.choices[0].message.content.strip(),
+            "performance": {
+                "total_sec": total_duration_sec,
+                "gpu_s": gpu_duration_sec,
+                "tokens": completion_tokens,
+                "speed_tok_per_sec": round(
+                    completion_tokens / max(gpu_duration_sec, 0.001), 1
+                ),
+            },
+            # "params": request_params,
+        }
+
     # 3. ---------------
 
     @classmethod
@@ -556,7 +593,7 @@ class TranslateService:
         id: int,
         data: NewInputSchema,
         session: TrackedAsyncSession,
-        opepai_client: AsyncOpenAI,
+        openai_client: AsyncOpenAI,
     ) -> dict:
         """ """
         # 0. добавить 2 этап
@@ -591,6 +628,8 @@ class TranslateService:
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         # 9. заполнение user prompts 1 этапа
         tier1: RequestParamsSchemaAdv = request_params_list[0]
+        tier1.original = original
+        tier1.translate = translate
         user_prompt: str = tier1.messages[1].content
         placeholders: dict = {
             "phrase": original,
@@ -600,10 +639,8 @@ class TranslateService:
             "translation_hints": translation_hints,
         }
         tier1.messages[1].content = user_prompt.format(**placeholders)
-        return request_params_list
-        result.messages[1].content = cls.__analysis_user_prompt_rendering__(
-            user_prompt, translation_hints, languages, data
-        )
+        result = await cls.run_analyse2(tier1, openai_client)
+        return result
 
     @classmethod
     async def __get_params__(

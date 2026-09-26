@@ -208,6 +208,8 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
 
 class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut):
     pass
+    original: Optional[str] = None
+    translate: Optional[str] = None
 
 
 class InputSchema(BaseModel):
