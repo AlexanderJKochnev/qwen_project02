@@ -140,6 +140,7 @@ class PromptRepository(Repository):
             cls.model.role.in_(names)
         )
         response = await session.execute(query)
+        logger.warning(f'000.=== {response=}')
         result: dict = {row.role: row.system_prompt for row in response.all()}
 
 
