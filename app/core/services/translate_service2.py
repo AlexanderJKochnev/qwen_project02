@@ -44,7 +44,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
     background_unique_without_session__,
 )
-from app.core.utils.common_utils import jprint
+from app.core.utils.common_utils import jprint, get_nested2
 from app.core.utils.converters import list_dict_to_dict_list1
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.watermark import add_wtm
@@ -637,9 +637,7 @@ class TranslateService:
             jprint(item)
             logger.warning(f"{item.system_prompt=}")
             logger.warning(f"==={dd["system_prompt"][item.system_prompt]=}")
-            logger.warning(
-                f"==={get_nested2(dd, "system_prompt", item.system_prompt)=}"
-            )
+            logger.warning(get_nested2(dd, "system_prompt", item.system_prompt))
 
             continue
             logger.critical(f"{dd.get(item.system_prompt)=}")
