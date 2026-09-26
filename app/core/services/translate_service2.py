@@ -572,9 +572,13 @@ class TranslateService:
         )
         # languages: LanguagePairOut = LanguagePairOut(request_params_list[0])
         # 2. load ahocoracick (в тех случаях где это надо)
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(request_params_list, session)
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(
+            request_params_list[0], session
+        )
         # 6. определение полей для загрузки (по умолчанию 'description'), загрузка данных
-        original, translate = await cls.__get_origin_translate__(id, request_params_list, session)
+        original, translate = await cls.__get_origin_translate__(
+            id, request_params_list[0], session
+        )
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
             return
