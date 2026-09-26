@@ -207,6 +207,30 @@ class ISOLanguageRepository(Repository):
         }
         return lang_dict
 
+    @classmethod
+    async def get_prompts(cls, names: List[str], session: AsyncSession):
+        """
+        получение языков
+        names
+        """
+        if isinstance(names, str):
+            data = [names]
+        def_lang: str = settings.DEFAULT_LANG
+        query = select(cls.model.name_en, cls.model.iso_639_1).where(
+            ISOLanguage.name_en.in_(data)
+        )
+        response = await session.execute(query)
+        if not response:
+            return None
+        return {
+            name: {
+                "name": name,
+                "suff": "" if name == def_lang else "_{iso}",
+                "iso": iso,
+            }
+            for name, iso in response
+        }
+
 
 class WriterRuleRepository(Repository):
     model = WriterRule

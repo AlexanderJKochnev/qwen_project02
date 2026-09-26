@@ -568,7 +568,9 @@ class TranslateService:
         return cls.__get_params__(result, session)
 
     @classmethod
-    def __get_params__(cls, data: List[NewInputSchema], session: TrackedAsyncSession):
+    async def __get_params__(
+        cls, data: List[NewInputSchema], session: TrackedAsyncSession
+    ):
         """
         заполнение List[RequestParamsSchema]
         """
@@ -591,7 +593,10 @@ class TranslateService:
                 names = {v for k in tmp for v in k.model_dump().values()}
             else:
                 names = set(tmp)
-            result[key] = names
+            response = await key.get_prompts(names, session)
+            logger.critical("======================")
+            jprint(response)
+            result[key] = response
         return result
 
     # ------analyse_translate2 END---------------------
