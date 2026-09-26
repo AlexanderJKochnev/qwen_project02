@@ -19,6 +19,7 @@ from starlette.datastructures import State
 
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
+from app.core.exceptions import AppBaseException
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
     AnalyseBulk,
@@ -623,11 +624,9 @@ class TranslateService:
                     names = list(set(tmp))
                 response: dict = await val.get_prompts(names, session)
                 result[key] = response
-            logger.critical(f"----result----")
             return result
 
         dd: dict = await upload_datas(data, session)
-        logger.warning(f"==========={dd.get('proption')=}")
         tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
         request_params_schema_adv: List[RequestParamsSchemaAdv] = []
@@ -639,23 +638,20 @@ class TranslateService:
                 content=get_nested2(dd, "user_prompt", item.user_prompt)
             )
             messages: dict = {"messages": [system_prompt, user_prompt]}
-            """
-            proption: ProptionSchema = ProptionSchema.model_validate(
-                dd.get(item.proption)
-            )
-            """
-            # logger.critical(f'========{get_nested2(dd,"langs", item.langs.origin_lang)=}')
-            # continue
+
             proption: dict = get_nested2(dd, "proption", item.proption)
+
             origin_lang: Language = Language(
                 **get_nested2(dd, "langs", item.langs.origin_lang)
             )
             destin_lang: Language = Language(
                 **get_nested2(dd, "langs", item.langs.destin_lang)
             )
-
             languages: dict = {"origin_lang": origin_lang, "destin_lang": destin_lang}
+
             category: dict = {"category": item.category}
+            if not all((messages, proption, languages, category)):
+                raise AppBaseException(message="there is no data to fullfill RequestParamsSchemaAdv", status_code=505)
             logger.warning(f"1. {messages=}")
             logger.warning(f"2. {proption=}")
             logger.warning(f"3. {languages=}")
