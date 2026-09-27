@@ -435,7 +435,6 @@ class TranslateService:
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
-        logger.warning(f'======= {response=}')
         completion_tokens = response.usage.completion_tokens
         return {
             "system_prompt": request_params.messages[0].content,
@@ -632,6 +631,8 @@ class TranslateService:
         # 8. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
+        logger.warning(f"{len(original)=},  {len(translate)=}")
+
         # 9. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         # 10. заполнение user prompts 1 этапа
