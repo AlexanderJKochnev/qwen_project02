@@ -623,24 +623,19 @@ class TranslateService:
                 request_params_list[0], "description"
             )
         )
+        # 7. загрузка данных
         tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
         original, translate = tmp_list[0]
-        """
-        original, translate = await cls.__get_origin_translate__(
-            id, request_params_list[0], session
-        )
-        """
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
             return
 
-        # 7. очистка от мусора
+        # 8. очистка от мусора
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
-        # return {"original": original, "translate": translate, "id": id}
-        # 8. получение подсказок Dict[str, set]
+        # 9. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
-        # 9. заполнение user prompts 1 этапа
+        # 10. заполнение user prompts 1 этапа
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         tier1.original = original
         tier1.translate = translate
@@ -653,11 +648,16 @@ class TranslateService:
             "translation_hints": translation_hints,
         }
         tier1.messages[1].content = user_prompt.format(**placeholders)
-        # 10. запрос в vllm
+        # 11. запрос в vllm
         response = await cls.run_analyse2(tier1, openai_client)
-        # 11. обработка результата
-
+        # 12. обработка результата
         content = cls.string_to_dict(response)
+
+        # -------------- TIER TWO: LEMMATIZATION -------------------------
+        tier2: RequestParamsSchemaAdv = request_params_list[1]
+        return tier2
+        
+        
         response["content"] = content
         return response
 
