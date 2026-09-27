@@ -632,8 +632,8 @@ class TranslateService:
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
         logger.warning(f"{len(original)=},  {len(translate)=}")
-        original = f'{original.rsplit(".", 2)[0]}.'
-        translate = f'{translate.rsplit(".", 2)[0]}.'
+        # original = f'{original.rsplit(".", 2)[0]}.'
+        # translate = f'{translate.rsplit(".", 2)[0]}.'
         # 9. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         # 10. заполнение user prompts 1 этапа
@@ -654,9 +654,9 @@ class TranslateService:
         # 12. обработка результата
         initial_content: dict = cls.string_to_dict(response)
         logger.critical("------initial_content----------")
-        jprint(initial_content)
-        response["content"] = initial_content
-        return response
+        # jprint(initial_content)
+        # response["content"] = initial_content
+        # return response
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
         user_prompt: str = tier2.messages[1].content
