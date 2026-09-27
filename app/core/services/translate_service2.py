@@ -427,8 +427,6 @@ class TranslateService:
         request_params_dict = request_params.model_dump(
             mode="json", include=set(RequestParamsSchema.model_fields)
         )
-        logger.warning(request_params_dict)
-
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # обращение к openai thru vllm
@@ -437,7 +435,7 @@ class TranslateService:
         gpu_end_ms = time.time() * 1000
         gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
         total_duration_sec = (gpu_end_ms - start_ms) / 1000
-
+        logger.warning(f'======= {response=}')
         completion_tokens = response.usage.completion_tokens
         return {
             "system_prompt": request_params.messages[0].content,
