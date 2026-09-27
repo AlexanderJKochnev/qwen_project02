@@ -500,6 +500,20 @@ class TranslateService:
             logger.error(f"_str_to_dict_. {e}")
             return None
 
+    @staticmethod
+    def list_to_text(hints: list) -> str:
+        """
+        преобраует лист в текстовую форму для промпта
+        """
+        if not hints:
+            return ""
+
+        lines = ["\n"]
+        for word in hints:
+            lines.append(f"- '{word}'")
+        hints_str = "\n".join(lines)
+        return hints_str
+
     # ---START lemmatization---
     @classmethod
     async def lemmatization(
@@ -653,23 +667,16 @@ class TranslateService:
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
         content: dict = cls.string_to_dict(response)
-        logger.critical("------initial_content----------")
-        # jprint(initial_content)
         response["content"] = content
-        return response
+        # return response
         # -------------- TIER TWO: LEMMATIZATION -------------------------
+        original: str = cls.list_to_text(list(content.values()))
         tier2: RequestParamsSchemaAdv = request_params_list[1]
         user_prompt: str = tier2.messages[1].content
-        placeholders: dict = {"phrase": response["content"]}
+        placeholders: dict = {"phrase": original}
         tier2.messages[1].content = user_prompt.format(**placeholders)
         response = await cls.run_analyse2(tier2, openai_client)
-        logger.warning(response)
         content: dict = cls.string_to_dict(response)
-        logger.warning("===========================")
-        jprint(content)
-        # content: dict = {
-        #     key: content.get(val, val) for key, val in initial_content.items()
-        # }
         response["content"] = content
         return response
 
