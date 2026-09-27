@@ -623,7 +623,7 @@ class TranslateService:
                 request_params_list[0], "description"
             )
         )
-        logger.warning(f'=========={fields=}')
+        logger.warning(f"=========={fields=}")
         return request_params_list
         tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
         original, translate = tmp_list[0]
@@ -861,9 +861,11 @@ class TranslateService:
                 f"{field_pref}{suffix}"
                 for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
             ]
+            logger.warning(f'===={fields_name=}')
             fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = tuple(
                 getattr(model, field_name) for field_name in fields_name
             )
+            return fields
         except Exception as e:
             logger.error(f"__translate_analys_define_fields_name__.error: {e}")
             raise AppBaseException(
