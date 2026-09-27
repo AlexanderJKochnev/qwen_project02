@@ -428,7 +428,7 @@ class TranslateService:
             mode="json", include=set(RequestParamsSchema.model_fields)
         )
         logger.warning(request_params_dict)
-        
+
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # обращение к openai thru vllm
@@ -655,7 +655,8 @@ class TranslateService:
         initial_content: dict = cls.string_to_dict(response)
         logger.critical("------initial_content----------")
         jprint(initial_content)
-
+        response["content"] = initial_content
+        return response
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
         user_prompt: str = tier2.messages[1].content
@@ -671,23 +672,6 @@ class TranslateService:
         }
         response["content"] = content
         return response
-
-        response["content"] = content
-        return response
-
-        lemma = await cls.lemmatization(
-            content,
-            data,
-            session,
-            openai_client,
-        )
-        logger.critical("=======LEMMA=============")
-        jprint(lemma)
-        if lemma:
-            response["content"] = lemma
-        return response
-
-        return result
 
     @classmethod
     async def __get_params__(
