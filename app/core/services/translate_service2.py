@@ -664,7 +664,7 @@ class TranslateService:
         tier2.messages[1].content = user_prompt.format(**placeholders)
         response = await cls.run_analyse2(tier2, openai_client)
         content: dict = cls.string_to_dict(response)
-        logger.warning('===========================')
+        logger.warning("===========================")
         jprint(content)
         content: dict = {
             key: content.get(val, val) for key, val in initial_content.items()
