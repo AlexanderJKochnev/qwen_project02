@@ -881,7 +881,7 @@ class TranslateService:
         загрузка данных для аналища перевода
         """
         model = cls.model
-        query = select(*fields).where(model.id == id)
+        query = select(*fields).where(model.id.in_(ids))
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
         return result
