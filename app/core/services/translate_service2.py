@@ -621,7 +621,7 @@ class TranslateService:
         result = [data, data2]
         # 1. получить настройки для обоих этапов
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            result, session
+            session, data, data2
         )
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
@@ -681,15 +681,26 @@ class TranslateService:
         return response
 
     @classmethod
-    async def __get_params__(
-        cls, data: List[NewInputSchema], session: TrackedAsyncSession
-    ):
+    async def __prepare_set_vllm__(
+        cls, *args: NewInputSchema, session: TrackedAsyncSession
+    ) -> List[RequestParamsSchemaAdv]:
+        """
+        создает список инструкций (сущностей RequestParamsSchemaAdv) для vllm
+        для каждой задачи инициализировать через super()
+        return: List[RequestParamsSchemaAdv]
+        """
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            session, *args
+        )
+
+    @classmethod
+    async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
         """
         заполнение List[RequestParamsSchema]
         """
 
         async def upload_datas(
-            data: List[NewInputSchema], session: TrackedAsyncSession
+            session: TrackedAsyncSession, *args: NewInputSchema
         ) -> dict:
             """
              загрузка данных их справочников
@@ -714,7 +725,7 @@ class TranslateService:
             """
             fields = NewInputSchema.model_fields.keys()
             result = dict(
-                zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in data)))
+                zip(fields, zip(*(tuple(getattr(d, f) for f in fields) for d in args)))
             )
             result.pop("assistance_prompt")
             repos: dict = {
@@ -736,11 +747,11 @@ class TranslateService:
                 result[key] = response
             return result
 
-        dd: dict = await upload_datas(data, session)
-        tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
+        dd: dict = await upload_datas(session, *args)
+        # tmp = (x.model_dump(exclude_none=True, exclude_unset=True) for x in data)
 
         request_params_schema_adv: List[RequestParamsSchemaAdv] = []
-        for item in data:
+        for item in args:
             system_prompt: SystemMessage = SystemMessage(
                 content=get_nested2(dd, "system_prompt", item.system_prompt)
             )
