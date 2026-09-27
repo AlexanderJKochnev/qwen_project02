@@ -656,8 +656,7 @@ class TranslateService:
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
         return tier2
-        
-        
+
         response["content"] = content
         return response
 
