@@ -605,20 +605,31 @@ class TranslateService:
         data2 = data.model_copy(
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
         )
+        # 0.1. список настроект для этапов
         result = [data, data2]
         # 1. получить настройки для обоих этапов
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             result, session
         )
-        # languages: LanguagePairOut = LanguagePairOut(request_params_list[0])
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
             request_params_list[0], session
         )
+        # -------------- TIER ONE -------------------------
+
         # 6. определение полей для загрузки (по умолчанию 'description'), загрузка данных
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
+            cls.__translate_analys_define_fields_name__(
+                request_params_list[0], "description"
+            )
+        )
+        tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
+        original, translate = tmp_list[0]
+        """
         original, translate = await cls.__get_origin_translate__(
             id, request_params_list[0], session
         )
+        """
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
             return
@@ -649,6 +660,7 @@ class TranslateService:
         content = cls.string_to_dict(response)
         response["content"] = content
         return response
+
         lemma = await cls.lemmatization(
             content,
             data,
@@ -831,6 +843,47 @@ class TranslateService:
         if lemma:
             response["content"] = lemma
         return response
+
+    @classmethod
+    def __translate_analys_define_fields_name__(
+        cls,
+        languages: Union[LanguagePairOut, RequestParamsSchemaAdv],
+        field_pref: str = "description",
+    ) -> Tuple[InstrumentedAttribute, InstrumentedAttribute]:
+        """
+        определение полей для задачи 'анализ переводов'
+        """
+        try:
+            model = cls.model
+            fields_name: List[str] = [
+                f"{field_pref}{suffix}"
+                for suffix in (languages.origin_lang.suff, languages.destin_lang.suff)
+            ]
+            fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = tuple(
+                getattr(model, field_name) for field_name in fields_name
+            )
+        except Exception as e:
+            logger.error(f"__translate_analys_define_fields_name__.error: {e}")
+            raise AppBaseException(
+                message=f"__translate_analys_define_fields_name__.error: {e}",
+                status_code=505,
+            )
+
+    @classmethod
+    async def __translate_analys_load_data__(
+        cls,
+        ids: List[int],
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
+        session: TrackedAsyncSession,
+    ) -> List[Row[Tuple[str, str]]]:
+        """
+        загрузка данных для аналища перевода
+        """
+        model = cls.model
+        query = select(*fields).where(model.id == id)
+        response = await session.execute(query)
+        result: List[Row[Tuple[str, str]]] = response.all()
+        return result
 
     @classmethod
     async def __get_origin_translate__(
