@@ -662,11 +662,8 @@ class TranslateService:
         user_prompt: str = tier2.messages[1].content
         placeholders: dict = {"phrase": response["content"]}
         tier2.messages[1].content = user_prompt.format(**placeholders)
-        logger.warning(tier2)
         response = await cls.run_analyse2(tier2, openai_client)
         content: dict = cls.string_to_dict(response)
-        logger.critical("------content----------")
-        jprint(content)
         content: dict = {
             key: content.get(val, val) for key, val in initial_content.items()
         }
