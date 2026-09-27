@@ -658,7 +658,10 @@ class TranslateService:
         user_prompt: str = tier2.messages[1].content
         placeholders: dict = {"phrase": response["content"]}
         tier2.messages[1].content = user_prompt.format(**placeholders)
-        return tier2
+        response = await cls.run_analyse2(tier2, openai_client)
+        content = cls.string_to_dict(response)
+        response['content'] = content
+        return response
 
         response["content"] = content
         return response
