@@ -623,6 +623,8 @@ class TranslateService:
                 request_params_list[0], "description"
             )
         )
+        logger.warning(f'=========={fields=}')
+        return request_params_list
         tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
         original, translate = tmp_list[0]
         """
