@@ -632,7 +632,8 @@ class TranslateService:
         original = cls.clear_text(original, cleaner_auto)
         translate = cls.clear_text(translate, cleaner_auto)
         logger.warning(f"{len(original)=},  {len(translate)=}")
-
+        original = original.rsplit('.', 2)[0]
+        translate = translate.rsplit('.', 2)[0]
         # 9. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
         # 10. заполнение user prompts 1 этапа
