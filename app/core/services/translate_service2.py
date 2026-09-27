@@ -651,6 +651,8 @@ class TranslateService:
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
         initial_content: dict = cls.string_to_dict(response)
+        logger.critical("------initial_content----------")
+        jprint(initial_content)
 
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
@@ -659,6 +661,8 @@ class TranslateService:
         tier2.messages[1].content = user_prompt.format(**placeholders)
         response = await cls.run_analyse2(tier2, openai_client)
         content: dict = cls.string_to_dict(response)
+        logger.critical("------content----------")
+        jprint(content)
         content: dict = {
             key: content.get(val, val) for key, val in initial_content.items()
         }
