@@ -655,6 +655,9 @@ class TranslateService:
 
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
+        user_prompt: str = tier2.messages[1].content
+        placeholders: dict = {"phrase": response["content"]}
+        tier2.messages[1].content = user_prompt.format(**placeholders)
         return tier2
 
         response["content"] = content
