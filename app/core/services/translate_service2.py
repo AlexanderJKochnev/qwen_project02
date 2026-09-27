@@ -427,7 +427,6 @@ class TranslateService:
         request_params_dict = request_params.model_dump(
             mode="json", include=set(RequestParamsSchema.model_fields)
         )
-        logger.warning(f"{request_params_dict.keys()=}")
         start_ms = time.time() * 1000
         gpu_start = time.time() * 1000
         # обращение к openai thru vllm
@@ -651,7 +650,7 @@ class TranslateService:
         # 11. запрос в vllm
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
-        content = cls.string_to_dict(response)
+        initial_content: dict = cls.string_to_dict(response)
 
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         tier2: RequestParamsSchemaAdv = request_params_list[1]
@@ -659,8 +658,11 @@ class TranslateService:
         placeholders: dict = {"phrase": response["content"]}
         tier2.messages[1].content = user_prompt.format(**placeholders)
         response = await cls.run_analyse2(tier2, openai_client)
-        content = cls.string_to_dict(response)
-        response['content'] = content
+        content: dict = cls.string_to_dict(response)
+        content: dict = {
+            key: content.get(val, val) for key, val in initial_content.items()
+        }
+        response["content"] = content
         return response
 
         response["content"] = content
