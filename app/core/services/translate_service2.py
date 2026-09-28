@@ -6,6 +6,7 @@ service layer for translation service
 import asyncio
 import sys
 import time
+from itertools import batched
 from typing import Any, AsyncIterator, Dict, List, Sequence, Set, Tuple, Type, Union
 
 import ahocorasick
@@ -622,7 +623,7 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data, data2
         )
-        
+
         # -------------- TIER ONE -------------------------
         result: dict = {}
         for n, request_params in enumerate(request_params_list):
@@ -637,56 +638,17 @@ class TranslateService:
                     response: dict = await cls.__vllm_analyse__(
                         request_params, origin, translate, hints, openai_client
                     )
-                    result.update(response)
-        return result
-        # -------------------------------------------------
-        # 2. load ahocoracick (в тех случаях где это надо)
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(
-            request_params_list[0], session
-        )
-        # 3. определение полей для загрузки (по умолчанию 'description'), загрузка данных
-        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
-            cls.__translate_analys_define_fields_name__(
-                request_params_list[0], "description"
-            )
-        )
-        # 7. загрузка данных
+                    result.update(
+                        response
+                    )  # при массовом добавлении - как пбыть при сопадении ключей?
+            logger.critical("tier1 finished===================")
+            jprint(result)
+            if n == 1:  # второй этап: лемматизация
+                result2: dict = await cls.__lemmatization__(
+                    result, request_params, openai_client
+                )
+        return result2
 
-        tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
-        # -----
-        original, translate = tmp_list[0]
-        if len(original.strip()) == 0 or len(translate.strip()) == 0:
-            logger.critical("nothing to compaire")
-            return
-
-        # 8. очистка от мусора
-        original = cls.clear_text(original, cleaner_auto)
-        translate = cls.clear_text(translate, cleaner_auto)
-        logger.warning(f"{len(original)=},  {len(translate)=}")
-        original = f'{original.rsplit(".", 2)[0]}.'
-        translate = f'{translate.rsplit(".", 2)[0]}.'
-        # 9. получение подсказок Dict[str, set]
-        translation_hints: str = cls.get_hints_translator(original, translator_auto)
-        # ------------------------------------------------
-        # 10. заполнение user prompts 1 этапа
-        tier1: RequestParamsSchemaAdv = request_params_list[0]
-        tier1.original = original
-        tier1.translate = translate
-        user_prompt: str = tier1.messages[1].content
-        placeholders: dict = {
-            "phrase": original,
-            "translate": translate,
-            "lang_origin": tier1.origin_lang.name,
-            "lang_dest": tier1.destin_lang.name,
-            "translation_hints": translation_hints,
-        }
-        tier1.messages[1].content = user_prompt.format(**placeholders)
-        # 11. запрос в vllm
-        response = await cls.run_analyse2(tier1, openai_client)
-        # 12. обработка результата
-        content: dict = cls.string_to_dict(response)
-        response["content"] = content
-        # return response
         # -------------- TIER TWO: LEMMATIZATION -------------------------
         original: str = cls.list_to_text(list(content.values()))
         tier2: RequestParamsSchemaAdv = request_params_list[1]
@@ -774,9 +736,27 @@ class TranslateService:
         # 12. обработка результата
         content: dict = cls.string_to_dict(response)
         response["content"] = content
-        logger.critical("--------------------------")
-        jprint(response)
         return content
+
+    @classmethod
+    async def __lemmatization__(
+        cls, content: dict, tier: RequestParamsSchemaAdv, openai_client: AsyncOpenAI
+    ) -> dict:
+        """
+        второй этап анализа переводов - лемматизация фраз и выражений на русском языке
+        """
+        tier2 = tier.model_copy(deep=True)
+        user_prompt: str = tier2.messages[1].content
+        source: List[Tuple[str, ...]] = list(batched(content.values(), 10))
+        result: dict = {}
+        for iter in source:
+            original: str = cls.list_to_text(iter)
+            placeholders: dict = {"phrase": original}
+            tier2.messages[1].content = user_prompt.format(**placeholders)
+            response = await cls.run_analyse2(tier2, openai_client)
+            content: dict = cls.string_to_dict(response)
+            result.update(result)
+        return result
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
