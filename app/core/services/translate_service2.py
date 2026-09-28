@@ -39,8 +39,7 @@ from app.core.schemas.translate_schema import (
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
     clean_text_with_aho,
-    get_extractor,
-    get_translations_with_aho,
+    get_extractor, get_loaded_extractor_tasks, get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
     background_unique_with_async,
@@ -649,7 +648,8 @@ class TranslateService:
                 result2: dict = await cls.__lemmatization__(
                     result, request_params, openai_client
                 )
-            jprint(translation_hints)
+        jprint(translation_hints)
+        jprint(get_loaded_extractor_tasks())
         return result2
 
         # -------------- TIER TWO: LEMMATIZATION -------------------------
