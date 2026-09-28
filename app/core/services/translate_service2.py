@@ -661,8 +661,17 @@ class TranslateService:
         # --- ищем совпадения в aho
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
-        common = aho_keys & new_keys
-        logger.warning(f"{common=} {translator_auto.get('mid-palate')=}")
+        common: list = aho_keys & new_keys
+        for key in common:
+            if result2[key] in translator_auto[key][1]:
+                logger.warning(
+                    f"{common=} {translator_auto[key][1]=} != {result2[key]=}"
+                )
+            else:
+                logger.warning(
+                    f"{common=} {translator_auto[key][1]=} ==  {result2[key]=}"
+                )
+
         return result2
 
     @classmethod
