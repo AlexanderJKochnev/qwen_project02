@@ -626,6 +626,7 @@ class TranslateService:
 
         # -------------- TIER ONE -------------------------
         result: dict = {}
+        translation_hints: dict = {}
         for n, request_params in enumerate(request_params_list):
             if n == 0:
                 # List[origin, translate, hints)
@@ -640,13 +641,14 @@ class TranslateService:
                     )
                     result.update(
                         response
-                    )  # при массовом добавлении - как пбыть при сопадении ключей?
-                logger.critical("tier1 finished===================")
-                # jprint(result)
+                    )  # при массовом добавлении - как быть при сопадении ключей?
+                    translation_hints.update(hints)
+
             if n == 1:  # второй этап: лемматизация
                 result2: dict = await cls.__lemmatization__(
                     result, request_params, openai_client
                 )
+            jprint(translation_hints)
         return result2
 
         # -------------- TIER TWO: LEMMATIZATION -------------------------
@@ -756,11 +758,6 @@ class TranslateService:
             response = await cls.run_analyse2(tier2, openai_client)
             content1: dict = cls.string_to_dict(response)
             result.update(content1)
-        jprint(content)
-        logger.critical("------------------------")
-        jprint(result)
-        for key, val in content.items():
-            logger.warning(f"{key}: {val},  {result.get(val)}")
         return {key: result.get(val, val) for key, val in content.items()}
 
     @classmethod
