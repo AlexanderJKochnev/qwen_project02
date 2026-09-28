@@ -665,13 +665,9 @@ class TranslateService:
         for key in common:
             tr = translator_auto.get(key)
             if result2[key] in tr[1]:
-                logger.warning(
-                    f"{common=} {tr=} != {result2[key]=}"
-                )
+                logger.warning(f"{common=} {tr=} != {result2[key]=}")
             else:
-                logger.warning(
-                    f"{common=} {tr=} ==  {result2[key]=}"
-                )
+                logger.warning(f"{common=} {tr=} ==  {result2[key]=}")
 
         return result2
 
