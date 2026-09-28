@@ -663,14 +663,14 @@ class TranslateService:
         new_keys = result2.keys()
         common: list = aho_keys & new_keys
         for key in common:
-            logger.warning(f"==============={translator_auto[key]=}")
-            if result2[key] in translator_auto[key][1]:
+            tr = translator_auto.get(key)
+            if result2[key] in tr[1]:
                 logger.warning(
-                    f"{common=} {translator_auto[key][1]=} != {result2[key]=}"
+                    f"{common=} {tr=} != {result2[key]=}"
                 )
             else:
                 logger.warning(
-                    f"{common=} {translator_auto[key][1]=} ==  {result2[key]=}"
+                    f"{common=} {tr=} ==  {result2[key]=}"
                 )
 
         return result2
