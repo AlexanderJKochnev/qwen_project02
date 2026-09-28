@@ -700,7 +700,7 @@ class TranslateService:
         # 8. обработка
         result: List[Tuple[str, str, str]] = []
         for n, (original, translate) in enumerate(tmp_list):
-            logger.critical('-------------------------')
+            logger.critical("-------------------------")
             print(f"{n}: {original=}")
             print(f"{n}: {translate=}")
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
