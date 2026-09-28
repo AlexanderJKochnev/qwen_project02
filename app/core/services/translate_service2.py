@@ -458,7 +458,7 @@ class TranslateService:
     # 3. ---------------
 
     @classmethod
-    def string_to_dict(cls, data: dict) -> dict:
+    def string_to_dict(cls, data: dict, original: str = None) -> dict:
         """
         парсит значение content в словарь
         """
@@ -473,6 +473,8 @@ class TranslateService:
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 key, value = line.lstrip("- ").split("->", 1)
+                if original and value in original:
+                    key, value = value, key
                 result[key.strip()] = value.strip()
                 m += 1
             except Exception as e:
@@ -751,7 +753,7 @@ class TranslateService:
         # 11. запрос в vllm
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
-        content: dict = cls.string_to_dict(response)
+        content: dict = cls.string_to_dict(response, original)
         logger.warning(f"{original=}")
         logger.warning(f"{response=}")
         response["content"] = content
