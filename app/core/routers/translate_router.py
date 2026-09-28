@@ -206,7 +206,8 @@ class TranslateRouter:
     async def test_translate_analyses2(
         self,
         sids: str = Form(
-            ..., description="ids записей в Drink, переводы которых будут анализироваться: 1, 147, 125"
+            ...,
+            description="ids записей в Drink, переводы которых будут анализироваться: 1, 147, 125",
         ),
         system_prompt: Prompts = Form(
             "GlossaryAnalyzer2", description="системный промпт"
