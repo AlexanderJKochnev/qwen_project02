@@ -662,7 +662,7 @@ class TranslateService:
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
         common = aho_keys & new_keys
-        logger.warning(f"{common=}")
+        logger.warning(f"{common=} {translator_auto.get('mid-palate')=}")
         return result2
 
     @classmethod
