@@ -708,9 +708,9 @@ class TranslateService:
             # 8.2. нарезка на куски (предложения)
             if not original.count(".") == translate.count(
                 (".")
-            ):  # если кол-во предложений не совпадает
+            ):  # если кол-во предложений совпадает
                 translation_hints: str = cls.get_hints_translator(
-                    origin, translator_auto
+                    original, translator_auto
                 )
                 result.append((original, translate, translation_hints))
                 continue
