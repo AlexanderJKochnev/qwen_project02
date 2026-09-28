@@ -756,7 +756,7 @@ class TranslateService:
             response = await cls.run_analyse2(tier2, openai_client)
             content: dict = cls.string_to_dict(response)
             result.update(content)
-        return result
+        return {key: result.get(val) for key, val in content.items()}
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
