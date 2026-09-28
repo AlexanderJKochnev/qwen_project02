@@ -662,7 +662,7 @@ class TranslateService:
                 # result2: dict = await cls.__lemmatization__(
                 #     result, request_params, openai_client
                 # )
-                result2: dict = lemmatize_batch(result2.values())
+                result2: dict = lemmatize_batch(result.values())
         # --- ищем совпадения в aho
         res = cls.__update_translate_helper__(result2, translator_auto, session)
         return result2
