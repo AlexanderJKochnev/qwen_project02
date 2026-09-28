@@ -748,7 +748,6 @@ class TranslateService:
         tier2 = tier.model_copy(deep=True)
         user_prompt: str = tier2.messages[1].content
         source: List[Tuple[str, ...]] = list(batched(content.values(), 10))
-        logger.warning(f"{source=}")
         result: dict = {}
         for iter in source:
             original: str = cls.list_to_text(iter)
@@ -757,7 +756,7 @@ class TranslateService:
             response = await cls.run_analyse2(tier2, openai_client)
             content: dict = cls.string_to_dict(response)
             result.update(result)
-        return result
+        return response
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
