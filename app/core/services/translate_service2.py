@@ -714,8 +714,8 @@ class TranslateService:
                 )
                 result.append((original, translate, translation_hints))
                 continue
-            original_list = group_sentences(original, 2)
-            translate_list = group_sentences(translate, 2)
+            original_list = group_sentences(original, 1)
+            translate_list = group_sentences(translate, 1)
             jprint(original_list)
             for n, origin in enumerate(original_list):
                 translation_hints: str = cls.get_hints_translator(
@@ -1004,8 +1004,6 @@ class TranslateService:
         query = select(*fields).where(model.id.in_(ids))
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
-        logger.critical(f"========{len(result)=}===={ids=}====")
-        jprint(result)
         return result
 
     @classmethod
