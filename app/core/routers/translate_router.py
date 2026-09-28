@@ -229,7 +229,7 @@ class TranslateRouter:
         анализ перевода:
         сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
         """
-        ids = [int(x) for x in sids.split(',') if x.isdigit()]
+        ids = [int(x) for x in sids.split(",") if x.isdigit()]
         langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         data = NewInputSchema(
             langs=langs,
