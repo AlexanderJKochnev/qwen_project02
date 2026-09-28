@@ -659,13 +659,17 @@ class TranslateService:
                     result, request_params, openai_client
                 )
         # --- ищем совпадения в aho
+        res = cls.__update_translate_helper__(result2, translator_auto, session)
+        logger.warning(f"{res=}")
+        return result2
+
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
         common: list = aho_keys & new_keys
         for key in common:
             tr = translator_auto.get(key)
             if result2[key] in tr[1]:
-                logger.warning(f"{common=} {tr=} != {result2[key]=}")
+                logger.warning(f"{common=} {tr=}  {result2[key]=} NOTHING TO DO")
             else:
                 logger.warning(f"{common=} {tr=} ==  {result2[key]=}")
 
@@ -750,6 +754,26 @@ class TranslateService:
         content: dict = cls.string_to_dict(response)
         response["content"] = content
         return content
+
+    @classmethod
+    def __update_translate_helper__(
+        cls,
+        result2: Dict[str, Any],
+        translator_auto: ahocorasick.Automaton,
+        session: TrackedAsyncSession,
+    ) -> None:
+        """
+        Обновление словаря сложных слов
+        """
+        aho_keys = translator_auto.keys()
+        new_keys = result2.keys()
+        common: list = aho_keys & new_keys
+        result = {
+            key: result2.get(key)
+            for key in common
+            if result2.get(key) not in translator_auto.get(key)[1]
+        }
+        return result
 
     @classmethod
     async def __lemmatization__(
