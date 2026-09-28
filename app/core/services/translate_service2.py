@@ -700,8 +700,9 @@ class TranslateService:
         # 8. обработка
         result: List[Tuple[str, str, str]] = []
         for n, (original, translate) in enumerate(tmp_list):
-            logger.warning(f"{original=}")
-            logger.warning(f"{translate=}")
+            logger.critical('-------------------------')
+            print(f"{n}: {original=}")
+            print(f"{n}: {translate=}")
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
                 continue
             # 8.1. очистка от мусора
@@ -718,13 +719,14 @@ class TranslateService:
                 continue
             original_list = group_sentences(original, 2)
             translate_list = group_sentences(translate, 2)
+            jprint(original_list)
             for n, origin in enumerate(original_list):
                 translation_hints: str = cls.get_hints_translator(
                     origin, translator_auto
                 )
                 result.append((origin, translate_list[n], translation_hints))
-        logger.warning("============================")
-        jprint(result)
+        # logger.warning("============================")
+        # jprint(result)
         return result
 
     @classmethod
