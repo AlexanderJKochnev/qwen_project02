@@ -45,7 +45,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
     background_unique_without_session__,
 )
-from app.core.utils.common_utils import jprint, get_nested2
+from app.core.utils.common_utils import group_sentences, jprint, get_nested2
 from app.core.utils.converters import list_dict_to_dict_list1
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.watermark import add_wtm
@@ -420,7 +420,7 @@ class TranslateService:
         cls,
         request_params: RequestParamsSchemaAdv,
         openai_client: AsyncOpenAI,
-    ):
+    ) -> Dict[str, Any]:
         """
         запуск оценки перевода с таймером
         """
@@ -605,10 +605,11 @@ class TranslateService:
     @classmethod
     async def analyse_translate2(
         cls,
-        id: int,
+        ids: List[int],
         data: NewInputSchema,
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
+        field_name: str = "description",
     ) -> dict:
         """ """
         # 0. добавить 2 этап
@@ -617,26 +618,38 @@ class TranslateService:
         data2 = data.model_copy(
             update={"system_prompt": system_prompt, "user_prompt": user_prompt}
         )
-        # 0.1. список настроект для этапов
-        result = [data, data2]
         # 1. получить настройки для обоих этапов
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data, data2
         )
+
+        # -------------- TIER ONE -------------------------
+        result = {}
+        for n, request_params in enumerate(request_params_list):
+            if n == 1:
+                # List[origin, translate, hints)
+                oth_list: List[Tuple[str, str, str]] = (
+                    await cls.__translate_analyse_batch__(
+                        ids, request_params, session, field_name
+                    )
+                )
+                result[oth_list[0] : (oth_list[1:])]
+        return result
+        # -------------------------------------------------
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
             request_params_list[0], session
         )
-        # -------------- TIER ONE -------------------------
-
-        # 6. определение полей для загрузки (по умолчанию 'description'), загрузка данных
+        # 3. определение полей для загрузки (по умолчанию 'description'), загрузка данных
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
             cls.__translate_analys_define_fields_name__(
                 request_params_list[0], "description"
             )
         )
         # 7. загрузка данных
+
         tmp_list: List = await cls.__translate_analys_load_data__([id], fields, session)
+        # -----
         original, translate = tmp_list[0]
         if len(original.strip()) == 0 or len(translate.strip()) == 0:
             logger.critical("nothing to compaire")
@@ -650,6 +663,7 @@ class TranslateService:
         translate = f'{translate.rsplit(".", 2)[0]}.'
         # 9. получение подсказок Dict[str, set]
         translation_hints: str = cls.get_hints_translator(original, translator_auto)
+        # ------------------------------------------------
         # 10. заполнение user prompts 1 этапа
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         tier1.original = original
@@ -681,17 +695,82 @@ class TranslateService:
         return response
 
     @classmethod
-    async def __prepare_set_vllm__(
-        cls, *args: NewInputSchema, session: TrackedAsyncSession
-    ) -> List[RequestParamsSchemaAdv]:
+    async def __translate_analyse_batch__(
+        cls,
+        ids: List[int],
+        tier1: RequestParamsSchemaAdv,
+        session: TrackedAsyncSession,
+        field_name: str = "description",
+    ) -> List[Tuple[str, str, str]]:
         """
-        создает список инструкций (сущностей RequestParamsSchemaAdv) для vllm
-        для каждой задачи инициализировать через super()
-        return: List[RequestParamsSchemaAdv]
+        загрузка данных из postgresql для анализа перевода (tier1)
         """
-        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, *args
+        # 2. load ahocoracick (в тех случаях где это надо)
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
+        # 3. определение полей для загрузки (по умолчанию 'description'), загрузка данных
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
+            cls.__translate_analys_define_fields_name__(tier1, field_name)
         )
+        # 7. загрузка данных
+        tmp_list: List[Row[Tuple[str, str]]] = await cls.__translate_analys_load_data__(
+            ids, fields, session
+        )
+        # 8. обработка
+        result: List[Tuple[str, str, str]] = []
+        for original, translate in tmp_list:
+            if len(original.strip()) == 0 or len(translate.strip()) == 0:
+                continue
+            # 8.1. очистка от мусора
+            original: str = cls.clear_text(original, cleaner_auto)
+            translate: str = cls.clear_text(translate, cleaner_auto)
+            # 8.2. нарезка на куски (предложения)
+            if not original.count(".") == translate.count(
+                (".")
+            ):  # если кол-во предложений не совпадает
+                translation_hints: str = cls.get_hints_translator(
+                    origin, translator_auto
+                )
+                result.append((original, translate, translation_hints))
+                continue
+            original_list = group_sentences(original, 2)
+            translate_list = group_sentences(translate, 2)
+            for n, origin in enumerate(original_list):
+                translation_hints: str = cls.get_hints_translator(
+                    origin, translator_auto
+                )
+                result.append((origin, translate_list[n], translation_hints))
+        return result
+
+    @classmethod
+    async def __vllm_analyse__(
+        cls,
+        tier: RequestParamsSchemaAdv,
+        original: str,
+        translate: str,
+        translation_hints: str,
+        openai_client: AsyncOpenAI,
+    ) -> Dict[str, Any]:
+        """
+        заполнение промпта и запрос в vllm.
+        """
+        tier1 = tier.model_copy(deep=True)
+        tier1.original = original
+        tier1.translate = translate
+        user_prompt: str = tier1.messages[1].content
+        placeholders: dict = {
+            "phrase": original,
+            "translate": translate,
+            "lang_origin": tier1.origin_lang.name,
+            "lang_dest": tier1.destin_lang.name,
+            "translation_hints": translation_hints,
+        }
+        tier1.messages[1].content = user_prompt.format(**placeholders)
+        # 11. запрос в vllm
+        response = await cls.run_analyse2(tier1, openai_client)
+        # 12. обработка результата
+        content: dict = cls.string_to_dict(response)
+        response["content"] = content
+        return response
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):

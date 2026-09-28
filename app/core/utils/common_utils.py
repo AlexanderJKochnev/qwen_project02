@@ -1167,3 +1167,18 @@ def replaceX(text: str, replacement: Union[dict, tuple, list, set]) -> str:
     for key, val in replacement.items():
         text = text.replace(key, val)
     return text
+
+
+def group_sentences(text, group_size=2) -> List[str]:
+    """
+    конвертирует строку в список по <group_size> предложений
+    """
+    if not text.endswith(" "):
+        text += " " if text.endswith(".") else ". "
+    sentences = text.split(". ")
+    # последний элемент будет пустой строкой из-за трейлинг '. ' — отбрасываем
+    sentences = sentences[:-1]
+    return [
+        ". ".join(sentences[i : i + group_size]) + "."
+        for i in range(0, len(sentences), group_size)
+    ]
