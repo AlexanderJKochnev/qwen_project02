@@ -641,8 +641,8 @@ class TranslateService:
                     result.update(
                         response
                     )  # при массовом добавлении - как пбыть при сопадении ключей?
-            logger.critical("tier1 finished===================")
-            jprint(result)
+                logger.critical("tier1 finished===================")
+                jprint(result)
             if n == 1:  # второй этап: лемматизация
                 result2: dict = await cls.__lemmatization__(
                     result, request_params, openai_client
@@ -748,6 +748,7 @@ class TranslateService:
         tier2 = tier.model_copy(deep=True)
         user_prompt: str = tier2.messages[1].content
         source: List[Tuple[str, ...]] = list(batched(content.values(), 10))
+        logger.warning(f'{source=}')
         result: dict = {}
         for iter in source:
             original: str = cls.list_to_text(iter)
