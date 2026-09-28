@@ -748,7 +748,7 @@ class TranslateService:
         tier2 = tier.model_copy(deep=True)
         user_prompt: str = tier2.messages[1].content
         source: List[Tuple[str, ...]] = list(batched(content.values(), 10))
-        logger.warning(f'{source=}')
+        logger.warning(f"{source=}")
         result: dict = {}
         for iter in source:
             original: str = cls.list_to_text(iter)
