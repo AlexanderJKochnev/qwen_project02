@@ -774,6 +774,8 @@ class TranslateService:
         # 12. обработка результата
         content: dict = cls.string_to_dict(response)
         response["content"] = content
+        logger.critical('--------------------------')
+        jprint(response)
         return content
 
     @classmethod
