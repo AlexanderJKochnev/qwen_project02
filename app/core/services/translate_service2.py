@@ -648,6 +648,7 @@ class TranslateService:
                     response: dict = await cls.__vllm_analyse__(
                         request_params, origin, translate, hints, openai_client
                     )
+
                     result.update(
                         response
                     )  # при массовом добавлении - как быть при сопадении ключей?
@@ -716,7 +717,6 @@ class TranslateService:
                 continue
             original_list = group_sentences(original, 1)
             translate_list = group_sentences(translate, 1)
-            jprint(original_list)
             for n, origin in enumerate(original_list):
                 translation_hints: str = cls.get_hints_translator(
                     origin, translator_auto
@@ -752,6 +752,8 @@ class TranslateService:
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
         content: dict = cls.string_to_dict(response)
+        logger.warning(f"{original=}")
+        logger.warning(f"{response=}")
         response["content"] = content
         return content
 
