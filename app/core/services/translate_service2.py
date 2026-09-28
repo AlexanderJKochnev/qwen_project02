@@ -756,6 +756,9 @@ class TranslateService:
             response = await cls.run_analyse2(tier2, openai_client)
             content: dict = cls.string_to_dict(response)
             result.update(content)
+        jprint(content)
+        logger.critical('------------------------')
+        jprint(result)
         return {key: result.get(val) for key, val in content.items()}
 
     @classmethod
