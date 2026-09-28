@@ -699,7 +699,9 @@ class TranslateService:
         )
         # 8. обработка
         result: List[Tuple[str, str, str]] = []
-        for original, translate in tmp_list:
+        for n, (original, translate) in enumerate(tmp_list):
+            logger.warning(f"{original=}")
+            logger.warning(f"{translate=}")
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
                 continue
             # 8.1. очистка от мусора
@@ -721,8 +723,8 @@ class TranslateService:
                     origin, translator_auto
                 )
                 result.append((origin, translate_list[n], translation_hints))
-            logger.warning("============================")
-            jprint(result)
+        logger.warning("============================")
+        jprint(result)
         return result
 
     @classmethod
