@@ -1004,7 +1004,7 @@ class TranslateService:
         query = select(*fields).where(model.id.in_(ids))
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
-        logger.critical(f'========{len(result)=}========')
+        logger.critical(f"========{len(result)=}===={ids=}====")
         jprint(result)
         return result
 
