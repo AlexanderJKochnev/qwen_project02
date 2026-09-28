@@ -700,9 +700,6 @@ class TranslateService:
         # 8. обработка
         result: List[Tuple[str, str, str]] = []
         for n, (original, translate) in enumerate(tmp_list):
-            logger.critical("-------------------------")
-            print(f"{n}: {original=}")
-            print(f"{n}: {translate=}")
             if len(original.strip()) == 0 or len(translate.strip()) == 0:
                 continue
             # 8.1. очистка от мусора
@@ -725,8 +722,6 @@ class TranslateService:
                     origin, translator_auto
                 )
                 result.append((origin, translate_list[n], translation_hints))
-        # logger.warning("============================")
-        # jprint(result)
         return result
 
     @classmethod
@@ -1009,6 +1004,8 @@ class TranslateService:
         query = select(*fields).where(model.id.in_(ids))
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
+        logger.critical(f'========{len(result)=}========')
+        jprint(result)
         return result
 
     @classmethod
