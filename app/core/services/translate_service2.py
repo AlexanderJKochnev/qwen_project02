@@ -708,7 +708,7 @@ class TranslateService:
             # 8.2. нарезка на куски (предложения)
             if not original.count(".") == translate.count(
                 (".")
-            ):  # если кол-во предложений совпадает
+            ):  # если кол-во предложений не совпадает
                 translation_hints: str = cls.get_hints_translator(
                     original, translator_auto
                 )
@@ -721,6 +721,8 @@ class TranslateService:
                     origin, translator_auto
                 )
                 result.append((origin, translate_list[n], translation_hints))
+            logger.warning("============================")
+            jprint(result)
         return result
 
     @classmethod
