@@ -642,7 +642,8 @@ class TranslateService:
                     result.update(
                         response
                     )  # при массовом добавлении - как быть при сопадении ключей?
-                    translation_hints.update(hints)
+                    if hints:
+                        translation_hints.update(cls._str_to_dict_(hints))
 
             if n == 1:  # второй этап: лемматизация
                 result2: dict = await cls.__lemmatization__(
