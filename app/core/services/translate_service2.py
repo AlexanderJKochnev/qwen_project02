@@ -622,11 +622,11 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data, data2
         )
-
+        
         # -------------- TIER ONE -------------------------
         result: dict = {}
         for n, request_params in enumerate(request_params_list):
-            if n == 1:
+            if n == 0:
                 # List[origin, translate, hints)
                 oth_list: List[Tuple[str, str, str]] = (
                     await cls.__translate_analyse_batch__(
