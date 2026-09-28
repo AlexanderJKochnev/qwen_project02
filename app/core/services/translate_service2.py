@@ -755,8 +755,8 @@ class TranslateService:
             tier2.messages[1].content = user_prompt.format(**placeholders)
             response = await cls.run_analyse2(tier2, openai_client)
             content: dict = cls.string_to_dict(response)
-            result.update(result)
-        return response
+            result.update(content)
+        return result
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
