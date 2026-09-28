@@ -771,10 +771,10 @@ class TranslateService:
         result = {
             key: result2.get(key)
             for key in common
-            # if result2.get(key) not in translator_auto.get(key)[1]
+            if result2.get(key) not in translator_auto.get(key)[1]
         }
         logger.warning(f"============= {result=}")
-        return result
+        # return result
 
     @classmethod
     async def __lemmatization__(
