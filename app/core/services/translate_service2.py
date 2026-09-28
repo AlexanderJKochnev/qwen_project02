@@ -773,6 +773,7 @@ class TranslateService:
             for key in common
             # if result2.get(key) not in translator_auto.get(key)[1]
         }
+        logger.warning(f"============= {result=}")
         return result
 
     @classmethod
