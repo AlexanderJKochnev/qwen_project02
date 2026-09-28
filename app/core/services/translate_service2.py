@@ -50,7 +50,7 @@ from app.core.utils.background_tasks import (
 from app.core.utils.common_utils import group_sentences, jprint, get_nested2
 from app.core.utils.converters import list_dict_to_dict_list1
 from app.core.utils.logger_decorators import log_progress
-from app.core.utils.natasha_lemma import lemmatize_batch
+from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.watermark import add_wtm
 from app.support import Drink
 from app.support.ollama.repository import (
