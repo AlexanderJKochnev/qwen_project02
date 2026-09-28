@@ -771,7 +771,7 @@ class TranslateService:
         result = {
             key: result2.get(key)
             for key in common
-            if result2.get(key) not in translator_auto.get(key)[1]
+            # if result2.get(key) not in translator_auto.get(key)[1]
         }
         return result
 
