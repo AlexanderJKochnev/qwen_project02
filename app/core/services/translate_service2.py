@@ -624,7 +624,7 @@ class TranslateService:
         )
 
         # -------------- TIER ONE -------------------------
-        result = []
+        result: dict = {}
         for n, request_params in enumerate(request_params_list):
             if n == 1:
                 # List[origin, translate, hints)
@@ -633,8 +633,12 @@ class TranslateService:
                         ids, request_params, session, field_name
                     )
                 )
-                result.append(oth_list)
-        return {"result": result}
+                for origin, translate, hints in oth_list:
+                    response: dict = await cls.__vllm_analyse__(
+                        request_params, origin, translate, hints, openai_client
+                    )
+                    result.update(response)
+        return result
         # -------------------------------------------------
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
@@ -770,7 +774,7 @@ class TranslateService:
         # 12. обработка результата
         content: dict = cls.string_to_dict(response)
         response["content"] = content
-        return response
+        return content
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
