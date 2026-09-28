@@ -624,7 +624,7 @@ class TranslateService:
         )
 
         # -------------- TIER ONE -------------------------
-        result = {}
+        result = []
         for n, request_params in enumerate(request_params_list):
             if n == 1:
                 # List[origin, translate, hints)
@@ -633,8 +633,8 @@ class TranslateService:
                         ids, request_params, session, field_name
                     )
                 )
-                result[oth_list[0]] = oth_list[1:]
-        return result
+                result.append(oth_list)
+        return {'result': result}
         # -------------------------------------------------
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
