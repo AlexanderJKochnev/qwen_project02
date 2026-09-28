@@ -717,8 +717,8 @@ class TranslateService:
                 )
                 result.append((original, translate, translation_hints))
                 continue
-            original_list = group_sentences(original, 1)
-            translate_list = group_sentences(translate, 1)
+            original_list = group_sentences(original, 3)
+            translate_list = group_sentences(translate, 3)
             for n, origin in enumerate(original_list):
                 translation_hints: str = cls.get_hints_translator(
                     origin, translator_auto
