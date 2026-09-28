@@ -633,7 +633,7 @@ class TranslateService:
                         ids, request_params, session, field_name
                     )
                 )
-                result[oth_list[0] : (oth_list[1:])]
+                result[oth_list[0]] = (oth_list[1:])
         return result
         # -------------------------------------------------
         # 2. load ahocoracick (в тех случаях где это надо)
