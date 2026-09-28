@@ -50,6 +50,7 @@ from app.core.utils.background_tasks import (
 from app.core.utils.common_utils import group_sentences, jprint, get_nested2
 from app.core.utils.converters import list_dict_to_dict_list1
 from app.core.utils.logger_decorators import log_progress
+from app.core.utils.natasha_lemma import lemmatize_batch
 from app.core.utils.watermark import add_wtm
 from app.support import Drink
 from app.support.ollama.repository import (
@@ -658,9 +659,10 @@ class TranslateService:
                         translation_hints.update(cls._str_to_dict_(hints))
 
             if n == 1:  # второй этап: лемматизация
-                result2: dict = await cls.__lemmatization__(
-                    result, request_params, openai_client
-                )
+                # result2: dict = await cls.__lemmatization__(
+                #     result, request_params, openai_client
+                # )
+                result2: dict = lemmatize_batch(result2.values())
         # --- ищем совпадения в aho
         res = cls.__update_translate_helper__(result2, translator_auto, session)
         return result2

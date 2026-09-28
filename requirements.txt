@@ -37,6 +37,7 @@ httpx~=0.28.1
 ijson~=3.4.0.post0
 loguru==0.7.3
 # motor==3.3.2
+# natasha
 numpy==1.26.4
 ollama==0.6.1
 openai==2.29.0
@@ -53,6 +54,7 @@ pydantic-settings==2.10.1
 pydantic~=2.11.7
 PyJWT~=2.10.1
 # pymongo==4.6.0
+# mawo-pymorphy3
 pypika
 python-dateutil~=2.9.0.post0
 python-jose[cryptography]
