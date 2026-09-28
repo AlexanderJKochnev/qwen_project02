@@ -634,7 +634,7 @@ class TranslateService:
                     )
                 )
                 result.append(oth_list)
-        return {'result': result}
+        return {"result": result}
         # -------------------------------------------------
         # 2. load ahocoracick (в тех случаях где это надо)
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
