@@ -754,13 +754,13 @@ class TranslateService:
             placeholders: dict = {"phrase": original}
             tier2.messages[1].content = user_prompt.format(**placeholders)
             response = await cls.run_analyse2(tier2, openai_client)
-            content: dict = cls.string_to_dict(response)
-            result.update(content)
+            content1: dict = cls.string_to_dict(response)
+            result.update(content1)
         jprint(content)
         logger.critical("------------------------")
         jprint(result)
         for key, val in content.items():
-            logger.warning(f'{key}: {val},  {result.get(val)}')
+            logger.warning(f"{key}: {val},  {result.get(val)}")
         return {key: result.get(val, val) for key, val in content.items()}
 
     @classmethod
