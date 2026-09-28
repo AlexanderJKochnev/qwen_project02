@@ -660,7 +660,6 @@ class TranslateService:
                 )
         # --- ищем совпадения в aho
         res = cls.__update_translate_helper__(result2, translator_auto, session)
-        logger.warning(f"{res=}")
         return result2
 
         aho_keys = translator_auto.keys()
@@ -768,6 +767,7 @@ class TranslateService:
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
         common: list = aho_keys & new_keys
+        logger.critical(f'======== {common=} ========')
         result = {
             key: result2.get(key)
             for key in common
