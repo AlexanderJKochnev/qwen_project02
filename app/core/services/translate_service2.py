@@ -642,7 +642,7 @@ class TranslateService:
                         response
                     )  # при массовом добавлении - как пбыть при сопадении ключей?
                 logger.critical("tier1 finished===================")
-                jprint(result)
+                # jprint(result)
             if n == 1:  # второй этап: лемматизация
                 result2: dict = await cls.__lemmatization__(
                     result, request_params, openai_client
@@ -757,9 +757,11 @@ class TranslateService:
             content: dict = cls.string_to_dict(response)
             result.update(content)
         jprint(content)
-        logger.critical('------------------------')
+        logger.critical("------------------------")
         jprint(result)
-        return {key: result.get(val) for key, val in content.items()}
+        for key, val in content.items():
+            logger.warning(f'{key}: {val},  {result.get(val)}')
+        return {key: result.get(val, val) for key, val in content.items()}
 
     @classmethod
     async def __get_params__(cls, session: TrackedAsyncSession, *args: NewInputSchema):
