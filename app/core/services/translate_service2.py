@@ -39,7 +39,9 @@ from app.core.schemas.translate_schema import (
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
     clean_text_with_aho,
-    get_extractor, get_loaded_extractor_tasks, get_translations_with_aho,
+    get_extractor,
+    get_loaded_extractor_tasks,
+    get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
     background_unique_with_async,
@@ -622,7 +624,10 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data, data2
         )
-
+        # 1.1. грузим aho
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(
+            request_params_list[0], session
+        )
         # -------------- TIER ONE -------------------------
         result: dict = {}
         translation_hints: dict = {}
@@ -631,7 +636,12 @@ class TranslateService:
                 # List[origin, translate, hints)
                 oth_list: List[Tuple[str, str, str]] = (
                     await cls.__translate_analyse_batch__(
-                        ids, request_params, session, field_name
+                        ids,
+                        request_params,
+                        cleaner_auto,
+                        translator_auto,
+                        session,
+                        field_name,
                     )
                 )
                 for origin, translate, hints in oth_list:
@@ -648,26 +658,20 @@ class TranslateService:
                 result2: dict = await cls.__lemmatization__(
                     result, request_params, openai_client
                 )
-        jprint(translation_hints)
-        jprint(get_loaded_extractor_tasks())
+        # --- ищем совпадения в aho
+        aho_keys = translator_auto.keys()
+        new_keys = result2.keys()
+        common = aho_keys & new_keys
+        logger.warning(f'{common=}')
         return result2
-
-        # -------------- TIER TWO: LEMMATIZATION -------------------------
-        original: str = cls.list_to_text(list(content.values()))
-        tier2: RequestParamsSchemaAdv = request_params_list[1]
-        user_prompt: str = tier2.messages[1].content
-        placeholders: dict = {"phrase": original}
-        tier2.messages[1].content = user_prompt.format(**placeholders)
-        response = await cls.run_analyse2(tier2, openai_client)
-        content: dict = cls.string_to_dict(response)
-        response["content"] = content
-        return response
 
     @classmethod
     async def __translate_analyse_batch__(
         cls,
         ids: List[int],
         tier1: RequestParamsSchemaAdv,
+        cleaner_auto,
+        translator_auto,
         session: TrackedAsyncSession,
         field_name: str = "description",
     ) -> List[Tuple[str, str, str]]:
@@ -675,7 +679,7 @@ class TranslateService:
         загрузка данных из postgresql для анализа перевода (tier1)
         """
         # 2. load ahocoracick (в тех случаях где это надо)
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
+        # cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
         # 3. определение полей для загрузки (по умолчанию 'description'), загрузка данных
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
             cls.__translate_analys_define_fields_name__(tier1, field_name)
