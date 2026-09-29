@@ -361,8 +361,8 @@ class Repository(metaclass=RepositoryMeta):
                 for row in chunk:
                     row["updated_at"] = datetime.now()
                     row["created_at"] = datetime.now()
-                    result = await session.execute(insert(model), chunk)
-                    total_updated += chunk_size
+                result = await session.execute(insert(model), chunk)
+                total_updated += len(chunk)
             await session.commit()
             return {
                 "total_records": total_items,
