@@ -1557,7 +1557,7 @@ class TranslateAnalyzeService(TranslateService):
                     result, request_params, openai_client
                 )
             """
-        result2: dict = lemmatize_batch(List(result.values()))
+        result2: dict = lemmatize_batch(list(result.values()))
         # --- ищем совпадения в aho
         res = cls.__update_translate_helper__(result2, translator_auto, session)
         return result2
