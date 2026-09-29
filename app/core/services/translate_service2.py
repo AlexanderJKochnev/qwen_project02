@@ -1626,4 +1626,3 @@ class TranslateAnalyzeService(TranslateService):
         jprint(inter)
         differ = {key: [result2.get(key)] for key in difference}
         jprint(differ)
-        
