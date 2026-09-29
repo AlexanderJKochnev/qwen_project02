@@ -1645,6 +1645,8 @@ class TranslateAnalyzeService(TranslateService):
                 m_dict.pop("updated_at")
                 update_helper.append(m_dict)
         jprint(update_helper)
+        translate_helper_repository = TranslateHelperRepository
+        await translate_helper_repository.refresh_corasick(session)
 
     @classmethod
     async def get_translate_helper(
