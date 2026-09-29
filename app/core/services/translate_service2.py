@@ -1658,7 +1658,7 @@ class TranslateAnalyzeService(TranslateService):
             select(
                 model
                 # model.id, model.word, model.drow, model.origin, model.destin
-            ).where(model.word.in_(filter, filter_lang))
-        )
+            ).where(model.word.in_(and_(filter, filter_lang))))
+        
         models_list = result.scalars().all()
         return models_list
