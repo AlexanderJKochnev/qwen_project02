@@ -1631,14 +1631,17 @@ class TranslateAnalyzeService(TranslateService):
         logger.critical(f"======== {differ_list=} ========")
         logger.critical(f"========={common_list=} ========")
         model = TranslateHelper
-        current_helper = await cls.get_translate_helper(model, common_list, session)
+        current_helper: List[Dict] = await cls.get_translate_helper(
+            model, common_list, session
+        )
+
         logger.critical("----------------=============----------------")
         jprint(current_helper)
 
     @classmethod
     async def get_translate_helper(
         cls, model: Type[ModelType], filter: List[str], session: TrackedAsyncSession
-    ) -> Union[List[Dict[str, Any]], None]:
+    ) -> Union[List[Dict], None]:
         """
         получаем данные из TranslateHelper
         """
@@ -1654,6 +1657,6 @@ class TranslateAnalyzeService(TranslateService):
             .mappings()
             .all()
         )
-        logger.warning(f"==={rows=}")
-        dict_rows = [dict(row) for row in rows]
-        return dict_rows
+        # dict_rows = [dict(row) for row in rows]
+        validated_list = [model.model_validate(row) for row in rows]
+        return validated_list
