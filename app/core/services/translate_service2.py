@@ -42,6 +42,7 @@ from app.core.utils.ahocorasick import (
     get_extractor,
     get_loaded_extractor_tasks,
     get_translations_with_aho,
+    refresh_extractor,
 )
 from app.core.utils.background_tasks import (
     background_unique_with_async,
@@ -61,7 +62,7 @@ from app.support.ollama.repository import (
 )
 from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
-from app.support.vllm.schemas import TranslateHelperUpdate
+from app.support.vllm.schemas import TranslateHelperCreate, TranslateHelperUpdate
 
 
 class TranslateService:
@@ -1634,19 +1635,22 @@ class TranslateAnalyzeService(TranslateService):
             model, intersect, session, langs
         )
         logger.critical(current_helper)
-        upd_model = TranslateHelperUpdate
+        create_model = TranslateHelperCreate
         update_helper = []
         for m in current_helper:
             val = result2.get(m.word)
-            if val in m.drow:
+            if val not in m.drow:
+                logger.warning(f'{m.word=} {m.drow=}')
                 m.drow = set((*m.drow, val))
-                m_dict = m.to_dict_fast()
-                m_dict.pop("created_at")
-                m_dict.pop("updated_at")
-                update_helper.append(m_dict)
-        jprint(update_helper)
+                # m_dict = m.to_dict_fast()
+                # m_dict.pop("created_at")
+                # m_dict.pop("updated_at")
+                # update_helper.append(m_dict)
+
         translate_helper_repository = TranslateHelperRepository
-        await translate_helper_repository.refresh_corasick(session)
+        await refresh_extractor(
+            task_type="translator", session=session, db_filter={"shit": False}
+        )
 
     @classmethod
     async def get_translate_helper(
