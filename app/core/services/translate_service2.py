@@ -1535,10 +1535,9 @@ class TranslateAnalyzeService(TranslateService):
             """
         result2: dict = lemmatize_batch(list(result.values()))
         result = {key: result2.get(val) for key, val in result.items()}
-        return result
         # --- ищем совпадения в aho
-        res = cls.__update_translate_helper__(result, translator_auto, session)
-        return result2
+        cls.__update_translate_helper__(result, translator_auto, session)
+        return result
 
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
@@ -1620,5 +1619,4 @@ class TranslateAnalyzeService(TranslateService):
             for key in common
             if result2.get(key) not in translator_auto.get(key)[1]
         }
-        logger.warning(f"============= {result=}")
-        # return result
+        jprint(result)
