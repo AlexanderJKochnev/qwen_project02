@@ -1639,7 +1639,7 @@ class TranslateAnalyzeService(TranslateService):
         for m in current_helper:
             val = result2.get(m.word)
             if val in m.drow:
-                m.drow = set(*m.drow, val)
+                m.drow = set((*m.drow, val))
                 m_dict = m.to_dict_fast()
                 m_dict.pop("created_at")
                 m_dict.pop("updated_at")
