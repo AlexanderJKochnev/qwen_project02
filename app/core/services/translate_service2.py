@@ -61,6 +61,7 @@ from app.support.ollama.repository import (
 )
 from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
+from app.support.vllm.schemas import TranslateHelperUpdate
 
 
 class TranslateService:
@@ -1630,29 +1631,34 @@ class TranslateAnalyzeService(TranslateService):
         logger.critical(f"========={common_list=} ========")
         model = TranslateHelper
         current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
-            model, intersect, session
+            model, intersect, session, langs
         )
+        logger.critical(current_helper)
+        upd_model = TranslateHelperUpdate
+        update_helper = []
         for m in current_helper:
             val = result2.get(m.word)
-            if val in m.drow:
-                logger.warning(f"{val=}, {m.drow}, {[*m.drow, val]=}")
-
-        logger.critical("----------------=============----------------")
-        jprint(current_helper)
+            if val not in m.drow:
+                pass
 
     @classmethod
     async def get_translate_helper(
-        cls, model: Type[ModelType], filter: List[str], session: TrackedAsyncSession
+        cls,
+        model: Type[ModelType],
+        filter: Set[str],
+        session: TrackedAsyncSession,
+        langs: Tuple[str, str],
     ) -> Union[List[Type[ModelType]], None]:
         """
         получаем данные из TranslateHelper
         """
         # 1) тянем только нужные колонки — без оверхеда
+        filter_lang = {"origin": langs[0], "destin": langs[1]}
         result = await session.execute(
             select(
                 model
                 # model.id, model.word, model.drow, model.origin, model.destin
-            ).where(model.word.in_(filter))
+            ).where(model.word.in_(filter, filter_lang))
         )
         models_list = result.scalars().all()
         return models_list
