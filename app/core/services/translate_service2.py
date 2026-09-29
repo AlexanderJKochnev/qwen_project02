@@ -1624,17 +1624,14 @@ class TranslateAnalyzeService(TranslateService):
         intersect = aho_keys & new_keys
         differ = new_keys - aho_keys
         common_list: list = list(intersect | differ)
-        inter_list = list(intersect)
-        differ_list = list(intersect)
 
-        logger.critical(f"======== {inter_list=} ========")
-        logger.critical(f"======== {differ_list=} ========")
+        logger.critical(f"======== {intersect=} ========")
+        logger.critical(f"======== {differ=} ========")
         logger.critical(f"========={common_list=} ========")
         model = TranslateHelper
-        current_helper: List[Dict] = await cls.get_translate_helper(
-            model, common_list, session
+        current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
+            model, intersect, session
         )
-
         logger.critical("----------------=============----------------")
         jprint(current_helper)
 
