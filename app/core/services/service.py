@@ -15,7 +15,11 @@ from app.core.models.base_model import get_model_by_name
 from app.core.schemas.base import BaseModel
 from app.core.services.background_service import BackgroundService
 from app.core.services.click_service import FullTextSearch
-from app.core.services.translate_service2 import TranslateService
+from app.core.services.translate_service2 import (
+    SingleTranslateService,
+    TranslateAnalyzeService,
+    TranslateService,
+)
 
 # from app.core.services.translate_service import TranslateService
 from app.core.types import ModelType
@@ -56,7 +60,12 @@ class ServiceMeta(ABCMeta):
         return new_class
 
 
-class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
+class Service(
+    BackgroundService,
+    SingleTranslateService,
+    TranslateAnalyzeService,
+    metaclass=ServiceMeta,
+):
     """
     Base Service Layer
     """
@@ -555,7 +564,8 @@ class Service(BackgroundService, TranslateService, metaclass=ServiceMeta):
             skip_keys=cls.skip_keys,
         )
         """
-        app_state = request.app.state
+        # app_state = session._app_state
+        # app_state = request.app.state
         await cls.item_search_content_sync_background(
             session=session,
             start_model=None,

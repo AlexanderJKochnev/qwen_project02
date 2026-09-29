@@ -3,6 +3,8 @@
 роутеры перевода/генерации текстов
 """
 
+from typing import Union
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Form
 from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +21,7 @@ from app.core.schemas.translate_schema import (
     UserMessage,
 )
 from app.core.services.translate_service2 import (
+    SingleTranslateService,
     TranslateAnalyzeService,
     TranslateService,
 )
@@ -29,7 +32,7 @@ from app.dependencies import get_openai_client
 class TranslateRouter:
     router: APIRouter
     model: ModelType
-    service: TranslateService
+    service: Union[TranslateAnalyzeService, SingleTranslateService]
 
     def setup_routes(self):
         """
@@ -241,8 +244,8 @@ class TranslateRouter:
             proption=params.value,
             category="wine",
         )
-        service = TranslateAnalyzeService
-        result = await service.analyse_translate2(
+        # service = TranslateAnalyzeService
+        result = await self.service.analyse_translate2(
             ids, data, session, openai_client
         )
         return result
