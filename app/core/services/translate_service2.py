@@ -1634,9 +1634,8 @@ class TranslateAnalyzeService(TranslateService):
         )
         for m in current_helper:
             val = result2.get(m.word)
-            logger.warning(m.drow)
-            # if val in m.drow[1]:
-            #     logger.warning(f"{val=}, {m.drow[1]}, {[*m.drow[1], val]=}")
+            if val in m.drow:
+                logger.warning(f"{val=}, {m.drow}, {[*m.drow, val]=}")
 
         logger.critical("----------------=============----------------")
         jprint(current_helper)
