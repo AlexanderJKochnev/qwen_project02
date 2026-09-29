@@ -1619,7 +1619,7 @@ class TranslateAnalyzeService(TranslateService):
         logger.critical(f"======== {difference=} ========")
 
         result = {
-            key: result2.get(key)
+            key: (*translator_auto.get(key), result2.get(key))
             for key in intersection
             # if result2.get(key) not in translator_auto.get(key)[1]
         }
