@@ -242,7 +242,7 @@ class TranslateRouter:
             category="wine",
         )
         service = TranslateAnalyzeService
-        result = await self.service.analyse_translate2(
+        result = await service.analyse_translate2(
             ids, data, session, openai_client
         )
         return result
