@@ -1658,5 +1658,5 @@ class TranslateAnalyzeService(TranslateService):
             .all()
         )
         # dict_rows = [dict(row) for row in rows]
-        validated_list = [model.model_validate(row) for row in rows]
+        validated_list = [model(*row) for row in rows]
         return validated_list
