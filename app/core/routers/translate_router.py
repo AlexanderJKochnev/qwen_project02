@@ -18,7 +18,10 @@ from app.core.schemas.translate_schema import (
     TranslateInput,
     UserMessage,
 )
-from app.core.services.translate_service2 import TranslateService
+from app.core.services.translate_service2 import (
+    TranslateAnalyzeService,
+    TranslateService,
+)
 from app.core.types import ModelType
 from app.dependencies import get_openai_client
 
@@ -238,7 +241,7 @@ class TranslateRouter:
             proption=params.value,
             category="wine",
         )
-
+        service = TranslateAnalyzeService
         result = await self.service.analyse_translate2(
             ids, data, session, openai_client
         )
