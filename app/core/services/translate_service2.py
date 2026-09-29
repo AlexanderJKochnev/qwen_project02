@@ -1644,12 +1644,16 @@ class TranslateAnalyzeService(TranslateService):
         """
         # 1) тянем только нужные колонки — без оверхеда
         rows = (
-            await session.execute(
-                select(
-                    model.id, model.word, model.drow, model.origin, model.destin
-                ).where(model.word.in_(filter))
+            (
+                await session.execute(
+                    select(
+                        model.id, model.word, model.drow, model.origin, model.destin
+                    ).where(model.word.in_(filter))
+                )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         logger.warning(f"==={rows=}")
         dict_rows = [dict(row) for row in rows]
         return dict_rows
