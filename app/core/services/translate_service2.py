@@ -1647,7 +1647,7 @@ class TranslateAnalyzeService(TranslateService):
             await session.execute(
                 select(
                     model.id, model.word, model.drow, model.origin, model.destin
-                ).where(model.word.in_(*filter))
+                ).where(model.word.in_(filter))
             )
         ).all()
         dict_rows = [dict(row) for row in rows]
