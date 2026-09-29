@@ -1641,22 +1641,16 @@ class TranslateAnalyzeService(TranslateService):
     @classmethod
     async def get_translate_helper(
         cls, model: Type[ModelType], filter: List[str], session: TrackedAsyncSession
-    ) -> Union[List[Dict], None]:
+    ) -> Union[List[Type[ModelType]], None]:
         """
         получаем данные из TranslateHelper
         """
         # 1) тянем только нужные колонки — без оверхеда
-        rows = (
-            (
-                await session.execute(
-                    select(
-                        model.id, model.word, model.drow, model.origin, model.destin
-                    ).where(model.word.in_(filter))
-                )
-            )
-            .mappings()
-            .all()
+        result = await session.execute(
+            select(
+                model
+                # model.id, model.word, model.drow, model.origin, model.destin
+            ).where(model.word.in_(filter))
         )
-        # dict_rows = [dict(row) for row in rows]
-        validated_list = [model(*row) for row in rows]
-        return validated_list
+        models_list = result.scalars().all()
+        return models_list
