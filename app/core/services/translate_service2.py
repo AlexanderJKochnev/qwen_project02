@@ -1649,6 +1649,12 @@ class TranslateAnalyzeService(TranslateService):
             for key, val in result2.items()
             if key in differ
         ]
+        try:
+            validation = [create_model.model_validate(x) for x in new_dict]
+            jprint(validation)
+        except Exception as e:
+            logger.error(e)
+        print('-----------new_dict---------------')
         jprint(new_dict)
 
         return
