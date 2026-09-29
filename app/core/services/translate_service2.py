@@ -1654,10 +1654,9 @@ class TranslateAnalyzeService(TranslateService):
             jprint(validation)
         except Exception as e:
             logger.error(e)
-        print('-----------new_dict---------------')
+        print("-----------new_dict---------------")
         jprint(new_dict)
 
-        return
         translate_helper_repository = TranslateHelperRepository
         new_records: dict = await translate_helper_repository.bulk_create(
             new_dict, session
