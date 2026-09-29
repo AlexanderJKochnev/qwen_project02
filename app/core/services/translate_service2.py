@@ -1640,9 +1640,10 @@ class TranslateAnalyzeService(TranslateService):
             val = result2.get(m.word)
             if val in m.drow:
                 m.drow = [*m.drow, val]
-                m.updated_at = None
-                m.created_at = None
-                update_helper.append(m.to_dict_fast())
+                m_dict = m.to_dict_fast()
+                m_dict.pop('created_at')
+                m_dict.pop('updated_at')
+                update_helper.append(m_dict)
         jprint(update_helper)
 
     @classmethod
