@@ -1639,7 +1639,9 @@ class TranslateAnalyzeService(TranslateService):
         for m in current_helper:
             val = result2.get(m.word)
             if val in m.drow:
-                logger.warning(f"==== {m.to_dict_fast()=}")
+                m.drow = [*m.drow, val]
+                update_helper.append(upd_model.model_validate(m.to_dict_fast()))
+        jprint(update_helper)
 
     @classmethod
     async def get_translate_helper(
