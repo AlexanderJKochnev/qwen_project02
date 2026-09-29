@@ -1649,11 +1649,18 @@ class TranslateAnalyzeService(TranslateService):
             for key, val in result2.items()
             if key in differ
         ]
-        jprint(new_dict)
         translate_helper_repository = TranslateHelperRepository
+        new_records: dict = await translate_helper_repository.bulk_create(
+            new_dict, session
+        )
+        logger.warning(f"=== {new_records=}")
+        translate_helper_repository = TranslateHelperRepository
+
         await refresh_extractor(
             task_type="translator", session=session, db_filter={"shit": False}
         )
+        aho_keys = set(translator_auto.keys())
+        logger.critical(f" ==/\ == {differ-aho_keys=} ==\/== ")
 
     @classmethod
     async def get_translate_helper(
