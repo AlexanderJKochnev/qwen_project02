@@ -1551,12 +1551,13 @@ class TranslateAnalyzeService(TranslateService):
                     )  # при массовом добавлении - как быть при сопадении ключей?
                     if hints:
                         translation_hints.update(cls._str_to_dict_(hints))
-
+            """
             if n == 1:  # второй этап: лемматизация
-                # result2: dict = await cls.__lemmatization__(
-                #     result, request_params, openai_client
-                # )
-                result2: dict = lemmatize_batch(result.values())
+                result2: dict = await cls.__lemmatization__(
+                    result, request_params, openai_client
+                )
+            """
+        result2: dict = lemmatize_batch(List(result.values()))
         # --- ищем совпадения в aho
         res = cls.__update_translate_helper__(result2, translator_auto, session)
         return result2
