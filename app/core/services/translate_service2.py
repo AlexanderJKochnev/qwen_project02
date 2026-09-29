@@ -1610,13 +1610,17 @@ class TranslateAnalyzeService(TranslateService):
         """
         Обновление словаря сложных слов
         """
-        aho_keys = translator_auto.keys()
-        new_keys = result2.keys()
+        aho_keys = set(translator_auto.keys())
+        new_keys = set(result2.keys())
+        intersection: list = list(aho_keys & new_keys)
+        difference: list = list(new_keys - aho_keys)
         common: list = aho_keys & new_keys
-        logger.critical(f"======== {common=} ========")
+        logger.critical(f"======== {intersection=} ========")
+        logger.critical(f"======== {difference=} ========")
+
         result = {
             key: result2.get(key)
-            for key in common
+            for key in intersection
             # if result2.get(key) not in translator_auto.get(key)[1]
         }
         jprint(result)
