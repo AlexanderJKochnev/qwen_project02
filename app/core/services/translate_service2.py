@@ -1618,9 +1618,12 @@ class TranslateAnalyzeService(TranslateService):
         logger.critical(f"======== {intersection=} ========")
         logger.critical(f"======== {difference=} ========")
 
-        result = {
+        inter = {
             key: (*translator_auto.get(key)[1], result2.get(key))
             for key in intersection
             # if result2.get(key) not in translator_auto.get(key)[1]
         }
-        jprint(result)
+        jprint(inter)
+        differ = {key: [result2.get(key)] for key in difference}
+        jprint(differ)
+        
