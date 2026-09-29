@@ -1501,7 +1501,7 @@ class TranslateAnalyzeService(TranslateService):
         cleaner_auto, translator_auto = await cls.get_ahocorasick(
             request_params_list[0], session
         )
-        # -------------- TIER ONE -----ПОИСК СЛОВАРНЫХ ПАР-------------------
+        # -------------- TIER ONE ----- ПОИСК СЛОВАРНЫХ ПАР -------------------
         result: dict = {}
         translation_hints: dict = {}
         for n, request_params in enumerate(request_params_list):
@@ -1533,10 +1533,18 @@ class TranslateAnalyzeService(TranslateService):
                     result, request_params, openai_client
                 )
             """
+        # -------------- TIER TWO ----- LEMMATIZATION -------------------------
+        # лемматизированный словарь
         result2: dict = lemmatize_batch(list(result.values()))
+        # словарь: {original: lemmatized translation}
         result = {key: result2.get(val) for key, val in result.items()}
+        langs: Tuple[str, str] = (
+            request_params.origin_lang.iso,
+            request_params.destin_lang.iso,
+        )
+
         # --- ищем совпадения в aho
-        cls.__update_translate_helper__(result, translator_auto, session)
+        cls.__update_translate_helper__(result, translator_auto, session, langs)
         return result
 
         aho_keys = translator_auto.keys()
@@ -1601,28 +1609,46 @@ class TranslateAnalyzeService(TranslateService):
         return result
 
     @classmethod
-    def __update_translate_helper__(
+    async def __update_translate_helper__(
         cls,
         result2: Dict[str, Any],
         translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
+        langs: Tuple[str, str],
     ) -> None:
         """
         Обновление словаря сложных слов
         """
         aho_keys = set(translator_auto.keys())
         new_keys = set(result2.keys())
-        intersection: list = list(aho_keys & new_keys)
-        difference: list = list(new_keys - aho_keys)
-        common: list = aho_keys & new_keys
-        logger.critical(f"======== {intersection=} ========")
-        logger.critical(f"======== {difference=} ========")
+        intersect = aho_keys & new_keys
+        differ = new_keys - aho_keys
+        common_list: list = list(intersect | differ)
+        inter_list = list(intersect)
+        differ_list = list(intersect)
 
-        inter = {
-            key: (*translator_auto.get(key)[1], result2.get(key))
-            for key in intersection
-            # if result2.get(key) not in translator_auto.get(key)[1]
-        }
-        jprint(inter)
-        differ = {key: [result2.get(key)] for key in difference}
-        jprint(differ)
+        logger.critical(f"======== {inter_list=} ========")
+        logger.critical(f"======== {differ_list=} ========")
+        logger.critical(f"========={common_list=} ========")
+        model = TranslateHelper
+        current_helper = await cls.get_translate_helper(model, common_list, session)
+        logger.critical("----------------=============----------------")
+        jprint(current_helper)
+
+    @classmethod
+    async def get_translate_helper(
+        cls, model: Type[ModelType], filter: List[str], session: TrackedAsyncSession
+    ) -> Union[List[Dict[str, Any]], None]:
+        """
+        получаем данные из TranslateHelper
+        """
+        # 1) тянем только нужные колонки — без оверхеда
+        rows = (
+            await session.execute(
+                select(
+                    model.id, model.word, model.drow, model.origin, model.destin
+                ).where(model.word.in_(*filter))
+            )
+        ).all()
+        dict_rows = [dict(row) for row in rows]
+        return dict_rows

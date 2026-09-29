@@ -83,10 +83,14 @@ class TranslateHelperRepository(Repository):
     @classmethod
     async def patch(
         cls, id: int, data: Dict[str, Any], session: AsyncSession
-    ) -> Union[ModelType, dict, None]:
-        result = await super().patch(id, data, session)
-        await cls.refresh_corasick(session)
-        return result
+    ) -> bool:  # Union[ModelType, dict, None]:
+        try:
+            result = await super().patch(id, data, session)
+            await cls.refresh_corasick(session)
+            return result
+        except Exception as e:
+            logger.error(f'TmpTranslateRepository.patch.error: {e}')
+            return False
 
     @classmethod
     async def delete(cls, obj: ModelType, session: AsyncSession) -> bool:

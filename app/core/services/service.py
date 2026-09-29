@@ -406,7 +406,7 @@ class Service(
         try:
             if not isinstance(
                 data_dict, dict
-            ):  # проверка и преобращование если вызов не через базовый роутер
+            ):  # проверка и преобразование если вызов не через базовый роутер
                 data_dict = data_dict.model_dump(exclude_unset=True)
             # Выполняем обновление
             result: bool = await cls.repository.patch(id, data_dict, session)
