@@ -1663,7 +1663,7 @@ class TranslateAnalyzeService(TranslateService):
             task_type="translator", session=session, db_filter={"shit": False}
         )
         aho_keys = set(translator_auto.keys())
-        logger.critical(f" ==/\ == {differ-aho_keys=} ==\/== ")
+        logger.critical(f" ==== {differ-aho_keys=} ==== ")
 
     @classmethod
     async def get_translate_helper(
