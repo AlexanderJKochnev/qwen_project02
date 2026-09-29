@@ -370,7 +370,7 @@ class Repository(metaclass=RepositoryMeta):
                 "result": total_items == total_updated,
             }
         except Exception as e:
-            logger.error(f'bulk_create.error: {e}')
+            logger.error(f"bulk_create.error: {e}")
 
     @classmethod
     async def bulk_update_old(cls, updates: List[Dict], session: AsyncSession) -> dict:
