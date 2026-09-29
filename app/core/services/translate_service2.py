@@ -1632,6 +1632,11 @@ class TranslateAnalyzeService(TranslateService):
         current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
             model, intersect, session
         )
+        for m in current_helper:
+            val = result2.get(m.key)
+            if val in m.drow[1]:
+                logger.warning(f"{val=}, {m.drow[1]}, {[*m.drow[1], val]=}")
+
         logger.critical("----------------=============----------------")
         jprint(current_helper)
 
