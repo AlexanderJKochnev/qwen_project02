@@ -595,32 +595,8 @@ class TranslateService:
         response = await cls.run_analyse2(tier1, openai_client)
         # 12. обработка результата
         content: dict = cls.string_to_dict(response, original)
-        logger.warning(f"{original=}")
-        logger.warning(f"{response=}")
         response["content"] = content
         return content
-
-    @classmethod
-    def __update_translate_helper__(
-        cls,
-        result2: Dict[str, Any],
-        translator_auto: ahocorasick.Automaton,
-        session: TrackedAsyncSession,
-    ) -> None:
-        """
-        Обновление словаря сложных слов
-        """
-        aho_keys = translator_auto.keys()
-        new_keys = result2.keys()
-        common: list = aho_keys & new_keys
-        logger.critical(f"======== {common=} ========")
-        result = {
-            key: result2.get(key)
-            for key in common
-            if result2.get(key) not in translator_auto.get(key)[1]
-        }
-        logger.warning(f"============= {result=}")
-        # return result
 
     @classmethod
     async def __lemmatization__(
@@ -1561,7 +1537,7 @@ class TranslateAnalyzeService(TranslateService):
         result = {key: result2.get(val) for key, val in result.items()}
         return result
         # --- ищем совпадения в aho
-        res = cls.__update_translate_helper__(result2, translator_auto, session)
+        res = cls.__update_translate_helper__(result, translator_auto, session)
         return result2
 
         aho_keys = translator_auto.keys()
@@ -1624,3 +1600,25 @@ class TranslateAnalyzeService(TranslateService):
                 )
                 result.append((origin, translate_list[n], translation_hints))
         return result
+
+    @classmethod
+    def __update_translate_helper__(
+        cls,
+        result2: Dict[str, Any],
+        translator_auto: ahocorasick.Automaton,
+        session: TrackedAsyncSession,
+    ) -> None:
+        """
+        Обновление словаря сложных слов
+        """
+        aho_keys = translator_auto.keys()
+        new_keys = result2.keys()
+        common: list = aho_keys & new_keys
+        logger.critical(f"======== {common=} ========")
+        result = {
+            key: result2.get(key)
+            for key in common
+            if result2.get(key) not in translator_auto.get(key)[1]
+        }
+        logger.warning(f"============= {result=}")
+        # return result
