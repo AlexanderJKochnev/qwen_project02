@@ -1650,5 +1650,6 @@ class TranslateAnalyzeService(TranslateService):
                 ).where(model.word.in_(filter))
             )
         ).all()
+        logger.warning(f'==={rows=}')
         dict_rows = [dict(row) for row in rows]
         return dict_rows
