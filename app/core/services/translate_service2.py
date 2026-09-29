@@ -1633,7 +1633,7 @@ class TranslateAnalyzeService(TranslateService):
             model, intersect, session
         )
         for m in current_helper:
-            val = result2.get(m.key)
+            val = result2.get(m.word)
             if val in m.drow[1]:
                 logger.warning(f"{val=}, {m.drow[1]}, {[*m.drow[1], val]=}")
 
