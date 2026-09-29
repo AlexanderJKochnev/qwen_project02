@@ -1638,8 +1638,8 @@ class TranslateAnalyzeService(TranslateService):
         update_helper = []
         for m in current_helper:
             val = result2.get(m.word)
-            if val not in m.drow:
-                pass
+            if val in m.drow:
+                logger.warning(f"==== {m.to_dict_fast()=}")
 
     @classmethod
     async def get_translate_helper(
