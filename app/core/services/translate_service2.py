@@ -1649,6 +1649,9 @@ class TranslateAnalyzeService(TranslateService):
             for key, val in result2.items()
             if key in differ
         ]
+        jprint(new_dict)
+        
+        return
         translate_helper_repository = TranslateHelperRepository
         new_records: dict = await translate_helper_repository.bulk_create(
             new_dict, session
