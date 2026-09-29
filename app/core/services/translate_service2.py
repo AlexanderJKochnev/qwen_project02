@@ -1621,6 +1621,7 @@ class TranslateAnalyzeService(TranslateService):
         """
         Обновление словаря сложных слов
         """
+        origin, destin = langs
         aho_keys = set(translator_auto.keys())
         new_keys = set(result2.keys())
         intersect = aho_keys & new_keys
@@ -1636,17 +1637,19 @@ class TranslateAnalyzeService(TranslateService):
         )
         logger.critical(current_helper)
         create_model = TranslateHelperCreate
-        update_helper = []
+        # обновление
         for m in current_helper:
             val = result2.get(m.word)
             if val not in m.drow:
-                logger.warning(f'{m.word=} {m.drow=}')
+                logger.warning(f"{m.word=} {m.drow=}")
                 m.drow = set((*m.drow, val))
-                # m_dict = m.to_dict_fast()
-                # m_dict.pop("created_at")
-                # m_dict.pop("updated_at")
-                # update_helper.append(m_dict)
-
+        # создание
+        new_dict: List[dict] = [
+            {"word": key, "drow": {val}, "origin": origin, "destin": destin}
+            for key, val in result2.items()
+            if key in differ
+        ]
+        jprint(new_dict)
         translate_helper_repository = TranslateHelperRepository
         await refresh_extractor(
             task_type="translator", session=session, db_filter={"shit": False}
