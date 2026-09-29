@@ -1544,7 +1544,7 @@ class TranslateAnalyzeService(TranslateService):
         )
 
         # --- ищем совпадения в aho
-        cls.__update_translate_helper__(result, translator_auto, session, langs)
+        await cls.__update_translate_helper__(result, translator_auto, session, langs)
         return result
 
         aho_keys = translator_auto.keys()
