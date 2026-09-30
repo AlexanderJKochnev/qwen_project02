@@ -1066,96 +1066,6 @@ class TranslateService:
         logger.success(f"TranslatedHelper table updated with {len(replace_map)}")
 
     @classmethod
-    @background_unique_without_session__
-    async def run_ahocorasick_grabber(
-        cls,
-        *,
-        session: TrackedAsyncSession,
-        openai_client: AsyncOpenAI,
-        language: LanguagePair,
-        field_name: str,
-        app_state: State = None,
-    ):
-        """
-        запуск в background_tasks:
-        1. цикл по одобренным переводам
-        2. выбор сложных в переводе пар слов
-        3. лемматизация
-        4. сохранение в TranslateHelper
-        Поиск только во полях description (name, title, subtitle - не учавствуют - там в 90% транслитерация)
-        """
-        # 0. создаем структуру InputSchema
-        data: InputSchema = cls.get_inputschema_structure(language)
-        # 1. get language
-        async with DatabaseManager.session_maker() as session:
-            validated_language: LanguagePairOut = await cls.__get_languages__(
-                data.language, session
-            )
-        # 2. get suffix fields
-        origin_suffix = validated_language.origin_lang.suff
-        destin_suffix = validated_language.destin_lang.suff
-        # 3. get columns
-        origin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{origin_suffix}"
-        )
-        destin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{destin_suffix}"
-        )
-        if not all((origin_field, destin_field)):
-            logger.error(
-                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
-                f"'{field_name}{origin_suffix}' и"
-                f"'{field_name}{destin_suffix}'"
-            )
-            return
-        filter: Tuple = (
-            origin_field.is_not(None),
-            destin_field.is_not(None),
-            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
-        )
-        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
-        async with DatabaseManager.session_maker() as session:
-            total: int = await session.scalar(stmt)  # кол-во записей
-        if total == 0:
-            return
-        async with DatabaseManager.session_maker() as session:
-            rps_data: RequestParamsSchema = await cls.get_params(data, session)
-        lang_names: Tuple[str, str] = (
-            validated_language.origin_lang.name,
-            validated_language.destin_lang.name,
-        )
-        rps_data_dict: dict = rps_data.model_dump(mode="json")
-        updated_count: int = 0
-        chunk_size: int = 40 or settings.PG_CHUNK
-        max_concurrent: int = 10
-        query: Select = (
-            select(cls.model.id, origin_field, destin_field)
-            .where(*filter)
-            .order_by(cls.model.id)
-            .limit(chunk_size)
-        )
-        # запуск/получение ahocoresick
-        async with DatabaseManager.session_maker() as session:
-            aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
-                await cls.get_ahocorasick(validated_language, session)
-            )
-        async for weight in cls.__pg_batching__(
-            # session,
-            openai_client,
-            lang_names,
-            rps_data_dict,
-            origin_field,
-            destin_field,
-            query=query,
-            max_concurrent=max_concurrent,
-            filter=filter,
-            aho=aho,  # (cleaner_auto, translator_auto)
-            total=total,
-        ):
-            updated_count += weight
-        return
-
-    @classmethod
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
@@ -1726,3 +1636,93 @@ class TranslateAnalyzeService(TranslateService):
 
         models_list = result.scalars().all()
         return models_list
+
+    # -----
+    @classmethod
+    @background_unique_without_session__
+    async def run_ahocorasick_grabber(
+        cls,
+        *,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        language: LanguagePair,
+        field_name: str,
+        app_state: State = None,
+    ):
+        """
+        запуск в background_tasks:
+        1. цикл по одобренным переводам
+        2. выбор сложных в переводе пар слов
+        3. лемматизация
+        4. сохранение в TranslateHelper
+        """
+        # 0. создаем структуру InputSchema
+        data: InputSchema = cls.get_inputschema_structure(language)
+        # 1. get language
+        async with DatabaseManager.session_maker() as session:
+            validated_language: LanguagePairOut = await cls.__get_languages__(
+                data.language, session
+            )
+        # 2. get suffix fields
+        origin_suffix = validated_language.origin_lang.suff
+        destin_suffix = validated_language.destin_lang.suff
+        # 3. get columns
+        origin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{origin_suffix}"
+        )
+        destin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{destin_suffix}"
+        )
+        if not all((origin_field, destin_field)):
+            logger.error(
+                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
+                f"'{field_name}{origin_suffix}' и"
+                f"'{field_name}{destin_suffix}'"
+            )
+            return
+        filter: Tuple = (
+            origin_field.is_not(None),
+            destin_field.is_not(None),
+            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
+        )
+        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
+        async with DatabaseManager.session_maker() as session:
+            total: int = await session.scalar(stmt)  # кол-во записей
+        if total == 0:
+            return
+        async with DatabaseManager.session_maker() as session:
+            rps_data: RequestParamsSchema = await cls.get_params(data, session)
+        lang_names: Tuple[str, str] = (
+            validated_language.origin_lang.name,
+            validated_language.destin_lang.name,
+        )
+        rps_data_dict: dict = rps_data.model_dump(mode="json")
+        updated_count: int = 0
+        chunk_size: int = 40 or settings.PG_CHUNK
+        max_concurrent: int = 10
+        query: Select = (
+            select(cls.model.id, origin_field, destin_field)
+            .where(*filter)
+            .order_by(cls.model.id)
+            .limit(chunk_size)
+        )
+        # запуск/получение ahocoresick
+        async with DatabaseManager.session_maker() as session:
+            aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
+                await cls.get_ahocorasick(validated_language, session)
+            )
+        async for weight in cls.__pg_batching__(
+            # session,
+            openai_client,
+            lang_names,
+            rps_data_dict,
+            origin_field,
+            destin_field,
+            query=query,
+            max_concurrent=max_concurrent,
+            filter=filter,
+            aho=aho,  # (cleaner_auto, translator_auto)
+            total=total,
+        ):
+            updated_count += weight
+        return
