@@ -188,7 +188,7 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
 
 async def refresh_extractor(
     task_type: str, session: AsyncSession, db_filter: dict
-) -> None:
+) -> ahocorasick.Automaton:
     """
     Принудительное обновление конкретного бора.
     Загружает актуальные данные из БД и атомарно заменяет старый бор в памяти.
@@ -216,6 +216,7 @@ async def refresh_extractor(
 
         # 3. Атомарно подменяем ссылку в глобальном словаре
         _extractors[task_type] = new_auto
+        return new_auto
 
 
 def get_loaded_extractor_tasks() -> list[str]:

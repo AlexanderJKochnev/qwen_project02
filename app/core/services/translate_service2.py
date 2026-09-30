@@ -190,9 +190,10 @@ class TranslateService:
 
     @classmethod
     async def get_ahocorasick(
-        cls, data: LanguagePairOut, session: AsyncSession
+        cls, data: Union[LanguagePairOut, Tuple[str, str]], session: AsyncSession
     ) -> Tuple[ahocorasick.Automaton, ahocorasick.Automaton]:
         """
+        data: LanguagePairOut или ('en', 'ru')
         загрузка словарей aho corasick в память (await get_extractor...
         при первойм использовании - грузит из базы данных - медленно
         при последующих - берет из памяти - крайне быстро
@@ -201,8 +202,11 @@ class TranslateService:
          "translator_en_ru": помошник переводчика с английского на русский)
          возвращает сслыки на словарь для очистки и словарь translate_helper
         """
-        lang_origin = data.origin_lang.iso
-        lang_destin = data.destin_lang.iso
+        if isinstance(data, LanguagePairOut):
+            lang_origin = data.origin_lang.iso
+            lang_destin = data.destin_lang.iso
+        else:
+            lang_origin, lang_destin = data
 
         cleaner_auto: ahocorasick.Automaton = await get_extractor(
             "cleaner", session, {"shit": True}
@@ -210,6 +214,29 @@ class TranslateService:
         task_type: str = f"translator_{lang_origin}_{lang_destin}"
         db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
         translator_auto: ahocorasick.Automaton = await get_extractor(
+            task_type, session, db_filter
+        )
+        return cleaner_auto, translator_auto
+
+    @classmethod
+    async def upd_ahocorasick(
+        cls, data: Union[LanguagePairOut, Tuple[str, str]], session: AsyncSession
+    ) -> Tuple[ahocorasick.Automaton, ahocorasick.Automaton]:
+        """
+        обновление словарей ahocorasick
+        """
+        if isinstance(data, LanguagePairOut):
+            lang_origin = data.origin_lang.iso
+            lang_destin = data.destin_lang.iso
+        else:
+            lang_origin, lang_destin = data
+        # словарь очистки о мусора
+        cleaner_auto: ahocorasick.Automaton = await refresh_extractor(
+            "cleaner", session, {"shit": True}
+        )
+        task_type: str = f"translator_{lang_origin}_{lang_destin}"
+        db_filter: dict = {"shit": False, "origin": lang_origin, "destin": lang_destin}
+        translator_auto: ahocorasick.Automaton = await refresh_extractor(
             task_type, session, db_filter
         )
         return cleaner_auto, translator_auto
@@ -1546,9 +1573,12 @@ class TranslateAnalyzeService(TranslateService):
         )
 
         # --- ищем совпадения в aho
-        await cls.__update_translate_helper__(result, translator_auto, session, langs)
+        upd_aho: dict = await cls.__update_translate_helper__(
+            result, translator_auto, session, langs
+        )
+        logger.warning(upd_aho)
         return result
-
+        # ------------------------------
         aho_keys = translator_auto.keys()
         new_keys = result2.keys()
         common: list = aho_keys & new_keys
@@ -1617,33 +1647,34 @@ class TranslateAnalyzeService(TranslateService):
         translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
         langs: Tuple[str, str],
-    ) -> None:
+    ) -> dict:
         """
         Обновление словаря сложных слов
+        0. обновление существующих (добавление варианта перевода
+        1. добавление новых пар
         """
         origin, destin = langs
         aho_keys = set(translator_auto.keys())
         new_keys = set(result2.keys())
-        intersect = aho_keys & new_keys
-        differ = new_keys - aho_keys
-        common_list: list = list(intersect | differ)
-
-        logger.critical(f"======== {intersect=} ========")
-        logger.critical(f"======== {differ=} ========")
-        logger.critical(f"========={common_list=} ========")
+        intersect = aho_keys & new_keys  # существующие записи
+        differ = new_keys - aho_keys  # новые записи
+        common_list: list = list(intersect | differ)  # всего записей / пар слов
+        logger.warning(
+            f"будет обновлено {len(intersect)} записей и добавлено {differ} записей"
+        )
         model = TranslateHelper
+        # получение существующих записей
         current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
             model, intersect, session, langs
         )
-        logger.critical(current_helper)
         create_model = TranslateHelperCreate
-        # обновление
+        # обновление существующих записей
         for m in current_helper:
             val = result2.get(m.word)
             if val not in m.drow:
                 logger.warning(f"{m.word=} {m.drow=}")
                 m.drow = set((*m.drow, val))
-        # создание
+        # создание новых записей
         new_dict: List[dict] = [
             {"word": key, "drow": {val}, "origin": origin, "destin": destin}
             for key, val in result2.items()
@@ -1651,24 +1682,24 @@ class TranslateAnalyzeService(TranslateService):
         ]
         try:
             validation = [create_model.model_validate(x) for x in new_dict]
-            jprint(validation)
         except Exception as e:
             logger.error(e)
-        print("-----------new_dict---------------")
-        jprint(new_dict)
-
         translate_helper_repository = TranslateHelperRepository
         new_records: dict = await translate_helper_repository.bulk_create(
             new_dict, session
         )
-        logger.warning(f"=== {new_records=}")
-        translate_helper_repository = TranslateHelperRepository
-
-        await refresh_extractor(
-            task_type="translator", session=session, db_filter={"shit": False}
-        )
+        # проверка
+        # cleaner_auto, translator_auto
+        await cls.upd_ahocorasick(langs, session)
         aho_keys = set(translator_auto.keys())
-        logger.critical(f" ==== {differ-aho_keys=} ==== ")
+        logger.warning(
+            f"добавление новых записей: {'Good' if differ - aho_keys == 0 else 'False'}"
+        )
+        return {
+            "new records": differ,
+            "updated_records": intersect,
+            "result": "success" if differ - aho_keys == 0 else "fault",
+        }
 
     @classmethod
     async def get_translate_helper(
@@ -1680,6 +1711,7 @@ class TranslateAnalyzeService(TranslateService):
     ) -> Union[List[Type[ModelType]], None]:
         """
         получаем данные из TranslateHelper
+        return список моделей
         """
         # 1) тянем только нужные колонки — без оверхеда
         filter_lang = {"origin": langs[0], "destin": langs[1]}
