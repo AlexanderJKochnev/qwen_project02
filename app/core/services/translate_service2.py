@@ -1660,7 +1660,7 @@ class TranslateAnalyzeService(TranslateService):
         differ = new_keys - aho_keys  # новые записи
         common_list: list = list(intersect | differ)  # всего записей / пар слов
         logger.warning(
-            f"будет обновлено {len(intersect)} записей и добавлено {differ} записей"
+            f"будет обновлено {len(intersect)} записей и добавлено {len(differ)} записей"
         )
         model = TranslateHelper
         # получение существующих записей
@@ -1693,12 +1693,12 @@ class TranslateAnalyzeService(TranslateService):
         await cls.upd_ahocorasick(langs, session)
         aho_keys = set(translator_auto.keys())
         logger.warning(
-            f"добавление новых записей: {'Good' if differ - aho_keys == 0 else 'False'}"
+            f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
         )
         return {
-            "new records": differ,
-            "updated_records": intersect,
-            "result": "success" if differ - aho_keys == 0 else "fault",
+            "new records": len(differ),
+            "updated_records": len(intersect),
+            "result": "success" if len(differ - aho_keys) == 0 else "fault",
         }
 
     @classmethod
