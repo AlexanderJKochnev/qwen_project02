@@ -452,6 +452,7 @@ class TranslateService:
         парсит значение content в словарь
         """
         logger.warning(f"{data=}")
+        logger.warning(f'{original}')
         result: dict = {}
         if isinstance(data, dict):
             text: str = data.get("content")
@@ -460,7 +461,6 @@ class TranslateService:
         text = text.replace("'", "")
         m = 0
         for line in text.strip().split("\n"):
-            print(line)
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 key, value = line.lstrip("- ").split("->", 1)
@@ -563,7 +563,6 @@ class TranslateService:
             data_dict["system_prompt"] = system_prompt
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
-            # jprint(data2)
             response: dict = await cls.single_translate(data2, session, openai_client)
             # response: dict = await cls.run_translate(data2, openai_client)
             # logger.warning(f"{response=}")
@@ -811,8 +810,6 @@ class TranslateService:
             session,
             openai_client,
         )
-        logger.critical("=======LEMMA=============")
-        jprint(lemma)
         if lemma:
             response["content"] = lemma
         return response
@@ -1452,7 +1449,6 @@ class TranslateAnalyzeService(TranslateService):
             response: dict = await cls.__vllm_analyse__(
                 tier1, origin, translate, hints, openai_client
             )
-            jprint(response)
             for key, val in (response or {}).items():
                 if not val:
                     continue
@@ -1468,11 +1464,9 @@ class TranslateAnalyzeService(TranslateService):
                 result[key] = val
             if hints:
                 translation_hints.update(cls._str_to_dict_(hints))
-        jprint(result)
         # 5. лемматизация
         #    result2: {original_value: lemma} — как и было, но почищено от None
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
-        jprint(result2)
         result = {
             key: result2.get(val) for key, val in result.items() if result2.get(val)
         }
