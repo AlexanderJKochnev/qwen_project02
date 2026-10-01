@@ -355,7 +355,6 @@ class TranslateService:
         return {
             "system_prompt": request_params.messages[0].content,
             "user_prompt": request_params.messages[1].content,
-            # "original": data.original,
             "content": add_wtm(response.choices[0].message.content.strip()),
             "performance": {
                 "total_sec": total_duration_sec,
@@ -365,7 +364,6 @@ class TranslateService:
                     completion_tokens / max(gpu_duration_sec, 0.001), 1
                 ),
             },
-            # "params": data.params,
         }
 
     @classmethod
@@ -1494,43 +1492,71 @@ class TranslateAnalyzeService(TranslateService):
         field_name: str = "description",
     ) -> List[Tuple[str, str, str]]:
         """
-        загрузка данных из postgresql для анализа перевода (tier1)
+        Загрузка данных из postgresql для анализа перевода (tier1).
+        Возвращает список (origin, translate, hints) для каждой пары.
         """
-        # 2. load ahocoracick (в тех случаях где это надо)
-        # cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
-        # 3. определение полей для загрузки (по умолчанию 'description'), загрузка данных
-        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
-            cls.__translate_analys_define_fields_name__(tier1, field_name)
+        fields = cls.__translate_analys_define_fields_name__(tier1, field_name)
+        tmp_list = await cls.__translate_analys_load_data__(ids, fields, session)
+
+        logger.info(
+            "translate_analyse_batch: ids=%d -> rows=%d",
+            len(ids),
+            len(tmp_list),
         )
-        # 7. загрузка данных
-        tmp_list: List[Row[Tuple[str, str]]] = await cls.__translate_analys_load_data__(
-            ids, fields, session
-        )
-        # 8. обработка
+        if len(tmp_list) != len(ids):
+            logger.warning(
+                "translate_analyse_batch: запрошено %d id, вернулось %d строк",
+                len(ids),
+                len(tmp_list),
+            )
+
         result: List[Tuple[str, str, str]] = []
-        for n, (original, translate) in enumerate(tmp_list):
-            if len(original.strip()) == 0 or len(translate.strip()) == 0:
-                continue
-            # 8.1. очистка от мусора
-            original: str = cls.clear_text(original, cleaner_auto)
-            translate: str = cls.clear_text(translate, cleaner_auto)
-            # 8.2. нарезка на куски (предложения)
-            if not original.count(".") == translate.count(
-                (".")
-            ):  # если кол-во предложений не совпадает
-                translation_hints: str = cls.get_hints_translator(
-                    original, translator_auto
+        for idx, (original, translate) in enumerate(tmp_list):
+            # 8.0. защита от NULL / пустых
+            original = (original or "").strip()
+            translate = (translate or "").strip()
+            if not original or not translate:
+                logger.debug(
+                    "translate_analyse_batch: строка %d пропущена (пустая)", idx
                 )
-                result.append((original, translate, translation_hints))
                 continue
-            # нарезка текста по предложениям
+
+            # 8.1. очистка от мусора
+            original = cls.clear_text(original, cleaner_auto)
+            translate = cls.clear_text(translate, cleaner_auto)
+
+            # 8.2. точки не совпали — берём весь текст целиком, не рискуем разбиением
+            if original.count(".") != translate.count("."):
+                hints = cls.get_hints_translator(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
+
+            # 8.3. точки совпали — режем на группы и сопоставляем по индексу
             original_list = group_sentences(original, 4)
             translate_list = group_sentences(translate, 4)
-            for n, origin in enumerate(original_list):
-                translation_hints: str = cls.get_hints_translator(
-                    origin, translator_auto
+
+            # 8.4. СТРАХОВКА: если group_sentences разошёлся — тоже откатываемся
+            #      на весь текст целиком. min() НЕ используем — он бы молча
+            #      выбросил хвосты с одной стороны.
+            if len(original_list) != len(translate_list):
+                logger.warning(
+                    "translate_analyse_batch: строка %d — точки совпали (%d/%d), "
+                    "но группы разошлись (origin=%d, translate=%d). "
+                    "Беру текст целиком.",
+                    idx,
+                    original.count("."),
+                    translate.count("."),
+                    len(original_list),
+                    len(translate_list),
                 )
-                result.append((origin, translate_list[n], translation_hints))
+                hints = cls.get_hints_translator(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
+
+            for n, origin in enumerate(original_list):
+                hints = cls.get_hints_translator(origin, translator_auto)
+                result.append((origin, translate_list[n], hints))
+
         return result
 
     @classmethod
