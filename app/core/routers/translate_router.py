@@ -216,8 +216,11 @@ class TranslateRouter:
             category="wine",
         )
         # service = TranslateAnalyzeService
-        result = await self.service.analyse_translate2(
-            field_name.value, data, session, openai_client
+        result = await self.service.run_ahocorasick_grabber(
+            session=session,
+            field_name=field_name.value,
+            data=data,
+            openai_client=openai_client,
         )
         return result
 

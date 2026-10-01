@@ -1645,17 +1645,51 @@ class TranslateAnalyzeService(TranslateService):
         *,
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
-        language: LanguagePair,
+        data: NewInputSchema,
         field_name: str,
-        app_state: State = None,
+        app_state: State = None,  # этот параметр не указываем при вызове его олбавят декоратор
     ):
         """
         запуск в background_tasks:
+        0. получение ids для одобренных переводов
         1. цикл по одобренным переводам
+        1.0.
         2. выбор сложных в переводе пар слов
         3. лемматизация
         4. сохранение в TranslateHelper
         """
+        # 0. загрузка настроек
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            session, data  # args
+        )
+        # 1. получение полей для перевода:
+        origin_field_name: str = (
+            f"{field_name}{request_params_list[0].origin_lang.suff}"
+        )
+        destin_field_name: str = (
+            f"{field_name}{request_params_list[0].destin_lang.suff}"
+        )
+        origin_field = getattr(cls.model, origin_field_name)
+        destin_field = getattr(cls.model, destin_field_name)
+        # 0. 0. получение ids для одобренных переводов
+
+        filter: Tuple = (
+            origin_field.is_not(None),
+            destin_field.is_not(None),
+            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
+        )
+        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
+
+        # 1. получить настройки для обоих этапов
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            session, data  # args
+        )
+        # 1.1. грузим aho
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(
+            request_params_list[0], session
+        )
+
+        # -------------
         # 0. создаем структуру InputSchema
         data: InputSchema = cls.get_inputschema_structure(language)
         # 1. get language
@@ -1726,3 +1760,27 @@ class TranslateAnalyzeService(TranslateService):
         ):
             updated_count += weight
         return
+
+    @classmethod
+    def get_fields(cls, validated_language: LanguagePairOut, field_name: str):
+        """
+        получение полей для анализа переводов
+        """
+        # 2. get suffix fields
+        origin_suffix = validated_language.origin_lang.suff
+        destin_suffix = validated_language.destin_lang.suff
+        # 3. get columns
+        origin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{origin_suffix}"
+        )
+        destin_field: Union[InstrumentedAttribute, None] = getattr(
+            cls.model, f"{field_name}{destin_suffix}"
+        )
+        if not all((origin_field, destin_field)):
+            logger.error(
+                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
+                f"'{field_name}{origin_suffix}' и"
+                f"'{field_name}{destin_suffix}'"
+            )
+            return None
+        return origin_field, destin_field
