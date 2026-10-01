@@ -463,6 +463,7 @@ class TranslateService:
             try:
                 key, value = line.lstrip("- ").split("->", 1)
                 if original and value in original:
+                    logger.warning(f'{value=}, {original}')
                     key, value = value, key
                 result[key.strip()] = value.strip()
                 m += 1
@@ -1456,7 +1457,9 @@ class TranslateAnalyzeService(TranslateService):
                     # конфликт: оставляем первый, но фиксируем факт
                     logger.info(
                         "translate key conflict: %r -> %r (kept) / %r (dropped)",
-                        key, result[key], val,
+                        key,
+                        result[key],
+                        val,
                     )
                     continue
                 result[key] = val
@@ -1467,9 +1470,7 @@ class TranslateAnalyzeService(TranslateService):
         #    result2: {original_value: lemma} — как и было, но почищено от None
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
         result = {
-            key: result2.get(val)
-            for key, val in result.items()
-            if result2.get(val)
+            key: result2.get(val) for key, val in result.items() if result2.get(val)
         }
 
         # 6. обновление справочника
@@ -1484,7 +1485,7 @@ class TranslateAnalyzeService(TranslateService):
             logger.info("translate_helper updated: %s", upd_aho)
 
         return result
-    
+
     @classmethod
     async def __translate_analyse_batch__(
         cls,
