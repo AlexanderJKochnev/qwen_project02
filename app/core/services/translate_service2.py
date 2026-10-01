@@ -1465,10 +1465,11 @@ class TranslateAnalyzeService(TranslateService):
                 result[key] = val
             if hints:
                 translation_hints.update(cls._str_to_dict_(hints))
-
+        jprint(result)
         # 5. лемматизация
         #    result2: {original_value: lemma} — как и было, но почищено от None
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
+        jprint(result2)
         result = {
             key: result2.get(val) for key, val in result.items() if result2.get(val)
         }
