@@ -451,8 +451,6 @@ class TranslateService:
         """
         парсит значение content в словарь
         """
-        logger.warning(f"{data=}")
-        logger.warning(f'{original}')
         result: dict = {}
         if isinstance(data, dict):
             text: str = data.get("content")
@@ -1525,8 +1523,9 @@ class TranslateAnalyzeService(TranslateService):
                 )
                 result.append((original, translate, translation_hints))
                 continue
-            original_list = group_sentences(original, 2)
-            translate_list = group_sentences(translate, 2)
+            # нарезка текста по предложениям
+            original_list = group_sentences(original, 4)
+            translate_list = group_sentences(translate, 4)
             for n, origin in enumerate(original_list):
                 translation_hints: str = cls.get_hints_translator(
                     origin, translator_auto

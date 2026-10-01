@@ -254,8 +254,14 @@ class Settings(BaseSettings):
     # ПЕРЕВОД ТЕКСТОВ
     TRANSLATOR_SYSTEM_PROMT: str = "переводчик"
     TRANSLATOR_USER_PROMPT: str = "Точный перевод"
-    # WATERMARK
     WATERMARK: str = "200B"
+    # WATERMARKS
+    # ai generated translate
+    WATERMARK: str = "200B"
+    # aproved translate lemmatized and added to glossary
+    WATERMARK_LEMMA: str = "200C"
+    # third watermark /reserved
+    WATERMARK_THIRD: str = "200D"
     # ЛЕММАТИЗАЦИЯ
     LEMMA_RUS_SYSTEM_PROMPT: str = "Lemmatizer"
     LEMMA_RUS_USER_PROMPT: str = "Lemmatization"
@@ -306,6 +312,14 @@ class Settings(BaseSettings):
     @property
     def watermark(self):
         return chr(int(self.WATERMARK, 16))
+
+    @property
+    def watermark_lemma(self):
+        return chr(int(self.WATERMARK_LEMMA, 16))
+
+    @property
+    def watermark_third(self):
+        return chr(int(self.WATERMARK_THIRD, 16))
 
     @property
     def seaweed_url(self) -> str:
