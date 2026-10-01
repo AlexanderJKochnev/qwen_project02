@@ -463,7 +463,7 @@ class TranslateService:
             try:
                 key, value = line.lstrip("- ").split("->", 1)
                 if original and value in original:
-                    logger.warning(f'{value=}, {original}')
+                    logger.warning(f"{value=}, {original}")
                     key, value = value, key
                 result[key.strip()] = value.strip()
                 m += 1
