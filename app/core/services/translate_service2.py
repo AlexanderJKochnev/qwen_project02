@@ -1450,6 +1450,7 @@ class TranslateAnalyzeService(TranslateService):
             response: dict = await cls.__vllm_analyse__(
                 tier1, origin, translate, hints, openai_client
             )
+            jprint(response)
             for key, val in (response or {}).items():
                 if not val:
                     continue
