@@ -1413,93 +1413,81 @@ class SingleTranslateService(TranslateService):
 
 class TranslateAnalyzeService(TranslateService):
 
-    @classmethod
-    async def analyse_translate2(
-        cls,
-        ids: List[int],
-        data: NewInputSchema,
-        session: TrackedAsyncSession,
-        openai_client: AsyncOpenAI,
-        field_name: str = "description",
-    ) -> dict:
-        """ """
-        # 0. добавить 2 этап
-        """
-        system_prompt = settings.LEMMA_RUS_SYSTEM_PROMPT
-        user_prompt = settings.LEMMA_RUS_USER_PROMPT
-        data2 = data.model_copy(
-            update={"system_prompt": system_prompt, "user_prompt": user_prompt}
-        )
-        далее в get_params после session перечислить аргументы (*args)
-        """
-        # 1. получить настройки для обоих этапов
-        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, data  # args
-        )
-        # 1.1. грузим aho
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(
-            request_params_list[0], session
-        )
-        # -------------- TIER ONE ----- ПОИСК СЛОВАРНЫХ ПАР -------------------
-        result: dict = {}
-        translation_hints: dict = {}
-        for n, request_params in enumerate(request_params_list):
-            if n == 0:
-                # List[origin, translate, hints)
-                oth_list: List[Tuple[str, str, str]] = (
-                    await cls.__translate_analyse_batch__(
-                        ids,
-                        request_params,
-                        cleaner_auto,
-                        translator_auto,
-                        session,
-                        field_name,
-                    )
-                )
-                for origin, translate, hints in oth_list:
-                    response: dict = await cls.__vllm_analyse__(
-                        request_params, origin, translate, hints, openai_client
-                    )
+    class TranslateAnalyzeService(TranslateService):
 
-                    result.update(
-                        response
-                    )  # при массовом добавлении - как быть при сопадении ключей?
-                    if hints:
-                        translation_hints.update(cls._str_to_dict_(hints))
+        @classmethod
+        async def analyse_translate2(
+            cls,
+            ids: List[int],
+            data: NewInputSchema,
+            session: TrackedAsyncSession,
+            openai_client: AsyncOpenAI,
+            field_name: str = "description",
+        ) -> dict:
             """
-            if n == 1:  # второй этап: лемматизация
-                result2: dict = await cls.__lemmatization__(
-                    result, request_params, openai_client
-                )
+            Анализ переводов: поиск словарных пар → LLM-разбор → лемматизация →
+            обновление TranslateHelper.
+
+            Возвращает: {origin: lemmatized_translation}
             """
-        # -------------- TIER TWO ----- LEMMATIZATION -------------------------
-        # лемматизированный словарь
-        result2: dict = lemmatize_batch(list(result.values()))
-        # словарь: {original: lemmatized translation}
-        result = {key: result2.get(val) for key, val in result.items()}
-        langs: Tuple[str, str] = (
-            request_params.origin_lang.iso,
-            request_params.destin_lang.iso,
-        )
+            # 1. параметры обоих этапов
+            request_params_list: List[RequestParamsSchemaAdv] = (
+                await cls.__get_params__(session, data)
+            )
+            tier1 = request_params_list[0]
 
-        # --- ищем совпадения в aho
-        upd_aho: dict = await cls.__update_translate_helper__(
-            result, translator_auto, session, langs
-        )
-        logger.warning(upd_aho)
-        return result
-        # ------------------------------
-        aho_keys = translator_auto.keys()
-        new_keys = result2.keys()
-        common: list = aho_keys & new_keys
-        for key in common:
-            tr = translator_auto.get(key)
-            if result2[key] in tr[1]:
-                logger.warning(f"{common=} {tr=}  {result2[key]=} NOTHING TO DO")
-            else:
-                logger.warning(f"{common=} {tr=} ==  {result2[key]=}")
+            # 2. Aho-Corasick
+            cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
 
-        return result2
+            # 3. загрузка + нарезка на предложения
+            oth_list: List[Tuple[str, str, str]] = (
+                await cls.__translate_analyse_batch__(
+                    ids, tier1, cleaner_auto, translator_auto, session, field_name
+                )
+            )
+
+            # 4. LLM-разбор + слияние без потери ключей
+            result: Dict[str, str] = {}
+            translation_hints: Dict[str, Any] = {}
+            for origin, translate, hints in oth_list:
+                response: dict = await cls.__vllm_analyse__(
+                    tier1, origin, translate, hints, openai_client
+                )
+                for key, val in (response or {}).items():
+                    if not val:
+                        continue
+                    if key in result and result[key] != val:
+                        # конфликт: оставляем первый, но фиксируем факт
+                        logger.info(
+                            "translate key conflict: %r -> %r (kept) / %r (dropped)",
+                            key,
+                            result[key],
+                            val,
+                        )
+                        continue
+                    result[key] = val
+                if hints:
+                    translation_hints.update(cls._str_to_dict_(hints))
+
+            # 5. лемматизация
+            #    result2: {original_value: lemma} — как и было, но почищено от None
+            result2: dict = lemmatize_batch(list(result.values())) if result else {}
+            result = {
+                key: result2.get(val) for key, val in result.items() if result2.get(val)
+            }
+
+            # 6. обновление справочника
+            langs: Tuple[str, str] = (
+                tier1.origin_lang.iso,
+                tier1.destin_lang.iso,
+            )
+            if result:
+                upd_aho: dict = await cls.__update_translate_helper__(
+                    result, translator_auto, session, langs
+                )
+                logger.info("translate_helper updated: %s", upd_aho)
+
+            return result
 
     @classmethod
     async def __translate_analyse_batch__(
@@ -1638,128 +1626,6 @@ class TranslateAnalyzeService(TranslateService):
         return models_list
 
     # -----
-    @classmethod
-    @background_unique_without_session__
-    async def run_ahocorasick_grabber(
-        cls,
-        *,
-        session: TrackedAsyncSession,
-        openai_client: AsyncOpenAI,
-        data: NewInputSchema,
-        field_name: str,
-        app_state: State = None,  # этот параметр не указываем при вызове его олбавят декоратор
-    ):
-        """
-        запуск в background_tasks:
-        0. получение ids для одобренных переводов
-        1. цикл по одобренным переводам
-        1.0.
-        2. выбор сложных в переводе пар слов
-        3. лемматизация
-        4. сохранение в TranslateHelper
-        """
-        # 0. загрузка настроек
-        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, data  # args
-        )
-        # 1. получение полей для перевода:
-        origin_field_name: str = (
-            f"{field_name}{request_params_list[0].origin_lang.suff}"
-        )
-        destin_field_name: str = (
-            f"{field_name}{request_params_list[0].destin_lang.suff}"
-        )
-        origin_field = getattr(cls.model, origin_field_name)
-        destin_field = getattr(cls.model, destin_field_name)
-        # 0. 0. получение ids для одобренных переводов
-
-        filter: Tuple = (
-            origin_field.is_not(None),
-            destin_field.is_not(None),
-            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
-        )
-        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
-
-        # 1. получить настройки для обоих этапов
-        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, data  # args
-        )
-        # 1.1. грузим aho
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(
-            request_params_list[0], session
-        )
-
-        # -------------
-        # 0. создаем структуру InputSchema
-        data: InputSchema = cls.get_inputschema_structure(language)
-        # 1. get language
-        async with DatabaseManager.session_maker() as session:
-            validated_language: LanguagePairOut = await cls.__get_languages__(
-                data.language, session
-            )
-        # 2. get suffix fields
-        origin_suffix = validated_language.origin_lang.suff
-        destin_suffix = validated_language.destin_lang.suff
-        # 3. get columns
-        origin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{origin_suffix}"
-        )
-        destin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{destin_suffix}"
-        )
-        if not all((origin_field, destin_field)):
-            logger.error(
-                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
-                f"'{field_name}{origin_suffix}' и"
-                f"'{field_name}{destin_suffix}'"
-            )
-            return
-        filter: Tuple = (
-            origin_field.is_not(None),
-            destin_field.is_not(None),
-            func.right(destin_field, 1) != cls.watermark,  # только человеческий перевод
-        )
-        stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
-        async with DatabaseManager.session_maker() as session:
-            total: int = await session.scalar(stmt)  # кол-во записей
-        if total == 0:
-            return
-        async with DatabaseManager.session_maker() as session:
-            rps_data: RequestParamsSchema = await cls.get_params(data, session)
-        lang_names: Tuple[str, str] = (
-            validated_language.origin_lang.name,
-            validated_language.destin_lang.name,
-        )
-        rps_data_dict: dict = rps_data.model_dump(mode="json")
-        updated_count: int = 0
-        chunk_size: int = 40 or settings.PG_CHUNK
-        max_concurrent: int = 10
-        query: Select = (
-            select(cls.model.id, origin_field, destin_field)
-            .where(*filter)
-            .order_by(cls.model.id)
-            .limit(chunk_size)
-        )
-        # запуск/получение ahocoresick
-        async with DatabaseManager.session_maker() as session:
-            aho: Tuple[ahocorasick.Automaton, ahocorasick.Automaton] = (
-                await cls.get_ahocorasick(validated_language, session)
-            )
-        async for weight in cls.__pg_batching__(
-            # session,
-            openai_client,
-            lang_names,
-            rps_data_dict,
-            origin_field,
-            destin_field,
-            query=query,
-            max_concurrent=max_concurrent,
-            filter=filter,
-            aho=aho,  # (cleaner_auto, translator_auto)
-            total=total,
-        ):
-            updated_count += weight
-        return
 
     @classmethod
     def get_fields(cls, validated_language: LanguagePairOut, field_name: str):
