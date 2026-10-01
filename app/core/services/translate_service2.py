@@ -459,6 +459,7 @@ class TranslateService:
         text = text.replace("'", "")
         m = 0
         for line in text.strip().split("\n"):
+            print(line)
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 key, value = line.lstrip("- ").split("->", 1)
