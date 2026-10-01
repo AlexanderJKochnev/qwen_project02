@@ -1413,82 +1413,78 @@ class SingleTranslateService(TranslateService):
 
 class TranslateAnalyzeService(TranslateService):
 
-    class TranslateAnalyzeService(TranslateService):
+    @classmethod
+    async def analyse_translate2(
+        cls,
+        ids: List[int],
+        data: NewInputSchema,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        field_name: str = "description",
+    ) -> dict:
+        """
+        Анализ переводов: поиск словарных пар → LLM-разбор → лемматизация →
+        обновление TranslateHelper.
 
-        @classmethod
-        async def analyse_translate2(
-            cls,
-            ids: List[int],
-            data: NewInputSchema,
-            session: TrackedAsyncSession,
-            openai_client: AsyncOpenAI,
-            field_name: str = "description",
-        ) -> dict:
-            """
-            Анализ переводов: поиск словарных пар → LLM-разбор → лемматизация →
-            обновление TranslateHelper.
+        Возвращает: {origin: lemmatized_translation}
+        """
+        # 1. параметры обоих этапов
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            session, data
+        )
+        tier1 = request_params_list[0]
 
-            Возвращает: {origin: lemmatized_translation}
-            """
-            # 1. параметры обоих этапов
-            request_params_list: List[RequestParamsSchemaAdv] = (
-                await cls.__get_params__(session, data)
+        # 2. Aho-Corasick
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
+
+        # 3. загрузка + нарезка на предложения
+        oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
+            ids, tier1, cleaner_auto, translator_auto, session, field_name
+        )
+
+        # 4. LLM-разбор + слияние без потери ключей
+        result: Dict[str, str] = {}
+        translation_hints: Dict[str, Any] = {}
+        for origin, translate, hints in oth_list:
+            response: dict = await cls.__vllm_analyse__(
+                tier1, origin, translate, hints, openai_client
             )
-            tier1 = request_params_list[0]
+            for key, val in (response or {}).items():
+                if not val:
+                    continue
+                if key in result and result[key] != val:
+                    # конфликт: оставляем первый, но фиксируем факт
+                    logger.info(
+                        "translate key conflict: %r -> %r (kept) / %r (dropped)",
+                        key, result[key], val,
+                    )
+                    continue
+                result[key] = val
+            if hints:
+                translation_hints.update(cls._str_to_dict_(hints))
 
-            # 2. Aho-Corasick
-            cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
+        # 5. лемматизация
+        #    result2: {original_value: lemma} — как и было, но почищено от None
+        result2: dict = lemmatize_batch(list(result.values())) if result else {}
+        result = {
+            key: result2.get(val)
+            for key, val in result.items()
+            if result2.get(val)
+        }
 
-            # 3. загрузка + нарезка на предложения
-            oth_list: List[Tuple[str, str, str]] = (
-                await cls.__translate_analyse_batch__(
-                    ids, tier1, cleaner_auto, translator_auto, session, field_name
-                )
+        # 6. обновление справочника
+        langs: Tuple[str, str] = (
+            tier1.origin_lang.iso,
+            tier1.destin_lang.iso,
+        )
+        if result:
+            upd_aho: dict = await cls.__update_translate_helper__(
+                result, translator_auto, session, langs
             )
+            logger.info("translate_helper updated: %s", upd_aho)
 
-            # 4. LLM-разбор + слияние без потери ключей
-            result: Dict[str, str] = {}
-            translation_hints: Dict[str, Any] = {}
-            for origin, translate, hints in oth_list:
-                response: dict = await cls.__vllm_analyse__(
-                    tier1, origin, translate, hints, openai_client
-                )
-                for key, val in (response or {}).items():
-                    if not val:
-                        continue
-                    if key in result and result[key] != val:
-                        # конфликт: оставляем первый, но фиксируем факт
-                        logger.info(
-                            "translate key conflict: %r -> %r (kept) / %r (dropped)",
-                            key,
-                            result[key],
-                            val,
-                        )
-                        continue
-                    result[key] = val
-                if hints:
-                    translation_hints.update(cls._str_to_dict_(hints))
-
-            # 5. лемматизация
-            #    result2: {original_value: lemma} — как и было, но почищено от None
-            result2: dict = lemmatize_batch(list(result.values())) if result else {}
-            result = {
-                key: result2.get(val) for key, val in result.items() if result2.get(val)
-            }
-
-            # 6. обновление справочника
-            langs: Tuple[str, str] = (
-                tier1.origin_lang.iso,
-                tier1.destin_lang.iso,
-            )
-            if result:
-                upd_aho: dict = await cls.__update_translate_helper__(
-                    result, translator_auto, session, langs
-                )
-                logger.info("translate_helper updated: %s", upd_aho)
-
-            return result
-
+        return result
+    
     @classmethod
     async def __translate_analyse_batch__(
         cls,
