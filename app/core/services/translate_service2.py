@@ -1482,6 +1482,7 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
+        return result
         if result:
             upd_aho: dict = await cls.__update_translate_helper__(
                 result, translator_auto, session, langs
