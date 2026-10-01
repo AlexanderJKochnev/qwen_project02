@@ -451,6 +451,7 @@ class TranslateService:
         """
         парсит значение content в словарь
         """
+        logger.warning(f'{data=}')
         result: dict = {}
         if isinstance(data, dict):
             text: str = data.get("content")
