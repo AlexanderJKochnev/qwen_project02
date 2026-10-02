@@ -1498,16 +1498,10 @@ class TranslateAnalyzeService(TranslateService):
         fields = cls.__translate_analys_define_fields_name__(tier1, field_name)
         tmp_list = await cls.__translate_analys_load_data__(ids, fields, session)
 
-        logger.info(
-            "translate_analyse_batch: ids=%d -> rows=%d",
-            len(ids),
-            len(tmp_list),
-        )
+        logger.info(f"translate_analyse_batch: {len(ids)} -> len(tmp_list)")
         if len(tmp_list) != len(ids):
             logger.warning(
-                "translate_analyse_batch: запрошено %d id, вернулось %d строк",
-                len(ids),
-                len(tmp_list),
+                "translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
             )
 
         result: List[Tuple[str, str, str]] = []
