@@ -1497,8 +1497,6 @@ class TranslateAnalyzeService(TranslateService):
         """
         fields = cls.__translate_analys_define_fields_name__(tier1, field_name)
         tmp_list = await cls.__translate_analys_load_data__(ids, fields, session)
-        logger.warning(f"{ids=}")
-        logger.warning(f"{tmp_list=}")
         logger.info(f"translate_analyse_batch: {len(ids)} -> {len(tmp_list)}")
         if len(tmp_list) != len(ids):
             logger.warning(
