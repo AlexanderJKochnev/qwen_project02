@@ -21,19 +21,41 @@ from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSessi
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.sqlalchemy_repository import Repository
-from app.core.schemas.translate_schema import (AnalyseBulk, InputSchema, Language, LanguagePair, LanguagePairOut,
-                                               NewInputSchema, ProptionSchema, RequestParamsSchema,
-                                               RequestParamsSchemaAdv, SystemMessage, TranslateInput, UserMessage, )
+from app.core.schemas.translate_schema import (
+    AnalyseBulk,
+    InputSchema,
+    Language,
+    LanguagePair,
+    LanguagePairOut,
+    NewInputSchema,
+    ProptionSchema,
+    RequestParamsSchema,
+    RequestParamsSchemaAdv,
+    SystemMessage,
+    TranslateInput,
+    UserMessage,
+)
 from app.core.types import ModelType
-from app.core.utils.ahocorasick import (clean_text_with_aho, get_extractor, get_translations_with_aho,
-                                        refresh_extractor, )
-from app.core.utils.background_tasks import (background_unique_with_async, background_unique_without_session__, )
+from app.core.utils.ahocorasick import (
+    clean_text_with_aho,
+    get_extractor,
+    get_translations_with_aho,
+    refresh_extractor,
+)
+from app.core.utils.background_tasks import (
+    background_unique_with_async,
+    background_unique_without_session__,
+)
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.watermark import add_wtm
-from app.support.ollama.repository import (ISOLanguageRepository, PromptRepository, ProptionRepository,
-                                           WriterRuleRepository, )
+from app.support.ollama.repository import (
+    ISOLanguageRepository,
+    PromptRepository,
+    ProptionRepository,
+    WriterRuleRepository,
+)
 from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
 from app.support.vllm.schemas import TranslateHelperCreate
@@ -1408,7 +1430,9 @@ class TranslateAnalyzeService(TranslateService):
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
 
         # 3. загрузка + нарезка на предложения
-        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = cls.__translate_analys_define_fields_name__(tier1, field_name)
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
+            cls.__translate_analys_define_fields_name__(tier1, field_name)
+        )
         oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
         )
