@@ -1494,9 +1494,7 @@ class TranslateAnalyzeService(TranslateService):
             result, translator_auto, session, langs
         )
         logger.info(f"translate_helper updated: {upd_aho}")
-        if (
-            upd_aho.get(result) == "success"
-        ):  # если aho_corasick обновисля - исключаем записи из множества для проверки
+        if upd_aho and upd_aho.get(result) == "success":  # если aho_corasick обновисля - исключаем записи из множества для проверки
             final_resp: bool = await cls.upd_traslated_with_wtm(ids, fields, session)
         return final_resp
 
@@ -1595,6 +1593,10 @@ class TranslateAnalyzeService(TranslateService):
         logger.warning(
             f"будет обновлено {len(intersect)} записей и добавлено {len(differ)} записей"
         )
+        logger.warning('differ')
+        jprint(differ)
+        logger.warning('intersect')
+        jprint(intersect)
         return
         model = TranslateHelper
         # получение существующих записей
