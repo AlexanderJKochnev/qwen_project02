@@ -1498,7 +1498,8 @@ class TranslateAnalyzeService(TranslateService):
             upd_aho and upd_aho.get(result) == "success"
         ):  # если aho_corasick обновисля - исключаем записи из множества для проверки
             final_resp: bool = await cls.upd_traslated_with_wtm(ids, fields, session)
-        return final_resp
+            return final_resp
+        return None
 
     @classmethod
     async def __translate_analyse_batch__(
