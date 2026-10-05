@@ -847,9 +847,13 @@ class TranslateService:
         translated_field: InstrumentedAttribute = fields[1]
         model = cls.model
         query = (
-            select(*fields).where(model.id.in_(ids))
-            .where(~translated_field.endswith(cls.lemma_watermark),
-                   ~translated_field.endswith(cls.watermark)))
+            select(*fields)
+            .where(model.id.in_(ids))
+            .where(
+                ~translated_field.endswith(cls.lemma_watermark),
+                ~translated_field.endswith(cls.watermark),
+            )
+        )
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
         return result
@@ -1457,10 +1461,7 @@ class TranslateAnalyzeService(TranslateService):
                 if key in result and result[key] != val:
                     # конфликт: оставляем первый, но фиксируем факт
                     logger.info(
-                        "translate key conflict: %r -> %r (kept) / %r (dropped)",
-                        key,
-                        result[key],
-                        val,
+                        f"translate key conflict: {key} -> {result[key]} (kept) / {val} (dropped)"
                     )
                     continue
                 result[key] = val
