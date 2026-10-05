@@ -1479,7 +1479,7 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        return result
+        # return result
         if not result:
             return
 
