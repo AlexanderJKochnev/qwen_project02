@@ -1595,6 +1595,7 @@ class TranslateAnalyzeService(TranslateService):
         logger.warning(
             f"будет обновлено {len(intersect)} записей и добавлено {len(differ)} записей"
         )
+        return
         model = TranslateHelper
         # получение существующих записей
         current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
