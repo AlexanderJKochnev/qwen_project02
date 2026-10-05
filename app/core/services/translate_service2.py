@@ -1471,7 +1471,9 @@ class TranslateAnalyzeService(TranslateService):
         #    result2: {original_value: lemma} — как и было, но почищено от None
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
         result = {
-            key: result2.get(val) for key, val in result.items() if result2.get(val)
+            key.lower(): result2.get(val)
+            for key, val in result.items()
+            if result2.get(val)
         }
 
         # 6. обновление справочника
