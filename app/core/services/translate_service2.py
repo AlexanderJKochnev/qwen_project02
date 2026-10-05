@@ -49,7 +49,7 @@ from app.core.utils.background_tasks import (
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
-from app.core.utils.watermark import add_wtm
+from app.core.utils.watermark import add_wtm, MARKERS_STR
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
@@ -73,6 +73,8 @@ class TranslateService:
     translate_helper_repository: TranslateHelperRepository
     butcher: list = []
     watermark = settings.watermark
+    lemma_watermark = settings.watermark_lemma
+    error_watermark = settings.watermark_third
 
     @classmethod
     async def get_params(
@@ -842,8 +844,12 @@ class TranslateService:
         """
         загрузка данных для анализа перевода
         """
+        translated_field: InstrumentedAttribute = fields[1]
         model = cls.model
-        query = select(*fields).where(model.id.in_(ids))
+        query = (
+            select(*fields).where(model.id.in_(ids))
+            .where(~translated_field.endswith(cls.lemma_watermark),
+                   ~translated_field.endswith(cls.watermark)))
         response = await session.execute(query)
         result: List[Row[Tuple[str, str]]] = response.all()
         return result
@@ -1426,13 +1432,14 @@ class TranslateAnalyzeService(TranslateService):
         )
         tier1 = request_params_list[0]
 
-        # 2. Aho-Corasick
+        # 2. Aho-Corasick / загрузка или получение
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
 
-        # 3. загрузка + нарезка на предложения
+        # 2.1 получение полей для оценки (оригинал-перевод)
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
             cls.__translate_analys_define_fields_name__(tier1, field_name)
         )
+        # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
         )
@@ -1472,13 +1479,25 @@ class TranslateAnalyzeService(TranslateService):
             tier1.destin_lang.iso,
         )
         return result
-        if result:
-            upd_aho: dict = await cls.__update_translate_helper__(
-                result, translator_auto, session, langs
-            )
-            logger.info("translate_helper updated: %s", upd_aho)
+        if not result:
+            return
 
-        return result
+        """
+            {
+                "new records": len(differ),
+                "updated_records": len(intersect),
+                "result": "success" if len(differ - aho_keys) == 0 else "fault",
+            }
+        """
+        upd_aho: dict = await cls.__update_translate_helper__(
+            result, translator_auto, session, langs
+        )
+        logger.info(f"translate_helper updated: {upd_aho}")
+        if (
+            upd_aho.get(result) == "success"
+        ):  # если aho_corasick обновисля - исключаем записи из множества для проверки
+            final_resp: bool = await cls.upd_traslated_with_wtm(ids, fields, session)
+        return final_resp
 
     @classmethod
     async def __translate_analyse_batch__(
@@ -1640,28 +1659,25 @@ class TranslateAnalyzeService(TranslateService):
         models_list = result.scalars().all()
         return models_list
 
-    # -----
-
     @classmethod
-    def get_fields(cls, validated_language: LanguagePairOut, field_name: str):
+    async def upd_traslated_with_wtm(
+        cls,
+        ids: List[int],
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
+        session: AsyncSession,
+    ) -> bool:
         """
-        получение полей для анализа переводов
+        обновление проанализированных записей (добавление watermark leamma) в поле translate
         """
-        # 2. get suffix fields
-        origin_suffix = validated_language.origin_lang.suff
-        destin_suffix = validated_language.destin_lang.suff
-        # 3. get columns
-        origin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{origin_suffix}"
+        model = cls.model
+        zwnj = settings.watermark_lemma
+        clear_zwnj = "".join(MARKERS_STR)
+        field = fields[1]
+        # Конструируем запрос UPDATE: field = field + '\u200c'
+        stmt = (
+            update(model)
+            .where(model.id.in_(ids))
+            .values({field: func.rtrim(field, clear_zwnj) + zwnj})
         )
-        destin_field: Union[InstrumentedAttribute, None] = getattr(
-            cls.model, f"{field_name}{destin_suffix}"
-        )
-        if not all((origin_field, destin_field)):
-            logger.error(
-                f"в таблице '{cls.model.__tablename__}' отсутсвуют поля "
-                f"'{field_name}{origin_suffix}' и"
-                f"'{field_name}{destin_suffix}'"
-            )
-            return None
-        return origin_field, destin_field
+        result = await session.execute(stmt)
+        return result.rowcount > 0  # == len(set(ids))

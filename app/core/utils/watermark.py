@@ -8,7 +8,7 @@ from app.core.config.project_config import settings
 STATUS_MARKERS = {
     "ai": settings.watermark,  # ai translated/generated
     "lemma": settings.watermark_lemma,  # Обработан (извлечены словарные пары)
-    "error": settings.watermark_third,  # Ошибка (зарезервировано
+    "error": settings.watermark_third,  # Ошибка (зарезервировано)
 }
 
 # Обратный словарь для быстрого поиска статуса по символу
