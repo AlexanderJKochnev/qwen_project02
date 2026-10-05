@@ -1497,7 +1497,7 @@ class TranslateAnalyzeService(TranslateService):
         )
         logger.info(f"translate_helper updated: {upd_aho}")
         if (
-            upd_aho and upd_aho.get(result) == "success"
+            upd_aho and upd_aho.get("result") == "success"
         ):  # если aho_corasick обновисля - исключаем записи из множества для проверки
             final_resp: bool = await cls.upd_traslated_with_wtm(ids, fields, session)
             return final_resp
