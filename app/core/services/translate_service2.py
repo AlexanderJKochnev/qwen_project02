@@ -1436,18 +1436,15 @@ class TranslateAnalyzeService(TranslateService):
         tier1 = request_params_list[0]
         # 2. Aho-Corasick / загрузка или получение
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
-        logger.warning((f"{translator_auto=}"))
         # 2.1 получение полей для оценки (оригинал-перевод)
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
             cls.__translate_analys_define_fields_name__(tier1, field_name)
         )
-        logger.warning((f"{fields=}"))
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
         )
         logger.warning((f"{oth_list=}"))
-        return
         # 4. LLM-разбор + слияние без потери ключей
         result: Dict[str, str] = {}
         translation_hints: Dict[str, Any] = {}
@@ -1467,6 +1464,8 @@ class TranslateAnalyzeService(TranslateService):
                 result[key] = val
             if hints:
                 translation_hints.update(cls._str_to_dict_(hints))
+        logger.warning(f'{translation_hints=}')
+        logger.warning(f'{result=}')
         # 5. лемматизация
         #    result2: {original_value: lemma} — как и было, но почищено от None
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
