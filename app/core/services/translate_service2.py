@@ -1433,19 +1433,19 @@ class TranslateAnalyzeService(TranslateService):
         request_params_list, cleaner_auto, translator_auto, fields = (
             await cls.__analyse_translate_0__(field_name, data, session)
         )
-        """
-        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, data
+
+        tier1: RequestParamsSchemaAdv = request_params_list[0]
+        # updated_added records
+        nmbr, success = await cls.__analyse_translate_1__(
+            tier1,
+            openai_client,
+            cleaner_auto,
+            translator_auto,
+            session,
+            fields,
+            ids,
         )
         """
-        tier1: RequestParamsSchemaAdv = request_params_list[0]
-        """
-        # 2. Aho-Corasick / загрузка или получение
-        cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
-        # 2.1 получение полей для оценки (оригинал-перевод)
-        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
-            cls.__translate_analys_define_fields_name__(tier1, field_name)
-        )"""
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
@@ -1493,25 +1493,13 @@ class TranslateAnalyzeService(TranslateService):
             logger.warning("there is no any words for the glossary")
             return
 
-        """
-            {
-                "new records": len(differ),
-                "updated_records": len(intersect),
-                "result": "success" if len(differ - aho_keys) == 0 else "fault",
-            }
-        """
         upd_aho: dict = await cls.__update_translate_helper__(
             result, translator_auto, session, langs
         )
         logger.info(f"translate_helper updated: {upd_aho}")
-
-        if (
-            upd_aho and upd_aho.get("result") == "success"
-        ):  # если aho_corasick обновилcя - исключаем записи из множества для проверки
-            final_resp: bool = await cls.__upd_traslated_with_wtm__(
-                ids, fields, session
-            )
-            return final_resp
+        """
+        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
+        return final_resp
         return None
 
     @classmethod
@@ -1542,14 +1530,31 @@ class TranslateAnalyzeService(TranslateService):
         return request_params_list, cleaner_auto, translator_auto, fields
 
     @classmethod
-    async def __processing__(
+    async def __analyse_translate_1__(
         cls,
-        oth_list: list,  # список приложений
         tier1: RequestParamsSchemaAdv,
         openai_client: AsyncOpenAI,
-    ):
-        """ """
+        cleaner_auto: ahocorasick.Automaton,
+        translator_auto: ahocorasick.Automaton,
+        session: TrackedAsyncSession,
+        fields: List[InstrumentedAttribute, InstrumentedAttribute],
+        ids: List[int],
+    ) -> Tuple[int, bool]:
+        """
+        # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
+        # 4. LLM-разбор + слияние без потери ключей
+        # 5. лемматизация
+        # 6. обновление справочника
+
+        """
         processing: bool = False  # True - найдены слова для обработки, False - нет
+        # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
+        oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
+            ids, tier1, cleaner_auto, translator_auto, session, fields
+        )
+        if not oth_list:
+            logger.warning("there is no any sentence for analisys")
+            return 0, False
         # 4. LLM-разбор + слияние без потери ключей
         result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
         translation_hints: Dict[str, Any] = {}
@@ -1572,9 +1577,14 @@ class TranslateAnalyzeService(TranslateService):
         # 5. лемматизация
         # result2: {original_value: lemma} — как и было, но почищено от None
         if not result:  # словарные слова не найдены:
-            processing = False
             logger.warning("there is no any words for the glossary")
+            return 0, False
+
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
+        if not result2:  # лемматизированные словарные слова не найдены:
+            logger.warning("there is no any lemmatized words for the glossary")
+            return 0, False
+
         result = {
             key.lower(): result2.get(val)
             for key, val in result.items()
@@ -1586,22 +1596,11 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        logger.warning(f"{langs=}")
-        if not result:
-            logger.warning("there is no any words for the glossary")
-            return
-
-        """
-            {
-                "new records": len(differ),
-                "updated_records": len(intersect),
-                "result": "success" if len(differ - aho_keys) == 0 else "fault",
-            }
-        """
         upd_aho: dict = await cls.__update_translate_helper__(
             result, translator_auto, session, langs
         )
         logger.info(f"translate_helper updated: {upd_aho}")
+        return len(upd_aho), True
 
     @classmethod
     async def __translate_analyse_batch__(
@@ -1784,4 +1783,5 @@ class TranslateAnalyzeService(TranslateService):
             .values({field: func.rtrim(field, clear_zwnj) + zwnj})
         )
         result = await session.execute(stmt)
+        logger.warning(f'watermarked {result.rowcount} records from {len(set(ids))}')
         return result.rowcount > 0  # == len(set(ids))
