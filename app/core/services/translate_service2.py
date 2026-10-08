@@ -850,7 +850,7 @@ class TranslateService:
         query = select(model.id, *fields).where(
             ~translated_field.endswith(cls.lemma_watermark),
             ~translated_field.endswith(cls.watermark),
-        )
+        ).where(translated_field.is_not(None))
         if ids:
             query = query.where(model.id.in_(ids))
         response = await session.execute(query)
@@ -1500,7 +1500,7 @@ class TranslateAnalyzeService(TranslateService):
         )
         if not oth_list:
             logger.warning("there is no any sentence for analisys")
-            return 0, False
+            return 0, False, None
         # 4. LLM-разбор + слияние без потери ключей
         result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
         translation_hints: Dict[str, Any] = {}
@@ -1584,9 +1584,7 @@ class TranslateAnalyzeService(TranslateService):
             original = (original or "").strip()
             translate = (translate or "").strip()
             if not original or not translate:
-                logger.debug(
-                    f"translate_analyse_batch: строка {id} пропущена (пустая)"
-                )
+                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
                 continue
 
             # 8.1. очистка от мусора
