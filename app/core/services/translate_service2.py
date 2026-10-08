@@ -1548,9 +1548,9 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        async with DatabaseManager.session_maker() as session:
+        async with DatabaseManager.session_maker() as session2:
             upd_aho: dict = await cls.__update_translate_helper__(
-                result, translator_auto, session, langs
+                result, translator_auto, session2, langs
             )
         logger.info(f"translate_helper updated: {upd_aho}")
         return len(upd_aho), True, ids
