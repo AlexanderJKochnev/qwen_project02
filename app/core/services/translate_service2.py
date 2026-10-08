@@ -1660,20 +1660,20 @@ class TranslateAnalyzeService(TranslateService):
             if val not in m.drow:
                 logger.warning(f"{m.word=} {m.drow=}")
                 m.drow = set((*m.drow, val))
-            # создание новых записей
-            new_dict: List[dict] = [
-                {"word": key, "drow": {val}, "origin": origin, "destin": destin}
-                for key, val in result2.items()
-                if key in differ
-            ]
-            try:
-                validation = [create_model.model_validate(x) for x in new_dict]
-            except Exception as e:
-                logger.error(e)
-            translate_helper_repository = TranslateHelperRepository
-            new_records: dict = await translate_helper_repository.bulk_create(
-                new_dict, session
-            )
+        # создание новых записей
+        new_dict: List[dict] = [
+            {"word": key, "drow": {val}, "origin": origin, "destin": destin}
+            for key, val in result2.items()
+            if key in differ
+        ]
+        try:
+            validation = [create_model.model_validate(x) for x in new_dict]
+        except Exception as e:
+            logger.error(e)
+        translate_helper_repository = TranslateHelperRepository
+        new_records: dict = await translate_helper_repository.bulk_create(
+            new_dict, session
+        )
         # проверка
         # cleaner_auto, translator_auto
         await cls.upd_ahocorasick(langs, session)
