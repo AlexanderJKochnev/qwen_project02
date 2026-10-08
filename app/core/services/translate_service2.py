@@ -1427,7 +1427,6 @@ class TranslateAnalyzeService(TranslateService):
         """
         Анализ переводов: поиск словарных пар → LLM-разбор → лемматизация →
         обновление TranslateHelper.
-
         Возвращает: {origin: lemmatized_translation}
         """
         # 1. параметры обоих этапов
@@ -1435,7 +1434,8 @@ class TranslateAnalyzeService(TranslateService):
             session, data
         )
         tier1 = request_params_list[0]
-
+        logger.warning(f'{tier1=}')
+        return
         # 2. Aho-Corasick / загрузка или получение
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
 
@@ -1498,8 +1498,10 @@ class TranslateAnalyzeService(TranslateService):
         logger.info(f"translate_helper updated: {upd_aho}")
         if (
             upd_aho and upd_aho.get("result") == "success"
-        ):  # если aho_corasick обновисля - исключаем записи из множества для проверки
-            final_resp: bool = await cls.upd_traslated_with_wtm(ids, fields, session)
+        ):  # если aho_corasick обновилcя - исключаем записи из множества для проверки
+            final_resp: bool = await cls.__upd_traslated_with_wtm__(
+                ids, fields, session
+            )
             return final_resp
         return None
 
@@ -1598,6 +1600,7 @@ class TranslateAnalyzeService(TranslateService):
         logger.warning(
             f"будет обновлено {len(intersect)} записей и добавлено {len(differ)} записей"
         )
+
         model = TranslateHelper
         # получение существующих записей
         current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
@@ -1664,7 +1667,7 @@ class TranslateAnalyzeService(TranslateService):
         return models_list
 
     @classmethod
-    async def upd_traslated_with_wtm(
+    async def __upd_traslated_with_wtm__(
         cls,
         ids: List[int],
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
