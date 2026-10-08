@@ -1585,7 +1585,7 @@ class TranslateAnalyzeService(TranslateService):
             translate = (translate or "").strip()
             if not original or not translate:
                 logger.debug(
-                    "translate_analyse_batch: строка %d пропущена (пустая)", idx
+                    f"translate_analyse_batch: строка {id} пропущена (пустая)"
                 )
                 continue
 
