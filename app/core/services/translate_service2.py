@@ -1430,21 +1430,28 @@ class TranslateAnalyzeService(TranslateService):
         Возвращает: {origin: lemmatized_translation}
         """
         # 1. параметры обоих этапов
+        request_params_list, cleaner_auto, translator_auto, fields = (
+            await cls.__analyse_translate_0__(field_name, data, session)
+        )
+        """
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data
         )
-        tier1 = request_params_list[0]
+        """
+        tier1: RequestParamsSchemaAdv = request_params_list[0]
+        """
         # 2. Aho-Corasick / загрузка или получение
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
         # 2.1 получение полей для оценки (оригинал-перевод)
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
             cls.__translate_analys_define_fields_name__(tier1, field_name)
-        )
+        )"""
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
         )
-        logger.warning((f"{oth_list=}"))
+        logger.warning(f"{oth_list=}")
+        return
         # 4. LLM-разбор + слияние без потери ключей
         result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
         translation_hints: Dict[str, Any] = {}
@@ -1475,15 +1482,15 @@ class TranslateAnalyzeService(TranslateService):
             for key, val in result.items()
             if result2.get(val)
         }
-        logger.warning(f"{result=}")
-        return
+
         # 6. обновление справочника
         langs: Tuple[str, str] = (
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        # return result
+        logger.warning(f"{langs=}")
         if not result:
+            logger.warning("there is no any words for the glossary")
             return
 
         """
@@ -1497,6 +1504,7 @@ class TranslateAnalyzeService(TranslateService):
             result, translator_auto, session, langs
         )
         logger.info(f"translate_helper updated: {upd_aho}")
+
         if (
             upd_aho and upd_aho.get("result") == "success"
         ):  # если aho_corasick обновилcя - исключаем записи из множества для проверки
@@ -1505,6 +1513,95 @@ class TranslateAnalyzeService(TranslateService):
             )
             return final_resp
         return None
+
+    @classmethod
+    async def __analyse_translate_0__(
+        cls, field_name: str, data: NewInputSchema, session: TrackedAsyncSession
+    ) -> Tuple[
+        List,
+        ahocorasick.Automaton,
+        ahocorasick.Automaton,
+        Tuple[InstrumentedAttribute, InstrumentedAttribute],
+    ]:
+        """stage 0 of analyse_translate
+        # 1. параметры обоих этапов
+        # 2. Aho-Corasick / загрузка или получение
+        # 2.1 получение полей для оценки (оригинал-перевод)
+        """
+        # 1. параметры обоих этапов
+        request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
+            session, data
+        )
+        tier1: RequestParamsSchemaAdv = request_params_list[0]
+        # 2. Aho-Corasick / загрузка или получение
+        cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
+        # 2.1 получение полей для оценки (оригинал-перевод)
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = (
+            cls.__translate_analys_define_fields_name__(tier1, field_name)
+        )
+        return request_params_list, cleaner_auto, translator_auto, fields
+
+    @classmethod
+    async def __processing__(
+        cls,
+        oth_list: list,  # список приложений
+        tier1: RequestParamsSchemaAdv,
+        openai_client: AsyncOpenAI,
+    ):
+        """ """
+        processing: bool = False  # True - найдены слова для обработки, False - нет
+        # 4. LLM-разбор + слияние без потери ключей
+        result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
+        translation_hints: Dict[str, Any] = {}
+        for origin, translate, hints in oth_list:
+            response: dict = await cls.__vllm_analyse__(
+                tier1, origin, translate, hints, openai_client
+            )
+            for key, val in (response or {}).items():
+                if not val:
+                    continue
+                if key in result and result[key] != val:
+                    # конфликт: оставляем первый, но фиксируем факт
+                    logger.info(
+                        f"translate key conflict: {key} -> {result[key]} (kept) / {val} (dropped)"
+                    )
+                    continue
+                result[key] = val
+            if hints:
+                translation_hints.update(cls._str_to_dict_(hints))
+        # 5. лемматизация
+        # result2: {original_value: lemma} — как и было, но почищено от None
+        if not result:  # словарные слова не найдены:
+            processing = False
+            logger.warning("there is no any words for the glossary")
+        result2: dict = lemmatize_batch(list(result.values())) if result else {}
+        result = {
+            key.lower(): result2.get(val)
+            for key, val in result.items()
+            if result2.get(val)
+        }
+
+        # 6. обновление справочника
+        langs: Tuple[str, str] = (
+            tier1.origin_lang.iso,
+            tier1.destin_lang.iso,
+        )
+        logger.warning(f"{langs=}")
+        if not result:
+            logger.warning("there is no any words for the glossary")
+            return
+
+        """
+            {
+                "new records": len(differ),
+                "updated_records": len(intersect),
+                "result": "success" if len(differ - aho_keys) == 0 else "fault",
+            }
+        """
+        upd_aho: dict = await cls.__update_translate_helper__(
+            result, translator_auto, session, langs
+        )
+        logger.info(f"translate_helper updated: {upd_aho}")
 
     @classmethod
     async def __translate_analyse_batch__(
