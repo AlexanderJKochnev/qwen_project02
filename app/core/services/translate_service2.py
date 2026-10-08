@@ -1738,13 +1738,13 @@ class TranslateAnalyzeService(TranslateService):
 
     # --- BULK ---
     @classmethod
-    @background_unique_with_async
+    @background_unique_without_session__
     async def batch_analyse_translate2(
         cls,
         *,
-        data: NewInputSchema,
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
+        data: NewInputSchema,
         field_name: str = "description",
         app_state: State = None,
     ) -> bool:

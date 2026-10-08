@@ -303,6 +303,6 @@ class TranslateRouter:
             category="wine",
         )
         result = await self.service.batch_analyse_translate2(
-            data=data, session=session, openai_client=openai_client
+            session=session, openai_client=openai_client, data=data
         )
         return result
