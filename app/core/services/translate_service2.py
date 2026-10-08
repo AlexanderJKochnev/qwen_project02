@@ -1744,7 +1744,7 @@ class TranslateAnalyzeService(TranslateService):
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
-        app_state: State = None
+        app_state: State = None,
     ) -> bool:
         """ """
         # 1. параметры обоих этапов
