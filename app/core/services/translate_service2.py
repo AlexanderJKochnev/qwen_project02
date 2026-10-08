@@ -1475,7 +1475,7 @@ class TranslateAnalyzeService(TranslateService):
             for key, val in result.items()
             if result2.get(val)
         }
-        logger.warning(f'{result=}')
+        logger.warning(f"{result=}")
         return
         # 6. обновление справочника
         langs: Tuple[str, str] = (
