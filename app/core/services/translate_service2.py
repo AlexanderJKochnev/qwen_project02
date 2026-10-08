@@ -845,7 +845,7 @@ class TranslateService:
         """
         загрузка данных для анализа перевода
         """
-        translated_field: InstrumentedAttribute = fields[1]
+        original_field, translated_field = fields
         model = cls.model
         query = (
             select(model.id, *fields)
@@ -853,7 +853,7 @@ class TranslateService:
                 ~translated_field.endswith(cls.lemma_watermark),
                 ~translated_field.endswith(cls.watermark),
             )
-            .where(translated_field.is_not(None))
+            .where(translated_field.is_not(None) and original_field.is_not(None))
         )
         if ids:
             query = query.where(model.id.in_(ids))
@@ -1755,8 +1755,18 @@ class TranslateAnalyzeService(TranslateService):
         )
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         # updated_added records
-        nmbr, success, ids = await cls.__analyse_translate_1__(
-            tier1, openai_client, cleaner_auto, translator_auto, session, fields, None
-        )
-        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
+        async with DatabaseManager.session_maker() as session:
+            nmbr, success, ids = await cls.__analyse_translate_1__(
+                tier1,
+                openai_client,
+                cleaner_auto,
+                translator_auto,
+                session,
+                fields,
+                None,
+            )
+        async with DatabaseManager.session_maker() as session:
+            final_resp: bool = await cls.__upd_traslated_with_wtm__(
+                ids, fields, session
+            )
         return final_resp
