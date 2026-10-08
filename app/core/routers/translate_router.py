@@ -264,3 +264,39 @@ class TranslateRouter:
             ids, data, session, openai_client
         )
         return result
+
+    async def batch_translate_analyses2(
+        self,
+        system_prompt: Prompts = Form(
+            "GlossaryAnalyzer2", description="системный промпт"
+        ),
+        user_prompt: Writers = Form(
+            "Анализ перевода2",
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        params: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ):
+        """
+        массовый анализ перевода:
+        выбирает в базе данных все записи с одобренными/человеческими переводами неоценненые раньше
+        сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
+        """
+        langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        data = NewInputSchema(
+            langs=langs,
+            system_prompt=system_prompt.value,
+            user_prompt=user_prompt.value,
+            proption=params.value,
+            category="wine",
+        )
+        result = await self.service.batch_analyse_translate2(
+            data=data, session=session, openai_client=openai_client
+        )
+        return result

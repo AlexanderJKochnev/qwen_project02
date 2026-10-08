@@ -18,7 +18,6 @@ from app.core.services.click_service import FullTextSearch
 from app.core.services.translate_service2 import (
     SingleTranslateService,
     TranslateAnalyzeService,
-    TranslateService,
 )
 
 # from app.core.services.translate_service import TranslateService

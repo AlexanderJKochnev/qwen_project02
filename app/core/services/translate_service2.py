@@ -116,6 +116,7 @@ class TranslateService:
     @classmethod
     async def __get_prompts__(cls, names: list, session, type: str) -> dict:
         """
+        DELETE
         get list of prompts by names
         names: list список имен промтов
         type: System, User, Proption
@@ -837,25 +838,23 @@ class TranslateService:
     @classmethod
     async def __translate_analys_load_data__(
         cls,
-        ids: List[int],
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
         session: TrackedAsyncSession,
-    ) -> List[Row[Tuple[str, str]]]:
+        ids: Union[List[int], None],
+    ) -> Tuple[Row[Tuple[int, str, str]]]:
         """
         загрузка данных для анализа перевода
         """
         translated_field: InstrumentedAttribute = fields[1]
         model = cls.model
-        query = (
-            select(*fields)
-            .where(model.id.in_(ids))
-            .where(
-                ~translated_field.endswith(cls.lemma_watermark),
-                ~translated_field.endswith(cls.watermark),
-            )
+        query = select(model.id, *fields).where(
+            ~translated_field.endswith(cls.lemma_watermark),
+            ~translated_field.endswith(cls.watermark),
         )
+        if ids:
+            query = query.where(model.id.in_(ids))
         response = await session.execute(query)
-        result: List[Row[Tuple[str, str]]] = response.all()
+        result: List[Row[Tuple[int, str, str]]] = response.all()
         return result
 
     @classmethod
@@ -1420,10 +1419,10 @@ class TranslateAnalyzeService(TranslateService):
         cls,
         ids: List[int],
         data: NewInputSchema,
-        session: TrackedAsyncSession,
+        session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
-    ) -> dict:
+    ) -> bool:
         """
         Анализ переводов: поиск словарных пар → LLM-разбор → лемматизация →
         обновление TranslateHelper.
@@ -1436,7 +1435,7 @@ class TranslateAnalyzeService(TranslateService):
 
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         # updated_added records
-        nmbr, success = await cls.__analyse_translate_1__(
+        nmbr, success, _ = await cls.__analyse_translate_1__(
             tier1,
             openai_client,
             cleaner_auto,
@@ -1445,59 +1444,6 @@ class TranslateAnalyzeService(TranslateService):
             fields,
             ids,
         )
-        """
-        # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
-        oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
-            ids, tier1, cleaner_auto, translator_auto, session, fields
-        )
-        logger.warning(f"{oth_list=}")
-        return
-        # 4. LLM-разбор + слияние без потери ключей
-        result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
-        translation_hints: Dict[str, Any] = {}
-        for origin, translate, hints in oth_list:
-            response: dict = await cls.__vllm_analyse__(
-                tier1, origin, translate, hints, openai_client
-            )
-            for key, val in (response or {}).items():
-                if not val:
-                    continue
-                if key in result and result[key] != val:
-                    # конфликт: оставляем первый, но фиксируем факт
-                    logger.info(
-                        f"translate key conflict: {key} -> {result[key]} (kept) / {val} (dropped)"
-                    )
-                    continue
-                result[key] = val
-            if hints:
-                translation_hints.update(cls._str_to_dict_(hints))
-        # 5. лемматизация
-        # result2: {original_value: lemma} — как и было, но почищено от None
-        if not result:  # словарные слова не найдены:
-            logger.warning("there is no any words for the glossary")
-            return
-        result2: dict = lemmatize_batch(list(result.values())) if result else {}
-        result = {
-            key.lower(): result2.get(val)
-            for key, val in result.items()
-            if result2.get(val)
-        }
-
-        # 6. обновление справочника
-        langs: Tuple[str, str] = (
-            tier1.origin_lang.iso,
-            tier1.destin_lang.iso,
-        )
-        logger.warning(f"{langs=}")
-        if not result:
-            logger.warning("there is no any words for the glossary")
-            return
-
-        upd_aho: dict = await cls.__update_translate_helper__(
-            result, translator_auto, session, langs
-        )
-        logger.info(f"translate_helper updated: {upd_aho}")
-        """
         final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
         return final_resp
         # return None
@@ -1538,8 +1484,8 @@ class TranslateAnalyzeService(TranslateService):
         translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
-        ids: List[int],
-    ) -> Tuple[int, bool]:
+        ids: Union[List[int], None],
+    ) -> Tuple[int, bool, Union[List[int], None]]:
         """
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         # 4. LLM-разбор + слияние без потери ключей
@@ -1549,7 +1495,7 @@ class TranslateAnalyzeService(TranslateService):
         """
         processing: bool = False  # True - найдены слова для обработки, False - нет
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
-        oth_list: List[Tuple[str, str, str]] = await cls.__translate_analyse_batch__(
+        oth_list, ids = await cls.__translate_analyse_batch__(
             ids, tier1, cleaner_auto, translator_auto, session, fields
         )
         if not oth_list:
@@ -1578,12 +1524,12 @@ class TranslateAnalyzeService(TranslateService):
         # result2: {original_value: lemma} — как и было, но почищено от None
         if not result:  # словарные слова не найдены:
             logger.warning("there is no any words for the glossary")
-            return 0, False
+            return 0, False, None
 
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
         if not result2:  # лемматизированные словарные слова не найдены:
             logger.warning("there is no any lemmatized words for the glossary")
-            return 0, False
+            return 0, False, None
 
         result = {
             key.lower(): result2.get(val)
@@ -1600,33 +1546,40 @@ class TranslateAnalyzeService(TranslateService):
             result, translator_auto, session, langs
         )
         logger.info(f"translate_helper updated: {upd_aho}")
-        return len(upd_aho), True
+        return len(upd_aho), True, ids
 
     @classmethod
     async def __translate_analyse_batch__(
         cls,
-        ids: List[int],
+        ids: Union[List[int], None],
         tier1: RequestParamsSchemaAdv,
         cleaner_auto,
         translator_auto,
         session: TrackedAsyncSession,
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
         # field_name: str = "description",
-    ) -> List[Tuple[str, str, str]]:
+    ) -> Tuple[List[Tuple[str, str, str]], List[int]]:
         """
         Загрузка данных из postgresql для анализа перевода (tier1).
         Возвращает список (origin, translate, hints) для каждой пары.
         """
         # fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = cls.__translate_analys_define_fields_name__(
         # tier1, field_name)
-        tmp_list = await cls.__translate_analys_load_data__(ids, fields, session)
-        if len(tmp_list) != len(ids):
+        tmp_list: Tuple[Row[Tuple[int, str, str]]] = (
+            await cls.__translate_analys_load_data__(fields, session, ids)
+        )
+        if ids:
+            if len(tmp_list) != len(ids):
+                logger.warning(
+                    f"translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
+                )
+        else:
+            ids = [a for a, b, c in tmp_list]
             logger.warning(
-                f"translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
+                f"translate_analyse_batch: получено {len(ids)} записей для анализа"
             )
-
         result: List[Tuple[str, str, str]] = []
-        for idx, (original, translate) in enumerate(tmp_list):
+        for id, original, translate in tmp_list:
             # 8.0. защита от NULL / пустых
             original = (original or "").strip()
             translate = (translate or "").strip()
@@ -1655,14 +1608,9 @@ class TranslateAnalyzeService(TranslateService):
             #      выбросил хвосты с одной стороны.
             if len(original_list) != len(translate_list):
                 logger.warning(
-                    "translate_analyse_batch: строка %d — точки совпали (%d/%d), "
-                    "но группы разошлись (origin=%d, translate=%d). "
-                    "Беру текст целиком.",
-                    idx,
-                    original.count("."),
-                    translate.count("."),
-                    len(original_list),
-                    len(translate_list),
+                    f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
+                    f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
+                    f"Беру текст целиком."
                 )
                 hints = cls.get_hints_translator(original, translator_auto)
                 result.append((original, translate, hints))
@@ -1672,7 +1620,7 @@ class TranslateAnalyzeService(TranslateService):
                 hints = cls.get_hints_translator(origin, translator_auto)
                 result.append((origin, translate_list[n], hints))
 
-        return result
+        return result, ids
 
     @classmethod
     async def __update_translate_helper__(
@@ -1785,3 +1733,27 @@ class TranslateAnalyzeService(TranslateService):
         result = await session.execute(stmt)
         logger.warning(f"watermarked {result.rowcount} records from {len(set(ids))}")
         return result.rowcount > 0  # == len(set(ids))
+
+    # --- BULK ---
+    @classmethod
+    @background_unique_with_async
+    async def batch_analyse_translate2(
+        cls,
+        *,
+        data: NewInputSchema,
+        session: Union[TrackedAsyncSession, AsyncSession],
+        openai_client: AsyncOpenAI,
+        field_name: str = "description",
+    ) -> bool:
+        """ """
+        # 1. параметры обоих этапов
+        request_params_list, cleaner_auto, translator_auto, fields = (
+            await cls.__analyse_translate_0__(field_name, data, session)
+        )
+        tier1: RequestParamsSchemaAdv = request_params_list[0]
+        # updated_added records
+        nmbr, success, ids = await cls.__analyse_translate_1__(
+            tier1, openai_client, cleaner_auto, translator_auto, session, fields, None
+        )
+        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
+        return final_resp
