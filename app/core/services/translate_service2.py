@@ -1446,7 +1446,7 @@ class TranslateAnalyzeService(TranslateService):
         )
         logger.warning((f"{oth_list=}"))
         # 4. LLM-разбор + слияние без потери ключей
-        result: Dict[str, str] = {}
+        result: Dict[str, str] = {}  # словарь -> словосочетание: перевод
         translation_hints: Dict[str, Any] = {}
         for origin, translate, hints in oth_list:
             response: dict = await cls.__vllm_analyse__(
@@ -1464,17 +1464,18 @@ class TranslateAnalyzeService(TranslateService):
                 result[key] = val
             if hints:
                 translation_hints.update(cls._str_to_dict_(hints))
-        logger.warning(f'{translation_hints=}')
-        logger.warning(f'{result=}')
         # 5. лемматизация
-        #    result2: {original_value: lemma} — как и было, но почищено от None
+        # result2: {original_value: lemma} — как и было, но почищено от None
+        if not result:  # словарные слова найдены:
+            return
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
+        logger.warning(f"{result2=}")
         result = {
             key.lower(): result2.get(val)
             for key, val in result.items()
             if result2.get(val)
         }
-
+        logger.warning(f"{result=}")
         # 6. обновление справочника
         langs: Tuple[str, str] = (
             tier1.origin_lang.iso,
