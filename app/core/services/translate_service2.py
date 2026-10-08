@@ -853,7 +853,7 @@ class TranslateService:
                 ~translated_field.endswith(cls.lemma_watermark),
                 ~translated_field.endswith(cls.watermark),
             )
-            .where(translated_field.is_not(None) and original_field.is_not(None))
+            .where(translated_field.is_not(None), original_field.is_not(None))
         )
         if ids:
             query = query.where(model.id.in_(ids))
