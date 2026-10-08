@@ -1449,9 +1449,9 @@ class TranslateAnalyzeService(TranslateService):
             fields,
             ids,
         )
-        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
-        return final_resp
-        # return None
+        # final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
+        # return final_resp
+        return None
 
     @classmethod
     async def __analyse_translate_0__(
