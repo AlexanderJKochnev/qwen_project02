@@ -1523,7 +1523,6 @@ class TranslateAnalyzeService(TranslateService):
         # fields: Tuple[InstrumentedAttribute, InstrumentedAttribute] = cls.__translate_analys_define_fields_name__(
         # tier1, field_name)
         tmp_list = await cls.__translate_analys_load_data__(ids, fields, session)
-        logger.info(f"translate_analyse_batch: {len(ids)} -> {len(tmp_list)}")
         if len(tmp_list) != len(ids):
             logger.warning(
                 f"translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
