@@ -1676,17 +1676,16 @@ class TranslateAnalyzeService(TranslateService):
             )
         # проверка
         # cleaner_auto, translator_auto
-        async with DatabaseManager.session_maker() as session:
-            await cls.upd_ahocorasick(langs, session)
-            aho_keys = set(translator_auto.keys())
-            logger.warning(
-                f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
-            )
-            response = {
-                "new records": len(differ),
-                "updated_records": len(intersect),
-                "result": "success" if len(differ - aho_keys) == 0 else "fault",
-            }
+        await cls.upd_ahocorasick(langs, session)
+        aho_keys = set(translator_auto.keys())
+        logger.warning(
+            f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
+        )
+        response = {
+            "new records": len(differ),
+            "updated_records": len(intersect),
+            "result": "success" if len(differ - aho_keys) == 0 else "fault",
+        }
         return response
 
     @classmethod
