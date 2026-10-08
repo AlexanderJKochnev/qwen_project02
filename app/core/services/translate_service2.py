@@ -1434,7 +1434,7 @@ class TranslateAnalyzeService(TranslateService):
             session, data
         )
         tier1 = request_params_list[0]
-        logger.warning(f'{tier1=}')
+        logger.warning(f"{tier1=}")
         return
         # 2. Aho-Corasick / загрузка или получение
         cleaner_auto, translator_auto = await cls.get_ahocorasick(tier1, session)
