@@ -1466,16 +1466,17 @@ class TranslateAnalyzeService(TranslateService):
                 translation_hints.update(cls._str_to_dict_(hints))
         # 5. лемматизация
         # result2: {original_value: lemma} — как и было, но почищено от None
-        if not result:  # словарные слова найдены:
+        if not result:  # словарные слова не найдены:
+            logger.warning("there is no any words for the glossary")
             return
         result2: dict = lemmatize_batch(list(result.values())) if result else {}
-        logger.warning(f"{result2=}")
         result = {
             key.lower(): result2.get(val)
             for key, val in result.items()
             if result2.get(val)
         }
-        logger.warning(f"{result=}")
+        logger.warning(f'{result=}')
+        return
         # 6. обновление справочника
         langs: Tuple[str, str] = (
             tier1.origin_lang.iso,
