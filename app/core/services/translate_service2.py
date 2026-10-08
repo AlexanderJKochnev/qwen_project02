@@ -1526,7 +1526,7 @@ class TranslateAnalyzeService(TranslateService):
         logger.info(f"translate_analyse_batch: {len(ids)} -> {len(tmp_list)}")
         if len(tmp_list) != len(ids):
             logger.warning(
-                "translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
+                f"translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
             )
 
         result: List[Tuple[str, str, str]] = []
