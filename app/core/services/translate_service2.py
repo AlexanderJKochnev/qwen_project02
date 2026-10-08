@@ -1649,42 +1649,45 @@ class TranslateAnalyzeService(TranslateService):
 
         model = TranslateHelper
         # получение существующих записей
-        current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
-            model, intersect, session, langs
-        )
-        create_model = TranslateHelperCreate
-        # обновление существующих записей
-        for m in current_helper:
-            val = result2.get(m.word)
-            if val not in m.drow:
-                logger.warning(f"{m.word=} {m.drow=}")
-                m.drow = set((*m.drow, val))
-        # создание новых записей
-        new_dict: List[dict] = [
-            {"word": key, "drow": {val}, "origin": origin, "destin": destin}
-            for key, val in result2.items()
-            if key in differ
-        ]
-        try:
-            validation = [create_model.model_validate(x) for x in new_dict]
-        except Exception as e:
-            logger.error(e)
-        translate_helper_repository = TranslateHelperRepository
-        new_records: dict = await translate_helper_repository.bulk_create(
-            new_dict, session
-        )
+        async with DatabaseManager.session_maker() as session:
+            current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
+                model, intersect, session, langs
+            )
+            create_model = TranslateHelperCreate
+            # обновление существующих записей
+            for m in current_helper:
+                val = result2.get(m.word)
+                if val not in m.drow:
+                    logger.warning(f"{m.word=} {m.drow=}")
+                    m.drow = set((*m.drow, val))
+            # создание новых записей
+            new_dict: List[dict] = [
+                {"word": key, "drow": {val}, "origin": origin, "destin": destin}
+                for key, val in result2.items()
+                if key in differ
+            ]
+            try:
+                validation = [create_model.model_validate(x) for x in new_dict]
+            except Exception as e:
+                logger.error(e)
+            translate_helper_repository = TranslateHelperRepository
+            new_records: dict = await translate_helper_repository.bulk_create(
+                new_dict, session
+            )
         # проверка
         # cleaner_auto, translator_auto
-        await cls.upd_ahocorasick(langs, session)
-        aho_keys = set(translator_auto.keys())
-        logger.warning(
-            f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
-        )
-        return {
-            "new records": len(differ),
-            "updated_records": len(intersect),
-            "result": "success" if len(differ - aho_keys) == 0 else "fault",
-        }
+        async with DatabaseManager.session_maker() as session:
+            await cls.upd_ahocorasick(langs, session)
+            aho_keys = set(translator_auto.keys())
+            logger.warning(
+                f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
+            )
+            response = {
+                "new records": len(differ),
+                "updated_records": len(intersect),
+                "result": "success" if len(differ - aho_keys) == 0 else "fault",
+            }
+        return response
 
     @classmethod
     async def get_translate_helper(
