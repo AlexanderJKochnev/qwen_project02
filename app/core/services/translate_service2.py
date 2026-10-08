@@ -975,7 +975,8 @@ class TranslateService:
         #    key = f"{word}\x00{item}", value = item (что лемматизировать)
         #    собираем плоский dict {key: item} — лемматизатор сам решит как
         #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
-        pairs_list: set[tuple[str, str]] = list(unique_pairs)
+        # pairs_list: set[tuple[str, str]] = list(unique_pairs)
+        pairs_list: set[tuple[str, str]] = set(unique_pairs)
         # logger.warning(f"{pairs_list=}")
         return pairs_list
 
@@ -1649,17 +1650,16 @@ class TranslateAnalyzeService(TranslateService):
 
         model = TranslateHelper
         # получение существующих записей
-        async with DatabaseManager.session_maker() as session:
-            current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
-                model, intersect, session, langs
-            )
-            create_model = TranslateHelperCreate
-            # обновление существующих записей
-            for m in current_helper:
-                val = result2.get(m.word)
-                if val not in m.drow:
-                    logger.warning(f"{m.word=} {m.drow=}")
-                    m.drow = set((*m.drow, val))
+        current_helper: List[Type[ModelType]] = await cls.get_translate_helper(
+            model, intersect, session, langs
+        )
+        create_model = TranslateHelperCreate
+        # обновление существующих записей
+        for m in current_helper:
+            val = result2.get(m.word)
+            if val not in m.drow:
+                logger.warning(f"{m.word=} {m.drow=}")
+                m.drow = set((*m.drow, val))
             # создание новых записей
             new_dict: List[dict] = [
                 {"word": key, "drow": {val}, "origin": origin, "destin": destin}
@@ -1741,7 +1741,7 @@ class TranslateAnalyzeService(TranslateService):
 
     # --- BULK ---
     @classmethod
-    @background_unique_without_session__
+    @background_unique_with_async
     async def batch_analyse_translate2(
         cls,
         *,
@@ -1758,18 +1758,14 @@ class TranslateAnalyzeService(TranslateService):
         )
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         # updated_added records
-        async with DatabaseManager.session_maker() as session:
-            nmbr, success, ids = await cls.__analyse_translate_1__(
-                tier1,
-                openai_client,
-                cleaner_auto,
-                translator_auto,
-                session,
-                fields,
-                None,
-            )
-        async with DatabaseManager.session_maker() as session:
-            final_resp: bool = await cls.__upd_traslated_with_wtm__(
-                ids, fields, session
-            )
+        nmbr, success, ids = await cls.__analyse_translate_1__(
+            tier1,
+            openai_client,
+            cleaner_auto,
+            translator_auto,
+            session,
+            fields,
+            None,
+        )
+        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
         return final_resp
