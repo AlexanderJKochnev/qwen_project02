@@ -1445,7 +1445,7 @@ class TranslateAnalyzeService(TranslateService):
             openai_client,
             cleaner_auto,
             translator_auto,
-            session,
+            # session,
             fields,
             ids,
         )
@@ -1487,7 +1487,7 @@ class TranslateAnalyzeService(TranslateService):
         openai_client: AsyncOpenAI,
         cleaner_auto: ahocorasick.Automaton,
         translator_auto: ahocorasick.Automaton,
-        session: TrackedAsyncSession,
+        # session: TrackedAsyncSession,
         fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
         ids: Union[List[int], None],
     ) -> Tuple[int, bool, Union[List[int], None]]:
@@ -1500,9 +1500,10 @@ class TranslateAnalyzeService(TranslateService):
         """
         processing: bool = False  # True - найдены слова для обработки, False - нет
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
-        oth_list, ids = await cls.__translate_analyse_batch__(
-            ids, tier1, cleaner_auto, translator_auto, session, fields
-        )
+        async with DatabaseManager.session_maker() as session:
+            oth_list, ids = await cls.__translate_analyse_batch__(
+                ids, tier1, cleaner_auto, translator_auto, session, fields
+            )
         if not oth_list:
             logger.warning("there is no any sentence for analisys")
             return 0, False, None
@@ -1547,9 +1548,10 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        upd_aho: dict = await cls.__update_translate_helper__(
-            result, translator_auto, session, langs
-        )
+        async with DatabaseManager.session_maker() as session:
+            upd_aho: dict = await cls.__update_translate_helper__(
+                result, translator_auto, session, langs
+            )
         logger.info(f"translate_helper updated: {upd_aho}")
         return len(upd_aho), True, ids
 
@@ -1762,7 +1764,7 @@ class TranslateAnalyzeService(TranslateService):
             openai_client,
             cleaner_auto,
             translator_auto,
-            session,
+            # session,
             fields,
             None,
         )
