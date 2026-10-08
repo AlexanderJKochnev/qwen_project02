@@ -847,10 +847,14 @@ class TranslateService:
         """
         translated_field: InstrumentedAttribute = fields[1]
         model = cls.model
-        query = select(model.id, *fields).where(
-            ~translated_field.endswith(cls.lemma_watermark),
-            ~translated_field.endswith(cls.watermark),
-        ).where(translated_field.is_not(None))
+        query = (
+            select(model.id, *fields)
+            .where(
+                ~translated_field.endswith(cls.lemma_watermark),
+                ~translated_field.endswith(cls.watermark),
+            )
+            .where(translated_field.is_not(None))
+        )
         if ids:
             query = query.where(model.id.in_(ids))
         response = await session.execute(query)
