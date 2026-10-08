@@ -1500,7 +1500,7 @@ class TranslateAnalyzeService(TranslateService):
         """
         final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
         return final_resp
-        return None
+        # return None
 
     @classmethod
     async def __analyse_translate_0__(
@@ -1537,7 +1537,7 @@ class TranslateAnalyzeService(TranslateService):
         cleaner_auto: ahocorasick.Automaton,
         translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
-        fields: List[InstrumentedAttribute, InstrumentedAttribute],
+        fields: Tuple[InstrumentedAttribute, InstrumentedAttribute],
         ids: List[int],
     ) -> Tuple[int, bool]:
         """
@@ -1783,5 +1783,5 @@ class TranslateAnalyzeService(TranslateService):
             .values({field: func.rtrim(field, clear_zwnj) + zwnj})
         )
         result = await session.execute(stmt)
-        logger.warning(f'watermarked {result.rowcount} records from {len(set(ids))}')
+        logger.warning(f"watermarked {result.rowcount} records from {len(set(ids))}")
         return result.rowcount > 0  # == len(set(ids))
