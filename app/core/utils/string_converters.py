@@ -15,7 +15,7 @@ def split_to_alphanumeric(txt: str) -> List[str]:
     """
     # дополнительные игнорируемые символы
     mum = "".join(
-        (settings.watermark, settings.watermark_lemma, settings.watermark_third)
+        (settings.watermark, settings.watermark_lemma, settings.watermark_third, "-")
     )
     punctuation_and_more = string.punctuation + mum
     return txt.lower().translate(remove_map).split()
