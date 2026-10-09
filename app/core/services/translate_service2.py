@@ -467,7 +467,8 @@ class TranslateService:
                     logger.warning(f"1. wrong original word: {key=}: {origin=}")
                     if len(set(value.split()) & origin) == 0:
                         raise HTTPException(
-                            status_code=501, detail=f"фантазия llm {origin=}, {key=} {value=}"
+                            status_code=501,
+                            detail=f"фантазия llm {origin=}, {key=} {value=}",
                         )
                     key, value = value, key
                 result[key] = value
