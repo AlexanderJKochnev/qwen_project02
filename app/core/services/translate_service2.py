@@ -460,9 +460,14 @@ class TranslateService:
             try:
                 key, value = line.lstrip("- ").split("->", 1)
                 # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
-                if original and value in original:
-                    logger.warning(f"{key}:{value=} => {value}:{key}")
-                    key, value = value, key
+                # ЕСЛИ key нет в original
+                if original:
+                    if key not in original:
+                        logger.warning(f"1. wrong original word: {key}: {value}")
+                        if value in original:
+                            logger.warning(f"2. {key}:{value=} => {value}:{key}")
+                            key, value = value, key
+
                 result[key.strip()] = value.strip()
                 m += 1
             except Exception as e:
@@ -560,8 +565,6 @@ class TranslateService:
             data_dict["user_prompt"] = user_prompt
             data2 = TranslateInput(**data_dict)
             response: dict = await cls.single_translate(data2, session, openai_client)
-            # response: dict = await cls.run_translate(data2, openai_client)
-            # logger.warning(f"{response=}")
             result: dict = cls.string_to_dict(response)
             # result = response.get("content")
             for key, val in source.items():
@@ -972,13 +975,7 @@ class TranslateService:
         if not unique_pairs:
             return
 
-        # 3) готовим словарь для LLM в формате {key: value}
-        #    key = f"{word}\x00{item}", value = item (что лемматизировать)
-        #    собираем плоский dict {key: item} — лемматизатор сам решит как
-        #    обрабатывать пары; мы лишь гарантируем уникальность ключей.
-        # pairs_list: set[tuple[str, str]] = list(unique_pairs)
         pairs_list: set[tuple[str, str]] = set(unique_pairs)
-        # logger.warning(f"{pairs_list=}")
         return pairs_list
 
     @staticmethod
@@ -1011,7 +1008,6 @@ class TranslateService:
         # (item — то, что нужно привести к начальной форме)
         lemmas: dict[str, str] = {}
         m: int = 0
-        logger.warning(f"total amount of records: {len(keys)}")
         for i in range(0, len(keys), cls.BATCH_SIZE):
             batch_keys = keys[i : i + cls.BATCH_SIZE]
             batch_dict = {k: key_map[k][1] for k in batch_keys}
@@ -1272,7 +1268,6 @@ class TranslateService:
         stmt: Select = select(func.count()).select_from(cls.model).where(*filter)
         async with DatabaseManager.session_maker() as session:
             total: int = await session.scalar(stmt)  # кол-во записей
-            logger.warning(f"{total=}")
         if total == 0:
             # нет записей для обработки валим
             return
@@ -1325,16 +1320,6 @@ class TranslateService:
                     request_params_schema, data_x, openai_client
                 )
                 content = cls.string_to_dict(response)
-                """
-                lemma: dict = await cls.lemmatization(
-                    content,
-                    data_x,
-                    session,
-                    openai_client,
-                )
-                """
-                logger.warning(f"{id}: -----------")
-                jprint(content)
                 await asyncio.sleep(0)  # передача управления планировщику (Event Loop)
 
         return
@@ -1549,14 +1534,10 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        logger.warning("before __update_translate_helper__")
         async with DatabaseManager.session_maker() as session:
-            logger.warning("before2 __update_translate_helper__")
             upd_aho: dict = await cls.__update_translate_helper__(
                 result, translator_auto, session, langs
             )
-            logger.warning("after __update_translate_helper__")
-        logger.info(f"translate_helper updated: {upd_aho}")
         return len(upd_aho), True, ids
 
     @classmethod
@@ -1581,12 +1562,12 @@ class TranslateAnalyzeService(TranslateService):
         )
         if ids:
             if len(tmp_list) != len(ids):
-                logger.warning(
+                logger.info(
                     f"translate_analyse_batch: запрошено {len(ids)} id, вернулось {len(tmp_list)} строк"
                 )
         else:
             ids = [a for a, b, c in tmp_list]
-            logger.warning(
+            logger.info(
                 f"translate_analyse_batch: получено {len(ids)} записей для анализа"
             )
         result: List[Tuple[str, str, str]] = []
@@ -1619,7 +1600,7 @@ class TranslateAnalyzeService(TranslateService):
                 logger.warning(
                     f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
                     f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
-                    f"Беру текст целиком."
+                    f"Беру текст целиком. {original} / {translate}"
                 )
                 hints = cls.get_hints_translator(original, translator_auto)
                 result.append((original, translate, hints))
@@ -1650,7 +1631,7 @@ class TranslateAnalyzeService(TranslateService):
         intersect = aho_keys & new_keys  # существующие записи
         differ = new_keys - aho_keys  # новые записи
         common_list: list = list(intersect | differ)  # всего записей / пар слов
-        logger.warning(
+        logger.info(
             f"будет обновлено {len(intersect)} записей и добавлено {len(differ)} записей"
         )
 
@@ -1664,7 +1645,6 @@ class TranslateAnalyzeService(TranslateService):
         for m in current_helper:
             val = result2.get(m.word)
             if val not in m.drow:
-                logger.warning(f"{m.word=} {m.drow=}")
                 m.drow = set((*m.drow, val))
         # создание новых записей
         new_dict: List[dict] = [
@@ -1685,9 +1665,6 @@ class TranslateAnalyzeService(TranslateService):
         # cleaner_auto, translator_auto
         await cls.upd_ahocorasick(langs, session)
         aho_keys = set(translator_auto.keys())
-        logger.warning(
-            f"добавление новых записей: {'Good' if len(differ - aho_keys) == 0 else 'False'}"
-        )
         response = {
             "new records": len(differ),
             "updated_records": len(intersect),
@@ -1735,8 +1712,6 @@ class TranslateAnalyzeService(TranslateService):
         zwnj = settings.watermark_lemma
         clear_zwnj = "".join(MARKERS_STR)
         field = fields[1]
-        logger.warning(f"{ids=}===========")
-        logger.warning(f"{field=}, {fields=}")
         # Конструируем запрос UPDATE: field = field + '\u200c'
         stmt = (
             update(model)
@@ -1780,9 +1755,7 @@ class TranslateAnalyzeService(TranslateService):
             ids,
         )
         async with DatabaseManager.session_maker() as session:
-            logger.warning("before: __upd_traslated_with_wtm__")
             final_resp: bool = await cls.__upd_traslated_with_wtm__(
                 ids, fields, session
             )
-            logger.warning(f"after: __upd_traslated_with_wtm__ {final_resp}")
         return
