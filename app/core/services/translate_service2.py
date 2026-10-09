@@ -451,6 +451,7 @@ class TranslateService:
         парсит значение content в словарь
         """
         result: dict = {}
+        splitter: str = "->"
         origin = split_to_alphanumeric(original, "-")
         if isinstance(data, dict):
             text: str = data.get("content")
@@ -462,12 +463,16 @@ class TranslateService:
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 logger.error(f"{line=}")
-                key, value = [item.strip() for item in line.lstrip("- ").split("->", 1)]
+                if splitter not in line:  # строка собрана с ошибкой / пустая
+                    continue
+                key, value = [item.strip() for item in line.lstrip("- ").split(splitter, 1)]
                 logger.error(f"{key=} {value=}")
                 # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
                 # ЕСЛИ key нет в original
                 if len(set(key.split()) & origin) == 0:
-                    logger.warning(f"1. wrong original word: {key=} / {value} : {origin=}")
+                    logger.warning(
+                        f"1. wrong original word: {key=} / {value} : {origin=}"
+                    )
                     if len(set(value.split()) & origin) == 0:
                         raise HTTPException(
                             status_code=501,
