@@ -1519,7 +1519,7 @@ class TranslateAnalyzeService(TranslateService):
                 if key in result and result[key] != val:
                     # конфликт: оставляем первый, но фиксируем факт
                     logger.info(
-                        f"translate key conflict: {key} -> {result[key]} (kept) / {val} (dropped)"
+                        f"translate key conflict: {key} -> {result[key]} (dropped) / {val} (kept)"
                     )
                     continue
                 result[key] = val
