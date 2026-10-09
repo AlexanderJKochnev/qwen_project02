@@ -449,23 +449,25 @@ class TranslateService:
         парсит значение content в словарь
         """
         result: dict = {}
+        origin = original.lower()
         if isinstance(data, dict):
             text: str = data.get("content")
         else:
             text: str = data
         text = text.replace("'", "")
         m = 0
-        for line in text.strip().split("\n"):
+        for line in text.lower().strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 key, value = line.lstrip("- ").split("->", 1)
+                key, value = key.strip(), value.strip()
                 # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
                 # ЕСЛИ key нет в original
                 if original:
-                    if key not in original:
-                        logger.warning(f"1. wrong original word: {key}: {original}")
+                    if key not in origin:
+                        logger.warning(f"1. wrong original word: {key=}: {origin=}")
                         raise HTTPException(
-                            status_code=501, detail=f"{original=}, {key=} {value=}"
+                            status_code=501, detail=f"{origin=}, {key=} {value=}"
                         )
                         if value in original:
                             logger.warning(f"2. {key}:{value=} => {value}:{key}")
