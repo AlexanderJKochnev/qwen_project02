@@ -451,7 +451,7 @@ class TranslateService:
         парсит значение content в словарь
         """
         result: dict = {}
-        origin = set(split_to_alphanumeric(original.lower()))
+        origin = split_to_alphanumeric(original, "-")
         if isinstance(data, dict):
             text: str = data.get("content")
         else:
