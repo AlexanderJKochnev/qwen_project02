@@ -463,7 +463,8 @@ class TranslateService:
                 # ЕСЛИ key нет в original
                 if original:
                     if key not in original:
-                        logger.warning(f"1. wrong original word: {key}: {value}")
+                        logger.warning(f"1. wrong original word: {key}: {original}")
+                        raise HTTPException(status_code=501, detail=f'{original=}, {key=} {value=}')
                         if value in original:
                             logger.warning(f"2. {key}:{value=} => {value}:{key}")
                             key, value = value, key
@@ -1660,7 +1661,7 @@ class TranslateAnalyzeService(TranslateService):
         new_records: dict = await translate_helper_repository.bulk_create(
             new_dict, session
         )
-        session.commit()
+        # await session.commit()
         # проверка
         # cleaner_auto, translator_auto
         await cls.upd_ahocorasick(langs, session)
