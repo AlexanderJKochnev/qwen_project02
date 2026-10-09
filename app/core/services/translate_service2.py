@@ -849,16 +849,17 @@ class TranslateService:
         model = cls.model
         query = (
             select(model.id, *fields)
-            .where(
+            .where(translated_field.is_not(None), original_field.is_not(None))
+        )
+        if ids:     # если есть ids - загружает ids
+            query = query.where(model.id.in_(ids))
+        else:       # если ids None загружает все непомеченные ватермаркой записи
+            query = query.where(
                 ~translated_field.endswith(cls.lemma_watermark),
                 ~translated_field.endswith(cls.watermark),
             )
-            .where(translated_field.is_not(None), original_field.is_not(None))
-        )
-        if ids:
-            query = query.where(model.id.in_(ids))
         response = await session.execute(query)
-        result: List[Row[Tuple[int, str, str]]] = response.all()
+        result: Tuple[Row[Tuple[int, str, str]]] = response.all()
         return result
 
     @classmethod
@@ -1757,6 +1758,7 @@ class TranslateAnalyzeService(TranslateService):
         openai_client: AsyncOpenAI,
         data: NewInputSchema,
         field_name: str = "description",
+        ids: List[int] = None,  # если None - обрабатывает все
         app_state: State = None,
     ) -> bool:
         """ """
@@ -1774,7 +1776,7 @@ class TranslateAnalyzeService(TranslateService):
             translator_auto,
             # session,
             fields,
-            None,
+            ids,
         )
         async with DatabaseManager.session_maker() as session:
             logger.warning("before: __upd_traslated_with_wtm__")
