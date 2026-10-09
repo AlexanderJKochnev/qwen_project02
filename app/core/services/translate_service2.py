@@ -1501,9 +1501,11 @@ class TranslateAnalyzeService(TranslateService):
         processing: bool = False  # True - найдены слова для обработки, False - нет
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         async with DatabaseManager.session_maker() as session:
+            logger.warning('__translate_analyse_batch__.start')
             oth_list, ids = await cls.__translate_analyse_batch__(
                 ids, tier1, cleaner_auto, translator_auto, session, fields
             )
+            logger.warning('__translate_analyse_batch__.end')
         if not oth_list:
             logger.warning("there is no any sentence for analisys")
             return 0, False, None
@@ -1548,10 +1550,13 @@ class TranslateAnalyzeService(TranslateService):
             tier1.origin_lang.iso,
             tier1.destin_lang.iso,
         )
-        async with DatabaseManager.session_maker() as session2:
+        logger.warning("before __update_translate_helper__")
+        async with DatabaseManager.session_maker() as session:
+            logger.warning("before2 __update_translate_helper__")
             upd_aho: dict = await cls.__update_translate_helper__(
-                result, translator_auto, session2, langs
+                result, translator_auto, session, langs
             )
+            logger.warning("after __update_translate_helper__")
         logger.info(f"translate_helper updated: {upd_aho}")
         return len(upd_aho), True, ids
 
@@ -1742,7 +1747,7 @@ class TranslateAnalyzeService(TranslateService):
 
     # --- BULK ---
     @classmethod
-    @background_unique_with_async
+    @background_unique_without_session__
     async def batch_analyse_translate2(
         cls,
         *,
@@ -1754,9 +1759,10 @@ class TranslateAnalyzeService(TranslateService):
     ) -> bool:
         """ """
         # 1. параметры обоих этапов
-        request_params_list, cleaner_auto, translator_auto, fields = (
-            await cls.__analyse_translate_0__(field_name, data, session)
-        )
+        async with DatabaseManager.session_maker() as session:
+            request_params_list, cleaner_auto, translator_auto, fields = (
+                await cls.__analyse_translate_0__(field_name, data, session)
+            )
         tier1: RequestParamsSchemaAdv = request_params_list[0]
         # updated_added records
         nmbr, success, ids = await cls.__analyse_translate_1__(
