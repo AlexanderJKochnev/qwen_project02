@@ -847,13 +847,12 @@ class TranslateService:
         """
         original_field, translated_field = fields
         model = cls.model
-        query = (
-            select(model.id, *fields)
-            .where(translated_field.is_not(None), original_field.is_not(None))
+        query = select(model.id, *fields).where(
+            translated_field.is_not(None), original_field.is_not(None)
         )
-        if ids:     # если есть ids - загружает ids
+        if ids:  # если есть ids - загружает ids
             query = query.where(model.id.in_(ids))
-        else:       # если ids None загружает все непомеченные ватермаркой записи
+        else:  # если ids None загружает все непомеченные ватермаркой записи
             query = query.where(
                 ~translated_field.endswith(cls.lemma_watermark),
                 ~translated_field.endswith(cls.watermark),
