@@ -1775,7 +1775,9 @@ class TranslateAnalyzeService(TranslateService):
             None,
         )
         async with DatabaseManager.session_maker() as session:
-            logger.warning('before: __upd_traslated_with_wtm__')
-            final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
-            logger.warning(f'after: __upd_traslated_with_wtm__ {final_resp}')
+            logger.warning("before: __upd_traslated_with_wtm__")
+            final_resp: bool = await cls.__upd_traslated_with_wtm__(
+                ids, fields, session
+            )
+            logger.warning(f"after: __upd_traslated_with_wtm__ {final_resp}")
         return
