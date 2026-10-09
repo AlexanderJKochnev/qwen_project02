@@ -50,6 +50,7 @@ from app.core.utils.background_tasks import (
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
+from app.core.utils.string_converters import split_to_alphanumeric
 from app.core.utils.watermark import add_wtm, MARKERS_STR
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -450,7 +451,7 @@ class TranslateService:
         парсит значение content в словарь
         """
         result: dict = {}
-        origin = set(original.lower().split())
+        origin = set(split_to_alphanumeric(original.lower()))
         if isinstance(data, dict):
             text: str = data.get("content")
         else:

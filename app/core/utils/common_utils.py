@@ -1,27 +1,27 @@
 # app/core/common_utils.py
 # some useful utilits
 
-from datetime import datetime, timezone
 import random
+import re
 import string
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 import ahocorasick
+from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException
-from typing import Any, Dict, List, Optional, Set, Union
+from rich.console import Console
 from rich.pretty import pprint
-import re
+from rich.table import Table
 
 # from sqlalchemy.sql.sqltypes import String, Text, Boolean
 from sqlalchemy import Boolean, inspect, String, Text, Unicode, UnicodeText
 from sqlalchemy.dialects.postgresql import CITEXT  # если используешь PostgreSQL
 from sqlalchemy.orm import DeclarativeMeta, RelationshipProperty, selectinload
 from sqlalchemy.sql.selectable import Select
-from dateutil.relativedelta import relativedelta
 
 from app.core.hash_norm import tokenize
 from app.core.types import ModelType
-from rich.console import Console
-from rich.table import Table
 
 
 def getter(obj: Any, item_name: str) -> Any | None:
