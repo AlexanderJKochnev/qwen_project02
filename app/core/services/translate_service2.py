@@ -464,7 +464,9 @@ class TranslateService:
                 if original:
                     if key not in original:
                         logger.warning(f"1. wrong original word: {key}: {original}")
-                        raise HTTPException(status_code=501, detail=f'{original=}, {key=} {value=}')
+                        raise HTTPException(
+                            status_code=501, detail=f"{original=}, {key=} {value=}"
+                        )
                         if value in original:
                             logger.warning(f"2. {key}:{value=} => {value}:{key}")
                             key, value = value, key
