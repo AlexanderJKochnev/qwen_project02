@@ -465,7 +465,9 @@ class TranslateService:
                 logger.error(f"{line=}")
                 if splitter not in line:  # строка собрана с ошибкой / пустая
                     continue
-                key, value = [item.strip() for item in line.lstrip("- ").split(splitter, 1)]
+                key, value = [
+                    item.strip() for item in line.lstrip("- ").split(splitter, 1)
+                ]
                 logger.error(f"{key=} {value=}")
                 # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
                 # ЕСЛИ key нет в original
