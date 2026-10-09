@@ -1735,6 +1735,7 @@ class TranslateAnalyzeService(TranslateService):
         zwnj = settings.watermark_lemma
         clear_zwnj = "".join(MARKERS_STR)
         field = fields[1]
+        logger.warning(f'{ids=}===========')
         # Конструируем запрос UPDATE: field = field + '\u200c'
         stmt = (
             update(model)
