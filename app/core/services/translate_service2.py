@@ -1501,11 +1501,11 @@ class TranslateAnalyzeService(TranslateService):
         processing: bool = False  # True - найдены слова для обработки, False - нет
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         async with DatabaseManager.session_maker() as session:
-            logger.warning('__translate_analyse_batch__.start')
+            logger.warning("__translate_analyse_batch__.start")
             oth_list, ids = await cls.__translate_analyse_batch__(
                 ids, tier1, cleaner_auto, translator_auto, session, fields
             )
-            logger.warning('__translate_analyse_batch__.end')
+            logger.warning("__translate_analyse_batch__.end")
         if not oth_list:
             logger.warning("there is no any sentence for analisys")
             return 0, False, None
