@@ -459,8 +459,9 @@ class TranslateService:
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
                 key, value = line.lstrip("- ").split("->", 1)
+                # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
                 if original and value in original:
-                    logger.warning(f"{value=}, {original}")
+                    logger.warning(f"{key}:{value=} => {value}:{key}")
                     key, value = value, key
                 result[key.strip()] = value.strip()
                 m += 1
@@ -1501,11 +1502,9 @@ class TranslateAnalyzeService(TranslateService):
         processing: bool = False  # True - найдены слова для обработки, False - нет
         # 3. загрузка + нарезка на предложения / Возвращает список (origin, translate, hints) для каждой записи
         async with DatabaseManager.session_maker() as session:
-            logger.warning("__translate_analyse_batch__.start")
             oth_list, ids = await cls.__translate_analyse_batch__(
                 ids, tier1, cleaner_auto, translator_auto, session, fields
             )
-            logger.warning("__translate_analyse_batch__.end")
         if not oth_list:
             logger.warning("there is no any sentence for analisys")
             return 0, False, None
