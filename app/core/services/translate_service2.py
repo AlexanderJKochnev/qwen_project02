@@ -1449,7 +1449,7 @@ class TranslateAnalyzeService(TranslateService):
             fields,
             ids,
         )
-        # final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
+        final_resp: bool = await cls.__upd_traslated_with_wtm__(ids, fields, session)
         # return final_resp
         return None
 
@@ -1736,7 +1736,7 @@ class TranslateAnalyzeService(TranslateService):
         clear_zwnj = "".join(MARKERS_STR)
         field = fields[1]
         logger.warning(f"{ids=}===========")
-        logger.warning(f'{field=}, {fields=}')
+        logger.warning(f"{field=}, {fields=}")
         # Конструируем запрос UPDATE: field = field + '\u200c'
         stmt = (
             update(model)
