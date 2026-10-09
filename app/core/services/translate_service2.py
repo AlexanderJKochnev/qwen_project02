@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Sequence, Set, Tuple, Type, Union
 
 import ahocorasick
 import orjson
+from fastapi import HTTPException
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import func, Row, select, Select, update
@@ -449,7 +450,7 @@ class TranslateService:
         парсит значение content в словарь
         """
         result: dict = {}
-        origin = original.lower()
+        origin = set(original.lower().split())
         if isinstance(data, dict):
             text: str = data.get("content")
         else:
@@ -459,21 +460,17 @@ class TranslateService:
         for line in text.lower().strip().split("\n"):
             # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
             try:
-                key, value = line.lstrip("- ").split("->", 1)
-                key, value = key.strip(), value.strip()
+                key, value = [item.strip() for item in line.lstrip("- ").split("->", 1)]
                 # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
                 # ЕСЛИ key нет в original
-                if original:
-                    if key not in origin:
-                        logger.warning(f"1. wrong original word: {key=}: {origin=}")
+                if len(set(key.split()) & origin) == 0:
+                    logger.warning(f"1. wrong original word: {key=}: {origin=}")
+                    if len(set(value.split()) & origin) == 0:
                         raise HTTPException(
-                            status_code=501, detail=f"{origin=}, {key=} {value=}"
+                            status_code=501, detail=f"фантазия llm {origin=}, {key=} {value=}"
                         )
-                        if value in original:
-                            logger.warning(f"2. {key}:{value=} => {value}:{key}")
-                            key, value = value, key
-
-                result[key.strip()] = value.strip()
+                    key, value = value, key
+                result[key] = value
                 m += 1
             except Exception as e:
                 logger.error(f'ошибка преобразования string_to_dict. "{line}"')
