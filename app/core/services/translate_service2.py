@@ -1681,6 +1681,7 @@ class TranslateAnalyzeService(TranslateService):
         new_records: dict = await translate_helper_repository.bulk_create(
             new_dict, session
         )
+        session.commit()
         # проверка
         # cleaner_auto, translator_auto
         await cls.upd_ahocorasick(langs, session)
@@ -1744,8 +1745,9 @@ class TranslateAnalyzeService(TranslateService):
             .values({field: func.rtrim(field, clear_zwnj) + zwnj})
         )
         result = await session.execute(stmt)
-        logger.warning(f"watermarked {result.rowcount} records from {len(set(ids))}")
-        return result.rowcount > 0  # == len(set(ids))
+        rowcount = result.rowcount
+        logger.warning(f"watermarked {rowcount} records from {len(set(ids))}")
+        return rowcount > 0  # == len(set(ids))
 
     # --- BULK ---
     @classmethod
