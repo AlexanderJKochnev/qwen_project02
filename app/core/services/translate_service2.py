@@ -1745,6 +1745,7 @@ class TranslateAnalyzeService(TranslateService):
         )
         result = await session.execute(stmt)
         rowcount = result.rowcount
+        session.commit()
         logger.warning(f"watermarked {rowcount} records from {len(set(ids))}")
         return rowcount > 0  # == len(set(ids))
 
