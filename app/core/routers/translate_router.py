@@ -220,6 +220,7 @@ class TranslateRouter:
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
         field_name: str = Form("description", description="Имя поля для обработки"),
+        analyse: bool = Form(True, description="анализ или перевод"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
@@ -237,7 +238,9 @@ class TranslateRouter:
             category="wine",
         )
         # service = TranslateAnalyzeService
-        result = await self.service.run_test_pg_vllm(id, data, session, openai_client)
+        result = await self.service.run_test_pg_vllm(
+            id, data, session, openai_client, field_name, analyse
+        )
         return result
 
     async def run_translate_analyses(
@@ -256,6 +259,7 @@ class TranslateRouter:
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
         field_name: str = Form("description", description="Имя поля для обработки"),
+        analyse: bool = Form(True, description="анализ или перевод"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
@@ -278,5 +282,6 @@ class TranslateRouter:
             session=session,
             openai_client=openai_client,
             field_name="description",
+            analyse=True,
         )
         return result

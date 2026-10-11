@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Sequence, Set, Tuple, Type, Union
 
 import ahocorasick
 import orjson
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import func, Row, select, Select, update
@@ -109,6 +109,7 @@ class TranslateService:
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
+        analyse: bool = "True",
     ) -> List[dict]:
         """
         метод для тестирования функций pg+vllm+pg
@@ -127,7 +128,17 @@ class TranslateService:
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
         ]
-        return request_params_list_dict
+        # Этап загрузки данных для обработки
+        # __translate_analyse_batch__, __translate_analys_load_data__
+        result = []
+        for request_params in request_params_list:
+            query = cls.__get_query__(
+                request_params,
+            )
+            response = await session.execute(query)
+            resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
+            result.extend(resp)
+        return result
 
     @classmethod
     @background_unique_without_session__
@@ -138,6 +149,7 @@ class TranslateService:
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
+        analyse: bool = True,
         app_state: State = None,
     ):
         """
@@ -363,6 +375,32 @@ class TranslateService:
                 message=f"__translate_analys_define_fields_name__.error: {e}",
                 status_code=505,
             )
+
+    @classmethod
+    def __get_query__(
+        cls, data: RequestParamsSchemaAdv, analyse: bool = False
+    ) -> Select:
+        """
+        создание запроса на выборку
+        analyse: bool =   True запрос на анализ перевода
+                          False  запрос на перевод
+        """
+        field_destin, field_origin = data.field_destin, data.field_origin
+        #  отфильтровывает пустые поля
+        query = select(cls.model.id, field_destin, field_origin).where(
+            field_origin.is_not(None)
+        )
+        if analyse:
+            query = query.where(field_destin.is_not(None))
+        # если есть id - фильтр по id
+        if id := data.id:
+            query = query.where(cls.model.id.in_([id]))
+        else:  # если ids None загружает все непомеченные ватермаркой записи
+            query = query.where(
+                ~field_destin.endswith(cls.lemma_watermark),
+                ~field_destin.endswith(cls.watermark),
+            )
+        return query
 
 
 class TranslateServiceTests(TranslateService):
