@@ -123,9 +123,11 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
             field_name, data, session
         )
-        return request_params_list.model_dump(
-            mode="json", include=set(ResponseParamsSchema.model_fields)
-        )
+        request_params_list_dict = [
+            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
+            for r in request_params_list
+        ]
+        return request_params_list_dict
 
     @classmethod
     @background_unique_without_session__
