@@ -137,10 +137,10 @@ class TranslateService:
             )
 
             response = await session.execute(query)
-            logger.warning("2. ------------------------")
-            resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
+            # resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
+            resp = response.mappings().all()
             logger.warning(f"{resp=}, {type(resp)}")
-            return {"response": resp}
+            return resp
         return result
 
     @classmethod
