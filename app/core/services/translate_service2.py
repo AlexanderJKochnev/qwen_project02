@@ -109,7 +109,7 @@ class TranslateService:
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
-    ) -> dict:
+    ) -> List[dict]:
         """
         метод для тестирования функций pg+vllm+pg
         обработка одно/нескольких записей асинхронно
@@ -134,10 +134,10 @@ class TranslateService:
     async def run_pg_vllm(
         cls,
         *,
-        session: TrackedAsyncSession,
+        data: NewInputSchema,  # промпты / языки / proption / etc.
+        session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
-        language: LanguagePair,
-        field_name: str,
+        field_name: str = "description",
         app_state: State = None,
     ):
         """
@@ -150,6 +150,16 @@ class TranslateService:
             3.0 Обработка ответа
             4.0 Сохранние ответа в pg
         """
+        async with DatabaseManager.session_maker() as session:
+            request_params_list: List[RequestParamsSchemaAdv] = (
+                await cls._get_common_data_(field_name, data, session)
+            )
+        request_params_list_dict = [
+            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
+            for r in request_params_list
+        ]
+        jprint(request_params_list_dict)
+        return True
 
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
 

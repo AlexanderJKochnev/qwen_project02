@@ -39,18 +39,7 @@ class TranslateRouter:
         Маршруты из миксина
         добавить префикс что бы не пересекались пути со стандартными путями
         """
-        self.router.add_api_route(
-            "/translate/test",
-            self.test_translate,
-            methods=["POST"],
-            openapi_extra={"x-request-schema": None},
-        )
-        self.router.add_api_route(
-            "/analyse/test",
-            self.test_translate_analyses,
-            methods=["POST"],
-            openapi_extra={"x-request-schema": None},
-        )
+        # used
         self.router.add_api_route(
             "/analyse/test2",
             self.test_translate_analyses2,
@@ -171,28 +160,6 @@ class TranslateRouter:
         return result
         """
 
-    async def run_translate_analyses(
-        self,
-        origin_lang: Languages = Form("English", description="Язык оригинала"),
-        destin_lang: Languages = Form("Russian", description="Язык перевода"),
-        session: AsyncSession = Depends(get_db),
-        openai_client: AsyncOpenAI = Depends(get_openai_client),
-    ) -> dict:
-        """
-        лемматизирует словарь в TranslateHelper - переделать
-        пара языков
-        сравнивает переводы и выбирает пары для translatehelper
-        запускает задачу в background
-        prompts фиксированные !!!
-        """
-        """language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
-        result = await self.service.run_translate_analysis(
-            session=session, openai_client=openai_client, language=language
-        )
-        return result
-        """
-        pass
-
     async def run_ahocorasick_grabber(
         self,
         field_name: TranslationFields = Form(
@@ -238,6 +205,7 @@ class TranslateRouter:
         return result
         """
 
+    # ---------- all above are garbage candidates -----------
     async def test_translate_analyses2(
         self,
         id: int = Form(
@@ -276,14 +244,9 @@ class TranslateRouter:
         )
         # service = TranslateAnalyzeService
         result = await self.service.run_test_pg_vllm(id, data, session, openai_client)
-        """
-        result = await self.service.analyse_translate2(
-            ids, data, session, openai_client
-        )
-        """
         return result
 
-    async def batch_translate_analyses2(
+    async def run_translate_analyses(
         self,
         system_prompt: Prompts = Form(
             "GlossaryAnalyzer2", description="системный промпт"
@@ -298,14 +261,15 @@ class TranslateRouter:
         ),
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        field_name: str = Form("description", description="Имя поля для обработки"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
         """
-        массовый анализ перевода:
-        выбирает в базе данных все записи с одобренными/человеческими переводами неоценненые раньше
+        анализ перевода:
         сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
         """
+        # ids = [int(x) for x in sids.split(",") if x.strip().isdigit()]
         langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         data = NewInputSchema(
             langs=langs,
@@ -314,9 +278,11 @@ class TranslateRouter:
             proption=params.value,
             category="wine",
         )
-        """
-        result = await self.service.batch_analyse_translate2(
-            session=session, openai_client=openai_client, data=data
+        # service = TranslateAnalyzeService
+        result = await self.service.run_pg_vllm(
+            data=data,
+            session=session,
+            openai_client=openai_client,
+            field_name="description",
         )
         return result
-        """
