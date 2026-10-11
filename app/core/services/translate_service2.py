@@ -390,7 +390,7 @@ class TranslateService:
         """
         field_destin, field_origin = data.field_destin, data.field_origin
         #  отфильтровывает пустые поля
-        query = select(cls.model.id, field_destin, field_origin).where(
+        query = select(cls.model.id, field_origin, field_destin).where(
             field_origin.is_not(None)
         )
         if analyse:
