@@ -46,6 +46,7 @@ from app.core.schemas.translate_schema import (
     ProptionSchema,
     RequestParamsSchema,
     RequestParamsSchemaAdv,
+    ResponseParamsSchema,
     SystemMessage,
     TranslateInput,
     UserMessage,
@@ -122,7 +123,9 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
             field_name, data, session
         )
-        return request_params_list
+        return request_params_list.model_dump(
+            mode="json", include=set(ResponseParamsSchema.model_fields)
+        )
 
     @classmethod
     @background_unique_without_session__

@@ -222,7 +222,21 @@ class FieldsSchema:
 class IdSchema:
     id: Optional[int] = None
 
-class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut, AhoCorasickSchema, FieldsSchema, IdSchema):
+
+class Response:
+    content: Optional[str] = None
+
+
+class ResponseDict:
+    content_dict: Optional[str] = None
+
+
+class ResponseParamsSchema(RequestParamsSchema, LanguagePairOut, IdSchema, ResponseDict, Response):
+    pass
+
+
+class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut, AhoCorasickSchema,
+                             FieldsSchema, IdSchema, ResponseDict, Response):
     """
     RequestParamsSchema + дополнительые поля для анализа словарных слов и выражений
     """
