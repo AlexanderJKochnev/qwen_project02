@@ -21,8 +21,8 @@ from app.core.schemas.translate_schema import (
     UserMessage,
 )
 from app.core.services.translate_service2 import (
-    SingleTranslateService,
-    TranslateAnalyzeService,
+    # SingleTranslateService,
+    # TranslateAnalyzeService,
     TranslateService,
 )
 from app.core.types import ModelType
@@ -32,7 +32,7 @@ from app.dependencies import get_openai_client
 class TranslateRouter:
     router: APIRouter
     model: ModelType
-    service: Union[TranslateAnalyzeService, SingleTranslateService]
+    service: TranslateService
 
     def setup_routes(self):
         """
@@ -123,11 +123,13 @@ class TranslateRouter:
             user_prompt=UserMessage(content=user_prompt.value),
             drink=category,
         )
-        translate_service = TranslateService
+        # translate_service = TranslateService
+        """
         result = await translate_service.single_translate(
             validated_data, session, openai_client
         )
         return result
+        """
 
     async def test_translate_analyses(
         self,
@@ -162,10 +164,12 @@ class TranslateRouter:
             system_prompt=SystemMessage(content=system_prompt.value),
             user_prompt=UserMessage(content=user_prompt.value),
         )
+        """
         result = await self.service.analyse_translate(
             id, validated_data, session, openai_client
         )
         return result
+        """
 
     async def run_translate_analyses(
         self,
@@ -181,11 +185,13 @@ class TranslateRouter:
         запускает задачу в background
         prompts фиксированные !!!
         """
-        language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        """language = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         result = await self.service.run_translate_analysis(
             session=session, openai_client=openai_client, language=language
         )
         return result
+        """
+        pass
 
     async def run_ahocorasick_grabber(
         self,
@@ -222,6 +228,7 @@ class TranslateRouter:
             category="wine",
         )
         # service = TranslateAnalyzeService
+        """
         result = await self.service.run_ahocorasick_grabber(
             session=session,
             field_name=field_name.value,
@@ -229,12 +236,13 @@ class TranslateRouter:
             openai_client=openai_client,
         )
         return result
+        """
 
     async def test_translate_analyses2(
         self,
-        sids: str = Form(
+        id: int = Form(
             ...,
-            description="ids записей в Drink, переводы которых будут анализироваться: 1, 147, 125",
+            description="id записи, переводы которой будут анализироваться",
         ),
         system_prompt: Prompts = Form(
             "GlossaryAnalyzer2", description="системный промпт"
@@ -249,6 +257,7 @@ class TranslateRouter:
         ),
         origin_lang: Languages = Form("English", description="Язык оригинала"),
         destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        field_name: str = Form("description", description="Имя поля для обработки"),
         session: AsyncSession = Depends(get_db),
         openai_client: AsyncOpenAI = Depends(get_openai_client),
     ):
@@ -256,7 +265,7 @@ class TranslateRouter:
         анализ перевода:
         сравнивает оригинал и перевод, ищет трудные для перевода слова и выводит пары оригинал-перевод
         """
-        ids = [int(x) for x in sids.split(",") if x.strip().isdigit()]
+        # ids = [int(x) for x in sids.split(",") if x.strip().isdigit()]
         langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
         data = NewInputSchema(
             langs=langs,
@@ -266,9 +275,12 @@ class TranslateRouter:
             category="wine",
         )
         # service = TranslateAnalyzeService
+        result = await self.service.run_test_pg_vllm(id, data, session, openai_client)
+        """
         result = await self.service.analyse_translate2(
             ids, data, session, openai_client
         )
+        """
         return result
 
     async def batch_translate_analyses2(
@@ -302,7 +314,9 @@ class TranslateRouter:
             proption=params.value,
             category="wine",
         )
+        """
         result = await self.service.batch_analyse_translate2(
             session=session, openai_client=openai_client, data=data
         )
         return result
+        """

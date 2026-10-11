@@ -1,5 +1,5 @@
 # app.core.schemas.translate_schema.py
-from typing import List, Literal, Optional, Tuple, Union
+from typing import Any, List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -204,8 +204,28 @@ class RequestParamsSchema(MessagesSchema, ProptionSchema):
     """
     model: Literal["/model"] = "/model"
 
+class AhoCorasickSchema:
+    """
+    ссылки на словари ahocorasick.Automaton
+    """
+    cleaner_auto: Optional[Any] = None
+    translator_auto: Optional[Any] = None
 
-class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut):
+
+class FieldsSchema:
+    """
+    ссылки на поля модели
+    """
+    field_origin: Optional[Any] = None
+    field_destin: Optional[Any] = None
+
+class IdSchema:
+    id: Optional[int] = None
+
+class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut, AhoCorasickSchema, FieldsSchema, IdSchema):
+    """
+    RequestParamsSchema + дополнительые поля для анализа словарных слов и выражений
+    """
     category: Optional[str] = None
     original: Optional[str] = None
     translate: Optional[str] = None
