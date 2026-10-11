@@ -140,7 +140,7 @@ class TranslateService:
             logger.warning("2. ------------------------")
             resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
             logger.warning(f"{resp=}, {type(resp)}")
-            # result.extend(resp)
+            result.append(resp)
         return result
 
     @classmethod
