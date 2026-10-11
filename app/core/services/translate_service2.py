@@ -131,7 +131,6 @@ class TranslateService:
         # Этап загрузки данных для обработки
         # __translate_analyse_batch__, __translate_analys_load_data__
         result = []
-        logger.warning('1. ------------------')
         for request_params in request_params_list:
             query = cls.__get_query__(
                 request_params,
@@ -140,7 +139,8 @@ class TranslateService:
             response = await session.execute(query)
             logger.warning("2. ------------------------")
             resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
-            result.extend(resp)
+            logger.warning(f'{resp=}')
+            # result.extend(resp)
         return result
 
     @classmethod
