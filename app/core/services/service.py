@@ -1,5 +1,4 @@
 # app.core.service/service.py
-import asyncio
 from abc import ABCMeta
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple, Type, Union
@@ -9,16 +8,16 @@ from loguru import logger
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.database.db_async import TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
+
+# from app.core.utils.common_utils import jprint
+from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.base import BaseModel
 from app.core.services.background_service import BackgroundService
 from app.core.services.click_service import FullTextSearch
-from app.core.services.translate_service2 import (
-    SingleTranslateService,
-    TranslateAnalyzeService,
-)
+from app.core.services.translate_service2 import TranslateService
 
 # from app.core.services.translate_service import TranslateService
 from app.core.types import ModelType
@@ -33,9 +32,6 @@ from app.core.utils.pydantic_utils import (
     make_paginated_response,
 )
 from app.service_registry import get_search_dependencies, register_service
-
-# from app.core.utils.common_utils import jprint
-from app.core.repositories.sqlalchemy_repository import Repository
 
 # joint = ". "
 # _REINDEX_LOCK = asyncio.Lock()
@@ -61,8 +57,7 @@ class ServiceMeta(ABCMeta):
 
 class Service(
     BackgroundService,
-    SingleTranslateService,
-    TranslateAnalyzeService,
+    TranslateService,
     metaclass=ServiceMeta,
 ):
     """
