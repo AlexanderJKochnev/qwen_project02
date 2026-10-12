@@ -414,11 +414,13 @@ class TranslateService:
         # если есть id - фильтр по id
         if id := data.id:
             query = query.where(cls.model.id.in_([id]))
+        """
         else:  # если ids None загружает все непомеченные ватермаркой записи
             query = query.where(
                 ~field_destin.endswith(cls.lemma_watermark),
                 ~field_destin.endswith(cls.watermark),
             )
+        """
         return query
 
     # __pg_batching__
@@ -455,9 +457,7 @@ class TranslateService:
         # yield weight
 
     @classmethod
-    async def __fetch_chunk__(
-        cls, session, last_id: int, q: Select
-    ) -> List[Dict]:
+    async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> List[Dict]:
         """
         запрос данных из PG чанками
         q - select со всеми фильтрами
