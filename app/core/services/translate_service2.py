@@ -439,7 +439,7 @@ class TranslateService:
         """
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        logger.critical(f'{data=}')
+        logger.critical(f"{data=}")
         query: Select = cls.__get_query__(data, analyse)
         # -----------------
         compiled_pg = query.compile(
