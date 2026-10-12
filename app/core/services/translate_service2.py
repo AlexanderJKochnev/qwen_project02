@@ -447,7 +447,7 @@ class TranslateService:
                 break
             last_id = rows[-1].id
             weight = len(rows)
-            logger.critical(f'{last_id=}, {weight=}')
+            logger.critical(f"{last_id=}, {weight=} {type(rows[-1])}")
             yield weight
 
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
