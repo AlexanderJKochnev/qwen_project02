@@ -172,17 +172,19 @@ class TranslateService:
             request_params_list: List[RequestParamsSchemaAdv] = (
                 await cls._get_common_data_(field_name, data, session)
             )
+        """
         request_params_list_dict = [
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
         ]
         jprint(request_params_list_dict)
+        """
         # асинхроный цикл обработки
         updated_count = 0
         async for weight in cls.__pg_batching__(
             # session,
             openai_client,
-            data,
+            request_params_list,
             analyse,
         ):
             updated_count += weight
