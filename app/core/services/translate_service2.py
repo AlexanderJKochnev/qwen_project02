@@ -180,15 +180,16 @@ class TranslateService:
         jprint(request_params_list_dict)
         """
         # асинхроный цикл обработки
-        updated_count = 0
-        async for weight in cls.__pg_batching__(
-            # session,
-            openai_client,
-            request_params_list,
-            analyse,
-        ):
-            updated_count += weight
-        logger.critical(f"{updated_count=}")
+        for request_params in request_params_list:
+            updated_count = 0
+            async for weight in cls.__pg_batching__(
+                # session,
+                openai_client,
+                request_params,
+                analyse,
+            ):
+                updated_count += weight
+            logger.critical(f"{updated_count=}")
         return True
 
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
