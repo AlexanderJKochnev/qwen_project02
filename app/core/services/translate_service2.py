@@ -63,7 +63,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
     background_unique_without_session__,
 )
-from app.core.utils.common_utils import get_nested2, group_sentences, jprint
+from app.core.utils.common_utils import get_nested2
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.string_converters import split_to_alphanumeric
@@ -203,7 +203,6 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data
         )
-        jprint(request_params_list)
         for tier1 in request_params_list:
             # Aho-Corasick / загрузка или получение
             tier1.cleaner_auto, tier1.translator_auto = await cls.__get_ahocorasick__(
@@ -443,12 +442,12 @@ class TranslateService:
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, last_id, query)
-                logger.warning(f"{len(rows)=}, {rows[-1].id=}")
             if not rows:
                 logger.critical("записей больше нет")
                 break
             last_id = rows[-1].id
             weight = len(rows)
+            logger.critical(f'{last_id=}, {weight=}')
             yield weight
 
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
