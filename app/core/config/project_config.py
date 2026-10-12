@@ -248,6 +248,9 @@ class Settings(BaseSettings):
     PRESET_I: str = "translation"
     WRITER_I: str = "translate"
     VLLM_URL: str = "http://localhost:8000/v1"
+    # максимальное кол-во конкурентных запросов к vllm
+    # требуется подбор вручную - может влиять на качество
+    MAX_CONCURRENT: int = 10
     # АНАЛИЗ ПЕРЕВОДОВ
     TRANSLATE_ANALYSER_SYSTEM_PROMPT: str = "GlossaryAnalyzer2"
     TRANSLATE_ANALYSER_USER_PROMPT: str = "Анализ перевода2"

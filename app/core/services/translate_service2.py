@@ -100,6 +100,9 @@ class TranslateService:
     )  # текст обаботан анализатором - выделены леммы и сохранены в словаре
     # сложных слов
     error_watermark = settings.watermark_third  # RESERVED
+    max_concurrent = (
+        settings.MAX_CONCURRENT
+    )  # максимальное кол-во конкурентных запрососв в vllm
 
     @classmethod
     async def run_test_pg_vllm(
@@ -137,8 +140,8 @@ class TranslateService:
             )
 
             response = await session.execute(query)
-            # resp: Tuple[Row[Tuple[int, str, str]]] = response.all()
-            resp = response.mappings().all()
+            # resp: Tuple[Row[Tuple[int, str, str]]] = response.all()  # djpdhfoftn список кортежей
+            resp = response.mappings().all()  # возвращает словарь
             logger.warning(f"{resp=}, {type(resp)}")
             return resp
         return result
@@ -174,6 +177,16 @@ class TranslateService:
             for r in request_params_list
         ]
         jprint(request_params_list_dict)
+        # асинхроный цикл обработки
+        updated_count = 0
+        async for weight in cls.__pg_batching__(
+            # session,
+            openai_client,
+            data,
+            analyse,
+        ):
+            updated_count += weight
+        logger.critical(f"{updated_count=}")
         return True
 
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
@@ -404,6 +417,56 @@ class TranslateService:
                 ~field_destin.endswith(cls.watermark),
             )
         return query
+
+    # __pg_batching__
+    @classmethod
+    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
+    async def __pg_batching__(
+        cls,
+        openai_client: AsyncOpenAI,
+        data: RequestParamsSchemaAdv,
+        analyse: bool,
+    ):
+        """
+        асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
+        с логированием
+        """
+        # инициализация семафора
+        last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
+        query: Select = cls.__get_query__(data, analyse)
+        while True:
+            async with DatabaseManager.session_maker() as session:
+                rows = await cls.__fetch_chunk__(session, last_id, query)
+            jprint(rows)
+            if not rows:
+                logger.critical("записей больше нет")
+                break
+            last_id = rows[-1].id
+            weight = len(rows)
+            yield weight
+
+        # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
+        # results = await cls.__send_batch__(openai_client, payload, sem)
+        # async with DatabaseManager.session_maker() as session:
+        #      weight = await cls.__save__(session, rows, results)
+        # yield weight
+
+    @classmethod
+    async def __fetch_chunk__(
+        cls, session, filter: Tuple, last_id: int, q: Select
+    ) -> List[Dict]:
+        """
+        запрос данных из PG чанками
+        q - select со всеми фильтрами
+        """
+        if last_id is not None:
+            q: Select = (
+                q.where(cls.model.id > last_id)
+                .order_by(cls.model.id)
+                .limit(cls.chunk_size)
+            )
+        # return (await session.execute(q)).all()  # список кортежей
+        return (await session.execute(q)).mappings().all()  # список словарей
 
 
 class TranslateServiceTests(TranslateService):
