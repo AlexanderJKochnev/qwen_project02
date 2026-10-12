@@ -351,6 +351,8 @@ class TranslateService:
             messages: dict = {"messages": [system_prompt, user_prompt]}
 
             proption: dict = get_nested2(dd, "proption", item.proption)
+            logger.critical(proption)
+            proption.pop("id")
 
             origin_lang: Language = Language(
                 **get_nested2(dd, "langs", item.langs.origin_lang)
