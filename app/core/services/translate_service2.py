@@ -408,6 +408,7 @@ class TranslateService:
             query = query.where(field_destin.is_not(None))
         # если есть id - фильтр по id
         if id:
+            logger.critical(f'{id=}')
             query = query.where(cls.model.id.in_([id]))
         """
         else:  # если ids None загружает все непомеченные ватермаркой записи
@@ -433,16 +434,16 @@ class TranslateService:
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
         query: Select = cls.__get_query__(data, analyse)
-        """
+        
         compiled_pg = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(f"{str(compiled_pg)=}")
-        """
+        
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, last_id, query)
-                logger.warning(f'{len(rows)=}, {rows[-1].id=}')
+                logger.warning(f"{len(rows)=}, {rows[-1].id=}")
             if not rows:
                 logger.critical("записей больше нет")
                 break
