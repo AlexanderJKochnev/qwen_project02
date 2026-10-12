@@ -136,9 +136,7 @@ class TranslateService:
         # __translate_analyse_batch__, __translate_analys_load_data__
         result = []
         for request_params in request_params_list:
-            query = cls.__get_query__(
-                request_params,
-            )
+            query = cls.__get_query__(request_params, id, True)
 
             response = await session.execute(query)
             # resp: Tuple[Row[Tuple[int, str, str]]] = response.all()  # djpdhfoftn список кортежей
@@ -173,13 +171,6 @@ class TranslateService:
             request_params_list: List[RequestParamsSchemaAdv] = (
                 await cls._get_common_data_(field_name, data, session)
             )
-        """
-        request_params_list_dict = [
-            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
-            for r in request_params_list
-        ]
-        jprint(request_params_list_dict)
-        """
         # асинхроный цикл обработки
         for request_params in request_params_list:
             updated_count = 0
@@ -401,7 +392,7 @@ class TranslateService:
 
     @classmethod
     def __get_query__(
-        cls, data: RequestParamsSchemaAdv, analyse: bool = False
+        cls, data: RequestParamsSchemaAdv, id: int = None, analyse: bool = False
     ) -> Select:
         """
         создание запроса на выборку
@@ -416,7 +407,7 @@ class TranslateService:
         if analyse:
             query = query.where(field_destin.is_not(None))
         # если есть id - фильтр по id
-        if id := data.id:
+        if id:
             query = query.where(cls.model.id.in_([id]))
         """
         else:  # если ids None загружает все непомеченные ватермаркой записи
@@ -442,16 +433,16 @@ class TranslateService:
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
         query: Select = cls.__get_query__(data, analyse)
-        # -----------------
+        """
         compiled_pg = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         print(f"{str(compiled_pg)=}")
-        # ----------
+        """
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, last_id, query)
-            jprint(rows)
+                logger.warning(f'{len(rows)=}, {rows[-1].id=}')
             if not rows:
                 logger.critical("записей больше нет")
                 break
