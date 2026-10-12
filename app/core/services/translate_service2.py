@@ -28,6 +28,7 @@ from fastapi import HTTPException, Query
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import func, Row, select, Select, update
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
@@ -439,6 +440,12 @@ class TranslateService:
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
         query: Select = cls.__get_query__(data, analyse)
+        # -----------------
+        compiled_pg = query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        print(f"{str(compiled_pg)=}")
+        # ----------
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, last_id, query)
