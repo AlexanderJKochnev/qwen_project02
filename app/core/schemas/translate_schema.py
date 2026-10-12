@@ -219,7 +219,7 @@ class FieldsSchema:
     field_origin: Optional[Any] = None
     field_destin: Optional[Any] = None
 
-class IdSchema:
+class IdSchema(BaseModel):
     id: Optional[int] = None
 
 
