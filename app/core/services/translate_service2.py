@@ -212,6 +212,7 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
             session, data
         )
+        jprint(request_params_list)
         for tier1 in request_params_list:
             # Aho-Corasick / загрузка или получение
             tier1.cleaner_auto, tier1.translator_auto = await cls.__get_ahocorasick__(
@@ -424,7 +425,6 @@ class TranslateService:
         """
         return query
 
-    # __pg_batching__
     @classmethod
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
@@ -439,7 +439,6 @@ class TranslateService:
         """
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        logger.critical(f"{data=}")
         query: Select = cls.__get_query__(data, analyse)
         # -----------------
         compiled_pg = query.compile(
