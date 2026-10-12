@@ -433,7 +433,7 @@ class TranslateService:
         """
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        query: Select = cls.__get_query__(data, analyse)
+        query: Select = cls.__get_query__(data, None, analyse)
 
         compiled_pg = query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
