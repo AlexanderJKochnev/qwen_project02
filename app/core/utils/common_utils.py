@@ -417,7 +417,7 @@ def get_nested2(d, *keys, default=None) -> dict:
         if key not in current:
             return default
         current = current[key]
-    return current
+    return dict(current)
 
 
 def get_nested(d: dict, path: str) -> Any:
