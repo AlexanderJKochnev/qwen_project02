@@ -456,7 +456,7 @@ class TranslateService:
 
     @classmethod
     async def __fetch_chunk__(
-        cls, session, filter: Tuple, last_id: int, q: Select
+        cls, session, last_id: int, q: Select
     ) -> List[Dict]:
         """
         запрос данных из PG чанками
