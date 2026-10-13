@@ -435,7 +435,9 @@ class TranslateService:
             #     logger.critical("записей больше нет")
             #     break
 
-            tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(rows, data)
+            tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
+                rows, data
+            )
             if not tmp:
                 logger.critical("записей больше нет")
                 break
