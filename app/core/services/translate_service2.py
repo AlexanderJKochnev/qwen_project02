@@ -443,9 +443,12 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
+            weight = len(resp)  # кол-во записей
+            if weight == 0:
+                logger.critical("записей больше нет 2")
+                break
             logger.warning(f"{last_id=}")
             jprint(resp[-1])
-            weight = len(resp)  # кол-во записей
             yield weight
 
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
