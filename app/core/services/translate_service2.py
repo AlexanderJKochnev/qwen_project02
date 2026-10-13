@@ -130,7 +130,9 @@ class TranslateService:
             result2 = []
             for data in resp:
                 inst_dict: dict = cls.make_chat_message(request_params, data)
-                chat_complete = await cls.test_convert_chat_response(inst_dict, openai_client)
+                chat_complete = await cls.test_convert_chat_response(
+                    inst_dict, openai_client
+                )
 
                 result2.append(chat_complete)
                 # logger.warning(f"{len(instance)=}")
@@ -298,7 +300,9 @@ class TranslateService:
 
     @classmethod
     @measure_vllm_performance(tokens_field="completion_tokens")
-    async def test_convert_chat_response(cls, inst_dict: dict, openai_client: AsyncOpenAI) -> dict:
+    async def test_convert_chat_response(
+        cls, inst_dict: dict, openai_client: AsyncOpenAI
+    ) -> dict:
         """
         конвертирует ответ чата в полезную информацию
         """
