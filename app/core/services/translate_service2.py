@@ -428,7 +428,7 @@ class TranslateService:
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
         query: Select = cls.get_query(data)
-
+        total_amount = 0
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
@@ -444,13 +444,14 @@ class TranslateService:
                 break
             resp, last_id = tmp
             weight = len(resp)  # кол-во записей
-            if weight == 0:
-                logger.critical("записей больше нет 2")
-                break
+            # if weight == 0:
+            #     logger.critical("записей больше нет 2")
+            #     break
             logger.warning(f"{last_id=}")
             jprint(resp[-1])
+            total_amount += weight
             yield weight
-
+        logger.warning(f"{total_amount=}")
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
         # results = await cls.__send_batch__(openai_client, payload, sem)
         # async with DatabaseManager.session_maker() as session:
