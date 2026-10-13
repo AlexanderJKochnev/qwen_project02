@@ -444,9 +444,6 @@ class TranslateService:
                 break
             resp, last_id = tmp
             weight = len(resp)  # кол-во записей
-            if weight == 0:
-                logger.critical("записей больше нет 2")
-                break
             logger.warning(f"{last_id=}")
             jprint(resp[-1])
             total_amount += weight
@@ -499,7 +496,7 @@ class TranslateService:
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
         if not data_list:
-            return None, None
+            return None
         last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
