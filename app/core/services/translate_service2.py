@@ -540,7 +540,7 @@ class TranslateService:
                     origin, translator_auto
                 )  # получение подсказок
                 result.append((origin, translate_list[n], hints))
-            return result, last_id
+        return result, last_id
 
     @classmethod
     def __get_hints_translator__(
