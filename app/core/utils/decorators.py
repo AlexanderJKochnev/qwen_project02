@@ -43,8 +43,8 @@ def measure_vllm_performance(
                 tokens_per_second = None
 
             if isinstance(response, dict):
-                response["execution_time_ms"] = execution_time_ms
-                response["tokens_per_second"] = tokens_per_second
+                response["execution_time_ms"] = round(execution_time_ms)
+                response["tokens_per_second"] = round(tokens_per_second, 2)
 
             return response
 
