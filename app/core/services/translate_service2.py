@@ -440,6 +440,7 @@ class TranslateService:
                 break
             resp, last_id = tmp
             jprint([id for id, a, b in resp])
+            print(f'-----{len(resp)=}------------')
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
