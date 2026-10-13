@@ -60,15 +60,17 @@ def analyse_vllm_performance(
     tokens_field: str = "completion_tokens",
 ) -> Callable:
     """
-    Декоратор для async-методов, возвращающих ChatCompletion (объект OpenAI SDK).
-    Возвращает кортеж (content, finish_reason) + добавляет метрики.
-
-    На первом уровне в response проставляет:
-      - execution_time_ms
-      - tokens_per_second
+    Декоратор для async-методов, возвращающих ChatCompletion (dict или pydantic).
+    Возвращает (content, finish_reason) + метрики.
 
     Если извлечь content/finish_reason не удалось — возвращает response целиком.
     """
+
+    def _get(obj, key, default=None):
+        """Универсальный доступ: и к dict, и к pydantic-объекту."""
+        if isinstance(obj, dict):
+            return obj.get(key, default)
+        return getattr(obj, key, default)
 
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
@@ -77,38 +79,45 @@ def analyse_vllm_performance(
             response = await func(*args, **kwargs)
             elapsed = time.perf_counter() - start
 
-            execution_time_ms = elapsed * 1000.0
+            execution_time_ms = round(elapsed * 1000.0)
 
             # --- метрики ---
-            tokens = None
-            try:
-                usage = getattr(response, "usage", None)
-                if usage is not None:
-                    tokens = getattr(usage, tokens_field, None)
-            except Exception:
-                tokens = None
-
+            usage = _get(response, "usage")
+            tokens = _get(usage, tokens_field) if usage is not None else None
             tokens_per_second = (
-                round(tokens / elapsed, 2) if (tokens and elapsed > 0) else None
+                round(tokens / elapsed, 2)
+                if (tokens and elapsed > 0)
+                else None
             )
 
-            # --- попытка извлечь content/finish_reason ---
-            content: str | None = None
-            finish_reason: str | None = None
-            try:
-                choice = response.choices[0]
-                content = choice.message.content.strip()
-                finish_reason = choice.finish_reason
-            except (AttributeError, IndexError, TypeError):
-                # нечего извлекать — отдаём как есть
+            # --- извлекаем content / finish_reason ---
+            choices = _get(response, "choices")
+            if not choices:
                 return response
 
-            # --- метрики на первый уровень (если объект позволяет) ---
             try:
-                setattr(response, "execution_time_ms", round(execution_time_ms))
-                setattr(response, "tokens_per_second", tokens_per_second)
-            except Exception:
-                pass
+                first = choices[0]
+                message = _get(first, "message")
+                content = _get(message, "content")
+                finish_reason = _get(first, "finish_reason")
+            except (AttributeError, IndexError, TypeError, KeyError):
+                return response
+
+            if content is None:
+                return response
+
+            content = content.strip()
+
+            # --- метрики в ответ (если это dict — просто, если объект — через setattr) ---
+            if isinstance(response, dict):
+                response["execution_time_ms"] = execution_time_ms
+                response["tokens_per_second"] = tokens_per_second
+            else:
+                try:
+                    response.execution_time_ms = execution_time_ms
+                    response.tokens_per_second = tokens_per_second
+                except Exception:
+                    pass
 
             return content, finish_reason
 
