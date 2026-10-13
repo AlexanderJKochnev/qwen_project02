@@ -52,7 +52,7 @@ from app.core.utils.ahocorasick import (
 from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
-from app.core.utils.common_utils import get_nested2, group_sentences
+from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.logger_decorators import log_progress
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -436,6 +436,7 @@ class TranslateService:
                 break
             resp, last_id = cls.prepare_vllm(rows, data)
             logger.warning(f"{len(resp)=}, {type(resp[-1])}")
+            jprint(resp[-1])
             weight = len(resp)  # кол-во записей
             yield weight
 
