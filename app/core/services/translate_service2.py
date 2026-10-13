@@ -441,7 +441,6 @@ class TranslateService:
             resp, last_id = tmp
             weight = len(resp)  # кол-во записей
             logger.warning(f"{last_id=}")
-            jprint(resp[-1])
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
@@ -459,9 +458,7 @@ class TranslateService:
         сдвиг не по offset а по last_id
         """
         if last_id is not None:
-            q: Select = (
-                q.where(cls.model.id > last_id)
-                )
+            q: Select = q.where(cls.model.id > last_id)
         q = q.order_by(cls.model.id).limit(cls.chunk_size)
         compiled = q.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
