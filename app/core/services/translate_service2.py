@@ -128,7 +128,7 @@ class TranslateService:
             resp, _ = cls.prepare_vllm(response, request_params)
             for data in resp:
                 instance = cls.make_chat_message(request_params, data)
-                logger.warning(f"{len(instance)=}")
+                # logger.warning(f"{len(instance)=}")
             # __vllm_analyse__
 
             logger.warning(f"{resp=}, {type(resp)}")
@@ -574,15 +574,15 @@ class TranslateService:
     @classmethod
     def make_chat_message(
         cls, request_param: RequestParamsSchemaAdv, data: Tuple[str, str, str]
-    ):
+    ) -> dict:
         """
         OVERRIDE
         собирает запрос в vllm
         data: orogon,, translate, hints
         """
         request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
-        request_instance.original = data[0]
-        request_instance.translate = data[1]
+        # request_instance.original = data[0]
+        # request_instance.translate = data[1]
         user_prompt: str = request_instance.messages[1].content
         placeholders: dict = {
             "phrase": data[0],
@@ -591,5 +591,13 @@ class TranslateService:
             "lang_dest": request_instance.destin_lang.name,
             "translation_hints": data[2],
         }
-        request_instance.messages[1].content = user_prompt.format(**placeholders)
-        return request_instance
+        content = user_prompt.format(**placeholders)
+        request_param_dict = request_param.model_dump(
+            mode="json", include=set(RequestParamsSchema.model_fields)
+        )
+        request_param_dict["messages"][1]["content"] = user_prompt.format(
+            **placeholders
+        )
+        jprint(request_param_dict)
+        print("---------------------------------------------------")
+        return request_param_dict
