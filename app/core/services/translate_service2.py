@@ -129,7 +129,7 @@ class TranslateService:
             result2 = []
             for data in resp:
                 inst_dict: dict = cls.make_chat_message(request_params, data)
-                chat_complete = await openai_client.chat.completions.create(**inst_dict)
+                chat_complete = await cls.__chat_vllm__(inst_dict, openai_client)
 
                 result2.append(chat_complete)
                 # logger.warning(f"{len(instance)=}")
@@ -210,14 +210,49 @@ class TranslateService:
     @classmethod
     async def __chat_vllm__(
         cls,
-        request_params: Union[RequestParamsSchema, dict],
+        request_params: dict,
         openai_client: AsyncOpenAI,
-    ) -> Tuple[str, int]:
+    ) -> dict:
         """
         запуск чата с vllm
-        request_params: должен быть либо RequestParamsSchema или унаследован от него либо валидированный этой схемой
-        словарь
-        return: content: str, completion_tokens: int
+        request_params: словарь валидированный по RequestParamsSchema
+        response: response.choices[0].message.content.strip()
+              {
+                "id": "chatcmpl-bd644a898fcc4ae8b432744da8aefd99",
+                "choices": [
+                  {
+                    "finish_reason": "stop",
+                    "index": 0,
+                    "logprobs": null,
+                    "message": {
+                      "content": "Intense-> Насыщенное\nconcentrated-> полнотелое\ndeep ruby-colored-> глубокого рубинового оттенка\nelegant-> элегантные\ncomplex aromas-> сложные ароматы\nred fruits-> красных фруктов\nsweet-> сладкими\nbalanced-> сбалансированными\ntannins-> танинами\nlong finish-> послевкусием",
+                      "refusal": null,
+                      "role": "assistant",
+                      "annotations": null,
+                      "audio": null,
+                      "function_call": null,
+                      "tool_calls": [],
+                      "reasoning_content": null
+                    },
+                    "stop_reason": 106
+                  }
+                ],
+                "created": 1791915016,
+                "model": "/model",
+                "object": "chat.completion",
+                "service_tier": null,
+                "system_fingerprint": null,
+                "usage": {
+                  "completion_tokens": 80,
+                  "prompt_tokens": 1030,
+                  "total_tokens": 1110,
+                  "completion_tokens_details": null,
+                  "prompt_tokens_details": null
+                },
+                "prompt_logprobs": null
+              }
+
+
         """
         if not isinstance(request_params, dict):
             request_params: dict = request_params.model_dump(
@@ -226,11 +261,8 @@ class TranslateService:
                     RequestParamsSchema.model_fields  # исключит лишние поля из переданных данных
                 ),
             )
-        response = await openai_client.chat.completions.create(**request_params)
-        return (
-            response.choices[0].message.content.strip(),
-            response.usage.completion_tokens,
-        )
+        response: dict = await openai_client.chat.completions.create(**request_params)
+        return response
 
     @classmethod
     async def __process_batch__(batch_data, semaphore: Semaphore):
