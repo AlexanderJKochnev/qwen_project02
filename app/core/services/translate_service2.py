@@ -26,7 +26,7 @@ from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import Result, select, Select
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.ext.asyncio import AsyncResult, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
 
@@ -439,8 +439,8 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
+            jprint([id for id, a, b in resp])
             weight = len(resp)  # кол-во записей
-            logger.warning(f"{last_id=}")
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
