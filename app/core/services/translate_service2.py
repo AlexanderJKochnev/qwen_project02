@@ -130,7 +130,7 @@ class TranslateService:
             result2 = []
             for data in resp:
                 inst_dict: dict = cls.make_chat_message(request_params, data)
-                chat_complete = await cls.__chat_vllm__(inst_dict, openai_client)
+                chat_complete = await cls.test_convert_chat_response(inst_dict, openai_client)
 
                 result2.append(chat_complete)
                 # logger.warning(f"{len(instance)=}")
@@ -297,10 +297,12 @@ class TranslateService:
         return request_param_dict
 
     @classmethod
-    def test_convert_chat_response(cls, chat_response: dict) -> dict:
+    @measure_vllm_performance(tokens_field="completion_tokens")
+    async def test_convert_chat_response(cls, inst_dict: dict, openai_client: AsyncOpenAI) -> dict:
         """
         конвертирует ответ чата в полезную информацию
         """
+        return await cls.__chat_vllm__(inst_dict, openai_client)
 
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
 
