@@ -414,7 +414,7 @@ class TranslateService:
         return query
 
     @classmethod
-    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
+    @log_progress(every_percent=5, unit="цикл", sleep_between=0.01)
     async def __pg_batching__(
         cls,
         openai_client: AsyncOpenAI,
@@ -439,14 +439,14 @@ class TranslateService:
             tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
                 rows, data
             )
-            if not tmp:
-                logger.critical("записей больше нет")
-                break
+            # if not tmp:
+            #     logger.critical("записей больше нет")
+            #     break
             resp, last_id = tmp
             weight = len(resp)  # кол-во записей
-            # if weight == 0:
-            #     logger.critical("записей больше нет 2")
-            #     break
+            if weight == 0:
+                logger.critical("записей больше нет 2")
+                break
             logger.warning(f"{last_id=}")
             jprint(resp[-1])
             total_amount += weight
