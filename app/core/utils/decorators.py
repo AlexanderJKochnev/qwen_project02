@@ -60,18 +60,14 @@ def analyse_vllm_performance(
     tokens_field: str = "completion_tokens",
 ) -> Callable:
     """
-    Декоратор для async-методов, возвращающих dict-ответ от vLLM/OpenAI-совместимого API.
+    Декоратор для async-методов, возвращающих ChatCompletion (объект OpenAI SDK).
+    Возвращает кортеж (content, finish_reason) + добавляет метрики.
 
-    Добавляет в ответ на первом уровне:
-      - execution_time_ms: время выполнения в миллисекундах
-      - tokens_per_second: скорость генерации (токенов/сек)
+    На первом уровне в response проставляет:
+      - execution_time_ms
+      - tokens_per_second
 
-    :param tokens_field: какое поле из usage использовать для расчёта скорости.
-                         Обычно "completion_tokens" (токены, сгенерированные моделью)
-                         или "total_tokens" (все токены запроса).
-    применение:
-    @classmethod
-    @measure_vllm_performance(tokens_field="completion_tokens")
+    Если извлечь content/finish_reason не удалось — возвращает response целиком.
     """
 
     def decorator(func: Callable) -> Callable:
@@ -83,29 +79,40 @@ def analyse_vllm_performance(
 
             execution_time_ms = elapsed * 1000.0
 
+            # --- метрики ---
             tokens = None
-            if isinstance(response, dict):
-                usage = response.get("usage") or {}
-                tokens = usage.get(tokens_field)
-                finish_reason = response.get("choices", [])[0].get("finish_reason")
-                content = response.get("choices", [])[0].message.content.strip()
+            try:
+                usage = getattr(response, "usage", None)
+                if usage is not None:
+                    tokens = getattr(usage, tokens_field, None)
+            except Exception:
+                tokens = None
 
-            if tokens:
-                # elapsed в секундах; защищаемся от деления на 0
-                tokens_per_second = tokens / elapsed if elapsed > 0 else None
-            else:
-                tokens_per_second = None
-            content = content or ""
+            tokens_per_second = (
+                round(tokens / elapsed, 2)
+                if (tokens and elapsed > 0)
+                else None
+            )
 
-            execution_time_ms = round(execution_time_ms)
-            tokens_per_second = round(tokens_per_second, 2)
+            # --- попытка извлечь content/finish_reason ---
+            content: str | None = None
+            finish_reason: str | None = None
+            try:
+                choice = response.choices[0]
+                content = choice.message.content.strip()
+                finish_reason = choice.finish_reason
+            except (AttributeError, IndexError, TypeError):
+                # нечего извлекать — отдаём как есть
+                return response
 
-            logger.info(f"{execution_time_ms=}, {tokens_per_second=}, {finish_reason=}")
-            if finish_reason != "stop":
-                logger.critical(f"vllm.error: {finish_reason=}")
-                logger.info(f"{json.dumps(response, indent=4, ensure_ascii=False)}")
+            # --- метрики на первый уровень (если объект позволяет) ---
+            try:
+                setattr(response, "execution_time_ms", round(execution_time_ms))
+                setattr(response, "tokens_per_second", tokens_per_second)
+            except Exception:
+                pass
 
-            return content  # response.choices[0].message.content.strip()
+            return content, finish_reason
 
         return wrapper
 
