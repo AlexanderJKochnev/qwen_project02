@@ -461,14 +461,16 @@ class TranslateService:
         q - select со всеми фильтрами
         сдвиг не по offset а по last_id
         """
-        last_id = last_id or 0
-        q: Select = (
-            q.where(cls.model.id > last_id).order_by(cls.model.id).limit(cls.chunk_size)
-        )
+        if last_id is not None:
+            q: Select = (
+                q.where(cls.model.id > last_id)
+                .order_by(cls.model.id)
+                .limit(cls.chunk_size)
+            )
         compiled = q.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
-        return str(compiled)
+        logger.warning(str(compiled))
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
         return await session.execute(q)  # объект Result
