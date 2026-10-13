@@ -126,7 +126,10 @@ class TranslateService:
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, _ = cls.prepare_vllm(response, request_params)
-            # __translate_analys_load_data__
+            for data in resp:
+                instance = cls.make_chat_message(request_params, data)
+                logger.warning(f"{len(instance)=}")
+            # __vllm_analyse__
 
             logger.warning(f"{resp=}, {type(resp)}")
             return resp
@@ -439,8 +442,9 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
-            jprint([id for id, a, b in resp])
-            print(f"-----{len(resp)=}------------")
+            # resp: original, translate, hints
+            # форматирование
+            # обработка vllm
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
@@ -566,3 +570,26 @@ class TranslateService:
         """
         result = clean_text_with_aho(phrase, cleaner_auto)
         return result
+
+    @classmethod
+    def make_chat_message(
+        cls, request_param: RequestParamsSchemaAdv, data: Tuple[str, str, str]
+    ):
+        """
+        OVERRIDE
+        собирает запрос в vllm
+        data: orogon,, translate, hints
+        """
+        request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
+        request_instance.original = data[0]
+        request_instance.translate = data[1]
+        user_prompt: str = request_instance.messages[1].content
+        placeholders: dict = {
+            "phrase": data[0],
+            "translate": data[1],
+            "lang_origin": request_instance.origin_lang.name,
+            "lang_dest": request_instance.destin_lang.name,
+            "translation_hints": data[2],
+        }
+        request_instance.messages[1].content = user_prompt.format(**placeholders)
+        return request_instance
