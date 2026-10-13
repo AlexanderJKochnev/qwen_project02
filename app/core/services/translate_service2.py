@@ -587,7 +587,7 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
-            batch_data = (cls.make_chat_message(data, r) for r in resp)
+            batch_data = [cls.make_chat_message(data, r) for r in resp]
             result2 = await cls.__send_batch__(openai_client, batch_data, sem)
             result.extend(result2)
 

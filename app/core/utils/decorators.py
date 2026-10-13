@@ -87,22 +87,25 @@ def analyse_vllm_performance(
             if isinstance(response, dict):
                 usage = response.get("usage") or {}
                 tokens = usage.get(tokens_field)
+                finish_reason = response.get("choices", [])[0].get("finish_reason")
+                content = response.get("choices", [])[0].message.content.strip()
 
             if tokens:
                 # elapsed в секундах; защищаемся от деления на 0
                 tokens_per_second = tokens / elapsed if elapsed > 0 else None
             else:
                 tokens_per_second = None
+            content = content or ""
 
             execution_time_ms = round(execution_time_ms)
             tokens_per_second = round(tokens_per_second, 2)
-            finish_reason = response.choices[0].finish_reason
+
             logger.info(f"{execution_time_ms=}, {tokens_per_second=}, {finish_reason=}")
             if finish_reason != "stop":
                 logger.critical(f"vllm.error: {finish_reason=}")
                 logger.info(f"{json.dumps(response, indent=4, ensure_ascii=False)}")
 
-            return response  # .choices[0].message.content.strip()
+            return content  # response.choices[0].message.content.strip()
 
         return wrapper
 
