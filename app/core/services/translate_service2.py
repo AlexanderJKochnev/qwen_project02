@@ -435,10 +435,11 @@ class TranslateService:
             #     logger.critical("записей больше нет")
             #     break
 
-            resp, last_id = cls.prepare_vllm(rows, data)
-            if not last_id:
+            tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(rows, data)
+            if not tmp:
                 logger.critical("записей больше нет")
                 break
+            resp, last_id = tmp
             logger.warning(f"{len(resp)=}, {type(resp[-1])}")
             jprint(resp[-1])
             weight = len(resp)  # кол-во записей
@@ -470,7 +471,7 @@ class TranslateService:
     @classmethod
     def prepare_vllm(
         cls, data: Result, request_params: RequestParamsSchemaAdv
-    ) -> Tuple[List[Tuple[str, str, str]], int]:
+    ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
         """
         OVERRIDE
         получает AsyncResult
