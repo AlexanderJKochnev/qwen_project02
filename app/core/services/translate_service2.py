@@ -439,9 +439,9 @@ class TranslateService:
             tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
                 rows, data
             )
-            # if not tmp:
-            #     logger.critical("записей больше нет")
-            #     break
+            if not tmp:
+                logger.critical("записей больше нет")
+                break
             resp, last_id = tmp
             weight = len(resp)  # кол-во записей
             if weight == 0:
