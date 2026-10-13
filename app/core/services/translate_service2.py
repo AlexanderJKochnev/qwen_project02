@@ -127,6 +127,7 @@ class TranslateService:
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, _ = cls.prepare_vllm(response, request_params)
             for data in resp:
+                logger.critical('======================')
                 instance = cls.make_chat_message(request_params, data)
                 # logger.warning(f"{len(instance)=}")
             # __vllm_analyse__
@@ -580,15 +581,15 @@ class TranslateService:
         собирает запрос в vllm
         data: orogon,, translate, hints
         """
-        request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
+        # request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
         # request_instance.original = data[0]
         # request_instance.translate = data[1]
-        user_prompt: str = request_instance.messages[1].content
+        user_prompt: str = request_param.messages[1].content
         placeholders: dict = {
             "phrase": data[0],
             "translate": data[1],
-            "lang_origin": request_instance.origin_lang.name,
-            "lang_dest": request_instance.destin_lang.name,
+            "lang_origin": request_param.origin_lang.name,
+            "lang_dest": request_param.destin_lang.name,
             "translation_hints": data[2],
         }
         content = user_prompt.format(**placeholders)
