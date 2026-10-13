@@ -670,7 +670,8 @@ class TranslateService:
 
         async def one(data):
             async with sem:
-                response = await cls.test_convert_chat_response(data, openai_client)
+                # response = await cls.test_convert_chat_response(data, openai_client)
+                response = await cls.analyse_chat_reposnse(data, openai_client)
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
