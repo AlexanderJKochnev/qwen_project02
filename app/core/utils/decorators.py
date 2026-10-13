@@ -97,12 +97,12 @@ def analyse_vllm_performance(
             execution_time_ms = round(execution_time_ms)
             tokens_per_second = round(tokens_per_second, 2)
             finish_reason = response.choices[0].finish_reason
-            logger.info(f'{execution_time_ms=}, {tokens_per_second=}, {finish_reason=}')
+            logger.info(f"{execution_time_ms=}, {tokens_per_second=}, {finish_reason=}")
             if finish_reason != "stop":
                 logger.critical(f"vllm.error: {finish_reason=}")
                 logger.info(f"{json.dumps(response, indent=4, ensure_ascii=False)}")
-            
-            return response.choices[0].message.content.strip()
+
+            return response  # .choices[0].message.content.strip()
 
         return wrapper
 
