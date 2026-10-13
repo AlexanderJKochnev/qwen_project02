@@ -54,6 +54,7 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
+from app.core.utils.decorators import measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -176,6 +177,131 @@ class TranslateService:
             logger.critical(f"{updated_count=}")
         return True
 
+    # --- перегружаемые методы
+    @classmethod
+    def get_query(cls, data: RequestParamsSchemaAdv, id: int = None) -> Select:
+        """
+        OVERRIDE
+        создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
+        а также поля сожержащие данные для обработки
+        этот метод - для анализа
+        для других нужд - переписать
+        """
+        field_destin, field_origin = data.field_destin, data.field_origin
+        #  отфильтровывает пустые поля
+        query = select(cls.model.id, field_origin, field_destin).where(
+            field_origin.is_not(None), field_destin.is_not(None)
+        )
+        # если есть id - фильтр по id
+        if id:
+            query = query.where(cls.model.id.in_([id]))
+        """
+        else:  # если ids None загружает все непомеченные ватермаркой записи
+            query = query.where(
+                ~field_destin.endswith(cls.lemma_watermark),
+                ~field_destin.endswith(cls.watermark),
+            )
+        """
+        return query
+
+    @classmethod
+    def prepare_vllm(
+        cls, data: Result, request_params: RequestParamsSchemaAdv
+    ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
+        """
+        OVERRIDE
+        получает AsyncResult
+        преобразовать в список кортежей data.all()
+        преобразовать в список словарей data.mapping.all()
+        на выходе список готовых словарей для диалога с vllm
+        именно этот метод для анализа переводов - если нужно иное - перегрузить
+        - очистка от нудевых записей ?
+        - очистка от мусора
+        - разбиение на предложения (что бы прошло vllm)
+        - получаем подсказки
+        """
+        result: List[Tuple[str, str, str]] = []
+        # преобразовать в список кортежей data.all()
+        data_list: list = data.all()
+        if not data_list:
+            return None
+        last_id = data_list[-1][0]
+        cleaner_auto = request_params.cleaner_auto
+        translator_auto = request_params.translator_auto
+        for id, original, translate in data_list:
+            # защита от NULL / пустых
+            original = (original or "").strip()
+            translate = (translate or "").strip()
+            if not original or not translate:
+                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
+                continue
+            # очистка от мусора
+            original = cls.__clear_text__(original, cleaner_auto)
+            translate = cls.__clear_text__(translate, cleaner_auto)
+            # разбиение на предложения (что бы прошло vllm)
+            # точки не совпали — берём весь текст целиком, не рискуем разбиением
+            if original.count(".") != translate.count("."):
+                hints = cls.__get_hints_translator__(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
+            # точки совпали — режем на группы и сопоставляем по индексу
+            original_list = group_sentences(original, cls.max_group_sentence_size)
+            translate_list = group_sentences(translate, cls.max_group_sentence_size)
+            # СТРАХОВКА: если group_sentence разошёлся — тоже откатываемся
+            #      на весь текст целиком. min() НЕ используем — он бы молча
+            #      выбросил хвосты с одной стороны.
+            if len(original_list) != len(translate_list):
+                logger.warning(
+                    f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
+                    f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
+                    f"Беру текст целиком. {original} / {translate}"
+                )
+                hints = cls.__get_hints_translator__(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
+
+            for n, origin in enumerate(original_list):
+                hints = cls.__get_hints_translator__(
+                    origin, translator_auto
+                )  # получение подсказок
+                result.append((origin, translate_list[n], hints))
+        return result, last_id
+
+    @classmethod
+    def make_chat_message(
+        cls, request_param: RequestParamsSchemaAdv, data: Tuple[str, str, str]
+    ) -> dict:
+        """
+        OVERRIDE
+        собирает запрос в vllm
+        data: orogon,, translate, hints
+        """
+        # request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
+        # request_instance.original = data[0]
+        # request_instance.translate = data[1]
+        user_prompt: str = request_param.messages[1].content
+        placeholders: dict = {
+            "phrase": data[0],
+            "translate": data[1],
+            "lang_origin": request_param.origin_lang.name,
+            "lang_dest": request_param.destin_lang.name,
+            "translation_hints": data[2],
+        }
+        content = user_prompt.format(**placeholders)
+        request_param_dict = request_param.model_dump(
+            mode="json", include=set(RequestParamsSchema.model_fields)
+        )
+        request_param_dict["messages"][1]["content"] = user_prompt.format(
+            **placeholders
+        )
+        return request_param_dict
+
+    @classmethod
+    def test_convert_chat_response(cls, chat_response: dict) -> dict:
+        """
+        конвертирует ответ чата в полезную информацию
+        """
+
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
 
     @classmethod
@@ -208,6 +334,7 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
+    @measure_vllm_performance(tokens_field="completion_tokens")
     async def __chat_vllm__(
         cls,
         request_params: dict,
@@ -254,13 +381,6 @@ class TranslateService:
 
 
         """
-        if not isinstance(request_params, dict):
-            request_params: dict = request_params.model_dump(
-                mode="json",
-                include=set(
-                    RequestParamsSchema.model_fields  # исключит лишние поля из переданных данных
-                ),
-            )
         response: dict = await openai_client.chat.completions.create(**request_params)
         return response
 
@@ -424,32 +544,6 @@ class TranslateService:
             )
 
     @classmethod
-    def get_query(cls, data: RequestParamsSchemaAdv, id: int = None) -> Select:
-        """
-        OVERRIDE
-        создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
-        а также поля сожержащие данные для обработки
-        этот метод - для анализа
-        для других нужд - переписать
-        """
-        field_destin, field_origin = data.field_destin, data.field_origin
-        #  отфильтровывает пустые поля
-        query = select(cls.model.id, field_origin, field_destin).where(
-            field_origin.is_not(None), field_destin.is_not(None)
-        )
-        # если есть id - фильтр по id
-        if id:
-            query = query.where(cls.model.id.in_([id]))
-        """
-        else:  # если ids None загружает все непомеченные ватермаркой записи
-            query = query.where(
-                ~field_destin.endswith(cls.lemma_watermark),
-                ~field_destin.endswith(cls.watermark),
-            )
-        """
-        return query
-
-    @classmethod
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
@@ -507,69 +601,6 @@ class TranslateService:
         return await session.execute(q)  # объект Result
 
     @classmethod
-    def prepare_vllm(
-        cls, data: Result, request_params: RequestParamsSchemaAdv
-    ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
-        """
-        OVERRIDE
-        получает AsyncResult
-        преобразовать в список кортежей data.all()
-        преобразовать в список словарей data.mapping.all()
-        на выходе список готовых словарей для диалога с vllm
-        именно этот метод для анализа переводов - если нужно иное - перегрузить
-        - очистка от нудевых записей ?
-        - очистка от мусора
-        - разбиение на предложения (что бы прошло vllm)
-        - получаем подсказки
-        """
-        result: List[Tuple[str, str, str]] = []
-        # преобразовать в список кортежей data.all()
-        data_list: list = data.all()
-        if not data_list:
-            return None
-        last_id = data_list[-1][0]
-        cleaner_auto = request_params.cleaner_auto
-        translator_auto = request_params.translator_auto
-        for id, original, translate in data_list:
-            # защита от NULL / пустых
-            original = (original or "").strip()
-            translate = (translate or "").strip()
-            if not original or not translate:
-                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
-                continue
-            # очистка от мусора
-            original = cls.__clear_text__(original, cleaner_auto)
-            translate = cls.__clear_text__(translate, cleaner_auto)
-            # разбиение на предложения (что бы прошло vllm)
-            # точки не совпали — берём весь текст целиком, не рискуем разбиением
-            if original.count(".") != translate.count("."):
-                hints = cls.__get_hints_translator__(original, translator_auto)
-                result.append((original, translate, hints))
-                continue
-            # точки совпали — режем на группы и сопоставляем по индексу
-            original_list = group_sentences(original, cls.max_group_sentence_size)
-            translate_list = group_sentences(translate, cls.max_group_sentence_size)
-            # СТРАХОВКА: если group_sentence разошёлся — тоже откатываемся
-            #      на весь текст целиком. min() НЕ используем — он бы молча
-            #      выбросил хвосты с одной стороны.
-            if len(original_list) != len(translate_list):
-                logger.warning(
-                    f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
-                    f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
-                    f"Беру текст целиком. {original} / {translate}"
-                )
-                hints = cls.__get_hints_translator__(original, translator_auto)
-                result.append((original, translate, hints))
-                continue
-
-            for n, origin in enumerate(original_list):
-                hints = cls.__get_hints_translator__(
-                    origin, translator_auto
-                )  # получение подсказок
-                result.append((origin, translate_list[n], hints))
-        return result, last_id
-
-    @classmethod
     def __get_hints_translator__(
         cls, phrase: str, translator_auto: ahocorasick.Automaton
     ) -> str:
@@ -603,32 +634,3 @@ class TranslateService:
         """
         result = clean_text_with_aho(phrase, cleaner_auto)
         return result
-
-    @classmethod
-    def make_chat_message(
-        cls, request_param: RequestParamsSchemaAdv, data: Tuple[str, str, str]
-    ) -> dict:
-        """
-        OVERRIDE
-        собирает запрос в vllm
-        data: orogon,, translate, hints
-        """
-        # request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
-        # request_instance.original = data[0]
-        # request_instance.translate = data[1]
-        user_prompt: str = request_param.messages[1].content
-        placeholders: dict = {
-            "phrase": data[0],
-            "translate": data[1],
-            "lang_origin": request_param.origin_lang.name,
-            "lang_dest": request_param.destin_lang.name,
-            "translation_hints": data[2],
-        }
-        content = user_prompt.format(**placeholders)
-        request_param_dict = request_param.model_dump(
-            mode="json", include=set(RequestParamsSchema.model_fields)
-        )
-        request_param_dict["messages"][1]["content"] = user_prompt.format(
-            **placeholders
-        )
-        return request_param_dict
