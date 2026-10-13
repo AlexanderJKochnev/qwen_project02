@@ -127,7 +127,7 @@ class TranslateService:
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, _ = cls.prepare_vllm(response, request_params)
             for data in resp:
-                logger.critical('======================')
+                logger.critical("======================")
                 instance = cls.make_chat_message(request_params, data)
                 # logger.warning(f"{len(instance)=}")
             # __vllm_analyse__
