@@ -89,9 +89,7 @@ def analyse_vllm_performance(
                 tokens = None
 
             tokens_per_second = (
-                round(tokens / elapsed, 2)
-                if (tokens and elapsed > 0)
-                else None
+                round(tokens / elapsed, 2) if (tokens and elapsed > 0) else None
             )
 
             # --- попытка извлечь content/finish_reason ---
