@@ -251,6 +251,9 @@ class Settings(BaseSettings):
     # максимальное кол-во конкурентных запросов к vllm
     # требуется подбор вручную - может влиять на качество
     MAX_CONCURRENT: int = 10
+    # максимальное кол-во предложений на анализ в запросе к vllm
+    # требуется подбор вручную - может влиять на качество / может превысит размер контекста
+    MAX_GROUP_SENTENCE_SIZE = 4
     # АНАЛИЗ ПЕРЕВОДОВ
     TRANSLATE_ANALYSER_SYSTEM_PROMPT: str = "GlossaryAnalyzer2"
     TRANSLATE_ANALYSER_USER_PROMPT: str = "Анализ перевода2"

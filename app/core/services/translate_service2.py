@@ -29,7 +29,7 @@ from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import func, Row, select, Select, update
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncResult, AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
 
@@ -63,7 +63,7 @@ from app.core.utils.background_tasks import (
     background_unique_with_async,
     background_unique_without_session__,
 )
-from app.core.utils.common_utils import get_nested2
+from app.core.utils.common_utils import get_nested2, group_sentences
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.string_converters import split_to_alphanumeric
@@ -104,6 +104,7 @@ class TranslateService:
     max_concurrent = (
         settings.MAX_CONCURRENT
     )  # максимальное кол-во конкурентных запрососв в vllm
+    max_group_sentence_size = settings.MAX_GROUP_SENTENCE_SIZE
 
     @classmethod
     async def run_test_pg_vllm(
@@ -136,11 +137,12 @@ class TranslateService:
         # __translate_analyse_batch__, __translate_analys_load_data__
         result = []
         for request_params in request_params_list:
-            query = cls.__get_query__(request_params, id, True)
+            query = cls.get_query(request_params, id, True)
+            response: AsyncResult = await session.execute(query)
+            # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
+            resp = cls.prepare_vllm(response, request_params)
+            # __translate_analys_load_data__
 
-            response = await session.execute(query)
-            # resp: Tuple[Row[Tuple[int, str, str]]] = response.all()  # djpdhfoftn список кортежей
-            resp = response.mappings().all()  # возвращает словарь
             logger.warning(f"{resp=}, {type(resp)}")
             return resp
         return result
@@ -390,11 +392,13 @@ class TranslateService:
             )
 
     @classmethod
-    def __get_query__(
+    def get_query(
         cls, data: RequestParamsSchemaAdv, id: int = None, analyse: bool = False
     ) -> Select:
         """
-        создание запроса на выборку
+        OVERRIDE
+        создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
+        а также поля сожержащие данные для обработки
         analyse: bool =   True запрос на анализ перевода
                           False  запрос на перевод
         """
@@ -432,22 +436,16 @@ class TranslateService:
         """
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        query: Select = cls.__get_query__(data, None, analyse)
-
-        compiled_pg = query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        print(f"{str(compiled_pg)=}")
+        query: Select = cls.get_query(data, None, analyse)
 
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows = await cls.__fetch_chunk__(session, last_id, query)
-            if not rows:
+            if not rows:  # выход из цикла
                 logger.critical("записей больше нет")
                 break
             last_id = rows[-1].id
             weight = len(rows)
-            logger.critical(f"{last_id=}, {weight=} {type(rows[-1])}")
             yield weight
 
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
@@ -469,29 +467,90 @@ class TranslateService:
                 .limit(cls.chunk_size)
             )
         # return (await session.execute(q)).all()  # список кортежей
-        return (await session.execute(q)).mappings().all()  # список словарей
-
-
-class TranslateServiceTests(TranslateService):
-    """
-    тесты для TranslateService
-    """
+        # return (await session.execute(q)).mappings().all()  # список словарей
+        return await session.execute(q)  # объект AsyncResult
 
     @classmethod
-    async def _chat_vllm_(
-        cls,
-        request_params: Union[RequestParamsSchema, dict],
-        openai_client: AsyncOpenAI,
-    ) -> Tuple[str, int]:
+    def prepare_vllm(cls, data: AsyncResult, request_params: RequestParamsSchemaAdv):
         """
-        выводит дополнительную информацию
+        OVERRIDE
+        получает AsyncResult
+        преобразовать в список кортежей data.all()
+        преобразовать в список словарей data.mapping.all()
+        на выходе список готовых словарей для диалога с vllm
+        именно этот метод для анализа переводов - если нужно иное - перегрузить
+        - очистка от нудевых записей ?
+        - очистка от мусора
+        - разбиение на предложения (что бы прошло vllm)
+        - получаем подсказки
         """
-        start_ms = time.time() * 1000
-        gpu_start = time.time() * 1000
-        content, completion_tokens = await super()._chat_vllm_(
-            request_params, openai_client
-        )
+        result: List[Tuple[str, str, str]] = []
+        # преобразовать в список кортежей data.all()
+        data_list: list = data.all()
+        cleaner_auto = request_params.cleaner_auto
+        translator_auto = request_params.translator_auto
+        for id, original, translate in data_list:
+            # защита от NULL / пустых
+            original = (original or "").strip()
+            translate = (translate or "").strip()
+            if not original or not translate:
+                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
+                continue
+            # очистка от мусора
+            original = cls.clear_text(original, cleaner_auto)
+            translate = cls.clear_text(translate, cleaner_auto)
+            # разбиение на предложения (что бы прошло vllm)
+            # точки не совпали — берём весь текст целиком, не рискуем разбиением
+            if original.count(".") != translate.count("."):
+                hints = cls.__get_hints_translator__(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
+            # точки совпали — режем на группы и сопоставляем по индексу
+            original_list = group_sentences(original, cls.max_group_sentence_size)
+            translate_list = group_sentences(translate, cls.max_group_sentence_size)
+            # СТРАХОВКА: если group_sentence разошёлся — тоже откатываемся
+            #      на весь текст целиком. min() НЕ используем — он бы молча
+            #      выбросил хвосты с одной стороны.
+            if len(original_list) != len(translate_list):
+                logger.warning(
+                    f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
+                    f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
+                    f"Беру текст целиком. {original} / {translate}"
+                )
+                hints = cls.__get_hints_translator__(original, translator_auto)
+                result.append((original, translate, hints))
+                continue
 
-        gpu_end_ms = time.time() * 1000
-        gpu_duration_sec = (gpu_end_ms - gpu_start) / 1000
-        total_duration_sec = (gpu_end_ms - start_ms) / 1000
+            for n, origin in enumerate(original_list):
+                hints = cls.__get_hints_translator__(
+                    origin, translator_auto
+                )  # получение подсказок
+                result.append((origin, translate_list[n], hints))
+            return result
+
+    @classmethod
+    def __get_hints_translator__(
+        cls, phrase: str, translator_auto: ahocorasick.Automaton
+    ) -> str:
+        """
+        получение подсказок для перевода.
+        """
+
+        def hints_prepaire(hints: dict) -> str:
+            """
+            преобразует словарь подсказок в текстовую форму
+            """
+            if not hints:
+                return ""
+
+            lines = ["\n"]
+            for word, translation_set in hints.items():
+                variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
+                # lines.append(f"- '{word}': can be translated as {variants}")
+                lines.append(f"- '{word}' -> {variants}")
+            hints_str = "\n".join(lines)
+            return hints_str
+
+        translation_hints = get_translations_with_aho(phrase, translator_auto)
+        hints_str = hints_prepaire(translation_hints)
+        return hints_str
