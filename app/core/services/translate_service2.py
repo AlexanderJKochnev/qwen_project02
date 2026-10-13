@@ -18,17 +18,12 @@ service layer for translation service
 """
 
 import asyncio
-import time
-from itertools import batched
-from typing import Any, Dict, List, Sequence, Set, Tuple, Type, Union
+from typing import Dict, List, Tuple, Union
 
 import ahocorasick
-import orjson
-from fastapi import HTTPException, Query
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import func, Row, select, Select, update
-from sqlalchemy.dialects import postgresql
+from sqlalchemy import Result, select, Select
 from sqlalchemy.ext.asyncio import AsyncResult, AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
@@ -36,20 +31,15 @@ from starlette.datastructures import State
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
-from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.translate_schema import (
-    AnalyseBulk,
-    InputSchema,
     Language,
     LanguagePair,
     LanguagePairOut,
     NewInputSchema,
-    ProptionSchema,
     RequestParamsSchema,
     RequestParamsSchemaAdv,
     ResponseParamsSchema,
     SystemMessage,
-    TranslateInput,
     UserMessage,
 )
 from app.core.types import ModelType
@@ -57,26 +47,19 @@ from app.core.utils.ahocorasick import (
     clean_text_with_aho,
     get_extractor,
     get_translations_with_aho,
-    refresh_extractor,
 )
 from app.core.utils.background_tasks import (
-    background_unique_with_async,
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences
 from app.core.utils.logger_decorators import log_progress
-from app.core.utils.pymorphy import lemmatize_batch
-from app.core.utils.string_converters import split_to_alphanumeric
-from app.core.utils.watermark import add_wtm, MARKERS_STR
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
     ProptionRepository,
     WriterRuleRepository,
 )
-from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
-from app.support.vllm.schemas import TranslateHelperCreate
 
 
 class TranslateService:
@@ -138,7 +121,7 @@ class TranslateService:
         result = []
         for request_params in request_params_list:
             query = cls.get_query(request_params, id, True)
-            response: AsyncResult = await session.execute(query)
+            response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp = cls.prepare_vllm(response, request_params)
             # __translate_analys_load_data__
@@ -471,7 +454,7 @@ class TranslateService:
         return await session.execute(q)  # объект AsyncResult
 
     @classmethod
-    def prepare_vllm(cls, data: AsyncResult, request_params: RequestParamsSchemaAdv):
+    def prepare_vllm(cls, data: Result, request_params: RequestParamsSchemaAdv):
         """
         OVERRIDE
         получает AsyncResult
@@ -497,8 +480,8 @@ class TranslateService:
                 logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
                 continue
             # очистка от мусора
-            original = cls.clear_text(original, cleaner_auto)
-            translate = cls.clear_text(translate, cleaner_auto)
+            original = cls.__clear_text__(original, cleaner_auto)
+            translate = cls.__clear_text__(translate, cleaner_auto)
             # разбиение на предложения (что бы прошло vllm)
             # точки не совпали — берём весь текст целиком, не рискуем разбиением
             if original.count(".") != translate.count("."):
@@ -554,3 +537,11 @@ class TranslateService:
         translation_hints = get_translations_with_aho(phrase, translator_auto)
         hints_str = hints_prepaire(translation_hints)
         return hints_str
+
+    @classmethod
+    def __clear_text__(cls, phrase: str, cleaner_auto: ahocorasick.Automaton) -> str:
+        """
+        очистка текста от мусора
+        """
+        result = clean_text_with_aho(phrase, cleaner_auto)
+        return result
