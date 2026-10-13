@@ -32,7 +32,7 @@ def measure_vllm_performance(
             response = await func(*args, **kwargs)
             elapsed = time.perf_counter() - start
 
-            execution_time_ms = elapsed * 1000.0
+            execution_time_ms = elapsed
 
             tokens = None
             if isinstance(response, dict):
@@ -46,7 +46,7 @@ def measure_vllm_performance(
                 tokens_per_second = None
 
             if isinstance(response, dict):
-                response["execution_time_ms"] = round(execution_time_ms)
+                response["execution_time_second"] = round(execution_time_ms, 4)
                 response["tokens_per_second"] = round(tokens_per_second, 2)
 
             return response
@@ -79,15 +79,13 @@ def analyse_vllm_performance(
             response = await func(*args, **kwargs)
             elapsed = time.perf_counter() - start
 
-            execution_time_ms = round(elapsed * 1000.0)
+            execution_time_sec = round(elapsed, 4)
 
             # --- метрики ---
             usage = _get(response, "usage")
             tokens = _get(usage, tokens_field) if usage is not None else None
             tokens_per_second = (
-                round(tokens / elapsed, 2)
-                if (tokens and elapsed > 0)
-                else None
+                round(tokens / elapsed, 2) if (tokens and elapsed > 0) else None
             )
 
             # --- извлекаем content / finish_reason ---
@@ -110,15 +108,15 @@ def analyse_vllm_performance(
 
             # --- метрики в ответ (если это dict — просто, если объект — через setattr) ---
             if isinstance(response, dict):
-                response["execution_time_ms"] = execution_time_ms
+                response["execution_time_sec"] = execution_time_sec
                 response["tokens_per_second"] = tokens_per_second
             else:
                 try:
-                    response.execution_time_ms = execution_time_ms
+                    response.execution_time_sec = execution_time_sec
                     response.tokens_per_second = tokens_per_second
                 except Exception:
                     pass
-
+            logger.info(f'{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}')
             return content, finish_reason
 
         return wrapper
