@@ -129,7 +129,7 @@ class TranslateService:
             result2 = []
             for data in resp:
                 inst_dict: dict = cls.make_chat_message(request_params, data)
-                chat_complete = await openai_client.chat.completions.create(inst_dict)
+                chat_complete = await openai_client.chat.completions.create(**inst_dict)
 
                 result2.append(chat_complete)
                 # logger.warning(f"{len(instance)=}")
