@@ -414,7 +414,7 @@ class TranslateService:
         return query
 
     @classmethod
-    @log_progress(every_percent=5, unit="цикл", sleep_between=0.01)
+    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
     async def __pg_batching__(
         cls,
         openai_client: AsyncOpenAI,
@@ -432,10 +432,6 @@ class TranslateService:
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
-            # if not rows:  # выход из цикла
-            #     logger.critical("записей больше нет")
-            #     break
-
             tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
                 rows, data
             )
@@ -465,9 +461,8 @@ class TranslateService:
         if last_id is not None:
             q: Select = (
                 q.where(cls.model.id > last_id)
-                .order_by(cls.model.id)
-                .limit(cls.chunk_size)
-            )
+                )
+        q = q.order_by(cls.model.id).limit(cls.chunk_size)
         compiled = q.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
