@@ -431,10 +431,14 @@ class TranslateService:
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
-            if not rows:  # выход из цикла
+            # if not rows:  # выход из цикла
+            #     logger.critical("записей больше нет")
+            #     break
+
+            resp, last_id = cls.prepare_vllm(rows, data)
+            if not last_id:
                 logger.critical("записей больше нет")
                 break
-            resp, last_id = cls.prepare_vllm(rows, data)
             logger.warning(f"{len(resp)=}, {type(resp[-1])}")
             jprint(resp[-1])
             weight = len(resp)  # кол-во записей
@@ -482,6 +486,8 @@ class TranslateService:
         result: List[Tuple[str, str, str]] = []
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
+        if not data_list:
+            return None, None
         last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
