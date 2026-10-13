@@ -54,7 +54,7 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
-from app.core.utils.decorators import measure_vllm_performance
+from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -308,6 +308,16 @@ class TranslateService:
         """
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
+    @classmethod
+    @analyse_vllm_performance(tokens_field="completion_tokens")
+    async def analyse_chat_reposnse(
+        cls, inst_dict: dict, openai_client: AsyncOpenAI
+    ) -> str:
+        """
+        конвертирует ответ чата в полезную информацию
+        """
+        return await cls.__chat_vllm__(inst_dict, openai_client)
+
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
 
     @classmethod
@@ -340,7 +350,6 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
-    @measure_vllm_performance(tokens_field="completion_tokens")
     async def __chat_vllm__(
         cls,
         request_params: dict,
@@ -567,6 +576,7 @@ class TranslateService:
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
         query: Select = cls.get_query(data)
         total_amount = 0
+        result: list = []
         while True:
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
@@ -577,6 +587,10 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
+            batch_data = (cls.make_chat_message(data, r) for r in resp)
+            result2 = await cls.__send_batch__(openai_client, batch_data, sem)
+            result.extend(result2)
+
             # resp: original, translate, hints
             # форматирование
             # обработка vllm
@@ -584,6 +598,7 @@ class TranslateService:
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
+        jprint(result)
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
         # results = await cls.__send_batch__(openai_client, payload, sem)
         # async with DatabaseManager.session_maker() as session:
@@ -642,3 +657,18 @@ class TranslateService:
         """
         result = clean_text_with_aho(phrase, cleaner_auto)
         return result
+
+    @classmethod
+    async def __send_batch__(
+        cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
+    ):
+        """
+        отправка массовых  запросов к vllm через семафор
+        """
+
+        async def one(data):
+            async with sem:
+                response = await cls.analyse_chat_reposnse(data, openai_client)
+                return response
+
+        return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)

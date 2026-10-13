@@ -1163,7 +1163,7 @@ class TranslateService:
     @classmethod
     async def __send_batch__(
         cls, client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
-    ):
+    ) -> List:
         async def one(data):
             async with sem:
                 response = await client.chat.completions.create(**data)
