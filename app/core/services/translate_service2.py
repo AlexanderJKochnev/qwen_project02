@@ -129,7 +129,7 @@ class TranslateService:
             result2 = []
             for data in resp:
                 inst_dict: dict = cls.make_chat_message(request_params, data)
-                result.append(inst_dict)
+                result2.append(inst_dict)
                 # logger.warning(f"{len(instance)=}")
                 # __vllm_analyse__
         return result2
