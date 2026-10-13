@@ -120,10 +120,12 @@ def analyse_vllm_performance(
                 logger.info(
                     f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}"
                 )
-                
+
                 return content
             else:
-                logger.error(f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}")
+                logger.error(
+                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}"
+                )
                 return response
 
         return wrapper
