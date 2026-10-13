@@ -18,6 +18,7 @@ service layer for translation service
 """
 
 import asyncio
+from asyncio import Semaphore
 from typing import Dict, List, Tuple, Union
 
 import ahocorasick
@@ -120,10 +121,10 @@ class TranslateService:
         # __translate_analyse_batch__, __translate_analys_load_data__
         result = []
         for request_params in request_params_list:
-            query = cls.get_query(request_params, id, True)
+            query = cls.get_query(request_params, id)
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp = cls.prepare_vllm(response, request_params)
+            resp, _ = cls.prepare_vllm(response, request_params)
             # __translate_analys_load_data__
 
             logger.warning(f"{resp=}, {type(resp)}")
@@ -152,11 +153,12 @@ class TranslateService:
             3.0 Обработка ответа
             4.0 Сохранние ответа в pg
         """
+        # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         async with DatabaseManager.session_maker() as session:
             request_params_list: List[RequestParamsSchemaAdv] = (
                 await cls._get_common_data_(field_name, data, session)
             )
-        # асинхроный цикл обработки
+        # 1.1. асинхроный цикл обработки
         for request_params in request_params_list:
             updated_count = 0
             async for weight in cls.__pg_batching__(
@@ -201,7 +203,7 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
-    async def _chat_vllm_(
+    async def __chat_vllm__(
         cls,
         request_params: Union[RequestParamsSchema, dict],
         openai_client: AsyncOpenAI,
@@ -224,6 +226,17 @@ class TranslateService:
             response.choices[0].message.content.strip(),
             response.usage.completion_tokens,
         )
+
+    @classmethod
+    async def __process_batch__(batch_data, semaphore: Semaphore):
+        """
+        Функция отправки пачки данных в vLLM через семафор
+        """
+        async with semaphore:
+            # Здесь логика формирования промпта и вызова vLLM
+            # Например: response = await vllm_client.generate(prompts=[row['text'] for row in batch_data])
+            print(f"[vLLM] Обрабатывается пачка из {len(batch_data)} элементов...")
+            await asyncio.sleep(1)  # Имитация работы vLLM
 
     # --- UTILITIES ---
 
@@ -326,7 +339,6 @@ class TranslateService:
             messages: dict = {"messages": [system_prompt, user_prompt]}
 
             proption: dict = dict(get_nested2(dd, "proption", item.proption))
-            logger.critical(f"{type(proption)=}, {proption=}")
             proption.pop("id", None)
 
             origin_lang: Language = Language(
@@ -375,26 +387,21 @@ class TranslateService:
             )
 
     @classmethod
-    def get_query(
-        cls, data: RequestParamsSchemaAdv, id: int = None, analyse: bool = False
-    ) -> Select:
+    def get_query(cls, data: RequestParamsSchemaAdv, id: int = None) -> Select:
         """
         OVERRIDE
         создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
         а также поля сожержащие данные для обработки
-        analyse: bool =   True запрос на анализ перевода
-                          False  запрос на перевод
+        этот метод - для анализа
+        для других нужд - переписать
         """
         field_destin, field_origin = data.field_destin, data.field_origin
         #  отфильтровывает пустые поля
         query = select(cls.model.id, field_origin, field_destin).where(
-            field_origin.is_not(None)
+            field_origin.is_not(None), field_destin.is_not(None)
         )
-        if analyse:
-            query = query.where(field_destin.is_not(None))
         # если есть id - фильтр по id
         if id:
-            logger.critical(f"{id=}")
             query = query.where(cls.model.id.in_([id]))
         """
         else:  # если ids None загружает все непомеченные ватермаркой записи
@@ -411,7 +418,7 @@ class TranslateService:
         cls,
         openai_client: AsyncOpenAI,
         data: RequestParamsSchemaAdv,
-        analyse: bool,
+        analyse: bool,  # true - анализ
     ):
         """
         асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
@@ -419,16 +426,17 @@ class TranslateService:
         """
         # инициализация семафора
         last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        query: Select = cls.get_query(data, None, analyse)
+        query: Select = cls.get_query(data)
 
         while True:
             async with DatabaseManager.session_maker() as session:
-                rows = await cls.__fetch_chunk__(session, last_id, query)
+                rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             if not rows:  # выход из цикла
                 logger.critical("записей больше нет")
                 break
-            last_id = rows[-1].id
-            weight = len(rows)
+            resp, last_id = cls.prepare_vllm(rows, data)
+            logger.warning(f"{len(resp)=}, {type(resp[-1])}")
+            weight = len(resp)  # кол-во записей
             yield weight
 
         # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
@@ -438,10 +446,11 @@ class TranslateService:
         # yield weight
 
     @classmethod
-    async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> List[Dict]:
+    async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> Result:
         """
         запрос данных из PG чанками
         q - select со всеми фильтрами
+        сдвиг не по offset а по last_id
         """
         if last_id is not None:
             q: Select = (
@@ -451,10 +460,12 @@ class TranslateService:
             )
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
-        return await session.execute(q)  # объект AsyncResult
+        return await session.execute(q)  # объект Result
 
     @classmethod
-    def prepare_vllm(cls, data: Result, request_params: RequestParamsSchemaAdv):
+    def prepare_vllm(
+        cls, data: Result, request_params: RequestParamsSchemaAdv
+    ) -> Tuple[List[Tuple[str, str, str]], int]:
         """
         OVERRIDE
         получает AsyncResult
@@ -470,6 +481,7 @@ class TranslateService:
         result: List[Tuple[str, str, str]] = []
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
+        last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
         for id, original, translate in data_list:
@@ -509,7 +521,7 @@ class TranslateService:
                     origin, translator_auto
                 )  # получение подсказок
                 result.append((origin, translate_list[n], hints))
-            return result
+            return result, last_id
 
     @classmethod
     def __get_hints_translator__(
