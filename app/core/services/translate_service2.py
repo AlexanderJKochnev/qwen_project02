@@ -126,15 +126,13 @@ class TranslateService:
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, _ = cls.prepare_vllm(response, request_params)
+            result2 = []
             for data in resp:
-                logger.critical("======================")
-                instance = cls.make_chat_message(request_params, data)
+                inst_dict: dict = cls.make_chat_message(request_params, data)
+                result.append(inst_dict)
                 # logger.warning(f"{len(instance)=}")
-            # __vllm_analyse__
-
-            logger.warning(f"{resp=}, {type(resp)}")
-            return resp
-        return result
+                # __vllm_analyse__
+        return result2
 
     @classmethod
     @background_unique_without_session__
@@ -599,6 +597,4 @@ class TranslateService:
         request_param_dict["messages"][1]["content"] = user_prompt.format(
             **placeholders
         )
-        jprint(request_param_dict)
-        print("---------------------------------------------------")
         return request_param_dict
