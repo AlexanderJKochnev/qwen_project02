@@ -232,17 +232,20 @@ class ResponseDict:
 
 
 class ResponseParamsSchema(RequestParamsSchema, LanguagePairOut, IdSchema, ResponseDict, Response):
-    pass
-
-
-class RequestParamsSchemaAdv(RequestParamsSchema, LanguagePairOut, AhoCorasickSchema,
-                             FieldsSchema, IdSchema, ResponseDict, Response):
     """
-    RequestParamsSchema + дополнительые поля для анализа словарных слов и выражений
+    схема длинного ответа
     """
     category: Optional[str] = None
     original: Optional[str] = None
     translate: Optional[str] = None
+
+
+class RequestParamsSchemaAdv(AhoCorasickSchema,
+                             FieldsSchema, ResponseParamsSchema):
+    """
+    RequestParamsSchema + дополнительые поля для анализа словарных слов и выражений
+    """
+    pass
 
 
 class InputSchema(BaseModel):

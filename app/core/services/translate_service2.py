@@ -119,17 +119,19 @@ class TranslateService:
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
         ]
-        # Этап загрузки данных для обработки
-        # __translate_analyse_batch__, __translate_analys_load_data__
+
         result = []
-        for request_params in request_params_list:
+        for n, request_params in enumerate(request_params_list):
+            # Загрузка данных из pg для обработки
             query = cls.get_query(request_params, id)
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, _ = cls.prepare_vllm(response, request_params)
             result2 = []
             for data in resp:
+                # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message(request_params, data)
+                # apply vllm
                 chat_complete = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
