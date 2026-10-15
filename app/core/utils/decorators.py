@@ -68,9 +68,10 @@ def analyse_vllm_performance(
 
     def _get(obj, key, default=None):
         """Универсальный доступ: и к dict, и к pydantic-объекту."""
-        if isinstance(obj, dict):
-            return obj.get(key, default)
-        return getattr(obj, key, default)
+        try:
+            return obj[key]
+        except:
+            return default
 
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
@@ -87,6 +88,7 @@ def analyse_vllm_performance(
             tokens_per_second = (
                 round(tokens / elapsed, 2) if (tokens and elapsed > 0) else None
             )
+            id = _get(response, "id")
 
             # --- извлекаем content / finish_reason ---
             choices = _get(response, "choices")
@@ -116,15 +118,15 @@ def analyse_vllm_performance(
                     response.tokens_per_second = tokens_per_second
                 except Exception:
                     pass
-            if finish_reason == "stop":
+            if finish_reason == 'stop':
                 logger.info(
-                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}"
+                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, {id=}, content"
                 )
 
                 return content
             else:
                 logger.error(
-                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}"
+                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, response"
                 )
                 return response
 
