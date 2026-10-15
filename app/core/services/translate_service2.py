@@ -135,8 +135,8 @@ class TranslateService:
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
-                useful_result = cls.__useful_converter__(chat_complete)
-                result2.append(useful_result)
+                # useful_result = cls.__useful_converter__(chat_complete)
+                result2.append(chat_complete)
 
         return result2
 
@@ -359,7 +359,6 @@ class TranslateService:
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
-    @analyse_vllm_performance(tokens_field="completion_tokens")
     async def analyse_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
     ) -> str:
@@ -400,6 +399,7 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
+    @analyse_vllm_performance(tokens_field="completion_tokens")
     async def __chat_vllm__(
         cls,
         request_params: dict,
@@ -728,6 +728,21 @@ class TranslateService:
 
     @classmethod
     def __useful_converter__(cls, result: dict):
+        """
+        конвертирует словарь в плоский словарь с необъодимой информацией
+        """
+        result_dict = {
+            "content": get_nested2(result, "choices", 0, "message", "content"),
+            "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
+            "execution_time_second": get_nested2(result, "execution_time_second"),
+            "tokens_per_second": get_nested2(result, "tokens_per_second"),
+            "prompt_tokens": get_nested2(result, "usage", "prompt_tokens"),
+            "completion_tokens": get_nested2(result, "usage", "completion_tokens"),
+        }
+        return result_dict
+
+    @classmethod
+    def analyse_converter(cls, result: dict):
         """
         конвертирует словарь в плоский словарь с необъодимой информацией
         """
