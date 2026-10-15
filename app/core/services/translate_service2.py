@@ -136,7 +136,7 @@ class TranslateService:
                     inst_dict, openai_client
                 )
 
-                result2.append(chat_complete)
+                result2.append(cls.__useful_converter__(chat_complete))
                 # logger.warning(f"{len(instance)=}")
                 # __vllm_analyse__
         return result2
@@ -357,15 +357,7 @@ class TranslateService:
         # "usage"."completion_tokens_details"
         # "usage"."prompt_tokens_details"
 
-        result = await cls.__chat_vllm__(inst_dict, openai_client)
-        result_dict = {
-            "content": get_nested2(result, "choices", 0, "messaage", "content", None),
-            "finish_reason": get_nested2(result, "choices", 0, "finish_reason", None),
-            "execution_time_second": get_nested2(result, "execution_time_second", None),
-            "tokens_per_second": get_nested2(result, "tokens_per_second", None),
-            "prompt_tokens": get_nested2(result, "usage", "prompt_tokens", None),
-        }
-        return result_dict
+        return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
     @analyse_vllm_performance(tokens_field="completion_tokens")
@@ -734,3 +726,17 @@ class TranslateService:
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
+
+    @classmethod
+    async def __useful_converter__(cls, result: dict):
+        """
+        конвертирует словарь в плоский словарь с необъодимой информацией
+        """
+        result_dict = {
+            "content": get_nested2(result, "choices", 0, "messaage", "content", None),
+            "finish_reason": get_nested2(result, "choices", 0, "finish_reason", None),
+            "execution_time_second": get_nested2(result, "execution_time_second", None),
+            "tokens_per_second": get_nested2(result, "tokens_per_second", None),
+            "prompt_tokens": get_nested2(result, "usage", "prompt_tokens", None),
+        }
+        return result
