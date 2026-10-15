@@ -398,7 +398,7 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
-    @analyse_vllm_performance(tokens_field="completion_tokens")
+    @measure_vllm_performance(tokens_field="completion_tokens")
     async def __chat_vllm__(
         cls,
         request_params: dict,
