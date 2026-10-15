@@ -740,4 +740,4 @@ class TranslateService:
             "tokens_per_second": get_nested2(result, "tokens_per_second", None),
             "prompt_tokens": get_nested2(result, "usage", "prompt_tokens", None),
         }
-        return result
+        return result_dict
