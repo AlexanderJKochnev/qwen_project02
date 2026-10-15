@@ -136,7 +136,6 @@ class TranslateService:
                     inst_dict, openai_client
                 )
                 useful_result = cls.__useful_converter__(chat_complete)
-                jprint(useful_result)
                 result2.append(useful_result)
                 # logger.warning(f"{len(instance)=}")
                 # __vllm_analyse__
