@@ -118,12 +118,12 @@ def analyse_vllm_performance(
                     response.tokens_per_second = tokens_per_second
                 except Exception:
                     pass
-            if finish_reason == 'stop':
+            if finish_reason == "stop":
                 logger.info(
                     f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, {id=}, content"
                 )
 
-                return content
+                return {"content": content}
             else:
                 logger.error(
                     f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, response"
