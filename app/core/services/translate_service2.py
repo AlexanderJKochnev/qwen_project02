@@ -360,7 +360,7 @@ class TranslateService:
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
-    @analyse_vllm_performance
+    @analyse_vllm_performance(tokens_field="completion_tokens")
     async def analyse_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
     ) -> dict:
