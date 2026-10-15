@@ -135,8 +135,8 @@ class TranslateService:
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
-                # useful_result = cls.__useful_converter__(chat_complete)
-                result2.append(chat_complete)
+                useful_result = cls.__useful_converter__(chat_complete)
+                result2.append(useful_result)
 
         return result2
 
@@ -300,10 +300,12 @@ class TranslateService:
         return request_param_dict
 
     @classmethod
+    @measure_vllm_performance(tokens_field="completion_tokens")
     async def test_convert_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
     ) -> dict:
         """
+        OVERRIGHT
         конвертирует ответ чата в полезную информацию
         [
           {
@@ -398,7 +400,6 @@ class TranslateService:
 
     # 1.2. запрос к vllm / получение ответа
     @classmethod
-    @measure_vllm_performance(tokens_field="completion_tokens")
     async def __chat_vllm__(
         cls,
         request_params: dict,
@@ -729,7 +730,7 @@ class TranslateService:
     @classmethod
     def __useful_converter__(cls, result: dict):
         """
-        конвертирует словарь в плоский словарь с необъодимой информацией
+        конвертирует словарь в плоский словарь с необходимой информацией
         """
         result_dict = {
             "content": get_nested2(result, "choices", 0, "message", "content"),
