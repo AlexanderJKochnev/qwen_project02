@@ -360,11 +360,12 @@ class TranslateService:
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
+    @analyse_vllm_performance
     async def analyse_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
-    ) -> str:
+    ) -> dict:
         """
-        конвертирует ответ чата в полезную информацию
+        конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
