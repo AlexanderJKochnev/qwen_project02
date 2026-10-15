@@ -734,7 +734,7 @@ class TranslateService:
         конвертирует словарь в плоский словарь с необъодимой информацией
         """
         result_dict = {
-            "content": get_nested2(result, "choices", 0, "messaage", "content", None),
+            "content": get_nested2(result, "choices", 1),  # 0, "message", "content", None),
             "finish_reason": get_nested2(result, "choices", 0, "finish_reason", None),
             "execution_time_second": get_nested2(result, "execution_time_second", None),
             "tokens_per_second": get_nested2(result, "tokens_per_second", None),
