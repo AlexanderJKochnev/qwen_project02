@@ -208,16 +208,16 @@ class AhoCorasickSchema:
     """
     ссылки на словари ahocorasick.Automaton
     """
-    cleaner_auto: Optional[Any] = None
-    translator_auto: Optional[Any] = None
+    cleaner_auto: Optional[Any] = Field(None, exclude=True)
+    translator_auto: Optional[Any] = Field(None, exclude=True)
 
 
 class FieldsSchema:
     """
     ссылки на поля модели
     """
-    field_origin: Optional[Any] = None
-    field_destin: Optional[Any] = None
+    field_origin: Optional[Any] = Field(None, exclude=True)
+    field_destin: Optional[Any] = Field(None, exclude=True)
 
 class IdSchema(BaseModel):
     id: Optional[int] = None

@@ -132,7 +132,7 @@ class TranslateService:
                 # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message(request_params, data)
                 # apply vllm
-                chat_complete = await cls.test_convert_chat_response(
+                chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
 
@@ -307,8 +307,65 @@ class TranslateService:
     ) -> dict:
         """
         конвертирует ответ чата в полезную информацию
+        [
+          {
+            "id": "chatcmpl-88ca5386db584e489caa156d51742aa4",
+            "choices": [
+              {
+                "finish_reason": "stop",
+                "index": 0,
+                "logprobs": null,
+                "message": {
+                  "content": "Intense-> Насыщенное\nconcentrated-> полнотелое\ndeep ruby-colored-> глубокого рубинового оттенка\nelegant-> элегантные\ncomplex aromas-> сложные ароматы\nred fruits-> красных фруктов\nsweet-> сладкими\nbalanced-> сбалансированными\ntannins-> танинами\nlong finish-> послевкусием",
+                  "refusal": null,
+                  "role": "assistant",
+                  "annotations": null,
+                  "audio": null,
+                  "function_call": null,
+                  "tool_calls": [],
+                  "reasoning_content": null
+                },
+                "stop_reason": 106
+              }
+            ],
+            "created": 1791959123,
+            "model": "/model",
+            "object": "chat.completion",
+            "service_tier": null,
+            "system_fingerprint": null,
+            "usage": {
+              "completion_tokens": 80,
+              "prompt_tokens": 1030,
+              "total_tokens": 1110,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": null
+            },
+            "prompt_logprobs": null,
+            "execution_time_second": 3.045,
+            "tokens_per_second": 26.27
+          }
+        ]
         """
-        return await cls.__chat_vllm__(inst_dict, openai_client)
+
+        # choices.0.finish_reason
+        # choices.0.message.content
+        # "execution_time_second"
+        # "tokens_per_second"
+        # "usage"."completion_tokens"
+        # "usage"."prompt_tokens"
+        # "usage"."total_tokens"
+        # "usage"."completion_tokens_details"
+        # "usage"."prompt_tokens_details"
+
+        result = await cls.__chat_vllm__(inst_dict, openai_client)
+        result_dict = {
+            "content": get_nested2(result, "choices", 0, "messaage", "content", None),
+            "finish_reason": get_nested2(result, "choices", 0, "finish_reason", None),
+            "execution_time_second": get_nested2(result, "execution_time_second", None),
+            "tokens_per_second": get_nested2(result, "tokens_per_second", None),
+            "prompt_tokens": get_nested2(result, "usage", "prompt_tokens", None),
+        }
+        return result_dict
 
     @classmethod
     @analyse_vllm_performance(tokens_field="completion_tokens")

@@ -412,32 +412,45 @@ def get_nested2(d, *keys, default=None) -> dict:
     """
     current = d
     for key in keys:
-        if not isinstance(current, dict):
+        try:
+            # Большую часть времени здесь будут словари
+            current = current[key]
+        except KeyError:
             return default
-        if key not in current:
-            return default
-        current = current[key]
+        except TypeError:
+            # Если current оказался списком, key (строка) вызовет TypeError.
+            # Пробуем преобразовать в индекс.
+            try:
+                current = current[int(key)]
+            except (ValueError, IndexError, TypeError):
+                return default
     return current
 
 
-def get_nested(d: dict, path: str) -> Any:
+def get_nested(d: dict, path: str, default: None) -> Any:
     """
     Получить значение из вложенного словаря по пути с точками.
-
     Пример:
         get_nested(data, 'subregion_id.region.country.name') -> 'Spain'
         get_nested(data, 'subregion_id.region.country') -> {'name': 'Spain', ...}
 
     Если ключ не найден — возвращает None.
     """
-    keys = path.split(".")
-    current: Any = d
-
-    for key in keys:
-        if isinstance(current, dict) and key in current:
+    if not path:
+        return default
+    for key in path.split("."):
+        try:
+            # Большую часть времени здесь будут словари
             current = current[key]
-        else:
-            return None  # Ключ не найден
+        except KeyError:
+            return default
+        except TypeError:
+            # Если current оказался списком, key (строка) вызовет TypeError.
+            # Пробуем преобразовать в индекс.
+            try:
+                current = current[int(key)]
+            except (ValueError, IndexError, TypeError):
+                return default
     return current
 
 
