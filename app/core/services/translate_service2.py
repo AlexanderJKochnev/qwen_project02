@@ -728,7 +728,7 @@ class TranslateService:
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
 
     @classmethod
-    async def __useful_converter__(cls, result: dict):
+    def __useful_converter__(cls, result: dict):
         """
         конвертирует словарь в плоский словарь с необъодимой информацией
         """
