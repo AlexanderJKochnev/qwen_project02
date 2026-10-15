@@ -300,7 +300,6 @@ class TranslateService:
         return request_param_dict
 
     @classmethod
-    @measure_vllm_performance(tokens_field="completion_tokens")
     async def test_convert_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
     ) -> dict:
