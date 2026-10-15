@@ -739,5 +739,6 @@ class TranslateService:
             "execution_time_second": get_nested2(result, "execution_time_second"),
             "tokens_per_second": get_nested2(result, "tokens_per_second"),
             "prompt_tokens": get_nested2(result, "usage", "prompt_tokens"),
+                "completion_tokens": get_nested2(result, "usage", "completion_tokens")
         }
         return result_dict
