@@ -135,8 +135,9 @@ class TranslateService:
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
-
-                result2.append(cls.__useful_converter__(chat_complete))
+                useful_result = cls.__useful_converter__(chat_complete)
+                jprint(useful_result)
+                result2.append(useful_result)
                 # logger.warning(f"{len(instance)=}")
                 # __vllm_analyse__
         return result2
