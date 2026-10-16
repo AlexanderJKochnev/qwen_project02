@@ -646,7 +646,7 @@ class TranslateService:
             # resp: List[origin: str, destin: str, helpers: str]
             batch_data = [cls.make_chat_message(data, r) for r in resp]
             result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
-            logger.warning(f'{len(resp)=}, {len(result2)=}')
+            logger.critical(f"{len(resp)=}, {len(result2)=}")
             # convert_
 
             # logger.warning(f"{type(result2)=}")
