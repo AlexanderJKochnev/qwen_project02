@@ -648,7 +648,7 @@ class TranslateService:
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
-        
+
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
