@@ -4,8 +4,6 @@ import time
 import functools
 from typing import Callable, Any
 
-from loguru import logger
-
 
 def measure_vllm_performance(
     tokens_field: str = "completion_tokens",
@@ -119,15 +117,8 @@ def analyse_vllm_performance(
                 except Exception:
                     pass
             if finish_reason == "stop":
-                logger.info(
-                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, {id=}, content"
-                )
-
                 return content
             else:
-                logger.error(
-                    f"{finish_reason=}, {execution_time_sec=}, {tokens_per_second=}, response"
-                )
                 return response
 
         return wrapper

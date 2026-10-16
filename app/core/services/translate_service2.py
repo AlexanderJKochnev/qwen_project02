@@ -639,20 +639,15 @@ class TranslateService:
                 break
             resp, last_id = tmp
             batch_data = [cls.make_chat_message(data, r) for r in resp]
-            result2 = await cls.__send_batch__(openai_client, batch_data, sem)
-            logger.warning(f"{type(result2)=}")
-            result.extend(result2)
+            # result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
+            # logger.warning(f"{type(result2)=}")
+            # result.extend(result2)
 
-            # resp: original, translate, hints
-            # форматирование
-            # обработка vllm
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
-        jprint(result)
-        # payload = [cls.__to_input__(r, lang_names, rps_data, aho) for r in rows]
-        # results = await cls.__send_batch__(openai_client, payload, sem)
+        jprint(batch_data)
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
