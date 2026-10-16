@@ -363,7 +363,7 @@ class TranslateService:
     @analyse_vllm_performance(tokens_field="completion_tokens")
     async def analyse_chat_response(
         cls, inst_dict: dict, openai_client: AsyncOpenAI
-    ) -> dict:
+    ) -> Union[dict, str]:
         """
         конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
@@ -640,6 +640,7 @@ class TranslateService:
             resp, last_id = tmp
             batch_data = [cls.make_chat_message(data, r) for r in resp]
             result2 = await cls.__send_batch__(openai_client, batch_data, sem)
+            logger.warning(f"{type(result2)=}")
             result.extend(result2)
 
             # resp: original, translate, hints
@@ -722,7 +723,9 @@ class TranslateService:
         async def one(data):
             async with sem:
                 # response = await cls.test_convert_chat_response(data, openai_client)
-                response = await cls.analyse_chat_response(data, openai_client)
+                response: Union[dict, str] = await cls.analyse_chat_response(
+                    data, openai_client
+                )
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
