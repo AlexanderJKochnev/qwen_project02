@@ -648,9 +648,9 @@ class TranslateService:
             # result2
             result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
             origin_list = [a for a, b, c in resp]
-            logger.critical(f'{origin_list=}')
+            logger.critical(f"{origin_list=}")
             jprint(result2)
-            
+
             logger.critical(f"{len(resp)=}, {len(result2)=}")
             # convert_
 
