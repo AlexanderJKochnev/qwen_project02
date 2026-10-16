@@ -213,7 +213,7 @@ class TranslateService:
     ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
         """
         OVERRIDE
-        получает AsyncResult
+        получает Result
         преобразовать в список кортежей data.all()
         преобразовать в список словарей data.mapping.all()
         на выходе список готовых словарей для диалога с vllm
@@ -629,6 +629,11 @@ class TranslateService:
         total_amount = 0
         result: list = []
         while True:
+            # __fetch_chunk__ запрос данных из PG чанками: rows: Result
+            # prepare_vllm возвращает Tuple[List[(origin, translate_list[n], hints)], last_id]
+            # make_chat_message
+            # __send_batch__
+
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
@@ -638,9 +643,12 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
-            jprint(resp)
+            # resp: List[origin: str, destin: str, helpers: str]
             batch_data = [cls.make_chat_message(data, r) for r in resp]
-            # result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
+            result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
+            logger.warning(f'{len(resp)=}, {len(result2)=}')
+            # convert_
+
             # logger.warning(f"{type(result2)=}")
             # result.extend(result2)
 
