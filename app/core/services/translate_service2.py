@@ -638,6 +638,7 @@ class TranslateService:
                 logger.critical("записей больше нет")
                 break
             resp, last_id = tmp
+            jprint(resp)
             batch_data = [cls.make_chat_message(data, r) for r in resp]
             # result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
             # logger.warning(f"{type(result2)=}")
@@ -647,7 +648,7 @@ class TranslateService:
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
-        jprint(batch_data)
+        
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
