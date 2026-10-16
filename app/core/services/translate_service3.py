@@ -453,7 +453,7 @@ class TranslateService:
         """
         result: dict = {}
         splitter: str = "->"
-        origin = split_to_alphanumeric(original, "-")
+        origin: Set[str] = split_to_alphanumeric(original, "-")
         if isinstance(data, dict):
             text: str = data.get("content")
         else:

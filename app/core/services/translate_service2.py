@@ -277,7 +277,7 @@ class TranslateService:
         """
         OVERRIDE
         собирает запрос в vllm
-        data: orogon,, translate, hints
+        data: origin,, translate, hints
         """
         # request_instance: RequestParamsSchemaAdv = request_param.model_copy(deep=True)
         # request_instance.original = data[0]
@@ -631,7 +631,7 @@ class TranslateService:
         while True:
             # __fetch_chunk__ запрос данных из PG чанками: rows: Result
             # prepare_vllm возвращает Tuple[List[(origin, translate_list[n], hints)], last_id]
-            # make_chat_message
+            # make_chat_message dict собирает запрос в vllm
             # __send_batch__
 
             async with DatabaseManager.session_maker() as session:
@@ -645,12 +645,17 @@ class TranslateService:
             resp, last_id = tmp
             # resp: List[origin: str, destin: str, helpers: str]
             batch_data = [cls.make_chat_message(data, r) for r in resp]
+            # result2
             result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
+            origin_list = [a for a, b, c in resp]
+            logger.critical(f'{origin_list=}')
+            jprint(result2)
+            
             logger.critical(f"{len(resp)=}, {len(result2)=}")
             # convert_
 
             # logger.warning(f"{type(result2)=}")
-            # result.extend(result2)
+            result.extend(result2)
 
             weight = len(resp)  # кол-во записей
             total_amount += weight
@@ -719,12 +724,12 @@ class TranslateService:
     @classmethod
     async def __send_batch__(
         cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
-    ):
+    ) -> List[Union[dict, str]]:
         """
         отправка массовых  запросов к vllm через семафор
         """
 
-        async def one(data):
+        async def one(data) -> Union[dict, str]:
             async with sem:
                 # response = await cls.test_convert_chat_response(data, openai_client)
                 response: Union[dict, str] = await cls.analyse_chat_response(
