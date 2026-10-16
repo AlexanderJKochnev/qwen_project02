@@ -450,7 +450,6 @@ class TranslateService:
         response: dict = await openai_client.chat.completions.create(**request_params)
         if hasattr(response, "model_dump"):
             response = response.model_dump()
-        jprint(response)
         return response
 
     @classmethod
