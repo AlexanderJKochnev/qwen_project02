@@ -55,6 +55,7 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
+from app.core.utils.converters import convert_tuple_dict_set
 from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.string_converters import split_to_alphanumeric
@@ -663,8 +664,9 @@ class TranslateService:
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
-        logger.warning(f"{total_amount=}, {len(result)=}")
-        jprint(result)
+        result_dict = convert_tuple_dict_set(result)
+        logger.warning(f"{total_amount=}, {len(result)=}, {len(result_dict)=}")
+        jprint(result_dict)
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
@@ -818,27 +820,6 @@ class TranslateService:
         # if resp:  # не получиловь лемматизировать результат
         #     return []
         result = replace_lemmas(result, resp)
-        return result
-
-    @staticmethod
-    def convert_lemmatized_result(
-        source: List[Tuple[str, str]], lemma: Dict[str, str]
-    ) -> Dict[str, str]:
-        """
-        на входе:
-            список кортежей (оригинал: перевод)
-            словарь {перевод: лемма}
-        """
-        result = {}
-        get_lemma = lemma.get
-        for key, lk in source:
-            lv = get_lemma(lk)
-            if lv is not None:
-                s = result.get(key)
-                if s is None:
-                    result[key] = {lv}
-                else:
-                    s.add(lv)
         return result
 
     @classmethod

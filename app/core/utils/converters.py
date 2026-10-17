@@ -707,3 +707,22 @@ def list_dict_to_dict_list1(data: List[dict]) -> dict:
     """
     keys = data[0].keys()
     return dict(zip(keys, zip(*(d.values() for d in data))))
+
+
+def convert_tuple_dict_set(source: List[Tuple[str, str]]) -> Dict[str, Set[str]]:
+    """
+    на входе:
+        список кортежей (key: val)
+    return:
+        словарь {key: set(vals)}
+    конвертирует список кортежей в словарь
+    value - Set из вторых значений
+    """
+    result = {}
+    for key, lk in source:
+        s = result.get(key)
+        if s is None:
+            result[key] = {lk}
+        else:
+            s.add(lk)
+    return result
