@@ -1,7 +1,7 @@
 # app/core/utils/converters.py
 import re
 from copy import deepcopy
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Set, Tuple, Union
 import ijson
 from pydantic import ValidationError
 from app.core.utils.io_utils import get_filepath_from_dir_by_name
@@ -718,7 +718,7 @@ def convert_tuple_dict_set(source: List[Tuple[str, str]]) -> Dict[str, Set[str]]
     конвертирует список кортежей в словарь
     value - Set из вторых значений
     """
-    result = {}
+    result: Dict[str, Set[str]] = {}
     for key, lk in source:
         s = result.get(key)
         if s is None:
