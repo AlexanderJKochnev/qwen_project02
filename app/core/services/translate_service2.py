@@ -458,17 +458,6 @@ class TranslateService:
             response = response.model_dump()
         return response
 
-    @classmethod
-    async def __process_batch__(batch_data, semaphore: Semaphore):
-        """
-        Функция отправки пачки данных в vLLM через семафор
-        """
-        async with semaphore:
-            # Здесь логика формирования промпта и вызова vLLM
-            # Например: response = await vllm_client.generate(prompts=[row['text'] for row in batch_data])
-            print(f"[vLLM] Обрабатывается пачка из {len(batch_data)} элементов...")
-            await asyncio.sleep(1)  # Имитация работы vLLM
-
     # --- UTILITIES ---
 
     @classmethod
