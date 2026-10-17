@@ -65,6 +65,7 @@ from app.support.ollama.repository import (
     WriterRuleRepository,
 )
 from app.support.vllm.repository import TranslateHelperRepository
+from app.core.utils.pymorphy import lemmatize_batch
 
 
 class TranslateService:
@@ -802,7 +803,8 @@ class TranslateService:
                 except Exception as e:
                     logger.error(f'ошибка преобразования string_to_dict. "{line}"')
 
-        return result
+        resp: dict = lemmatize_batch(result) or {}
+        return resp
 
     @classmethod
     def __useful_test_converter__(cls, result: dict):

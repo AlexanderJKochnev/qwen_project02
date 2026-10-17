@@ -535,6 +535,7 @@ class TranslateService:
         openai_client: AsyncOpenAI,
     ) -> Union[dict, None]:
         """
+        через vllm - не используется
         приведение слов/выражений к начальной форме
         (пока на русском языке потом остальные)
         source: {id: word}
