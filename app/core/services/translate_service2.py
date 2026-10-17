@@ -768,7 +768,7 @@ class TranslateService:
                     key, value = None, None
             return key, value
 
-        result: List[Tuple[str, str]]
+        result: List[Tuple[str, str]] = []
         splitter: str = "->"
         # если списки одинковой длины - метка для проверки и преобраование оригиналов в Tuple[Set[str],...]
         if check := len(original_list) == len(
