@@ -792,7 +792,10 @@ class TranslateService:
             set_origin = ("",) * len(text_list)  # если длины списков разные
 
         for text, origin in zip(text_list, set_origin):
-            text = text.replace("'", "")
+            try:
+                text = text.replace("'", "")
+            except Exception as e:
+                logger.error(f"{text=}, {e=}")
             m = 0
             for line in text.lower().strip().split("\n"):
                 # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
