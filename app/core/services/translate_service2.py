@@ -658,13 +658,12 @@ class TranslateService:
             result2: List[Tuple[str, str]] = cls.analyse_string_to_dict(
                 result2, origin_list
             )
-
             result.extend(result2)
 
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
-        logger.warning(f"{total_amount=}")
+        logger.warning(f"{total_amount=}, {len(result)=}")
         jprint(result)
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
@@ -819,7 +818,6 @@ class TranslateService:
         # if resp:  # не получиловь лемматизировать результат
         #     return []
         result = replace_lemmas(result, resp)
-        jprint(result)
         return result
 
     @staticmethod
