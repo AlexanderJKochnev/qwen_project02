@@ -447,7 +447,7 @@ class TranslateService:
     # 3. ---------------
 
     @classmethod
-    def string_to_dict(cls, data: dict, original: str = None) -> dict:
+    def string_to_dict(cls, data: Union[dict, str], original: str = None) -> dict:
         """
         парсит значение content в словарь
         """

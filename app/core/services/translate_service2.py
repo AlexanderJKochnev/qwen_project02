@@ -19,9 +19,10 @@ service layer for translation service
 
 import asyncio
 from asyncio import Semaphore
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Set, Tuple, Union
 
 import ahocorasick
+from fastapi import HTTPException
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import Result, select, Select
@@ -56,6 +57,7 @@ from app.core.utils.background_tasks import (
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
+from app.core.utils.string_converters import split_to_alphanumeric
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
@@ -254,11 +256,13 @@ class TranslateService:
             #      на весь текст целиком. min() НЕ используем — он бы молча
             #      выбросил хвосты с одной стороны.
             if len(original_list) != len(translate_list):
+                """
                 logger.warning(
                     f"translate_analyse_batch: строка {id} — точки совпали ({original.count(".")}/{translate.count(".")}), "
                     f"но группы разошлись (origin={len(original_list)}, translate={len(translate_list)}). "
                     f"Беру текст целиком. {original} / {translate}"
                 )
+                """
                 hints = cls.__get_hints_translator__(original, translator_auto)
                 result.append((original, translate, hints))
                 continue
@@ -648,20 +652,19 @@ class TranslateService:
             # result2
             result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
             origin_list = [a for a, b, c in resp]
-            logger.critical(f"{origin_list=}")
-            jprint(result2)
-
-            logger.critical(f"{len(resp)=}, {len(result2)=}")
+            result2: List[Tuple[str, str]] = cls.analyse_string_to_dict(
+                result2, origin_list
+            )
+            # logger.critical(f"{len(resp)=}, {len(result2)=}")
             # convert_
 
-            # logger.warning(f"{type(result2)=}")
             result.extend(result2)
 
             weight = len(resp)  # кол-во записей
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
-
+        jprint(result)
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
@@ -738,6 +741,68 @@ class TranslateService:
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
+
+    @classmethod
+    def analyse_string_to_dict(
+        cls, text_list: List[str], original_list: List[str] = None, check: bool = False
+    ) -> List[Tuple[str, str]]:
+        """
+        see string_to_dict for single use
+        парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
+        в словарь {'attractive': 'привлекательный', ...}
+        """
+
+        def check_dream(key: str, value: str, origin: Set[str]) -> Tuple[str, str]:
+            """
+            ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
+            меняем местами key и value
+            если фантазия то None, None
+            """
+            if len(set(key.split()) & origin) == 0:  # языки перепутаны в origin нет key
+                logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
+                key, value = value, key
+                if (
+                    len(set(value.split()) & origin) == 0
+                ):  # модель нафантазировала - value тоже нет в original
+                    logger.error(f"фантазия llm {origin=}, {key=} {value=}")
+                    key, value = None, None
+            return key, value
+
+        result: List[Tuple[str, str]]
+        splitter: str = "->"
+        # если списки одинковой длины - метка для проверки и преобраование оригиналов в Tuple[Set[str],...]
+        if check := len(original_list) == len(
+            text_list
+        ):  # если длина списков совпадает - проверка производится
+            set_origin: Tuple[Set[str], ...] = tuple(
+                split_to_alphanumeric(original, "-") for original in original_list
+            )
+        else:
+            set_origin = ("",) * len(text_list)  # если длины списков разные
+
+        for text, origin in zip(text_list, set_origin):
+            text = text.replace("'", "")
+            m = 0
+            for line in text.lower().strip().split("\n"):
+                # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
+                try:
+                    # logger.info(f"{line=}")
+                    if splitter not in line:  # строка собрана с ошибкой / пустая
+                        continue
+                    key, value = [
+                        item.strip() for item in line.lstrip("- ").split(splitter, 1)
+                    ]
+                    # logger.info(f"{key=} {value=}")
+                    # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
+                    if check:
+                        key, value = check_dream(key, value, origin)
+                    if key and value:
+                        result.append((key, value))
+                    m += 1
+                except Exception as e:
+                    logger.error(f'ошибка преобразования string_to_dict. "{line}"')
+
+            return result
 
     @classmethod
     def __useful_test_converter__(cls, result: dict):
