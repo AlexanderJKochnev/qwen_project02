@@ -816,9 +816,10 @@ class TranslateService:
                     logger.error(f'ошибка преобразования string_to_dict. "{line}"')
         translate_list: Set = set(a for _, a in result)
         resp: dict = lemmatize_batch(translate_list) or {}
-        if resp:  # не получиловь лемматизировать результат
-            return {}
+        # if resp:  # не получиловь лемматизировать результат
+        #     return []
         result = replace_lemmas(result, resp)
+        jprint(result)
         return result
 
     @staticmethod
