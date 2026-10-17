@@ -453,6 +453,7 @@ class TranslateService:
 
         """
         response: dict = await openai_client.chat.completions.create(**request_params)
+        logger.info()
         if hasattr(response, "model_dump"):
             response = response.model_dump()
         return response
@@ -726,6 +727,7 @@ class TranslateService:
         return result
 
     @classmethod
+    @log_progress(every_percent=5, unit="rec", sleep_between=0.01)
     async def __send_batch__(
         cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
     ) -> List[Union[dict, str]]:
@@ -753,6 +755,15 @@ class TranslateService:
         в словарь {'attractive': 'привлекательный', ...}
         """
 
+        def replace_lemmas(
+            source: List[Tuple[str, str]], lemma: Dict[str, str]
+        ) -> List[Tuple[str, str]]:
+            """
+            заменяет второй элемент кортежа леммой
+            """
+            get_lemma = lemma.get
+            return [(a, get_lemma(b)) for a, b in source]
+
         def check_dream(key: str, value: str, origin: Set[str]) -> Tuple[str, str]:
             """
             ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
@@ -768,26 +779,6 @@ class TranslateService:
                     logger.error(f"фантазия llm {origin=}, {key=} {value=}")
                     key, value = None, None
             return key, value
-
-        def convert_lemmatized_result(
-            source: List[Tuple[str, str]], lemma: Dict[str, str]
-        ) -> Dict[str, str]:
-            """
-            на входе:
-                список кортежей (оригинал: перевод)
-                словарь {перевод: лемма}
-            """
-            result = {}
-            get_lemma = lemma.get
-            for key, lk in source:
-                lv = get_lemma(lk)
-                if lv is not None:
-                    s = result.get(key)
-                    if s is None:
-                        result[key] = {lv}
-                    else:
-                        s.add(lv)
-            return result
 
         result: List[Tuple[str, str]] = []
         splitter: str = "->"
@@ -826,7 +817,28 @@ class TranslateService:
         resp: dict = lemmatize_batch(translate_list) or {}
         if resp:  # не получиловь лемматизировать результат
             return {}
-        result = convert_lemmatized_result(result, resp)
+        result = replace_lemmas(result, resp)
+        return result
+
+    @staticmethod
+    def convert_lemmatized_result(
+        source: List[Tuple[str, str]], lemma: Dict[str, str]
+    ) -> Dict[str, str]:
+        """
+        на входе:
+            список кортежей (оригинал: перевод)
+            словарь {перевод: лемма}
+        """
+        result = {}
+        get_lemma = lemma.get
+        for key, lk in source:
+            lv = get_lemma(lk)
+            if lv is not None:
+                s = result.get(key)
+                if s is None:
+                    result[key] = {lv}
+                else:
+                    s.add(lv)
         return result
 
     @classmethod
