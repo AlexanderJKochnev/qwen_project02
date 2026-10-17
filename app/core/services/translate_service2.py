@@ -727,7 +727,6 @@ class TranslateService:
         return result
 
     @classmethod
-    @log_progress(every_percent=5, unit="rec", sleep_between=0.01)
     async def __send_batch__(
         cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
     ) -> List[Union[dict, str]]:
