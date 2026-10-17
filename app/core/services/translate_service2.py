@@ -802,8 +802,8 @@ class TranslateService:
                     m += 1
                 except Exception as e:
                     logger.error(f'ошибка преобразования string_to_dict. "{line}"')
-
-        resp: dict = lemmatize_batch(result) or {}
+        translate_list: Set = set(a for _, a in result)
+        resp: dict = lemmatize_batch(translate_list) or {}
         return resp
 
     @classmethod
