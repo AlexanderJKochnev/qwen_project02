@@ -19,7 +19,7 @@ service layer for translation service
 
 import asyncio
 from asyncio import Semaphore
-from typing import Dict, List, Set, Tuple, Union
+from typing import Any, Dict, List, Set, Tuple, Union
 
 import ahocorasick
 from fastapi import HTTPException
@@ -130,11 +130,11 @@ class TranslateService:
             query = cls.get_query(request_params, id)
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp, _ = cls.prepare_vllm(response, request_params)
+            resp, _ = cls.prepare_vllm_analyse(response, request_params)
             result2 = []
             for data in resp:
                 # request_params + loaded data = prompt for  vllm
-                inst_dict: dict = cls.make_chat_message(request_params, data)
+                inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
                 # apply vllm
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
@@ -153,7 +153,7 @@ class TranslateService:
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
-        analyse: bool = True,
+        task: int,  # 1: анализ перевода,
         app_state: State = None,
     ):
         """
@@ -166,6 +166,9 @@ class TranslateService:
             3.0 Обработка ответа
             4.0 Сохранние ответа в pg
         """
+        # методы обработки запросов vllm {id: (pre, after)}
+        methods: Dict[int, Tuple[Any, Any]] = {1: (cls.tier2_analyze, None)}
+        tier2, tier3 = methods.get(task)
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         async with DatabaseManager.session_maker() as session:
             request_params_list: List[RequestParamsSchemaAdv] = (
@@ -174,14 +177,21 @@ class TranslateService:
         # 1.1. асинхроный цикл обработки
         for request_params in request_params_list:
             updated_count = 0
-            async for weight in cls.__pg_batching__(
+            last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
+            query: Select = cls.get_query(data)
+            async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
                 request_params,
-                analyse,
+                tier2,
+                tier3,  # это методы pre и after
+                sem,
+                query,
+                last_id,
             ):
-                updated_count += weight
-            logger.critical(f"{updated_count=}")
+                # сюда можно добавить after
+                pass
+
         return True
 
     # --- перегружаемые методы
@@ -212,11 +222,10 @@ class TranslateService:
         return query
 
     @classmethod
-    def prepare_vllm(
+    def prepare_vllm_analyse(
         cls, data: Result, request_params: RequestParamsSchemaAdv
     ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
         """
-        OVERRIDE
         получает Result
         преобразовать в список кортежей data.all()
         преобразовать в список словарей data.mapping.all()
@@ -226,12 +235,13 @@ class TranslateService:
         - очистка от мусора
         - разбиение на предложения (что бы прошло vllm)
         - получаем подсказки
+        return List[(origin, translate, hints)], last_id
         """
         result: List[Tuple[str, str, str]] = []
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
         if not data_list:
-            return None
+            return [], None
         last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
@@ -277,7 +287,7 @@ class TranslateService:
         return result, last_id
 
     @classmethod
-    def make_chat_message(
+    def make_chat_message_analyse(
         cls, request_param: RequestParamsSchemaAdv, data: Tuple[str, str, str]
     ) -> dict:
         """
@@ -375,7 +385,109 @@ class TranslateService:
         """
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
+    @classmethod
+    def analyse_string_to_dict(
+        cls, text_list: List[str], original_list: List[str] = None, check: bool = False
+    ) -> List[Tuple[str, str]]:
+        """
+        see string_to_dict for single use
+        парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
+        в словарь {'attractive': 'привлекательный', ...}
+        """
+
+        def replace_lemmas(
+            source: List[Tuple[str, str]], lemma: Dict[str, str]
+        ) -> List[Tuple[str, str]]:
+            """
+            заменяет второй элемент кортежа леммой
+            """
+            get_lemma = lemma.get
+            return [(a, get_lemma(b)) for a, b in source]
+
+        def check_dream(key: str, value: str, origin: Set[str]) -> Tuple[str, str]:
+            """
+            ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
+            меняем местами key и value
+            если фантазия то None, None
+            """
+            if len(set(key.split()) & origin) == 0:  # языки перепутаны в origin нет key
+                logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
+                key, value = value, key
+                if (
+                    len(set(key.split()) & origin) == 0
+                ):  # модель нафантазировала - value тоже нет в original
+                    logger.error(f"фантазия llm {origin=}, {key=} {value=}")
+                    key, value = None, None
+            return key, value
+
+        result: List[Tuple[str, str]] = []
+        splitter: str = "->"
+        # если списки одинковой длины - метка для проверки и преобраование оригиналов в Tuple[Set[str],...]
+        if check := len(original_list) == len(
+            text_list
+        ):  # если длина списков совпадает - проверка производится
+            set_origin: Tuple[Set[str], ...] = tuple(
+                split_to_alphanumeric(original, "-") for original in original_list
+            )
+        else:
+            set_origin = ("",) * len(text_list)  # если длины списков разные
+
+        for text, origin in zip(text_list, set_origin):
+            try:
+                text = text.replace("'", "")
+            except Exception as e:
+                logger.error(f"{text=}, {e=}")
+            m = 0
+            for line in text.lower().strip().split("\n"):
+                # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
+                try:
+                    # logger.info(f"{line=}")
+                    if splitter not in line:  # строка собрана с ошибкой / пустая
+                        continue
+                    key, value = [
+                        item.strip() for item in line.lstrip("- ").split(splitter, 1)
+                    ]
+                    # logger.info(f"{key=} {value=}")
+                    # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
+                    if check:
+                        key, value = check_dream(key, value, origin)
+                    if key and value:
+                        result.append((key, value))
+                    m += 1
+                except Exception as e:
+                    logger.error(f'ошибка преобразования string_to_dict. "{line}"')
+        translate_list: Set = set(a for _, a in result)
+        resp: dict = lemmatize_batch(translate_list) or {}
+        # if resp:  # не получиловь лемматизировать результат
+        #     return []
+        result = replace_lemmas(result, resp)
+        return result
+
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
+
+    @classmethod
+    async def tier2_analyze(
+        cls,
+        rows: Result,
+        data: RequestParamsSchemaAdv,
+        openai_client: AsyncOpenAI,
+        sem: asyncio.Semaphore,
+    ) -> Tuple[List[Tuple[str, str]], int]:
+        """
+        массовый анализ переводов, выявление сложностей перевода
+        return List[Tuple[origin, translate]], last_id
+        """
+        tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = (
+            cls.prepare_vllm_analyse(rows, data)
+        )
+        resp, last_id = tmp
+        if not last_id:
+            return tmp
+        # resp: List[origin: str, destin: str, helpers: str]
+        batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
+        result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
+        origin_list = [a for a, b, c in resp]
+        return cls.analyse_string_to_dict(result2, origin_list), last_id
 
     @classmethod
     async def _get_common_data_(
@@ -612,52 +724,33 @@ class TranslateService:
         cls,
         openai_client: AsyncOpenAI,
         data: RequestParamsSchemaAdv,
-        analyse: bool,  # true - анализ
+        tier2,
+        tier3,
+        sem: asyncio.Semaphore,
+        query: Select,
+        last_id: Union[int, None] = None,
     ):
         """
         асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
         с логированием
         """
-        # инициализация семафора
-        last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-        query: Select = cls.get_query(data)
+
         total_amount = 0
         result: list = []
-        while True:
-            # __fetch_chunk__ запрос данных из PG чанками: rows: Result
-            # prepare_vllm возвращает Tuple[List[(origin, translate_list[n], hints)], last_id]
-            # make_chat_message dict собирает запрос в vllm
-            # __send_batch__
 
-            async with DatabaseManager.session_maker() as session:
-                rows: Result = await cls.__fetch_chunk__(session, last_id, query)
-            tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = cls.prepare_vllm(
-                rows, data
-            )
-            if not tmp:
-                logger.critical("записей больше нет")
-                break
-            resp, last_id = tmp
-            # resp: List[origin: str, destin: str, helpers: str]
-            batch_data = [cls.make_chat_message(data, r) for r in resp]
-            # result2
-            result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
-            origin_list = [a for a, b, c in resp]
-            # logger.critical(f"{len(result2)}, {len(origin_list)=}")
-            result2: List[Tuple[str, str]] = cls.analyse_string_to_dict(
-                result2, origin_list
-            )
-            result.extend(result2)
-
-            weight = len(resp)  # кол-во записей
-            total_amount += weight
-            yield weight
-        result_dict = convert_tuple_dict_set(result)
-        logger.warning(f"{total_amount=}, {len(result)=}, {len(result_dict)=}")
-        jprint(result_dict)
-        # async with DatabaseManager.session_maker() as session:
-        #      weight = await cls.__save__(session, rows, results)
-        # yield weight
+        # tier 1: get data for
+        async with DatabaseManager.session_maker() as session:
+            rows: Result = await cls.__fetch_chunk__(session, last_id, query)
+            # tier 2: vllm & post_vllm processing return True or False
+        # tier 2: rows processing
+        response, last_id = tier2(rows, data, openai_client, sem)
+        if not last_id:
+            return
+        jprint(response)
+        yield last_id
+        # result_dict = convert_tuple_dict_set(result)
+        # logger.warning(f"{total_amount=}, {len(result)=}, {len(result_dict)=}")
+        # jprint(result_dict)
 
     @classmethod
     async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> Result:
@@ -731,84 +824,6 @@ class TranslateService:
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
-
-    @classmethod
-    def analyse_string_to_dict(
-        cls, text_list: List[str], original_list: List[str] = None, check: bool = False
-    ) -> List[Tuple[str, str]]:
-        """
-        see string_to_dict for single use
-        парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
-        в словарь {'attractive': 'привлекательный', ...}
-        """
-
-        def replace_lemmas(
-            source: List[Tuple[str, str]], lemma: Dict[str, str]
-        ) -> List[Tuple[str, str]]:
-            """
-            заменяет второй элемент кортежа леммой
-            """
-            get_lemma = lemma.get
-            return [(a, get_lemma(b)) for a, b in source]
-
-        def check_dream(key: str, value: str, origin: Set[str]) -> Tuple[str, str]:
-            """
-            ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
-            меняем местами key и value
-            если фантазия то None, None
-            """
-            if len(set(key.split()) & origin) == 0:  # языки перепутаны в origin нет key
-                logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
-                key, value = value, key
-                if (
-                    len(set(key.split()) & origin) == 0
-                ):  # модель нафантазировала - value тоже нет в original
-                    logger.error(f"фантазия llm {origin=}, {key=} {value=}")
-                    key, value = None, None
-            return key, value
-
-        result: List[Tuple[str, str]] = []
-        splitter: str = "->"
-        # если списки одинковой длины - метка для проверки и преобраование оригиналов в Tuple[Set[str],...]
-        if check := len(original_list) == len(
-            text_list
-        ):  # если длина списков совпадает - проверка производится
-            set_origin: Tuple[Set[str], ...] = tuple(
-                split_to_alphanumeric(original, "-") for original in original_list
-            )
-        else:
-            set_origin = ("",) * len(text_list)  # если длины списков разные
-
-        for text, origin in zip(text_list, set_origin):
-            try:
-                text = text.replace("'", "")
-            except Exception as e:
-                logger.error(f"{text=}, {e=}")
-            m = 0
-            for line in text.lower().strip().split("\n"):
-                # Отрезаем ведущий дефис и пробелы, затем делим по первому двоеточию
-                try:
-                    # logger.info(f"{line=}")
-                    if splitter not in line:  # строка собрана с ошибкой / пустая
-                        continue
-                    key, value = [
-                        item.strip() for item in line.lstrip("- ").split(splitter, 1)
-                    ]
-                    # logger.info(f"{key=} {value=}")
-                    # ПРОВЕРКА ЕСЛИ МОДЕЛЬ ПЕРЕПУТАЛА МЕСТАМИ ЯЗЫКИ
-                    if check:
-                        key, value = check_dream(key, value, origin)
-                    if key and value:
-                        result.append((key, value))
-                    m += 1
-                except Exception as e:
-                    logger.error(f'ошибка преобразования string_to_dict. "{line}"')
-        translate_list: Set = set(a for _, a in result)
-        resp: dict = lemmatize_batch(translate_list) or {}
-        # if resp:  # не получиловь лемматизировать результат
-        #     return []
-        result = replace_lemmas(result, resp)
-        return result
 
     @classmethod
     def __useful_test_converter__(cls, result: dict):
