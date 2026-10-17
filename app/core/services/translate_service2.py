@@ -178,7 +178,7 @@ class TranslateService:
         for request_params in request_params_list:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-            query: Select = cls.get_query(data)
+            query: Select = cls.get_query(request_params)
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
