@@ -746,7 +746,7 @@ class TranslateService:
     @classmethod
     def analyse_string_to_dict(
         cls, text_list: List[str], original_list: List[str] = None, check: bool = False
-    ) -> Dict[str, str]:
+    ) -> List[Tuple[str, str]]:
         """
         see string_to_dict for single use
         парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
