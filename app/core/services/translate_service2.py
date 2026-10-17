@@ -388,7 +388,7 @@ class TranslateService:
     @classmethod
     def analyse_string_to_dict(
         cls, text_list: List[str], original_list: List[str] = None, check: bool = False
-    ) -> List[Tuple[str, str]]:
+    ) -> Dict[str, Set[str]]:  #  List[Tuple[str, str]]:
         """
         see string_to_dict for single use
         парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
@@ -461,7 +461,7 @@ class TranslateService:
         # if resp:  # не получиловь лемматизировать результат
         #     return []
         result = replace_lemmas(result, resp)
-        return result
+        return convert_tuple_dict_set(result)
 
     # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
 
