@@ -763,7 +763,7 @@ class TranslateService:
                 logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
                 key, value = value, key
                 if (
-                    len(set(value.split()) & origin) == 0
+                    len(set(key.split()) & origin) == 0
                 ):  # модель нафантазировала - value тоже нет в original
                     logger.error(f"фантазия llm {origin=}, {key=} {value=}")
                     key, value = None, None
