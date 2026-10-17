@@ -746,7 +746,7 @@ class TranslateService:
     @classmethod
     def analyse_string_to_dict(
         cls, text_list: List[str], original_list: List[str] = None, check: bool = False
-    ) -> List[Tuple[str, str]]:
+    ) -> Dict[str, str]:
         """
         see string_to_dict for single use
         парсит значение 'attractive-> привлекательный\nsmoky-> дымчатый\ntarry-> смолистый\nruby/purple coloured-> рубиново-фиолетовый цвет'
@@ -768,6 +768,26 @@ class TranslateService:
                     logger.error(f"фантазия llm {origin=}, {key=} {value=}")
                     key, value = None, None
             return key, value
+
+        def convert_lemmatized_result(
+            source: List[Tuple[str, str]], lemma: Dict[str, str]
+        ) -> Dict[str, str]:
+            """
+            на входе:
+                список кортежей (оригинал: перевод)
+                словарь {перевод: лемма}
+            """
+            result = {}
+            get_lemma = lemma.get
+            for key, lk in source:
+                lv = get_lemma(lk)
+                if lv is not None:
+                    s = result.get(key)
+                    if s is None:
+                        result[key] = {lv}
+                    else:
+                        s.add(lv)
+            return result
 
         result: List[Tuple[str, str]] = []
         splitter: str = "->"
@@ -804,7 +824,10 @@ class TranslateService:
                     logger.error(f'ошибка преобразования string_to_dict. "{line}"')
         translate_list: Set = set(a for _, a in result)
         resp: dict = lemmatize_batch(translate_list) or {}
-        return resp
+        if resp:  # не получиловь лемматизировать результат
+            return {}
+        result = convert_lemmatized_result(result, resp)
+        return result
 
     @classmethod
     def __useful_test_converter__(cls, result: dict):
