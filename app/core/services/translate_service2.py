@@ -652,7 +652,7 @@ class TranslateService:
             # result2
             result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
             origin_list = [a for a, b, c in resp]
-            logger.critical(f"{len(result2)}, {len(origin_list)=}")
+            # logger.critical(f"{len(result2)}, {len(origin_list)=}")
             result2: List[Tuple[str, str]] = cls.analyse_string_to_dict(
                 result2, origin_list
             )
@@ -802,7 +802,7 @@ class TranslateService:
                 except Exception as e:
                     logger.error(f'ошибка преобразования string_to_dict. "{line}"')
 
-            return result
+        return result
 
     @classmethod
     def __useful_test_converter__(cls, result: dict):
