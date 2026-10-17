@@ -743,7 +743,7 @@ class TranslateService:
             rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             # tier 2: vllm & post_vllm processing return True or False
         # tier 2: rows processing
-        response, last_id = tier2(rows, data, openai_client, sem)
+        response, last_id = await tier2(rows, data, openai_client, sem)
         if not last_id:
             return
         jprint(response)
