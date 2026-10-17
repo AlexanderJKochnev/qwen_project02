@@ -453,7 +453,7 @@ class TranslateService:
 
         """
         response: dict = await openai_client.chat.completions.create(**request_params)
-        logger.info('--------')
+        logger.info("--------")
         if hasattr(response, "model_dump"):
             response = response.model_dump()
         return response
@@ -658,7 +658,6 @@ class TranslateService:
             result2: List[Tuple[str, str]] = cls.analyse_string_to_dict(
                 result2, origin_list
             )
-            jprint(result2)
 
             result.extend(result2)
 
@@ -666,7 +665,7 @@ class TranslateService:
             total_amount += weight
             yield weight
         logger.warning(f"{total_amount=}")
-        # jprint(result)
+        jprint(result)
         # async with DatabaseManager.session_maker() as session:
         #      weight = await cls.__save__(session, rows, results)
         # yield weight
