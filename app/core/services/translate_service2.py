@@ -453,7 +453,7 @@ class TranslateService:
 
         """
         response: dict = await openai_client.chat.completions.create(**request_params)
-        logger.info()
+        logger.info('--------')
         if hasattr(response, "model_dump"):
             response = response.model_dump()
         return response
