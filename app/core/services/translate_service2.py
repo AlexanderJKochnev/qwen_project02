@@ -386,7 +386,6 @@ class TranslateService:
         """
         конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
-        logger.info(inst_dict.keys())
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
@@ -830,7 +829,8 @@ class TranslateService:
         отправка массовых  запросов к vllm через семафор
         """
         for n, d in enumerate(payload):
-            logger.info(f"{n}: {len(d)}")
+            if n == 1:
+                jprint(d)
 
         async def one(data) -> Union[dict, str]:
             async with sem:
