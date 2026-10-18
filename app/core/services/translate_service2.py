@@ -48,8 +48,7 @@ from app.core.schemas.translate_schema import (
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
     clean_text_with_aho,
-    get_extractor,
-    get_translations_with_aho,
+    get_extractor, get_loaded_extractor_tasks, get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
     background_unique_without_session__,
@@ -192,6 +191,13 @@ class TranslateService:
                 last_id,
             ):
                 # сюда можно добавить after
+                lang_origin, lang_destin = (
+                    request_params.origin_lang.iso,
+                    request_params.destin_lang.iso,
+                )
+                task_type: str = f"translator_{lang_origin}_{lang_destin}"
+                for i in get_loaded_extractor_tasks():
+                    logger.info(f'{i=}, {type(i)=}')
                 pass
 
         return True
