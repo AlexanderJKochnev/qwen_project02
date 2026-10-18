@@ -828,6 +828,9 @@ class TranslateService:
         """
         отправка массовых  запросов к vllm через семафор
         """
+        for n, d in enumerate(payload):
+            logger.info(f'{n}: {len(d)}')
+            
 
         async def one(data) -> Union[dict, str]:
             async with sem:
