@@ -741,26 +741,31 @@ class TranslateService:
 
         total_amount = 0
         result: list = []
-
-        # tier 1: get data for
-        async with DatabaseManager.session_maker() as session:
-            rows: Result = await cls.__fetch_chunk__(session, last_id, query)
-            # tier 2: vllm & post_vllm processing return True or False
-        # tier 2: rows processing
-        response, last_id = await tier2(rows, data, openai_client, sem)
-        if not last_id:
-            return
-        jprint(response)
-        # обновление translatehelper
-        async with DatabaseManager.session_maker() as session:
-            res: bool = await cls.translate_helper_repository.upsert_translate_helpers(
-                session, data.origin_lang.iso, data.destin_lang.iso, response
-            )
-            logger.info(
-                f"up to {len(response)} records implemented to ahocorasick dictionary"
-            )
-
-        yield last_id
+        while True:
+            # tier 1: get data for
+            async with DatabaseManager.session_maker() as session:
+                rows: Result = await cls.__fetch_chunk__(session, last_id, query)
+                # tier 2: vllm & post_vllm processing return True or False
+            # tier 2: rows processing
+            response, last_id = await tier2(rows, data, openai_client, sem)
+            if not last_id:
+                return
+            jprint(response)
+            print(f'---------{last_id}--------------')
+            await asyncio.sleep(0)
+            yield last_id
+            # обновление translatehelper
+            async with DatabaseManager.session_maker() as session:
+                res: bool = (
+                    await cls.translate_helper_repository.upsert_translate_helpers(
+                        session, data.origin_lang.iso, data.destin_lang.iso, response
+                    )
+                )
+                logger.info(
+                    f"up to {len(response)} records implemented to ahocorasick dictionary"
+                )
+            await asyncio.sleep(0)
+            yield last_id
 
     @classmethod
     async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> Result:
