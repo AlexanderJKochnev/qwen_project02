@@ -484,6 +484,7 @@ class TranslateService:
             cls.prepare_vllm_analyse(rows, data)
         )
         resp, last_id = tmp
+        logger.critical(f"{len(resp)=}")
         if not last_id:  # если записи закончились - сигнал на прерывание
             return tmp
         # resp: List[origin: str, destin: str, helpers: str]
@@ -739,8 +740,6 @@ class TranslateService:
         с логированием
         """
 
-        total_amount = 0
-        result: list = []
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
@@ -751,7 +750,7 @@ class TranslateService:
             if not last_id:
                 return
             jprint(response)
-            print(f'---------{last_id}--------------')
+            print(f"---------{last_id}--------------")
             await asyncio.sleep(0)
             yield last_id
             # обновление translatehelper
