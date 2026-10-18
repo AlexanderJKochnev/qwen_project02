@@ -1,7 +1,9 @@
 # app.support.vllm.repository.py
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Type
+
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import column, func, select, union
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -9,12 +11,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import get_loaded_extractor_tasks, refresh_extractor
 from app.support import Drink
-from app.support.vllm.model import (
-    DrinkTranslateScore,
-    TmpTranslate,
-    TranslateHelper,
-    TranslateRawData,
-)
+from app.support.vllm.model import (DrinkTranslateScore, TmpTranslate, TranslateHelper, TranslateRawData, )
 
 
 class VllmRepository:
@@ -74,7 +71,7 @@ class TranslateHelperRepository(Repository):
 
     @classmethod
     async def create(
-        cls, obj: ModelType, session: AsyncSession
+        cls, obj: Type[ModelType], session: AsyncSession
     ) -> ModelType:
         result = await super().create(obj, session)
         await cls.refresh_corasick(session)
@@ -93,7 +90,7 @@ class TranslateHelperRepository(Repository):
             return False
 
     @classmethod
-    async def delete(cls, obj: ModelType, session: AsyncSession) -> bool:
+    async def delete(cls, obj: Type[ModelType], session: AsyncSession) -> bool:
         result = await super().delete(obj, session)
         await cls.refresh_corasick(session)
         return result
@@ -101,10 +98,10 @@ class TranslateHelperRepository(Repository):
     @classmethod
     async def bulk_create_no_return(
         cls, data: List[Dict], session: AsyncSession
-    ) -> int:
+    ):
         result = await super().bulk_create(data, session)
         await cls.refresh_corasick(session)
-        return result
+        return
 
     @classmethod
     async def search_all(
@@ -121,3 +118,48 @@ class TranslateHelperRepository(Repository):
                 )
         """
         return await cls.nonpagination(stmt, session)
+
+    @classmethod
+    async def upsert_translate_helpers(cls,
+            session: AsyncSession,
+            origin: str,
+            destin: str,
+            source: dict[str, set[str]],
+            ) -> bool:
+        """
+            обновление базы данных новыми парами
+            source: {origin: Set[translate, translate, ...]}
+            если есть новое слово - добавляет
+            если слова уже существуют - обновляет новыми варинатами перевода
+            с учетом языков
+        """
+        if not source:
+            return False
+        try:
+            rows = [
+                    {"word": word, "origin": origin, "destin": destin, "drow": sorted(drow_set)}
+                    for word, drow_set in source.items()
+                    ]
+            
+            stmt = pg_insert(TranslateHelper).values(rows)
+            stmt = stmt.on_conflict_do_update(
+                    constraint="uq_translatehelper_word_origin_destin",
+                    set_={
+                            "drow": (
+                                    select(func.array_agg(column("elem")))
+                                    .select_from(
+                                            union(
+                                                    select(func.unnest(stmt.excluded.drow).label("elem")),
+                                                    select(func.unnest(TranslateHelper.drow).label("elem")),
+                                                    ).subquery()
+                                            )
+                                    .scalar_subquery()
+                            )
+                            },
+                    )
+            await session.execute(stmt)
+            await session.commit()
+            return True
+        except Exception as e:
+            logger.error(f'upsert_translate_helpers.error: {e}')
+            return False

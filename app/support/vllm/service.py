@@ -873,6 +873,9 @@ class TranslateHelperService(SetArrayService, Service):
     
     @classmethod
     async def lemmatize_translate_helper(cls, session: TrackedAsyncSession, openai_client: AsyncOpenAI) -> None:
+        """
+            переделать под лемматизатор pymorphy
+        """
         # 1) тянем только нужные колонки — без оверхеда
         rows = (await session.execute(
                 select(cls.model.id, cls.model.word, cls.model.drow).where(cls.model.destin == 'en')

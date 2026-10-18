@@ -19,7 +19,7 @@ service layer for translation service
 
 import asyncio
 from asyncio import Semaphore
-from typing import Any, Dict, List, Set, Tuple, Union
+from typing import Any, Dict, List, Set, Tuple, Type, Union
 
 import ahocorasick
 from fastapi import HTTPException
@@ -65,8 +65,10 @@ from app.support.ollama.repository import (
     ProptionRepository,
     WriterRuleRepository,
 )
+from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
 from app.core.utils.pymorphy import lemmatize_batch
+from app.support.vllm.schemas import TranslateHelperCreate
 
 
 class TranslateService:
@@ -481,10 +483,11 @@ class TranslateService:
             cls.prepare_vllm_analyse(rows, data)
         )
         resp, last_id = tmp
-        if not last_id:
+        if not last_id:  # если записи закончились - сигнал на прерывание
             return tmp
         # resp: List[origin: str, destin: str, helpers: str]
         batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
+        # длинный vllm
         result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
         origin_list = [a for a, b, c in resp]
         return cls.analyse_string_to_dict(result2, origin_list), last_id
@@ -840,3 +843,27 @@ class TranslateService:
             "completion_tokens": get_nested2(result, "usage", "completion_tokens"),
         }
         return result_dict
+
+    @classmethod
+    async def __update_translate_helper__(
+        cls,
+        result2: Dict[str, Set[str]],  # кандилаты в новые слова
+        # translator_auto: ahocorasick.Automaton,
+        session: TrackedAsyncSession,
+        data: RequestParamsSchemaAdv,
+    ) -> bool:
+        """
+        Обновление словаря сложных слов
+        0. обновление существующих (добавление варианта перевода
+        1. добавление новых пар
+        """
+        origin, destin = (
+            data.origin_lang.iso,
+            data.destin_lang.iso,
+        )
+        repository = TranslateHelperRepository
+        result = await repository.upsert_translate_helpers(
+            session, origin, destin, result2
+        )
+        if result:  # update ahocorsick
+            pass

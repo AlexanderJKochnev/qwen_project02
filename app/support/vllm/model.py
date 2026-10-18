@@ -181,7 +181,7 @@ class TranslateHelper(Base, BaseAt):
     destin: Mapped[str] = mapped_column(
         String(2), index=True, nullable=True, unique=False
     )
-    # одобрене перевода
+    # одобрение перевода
     approved: Mapped[bool] = mapped_column(Boolean, index=True, nullable=True)
     # GIN-индекс для быстрого поиска внутри массива
     """
