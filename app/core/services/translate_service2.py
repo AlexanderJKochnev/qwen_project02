@@ -761,9 +761,6 @@ class TranslateService:
             )
 
         yield last_id
-        # result_dict = convert_tuple_dict_set(result)
-        # logger.warning(f"{total_amount=}, {len(result)=}, {len(result_dict)=}")
-        # jprint(result_dict)
 
     @classmethod
     async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> Result:
@@ -772,9 +769,10 @@ class TranslateService:
         q - select со всеми фильтрами
         сдвиг не по offset а по last_id
         """
+        chunk_size = 25
         if last_id is not None:
             q: Select = q.where(cls.model.id > last_id)
-        q = q.order_by(cls.model.id).limit(cls.chunk_size)
+        q = q.order_by(cls.model.id).limit(chunk_size)
         compiled = q.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
