@@ -51,13 +51,19 @@ class TranslateHelperRepository(Repository):
     model = TranslateHelper
 
     @classmethod
-    async def refresh_corasick(cls, session: AsyncSession):
+    async def refresh_corasick(cls, session: AsyncSession, origin: str = None, destin: str = None):
         """
         обновление боров ахо карасика
         'translator_{lang_origin}_{lang_destin}'
+        если origin: str = None, destin: str = None - перегружает все aho
+        если нет - только те что изменились
         """
         # активные боры 'translator_{lang_origin}_{lang_destin}', 'cleaner'
-        boras: list = get_loaded_extractor_tasks()
+        if not all((origin, destin)):
+            boras: list = get_loaded_extractor_tasks()
+        else:
+            task_type = f"translator_{origin}_{destin}"
+            boras: list = (a for a in get_loaded_extractor_tasks() if a == task_type)
         for key in boras:
             if key == "cleaner":
                 db_filter = {"shit": True}
@@ -159,6 +165,8 @@ class TranslateHelperRepository(Repository):
                     )
             await session.execute(stmt)
             await session.commit()
+            # обновляет активные словари
+            await cls.refresh_corasick(session, origin, destin)
             return True
         except Exception as e:
             logger.error(f'upsert_translate_helpers.error: {e}')

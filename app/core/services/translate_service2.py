@@ -48,7 +48,9 @@ from app.core.schemas.translate_schema import (
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
     clean_text_with_aho,
-    get_extractor, get_loaded_extractor_tasks, get_translations_with_aho,
+    get_extractor,
+    get_loaded_extractor_tasks,
+    get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
     background_unique_without_session__,
@@ -81,7 +83,7 @@ class TranslateService:
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
     )  # размер запроса в vllm подбирается под лимит контекста vllm
-    chunk_size: int = settings.PG_CHUNK or 40  # размер чанка для postgresql
+    chunk_size: int = 25  # settings.PG_CHUNK or 40  # размер чанка для postgresql
     translate_helper_repository: (
         TranslateHelperRepository  # репозиторий словаря сложных слов
     )
@@ -170,6 +172,7 @@ class TranslateService:
         # методы обработки запросов vllm {id: (pre, after)}
         methods: Dict[int, Tuple[Any, Any]] = {1: (cls.tier2_analyze, None)}
         tier2, tier3 = methods.get(task)
+
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         async with DatabaseManager.session_maker() as session:
             request_params_list: List[RequestParamsSchemaAdv] = (
@@ -190,14 +193,6 @@ class TranslateService:
                 query,
                 last_id,
             ):
-                # сюда можно добавить after
-                lang_origin, lang_destin = (
-                    request_params.origin_lang.iso,
-                    request_params.destin_lang.iso,
-                )
-                task_type: str = f"translator_{lang_origin}_{lang_destin}"
-                for i in get_loaded_extractor_tasks():
-                    logger.info(f'{i=}, {type(i)=}')
                 pass
 
         return True
@@ -756,6 +751,15 @@ class TranslateService:
         if not last_id:
             return
         jprint(response)
+        # обновление translatehelper
+        async with DatabaseManager.session_maker() as session:
+            res: bool = await cls.translate_helper_repository.upsert_translate_helpers(
+                session, data.origin_lang.iso, data.destin_lang.iso, response
+            )
+            logger.info(
+                f"up to {len(response)} records implemented to ahocorasick dictionary"
+            )
+
         yield last_id
         # result_dict = convert_tuple_dict_set(result)
         # logger.warning(f"{total_amount=}, {len(result)=}, {len(result_dict)=}")
