@@ -84,7 +84,9 @@ class TranslateService:
         settings.LEMMA_BATCH_SIZE
     )  # размер запроса в vllm подбирается под лимит контекста vllm
     chunk_size: int = 25  # settings.PG_CHUNK or 40  # размер чанка для postgresql
-    translate_helper_repository = TranslateHelperRepository  # репозиторий словаря сложных слов
+    translate_helper_repository = (
+        TranslateHelperRepository  # репозиторий словаря сложных слов
+    )
     # невидимые нулевой длины метки - ставятся строго в конце текста
     watermark = settings.watermark  # перевод исуственный.
     lemma_watermark = (
