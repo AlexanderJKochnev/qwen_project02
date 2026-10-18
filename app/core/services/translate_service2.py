@@ -386,6 +386,7 @@ class TranslateService:
         """
         конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
+        logger.info(inst_dict.keys())
         return await cls.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
