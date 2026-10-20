@@ -170,7 +170,9 @@ class TranslateService:
             4.0 Сохранние ответа в pg
         """
         # методы обработки запросов vllm {id: (pre, after)}
-        methods: Dict[int, Tuple[Any, Any]] = {1: (cls.tier2_analyze, None)}
+        methods: Dict[int, Tuple[Any, Any]] = {
+            1: (cls.tier2_analyze, cls.__update_translate_helper__)
+        }
         tier2, tier3 = methods.get(task)
 
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
@@ -183,6 +185,7 @@ class TranslateService:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
             query: Select = cls.get_query(request_params)
+            n = 0
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
@@ -193,7 +196,9 @@ class TranslateService:
                 query,
                 last_id,
             ):
-                pass
+                n += 1
+                logger.info(f"---------------------------{n}--------")
+                await asyncio.sleep(0)
 
         return True
 
@@ -743,9 +748,9 @@ class TranslateService:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
                 rows: Result = await cls.__fetch_chunk__(session, last_id, query)
-                # tier 2: vllm & post_vllm processing return True or False
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
+
             """
             if isinstance(response, dict):
                 sorted_items: list[tuple[str, set[str]]] = sorted(
@@ -758,6 +763,7 @@ class TranslateService:
             logger.critical(f"{len(response)=}, {last_id}")
             if not last_id:
                 return
+            """
             async with DatabaseManager.session_maker() as session:
                 res: bool = (
                     await cls.translate_helper_repository.upsert_translate_helpers(
@@ -767,7 +773,7 @@ class TranslateService:
                 logger.info(
                     f"up to {len(response)} records implemented to ahocorasick dictionary"
                 )
-            await asyncio.sleep(0)
+            """
             yield last_id
 
     @classmethod
