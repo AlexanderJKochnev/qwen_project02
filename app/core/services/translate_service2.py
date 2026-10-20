@@ -752,7 +752,7 @@ class TranslateService:
                 )
                 jprint(sorted_items)
             else:
-                logger.critical(f'suuuuuuuka {response=}')
+                logger.critical(f"suuuuuuuka {response=}")
 
             if not last_id:
                 return
