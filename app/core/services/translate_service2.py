@@ -747,15 +747,14 @@ class TranslateService:
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
             sorted_items: list[tuple[str, set[str]]] = sorted(
-                    response.items(), key=lambda kv: len(kv[1])
-                    )
+                response.items(), key=lambda kv: len(kv[1])
+            )
             jprint(sorted_items)
-        
+
             if not last_id:
                 return
-            await asyncio.sleep(0)
-            yield last_id
             # обновление translatehelper
+            """
             async with DatabaseManager.session_maker() as session:
                 res: bool = (
                     await cls.translate_helper_repository.upsert_translate_helpers(
@@ -765,6 +764,7 @@ class TranslateService:
                 logger.info(
                     f"up to {len(response)} records implemented to ahocorasick dictionary"
                 )
+            """
             await asyncio.sleep(0)
             yield last_id
 
