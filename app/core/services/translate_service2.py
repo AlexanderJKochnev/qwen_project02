@@ -755,7 +755,7 @@ class TranslateService:
             else:
                 logger.critical(f"suuuuuuuka {response=}")
             """
-            logger.critical(f'{len(response)=}, {last_id}')
+            logger.critical(f"{len(response)=}, {last_id}")
             if not last_id:
                 return
             async with DatabaseManager.session_maker() as session:
