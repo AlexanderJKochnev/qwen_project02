@@ -156,16 +156,9 @@ class TranslateHelperRepository(Repository):
             stmt = stmt.on_conflict_do_update(
                     constraint="uq_translatehelper_word_origin_destin",
                     set_={
-                            "drow": (
-                                    select(func.array_agg(column("elem")))
-                                    .select_from(
-                                            union(
-                                                    select(func.unnest(stmt.excluded.drow).label("elem")),
-                                                    select(func.unnest(TranslateHelper.drow).label("elem")),
-                                                    ).subquery()
-                                            )
-                                    .scalar_subquery()
-                            )
+                            "drow": text(
+                                    "ARRAY(SELECT DISTINCT unnest(translatehelpers.drow || EXCLUDED.drow))"
+                                    )
                             },
                     )
             await session.execute(stmt)
