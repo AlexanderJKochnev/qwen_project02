@@ -484,7 +484,6 @@ class TranslateService:
             cls.prepare_vllm_analyse(rows, data)
         )
         resp, last_id = tmp
-        logger.critical(f"{len(resp)=}")
         if not last_id:  # если записи закончились - сигнал на прерывание
             return tmp
         # resp: List[origin: str, destin: str, helpers: str]
@@ -749,8 +748,6 @@ class TranslateService:
             response, last_id = await tier2(rows, data, openai_client, sem)
             if not last_id:
                 return
-            jprint(response)
-            print(f"---------{last_id}--------------")
             await asyncio.sleep(0)
             yield last_id
             # обновление translatehelper
@@ -777,11 +774,12 @@ class TranslateService:
         if last_id is not None:
             q: Select = q.where(cls.model.id > last_id)
         q = q.order_by(cls.model.id).limit(chunk_size)
+        """
         compiled = q.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
         logger.warning(str(compiled))
-
+        """
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
         return await session.execute(q)  # объект Result
@@ -828,9 +826,6 @@ class TranslateService:
         """
         отправка массовых  запросов к vllm через семафор
         """
-        for n, d in enumerate(payload):
-            if n == 1:
-                jprint(d)
 
         async def one(data) -> Union[dict, str]:
             async with sem:
