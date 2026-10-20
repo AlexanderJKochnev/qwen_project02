@@ -2,7 +2,7 @@
 from typing import Any, Dict, List, Type
 
 from loguru import logger
-from sqlalchemy import column, func, select, union
+from sqlalchemy import column, func, select, text, union
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
