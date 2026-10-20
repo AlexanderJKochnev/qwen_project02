@@ -856,7 +856,7 @@ class TranslateService:
     @classmethod
     async def __update_translate_helper__(
         cls,
-        result2: Dict[str, Set[str]],  # кандилаты в новые слова
+        result2: Dict[str, Set[str]],  # кандидаты в новые слова
         # translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
         data: RequestParamsSchemaAdv,
@@ -870,6 +870,12 @@ class TranslateService:
             data.origin_lang.iso,
             data.destin_lang.iso,
         )
+
+        sorted_items: list[tuple[str, set[str]]] = sorted(
+            result2.items(), key=lambda kv: len(kv[1])
+        )
+        jprint(sorted_items)
+        return
         repository = TranslateHelperRepository
         result = await repository.upsert_translate_helpers(
             session, origin, destin, result2
