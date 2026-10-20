@@ -746,6 +746,11 @@ class TranslateService:
                 # tier 2: vllm & post_vllm processing return True or False
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
+            sorted_items: list[tuple[str, set[str]]] = sorted(
+                    response.items(), key=lambda kv: len(kv[1])
+                    )
+            jprint(sorted_items)
+        
             if not last_id:
                 return
             await asyncio.sleep(0)
@@ -871,11 +876,6 @@ class TranslateService:
             data.destin_lang.iso,
         )
 
-        sorted_items: list[tuple[str, set[str]]] = sorted(
-            result2.items(), key=lambda kv: len(kv[1])
-        )
-        jprint(sorted_items)
-        return
         repository = TranslateHelperRepository
         result = await repository.upsert_translate_helpers(
             session, origin, destin, result2
