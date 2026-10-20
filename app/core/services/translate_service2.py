@@ -749,12 +749,10 @@ class TranslateService:
             sorted_items: list[tuple[str, set[str]]] = sorted(
                 response.items(), key=lambda kv: len(kv[1])
             )
-            jprint(sorted_items)
+            # jprint(sorted_items)
 
             if not last_id:
                 return
-            # обновление translatehelper
-            """
             async with DatabaseManager.session_maker() as session:
                 res: bool = (
                     await cls.translate_helper_repository.upsert_translate_helpers(
@@ -764,7 +762,6 @@ class TranslateService:
                 logger.info(
                     f"up to {len(response)} records implemented to ahocorasick dictionary"
                 )
-            """
             await asyncio.sleep(0)
             yield last_id
 

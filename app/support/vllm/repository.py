@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import get_loaded_extractor_tasks, refresh_extractor
+from app.core.utils.common_utils import jprint
 from app.support import Drink
 from app.support.vllm.model import (DrinkTranslateScore, TmpTranslate, TranslateHelper, TranslateRawData, )
 
@@ -146,7 +147,12 @@ class TranslateHelperRepository(Repository):
                     {"word": word, "origin": origin, "destin": destin, "drow": sorted(drow_set)}
                     for word, drow_set in source.items()
                     ]
-            
+            rows_sorted: list[tuple[str, list[str]]] = [
+                    (row["word"], row["drow"])
+                    for row in sorted(rows, key=lambda r: len(r["drow"]))
+                    ]
+            jprint(rows_sorted)
+            return True
             stmt = pg_insert(TranslateHelper).values(rows)
             stmt = stmt.on_conflict_do_update(
                     constraint="uq_translatehelper_word_origin_destin",
