@@ -152,7 +152,6 @@ class TranslateHelperRepository(Repository):
                     for row in sorted(rows, key=lambda r: len(r["drow"]))
                     ]
             jprint(rows_sorted)
-            return True
             stmt = pg_insert(TranslateHelper).values(rows)
             stmt = stmt.on_conflict_do_update(
                     constraint="uq_translatehelper_word_origin_destin",
