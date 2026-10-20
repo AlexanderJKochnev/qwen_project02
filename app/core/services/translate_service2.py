@@ -880,5 +880,3 @@ class TranslateService:
         result = await repository.upsert_translate_helpers(
             session, origin, destin, result2
         )
-        if result:  # update ahocorsick
-            pass
