@@ -746,6 +746,7 @@ class TranslateService:
                 # tier 2: vllm & post_vllm processing return True or False
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
+            """
             if isinstance(response, dict):
                 sorted_items: list[tuple[str, set[str]]] = sorted(
                     response.items(), key=lambda kv: len(kv[1])
@@ -753,7 +754,7 @@ class TranslateService:
                 jprint(sorted_items)
             else:
                 logger.critical(f"suuuuuuuka {response=}")
-
+            """
             if not last_id:
                 return
             async with DatabaseManager.session_maker() as session:
