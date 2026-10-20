@@ -763,17 +763,13 @@ class TranslateService:
             logger.critical(f"{len(response)=}, {last_id}")
             if not last_id:
                 return
-            """
+            
             async with DatabaseManager.session_maker() as session:
-                res: bool = (
-                    await cls.translate_helper_repository.upsert_translate_helpers(
-                        session, data.origin_lang.iso, data.destin_lang.iso, response
-                    )
-                )
+                res: bool = await cls.__update_translate_helper__(response, session, data)
                 logger.info(
                     f"up to {len(response)} records implemented to ahocorasick dictionary"
                 )
-            """
+            
             yield last_id
 
     @classmethod
