@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from app.core.exceptions import AppBaseException
+from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.types import ModelType
@@ -26,7 +27,7 @@ from app.support import (
 )
 
 
-class DrinkRepository(WatermarkRepository, Repository):
+class DrinkRepository(ChunkRepository, WatermarkRepository, Repository):
     model = Drink
 
     # ------ OVERRIDED METHODS ---------

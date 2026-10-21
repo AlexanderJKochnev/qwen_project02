@@ -34,6 +34,7 @@ from starlette.datastructures import State
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
+from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.schemas.translate_schema import (
@@ -81,12 +82,12 @@ class TranslateService:
 
     # переменные
     model: ModelType  # модель PG
-    repository: Union[Repository, WatermarkRepository]
+    repository: Union[Repository, WatermarkRepository, ChunkRepository]
     SEP: str = "\x00"  # безопасный разделитель - используется для обработки строк
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
     )  # размер запроса в vllm подбирается под лимит контекста vllm
-    chunk_size: int = 25  # settings.PG_CHUNK or 40  # размер чанка для postgresql
+    chunk_size: int = settings.PG_CHUNK or 40  # размер чанка для postgresql
     translate_helper_repository = (
         TranslateHelperRepository  # репозиторий словаря сложных слов
     )
@@ -755,7 +756,8 @@ class TranslateService:
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
-                rows: Result = await cls.__fetch_chunk__(session, last_id, query)
+                rows: Result = await cls.repository.__fetch_chunk__(session, last_id, query, 25)
+                # rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
 
@@ -785,17 +787,15 @@ class TranslateService:
         запрос данных из PG чанками
         q - select со всеми фильтрами
         сдвиг не по offset а по last_id
+        возвращает Result
+        ЗАТЕМ в зависимости от соедржанеи select можно преобраовать в
+        преобразовать в список кортежей (если select содержит несколько полей) data.all()
+        преобразовать в список словарей data.mapping.all()
         """
         chunk_size = 25
         if last_id is not None:
             q: Select = q.where(cls.model.id > last_id)
         q = q.order_by(cls.model.id).limit(chunk_size)
-        """
-        compiled = q.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        logger.warning(str(compiled))
-        """
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
         return await session.execute(q)  # объект Result
