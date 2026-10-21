@@ -147,8 +147,10 @@ class TranslateService:
                 )
                 useful_result = cls.__useful_test_converter__(chat_complete)
                 result2.append(useful_result)
-        tests = await cls.repository.search_watermark(session, 'lemma', 'description_ru')
-        logger.warning('---------------------------')
+        tests = await cls.repository.search_watermark(
+            session, "lemma", "description_ru"
+        )
+        logger.warning("---------------------------")
         jprint(tests)
         return result2
 
