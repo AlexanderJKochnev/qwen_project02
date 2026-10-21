@@ -30,7 +30,7 @@ class WatermarkRepository:
         """получение watermarks по имени"""
         if not isinstance(watermark, List):
             watermark: List = [watermark]
-        return [val for key, val in STATUS_MARKERS if key in watermark]
+        return [val for key, val in STATUS_MARKERS.items() if key in watermark]
 
     @classmethod
     def __get_fields__(
