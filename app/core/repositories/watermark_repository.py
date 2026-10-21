@@ -91,13 +91,20 @@ class WatermarkRepository:
         response = await session.scalars(query)
         return response.all()
 
-        pass
-
     @classmethod
     async def search_no_mark(
-        cls, watermark: str, session: AsyncSession, field
+        cls,
+        session: AsyncSession,
+        watermark: Union[str, List[str]],
+        fields_name: Union[str, List[str]],
     ) -> List[int]:
         """
         получение ids without watermark
         """
-        pass
+        wtms: List[str] = cls.__get_watermarks__(watermark)
+        fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
+        filter = [~field.endswith(wtm) for field in fields for wtm in wtms]
+        filter2 = [field.is_not(None) for field in fields]
+        query = Select(cls.model.id).where(*filter, *filter2).order_by(cls.model.id)
+        response = await session.scalars(query)
+        return response.all()

@@ -152,6 +152,9 @@ class TranslateService:
         )
         logger.warning("---------------------------")
         jprint(tests)
+        tests = await cls.repository.search_no_mark(session, "lemma", "description_ru")
+        logger.warning("---------------------------")
+        jprint(tests)
         return result2
 
     @classmethod
