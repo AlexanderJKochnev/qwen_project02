@@ -34,6 +34,8 @@ from starlette.datastructures import State
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
+from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.schemas.translate_schema import (
     Language,
     LanguagePair,
@@ -79,6 +81,7 @@ class TranslateService:
 
     # переменные
     model: ModelType  # модель PG
+    repository: Union[Repository, WatermarkRepository]
     SEP: str = "\x00"  # безопасный разделитель - используется для обработки строк
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
@@ -144,7 +147,9 @@ class TranslateService:
                 )
                 useful_result = cls.__useful_test_converter__(chat_complete)
                 result2.append(useful_result)
-
+        tests = await cls.repository.search_watermark(session, 'lemma', 'description_ru')
+        logger.warning('---------------------------')
+        jprint(tests)
         return result2
 
     @classmethod
@@ -196,8 +201,6 @@ class TranslateService:
                 query,
                 last_id,
             ):
-                n += 1
-                logger.info(f"---------------------------{n}--------")
                 await asyncio.sleep(0)
 
         return True
@@ -419,12 +422,12 @@ class TranslateService:
             если фантазия то None, None
             """
             if len(set(key.split()) & origin) == 0:  # языки перепутаны в origin нет key
-                logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
+                # logger.error(f"1. wrong original word: {key=} / {value} : {origin=}")
                 key, value = value, key
                 if (
                     len(set(key.split()) & origin) == 0
                 ):  # модель нафантазировала - value тоже нет в original
-                    logger.error(f"фантазия llm {origin=}, {key=} {value=}")
+                    # logger.error(f"фантазия llm {origin=}, {key=} {value=}")
                     key, value = None, None
             return key, value
 
@@ -760,7 +763,6 @@ class TranslateService:
             else:
                 logger.critical(f"suuuuuuuka {response=}")
             """
-            logger.critical(f"{len(response)=}, {last_id}")
             if not last_id:
                 return
 

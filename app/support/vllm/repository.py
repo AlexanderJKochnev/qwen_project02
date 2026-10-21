@@ -147,11 +147,12 @@ class TranslateHelperRepository(Repository):
                     {"word": word, "origin": origin, "destin": destin, "drow": sorted(drow_set)}
                     for word, drow_set in source.items()
                     ]
+            """
             rows_sorted: list[tuple[str, list[str]]] = [
                     (row["word"], row["drow"])
                     for row in sorted(rows, key=lambda r: len(r["drow"]))
                     ]
-            jprint(rows_sorted)
+            """
             stmt = pg_insert(TranslateHelper).values(rows)
             stmt = stmt.on_conflict_do_update(
                     constraint="uq_translatehelper_word_origin_destin",

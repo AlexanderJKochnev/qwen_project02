@@ -34,7 +34,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase, MapperProperty
-from sqlalchemy.orm.attributes import QueryableAttribute
+from sqlalchemy.orm.attributes import InstrumentedAttribute, QueryableAttribute
 
 from app.core.config.project_config import get_path_to_root
 from app.core.models.base_model import Base
@@ -86,6 +86,19 @@ def get_sql_search(query, search_str: str, limit: int = 100, offset: int = 0) ->
     )
     # logger.critical(text(id_sql))
     return text(id_sql), text(count_sql)
+
+
+def get_field_by_name(
+    name: str,
+    model: Type[ModelType],
+    suffix: str = None,
+) -> Union[InstrumentedAttribute, None]:
+    """
+    получение столбца/поля sqlalchemy model по имени
+    """
+    if suffix:
+        name = f"{name}{suffix}"
+    return getattr(model, name)
 
 
 def get_field_list(
