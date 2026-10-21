@@ -36,6 +36,7 @@ from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.repositories.vllm_repository import VllmRepository
 from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.schemas.translate_schema import (
     Language,
@@ -82,7 +83,7 @@ class TranslateService:
 
     # переменные
     model: ModelType  # модель PG
-    repository: Union[Repository, WatermarkRepository, ChunkRepository]
+    repository: Union[Repository, WatermarkRepository, ChunkRepository, VllmRepository]
     SEP: str = "\x00"  # безопасный разделитель - используется для обработки строк
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
@@ -390,7 +391,7 @@ class TranslateService:
         # "usage"."completion_tokens_details"
         # "usage"."prompt_tokens_details"
 
-        return await cls.__chat_vllm__(inst_dict, openai_client)
+        return await cls.repository.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
     @analyse_vllm_performance(tokens_field="completion_tokens")
@@ -400,7 +401,7 @@ class TranslateService:
         """
         конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
-        return await cls.__chat_vllm__(inst_dict, openai_client)
+        return await cls.repository.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
     def analyse_string_to_dict(
@@ -756,7 +757,9 @@ class TranslateService:
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
-                rows: Result = await cls.repository.__fetch_chunk__(session, last_id, query, 25)
+                rows: Result = await cls.repository.__fetch_chunk__(
+                    session, last_id, query, cls.chunk_size
+                )
                 # rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             # tier 2: rows processing
             response, last_id = await tier2(rows, data, openai_client, sem)
@@ -780,25 +783,6 @@ class TranslateService:
                 )
 
             yield last_id
-
-    @classmethod
-    async def __fetch_chunk__(cls, session, last_id: int, q: Select) -> Result:
-        """
-        запрос данных из PG чанками
-        q - select со всеми фильтрами
-        сдвиг не по offset а по last_id
-        возвращает Result
-        ЗАТЕМ в зависимости от соедржанеи select можно преобраовать в
-        преобразовать в список кортежей (если select содержит несколько полей) data.all()
-        преобразовать в список словарей data.mapping.all()
-        """
-        chunk_size = 25
-        if last_id is not None:
-            q: Select = q.where(cls.model.id > last_id)
-        q = q.order_by(cls.model.id).limit(chunk_size)
-        # return (await session.execute(q)).all()  # список кортежей
-        # return (await session.execute(q)).mappings().all()  # список словарей
-        return await session.execute(q)  # объект Result
 
     @classmethod
     def __get_hints_translator__(

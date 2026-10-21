@@ -15,10 +15,6 @@ from app.support import Drink
 from app.support.vllm.model import (DrinkTranslateScore, TmpTranslate, TranslateHelper, TranslateRawData, )
 
 
-class VllmRepository:
-    pass
-
-
 class TranslateRawDataRepository(Repository):
     model = TranslateRawData
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import joinedload, load_only, selectinload
 from app.core.exceptions import AppBaseException
 from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.repositories.vllm_repository import VllmRepository
 from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import get_field_list
@@ -27,7 +28,7 @@ from app.support import (
 )
 
 
-class DrinkRepository(ChunkRepository, WatermarkRepository, Repository):
+class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repository):
     model = Drink
 
     # ------ OVERRIDED METHODS ---------
