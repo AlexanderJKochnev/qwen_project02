@@ -86,7 +86,7 @@ class WatermarkRepository:
         """
         wtms: List[str] = cls.__get_watermarks__(watermark)
         fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
-        filter = (field.endswith(wtm) for field in fields for wtm in wtms)
+        filter = [field.endswith(wtm) for field in fields for wtm in wtms]
         query = Select(cls.model.id).where(filter)
         response = await session.scalars(query)
         return response.all()
