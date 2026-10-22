@@ -154,6 +154,63 @@ class TranslateService:
         return result2
 
     @classmethod
+    async def run_test_translate_vllm(
+        cls,
+        id: int,  # id записи из pg
+        data: NewInputSchema,  # промпты / языки / proption / etc.
+        session: Union[TrackedAsyncSession, AsyncSession],
+        openai_client: AsyncOpenAI,
+        field_name: str = "description",
+        analyse: bool = "True",
+    ) -> List[dict]:
+        """
+        метод для тестирования функций перевода pg+vllm+pg
+        обработка одно/нескольких записей асинхронно
+        0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
+        1.0 Этап загрузки данных для обработки
+        2.0 Запрос к vllm ответ
+        3.0 Обработка ответа
+        4.0 Сохранние ответа в pg
+        """
+        # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
+        request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
+            field_name, data, session
+        )
+        request_params_list_dict = [
+            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
+            for r in request_params_list
+        ]
+
+        result = []
+        for n, request_params in enumerate(request_params_list):
+            # Загрузка данных из pg для обработки
+            query = cls.get_translate_query(request_params, id)
+            response: Result = await session.execute(query)
+            # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
+            resp, _ = cls.prepare_vllm_translate(response, request_params)
+            result2 = []
+            for data in resp:
+                # request_params + loaded data = prompt for  vllm
+                inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
+                # apply vllm
+                chat_complete: dict = await cls.test_convert_chat_response(
+                    inst_dict, openai_client
+                )
+                useful_result = cls.__useful_test_converter__(chat_complete)
+                result2.append(useful_result)
+        """
+        tests = await cls.repository.search_watermark(
+            session, "lemma", "description_ru"
+        )
+        logger.warning("---------------------------")
+        jprint(tests)
+        tests = await cls.repository.search_no_mark(session, "lemma", "description_ru")
+        logger.warning("---------------------------")
+        jprint(tests)
+        """
+        return result2
+
+    @classmethod
     @background_unique_without_session__
     async def run_pg_vllm(
         cls,
@@ -225,12 +282,36 @@ class TranslateService:
         if id:
             query = query.where(cls.model.id.in_([id]))
         else:  # если ids None загружает все непомеченные ватермаркой записи
-            """
             query = query.where(
                 ~field_destin.endswith(cls.lemma_watermark),  # запись еще не обработана
                 ~field_origin.endswith(cls.watermark),  # перевод не ai generated
             )
-            """
+        return query
+
+    @classmethod
+    def get_translate_query(
+        cls, data: RequestParamsSchemaAdv, id: int = None
+    ) -> Select:
+        """
+        создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
+        а также поля сожержащие данные для обработки
+        этот метод - для перевода
+        """
+        field_destin, field_origin = data.field_destin, data.field_origin
+        #  отфильтровывает пустые поля
+        query = select(cls.model.id, field_origin, field_destin).where(
+            field_origin.is_not(None)  # , field_destin.is_not(None)
+        )
+        # если есть id - фильтр по id
+        if id:
+            query = query.where(cls.model.id.in_([id]))
+        """
+        else:  # если ids None загружает все непустые записи
+            query = query.where(
+                ~field_destin.endswith(cls.lemma_watermark),  # запись еще не обработана
+                ~field_origin.endswith(cls.watermark),  # перевод не ai generated
+            )
+        """
         return query
 
     @classmethod
@@ -299,6 +380,44 @@ class TranslateService:
                     origin, translator_auto
                 )  # получение подсказок
                 result.append((origin, translate_list[n], hints))
+        return result, last_id, ids
+
+    @classmethod
+    def prepare_vllm_translate(
+        cls, data: Result, request_params: RequestParamsSchemaAdv
+    ) -> Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None]:
+        """
+        получает Result
+        преобразовать в список кортежей data.all()
+        преобразовать в список словарей data.mapping.all()
+        на выходе список готовых словарей для диалога с vllm
+        именно этот метод для анализа переводов - если нужно иное - перегрузить
+        - очистка от нулевых записей ?
+        - очистка от мусора
+        - разбиение на предложения (что бы прошло vllm)
+        - получаем подсказки
+        возвращает
+        return List[(origin, translate, hints)], last_id
+        """
+        result: List[Tuple[str, str, str]] = []  # origin, translate, hints
+        ids: list = []  # список id
+        # преобразовать в список кортежей data.all()
+        data_list: list = data.all()
+        if not data_list:
+            return [], None, ids
+        last_id = data_list[-1][0]
+        cleaner_auto = request_params.cleaner_auto
+        translator_auto = request_params.translator_auto
+        for id, original, translate in data_list:
+            ids.append(id)
+            # защита от NULL / пустых
+            original = (original or "").strip()
+            translate = (translate or "").strip()
+            if not original:
+                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
+                continue
+            hints = cls.__get_hints_translator__(original, translator_auto)
+            result.append((original, translate, hints))
         return result, last_id, ids
 
     @classmethod
