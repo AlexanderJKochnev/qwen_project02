@@ -190,7 +190,7 @@ class TranslateService:
             resp, *_ = cls.prepare_vllm_translate(response, request_params)
             result2 = []
             for data in resp:
-                jprint(request_params_list)
+                jprint(data)
                 # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
                 # apply vllm
