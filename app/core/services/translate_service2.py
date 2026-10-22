@@ -255,8 +255,7 @@ class TranslateService:
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
         if not data_list:
-            return [], None
-        ids: list = []
+            return [], None, ids
         last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
