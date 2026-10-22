@@ -39,10 +39,14 @@ class WatermarkRepository:
 
     @classmethod
     def __get_fields__(
-        cls, fields_name: Union[str, List[str]]
+        cls,
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> List[Union[InstrumentedAttribute]]:
         """
         получение полей по имени
+        InstrumentedAttribute
         """
         if isinstance(fields_name, str):
             fields_name = [fields_name]
@@ -54,7 +58,9 @@ class WatermarkRepository:
         ids: List[int],
         watermark: str,
         session: AsyncSession,
-        fields_name: Union[str, List[str]],
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> int:
         """
         добавление watermark
@@ -79,7 +85,9 @@ class WatermarkRepository:
         ids: List[int],
         watermark: str,
         session: AsyncSession,
-        fields_name: Union[str, List[str]],
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> int:
         """
         удаление заданной watermark
@@ -98,7 +106,12 @@ class WatermarkRepository:
 
     @classmethod
     async def remove_all_watermark(
-        cls, ids: List[int], session: AsyncSession, fields_name: Union[str, List[str]]
+        cls,
+        ids: List[int],
+        session: AsyncSession,
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> int:
         """
         удаление всех watermark
@@ -119,7 +132,9 @@ class WatermarkRepository:
         cls,
         session: AsyncSession,
         watermark: Union[str, List[str]],
-        fields_name: Union[str, List[str]],
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> List[int]:
         """
         watermark - одна или несколько watermarks
@@ -142,7 +157,9 @@ class WatermarkRepository:
         cls,
         session: AsyncSession,
         watermark: Union[str, List[str]],
-        fields_name: Union[str, List[str]],
+        fields_name: Union[
+            str, List[str], InstrumentedAttribute, List[InstrumentedAttribute]
+        ],
     ) -> List[int]:
         """
         получение ids without watermark
