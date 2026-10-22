@@ -190,6 +190,7 @@ class TranslateService:
             resp, *_ = cls.prepare_vllm_translate(response, request_params)
             result2 = []
             for data in resp:
+                jprint(request_params_list)
                 # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
                 # apply vllm
@@ -881,7 +882,6 @@ class TranslateService:
         конвертирует словарь в плоский словарь с необходимой информацией
         для тестовых опций
         """
-        jprint(result)
         result_dict = {
             "content": get_nested2(result, "choices", 0, "message", "content"),
             "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
