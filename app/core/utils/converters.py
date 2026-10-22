@@ -726,3 +726,52 @@ def convert_tuple_dict_set(source: List[Tuple[str, str]]) -> Dict[str, Set[str]]
         else:
             s.add(lk)
     return result
+
+
+def hints_prepaire(hints: dict) -> str:
+    """
+    преобразует словарь подсказок в текстовую форму
+    """
+    if not hints:
+        return ""
+
+    lines = ["\n"]
+    for word, translation_set in hints.items():
+        variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
+        # lines.append(f"- '{word}': can be translated as {variants}")
+        lines.append(f"- '{word}' -> {variants}")
+    hints_str = "\n".join(lines)
+    return hints_str
+
+
+def hints_parse(hints_str: str) -> Dict[str, Set[str]]:
+    """
+    преобразует текстовую форму подсказок обратно в словарь
+    """
+    hints: Dict[str, Set[str]] = {}
+
+    for line in hints_str.splitlines():
+        if not line.startswith("- '"):
+            continue
+
+        # отрезаем "- " -> "'word' -> 't1' or 't2'"
+        body = line[2:]
+
+        # находим разделитель " -> "
+        sep = body.find("' -> ")
+        if sep == -1:
+            continue
+
+        word = body[1:sep]  # между первой ' и "' -> "
+        variants_part = body[sep + 5 :]  # после "' -> "
+
+        translations: Set[str] = set()
+        if variants_part:
+            # формат: 't1' or 't2' or 't3'
+            for chunk in variants_part.split(" or "):
+                # chunk = "'t1'"
+                translations.add(chunk[1:-1])
+
+        hints[word] = translations
+
+    return hints

@@ -56,7 +56,7 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
-from app.core.utils.converters import convert_tuple_dict_set
+from app.core.utils.converters import convert_tuple_dict_set, hints_parse, hints_prepaire
 from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
@@ -141,7 +141,7 @@ class TranslateService:
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
-                useful_result = cls.__useful_test_converter__(chat_complete)
+                useful_result = cls.useful_test_converter(chat_complete)
                 result2.append(useful_result)
         tests = await cls.repository.search_watermark(
             session, "lemma", "description_ru"
@@ -189,7 +189,7 @@ class TranslateService:
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
             resp, *_ = cls.prepare_vllm_translate(response, request_params)
             result2 = []
-            for data in resp:
+            for data in resp:  # origin, translate, hints: str
                 jprint(data)
                 # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
@@ -197,7 +197,7 @@ class TranslateService:
                 chat_complete: dict = await cls.test_convert_chat_response(
                     inst_dict, openai_client
                 )
-                useful_result = cls.__useful_test_converter__(chat_complete)
+                useful_result = cls.useful_tranlate_converter(chat_complete, data)
                 result2.append(useful_result)
         """
         tests = await cls.repository.search_watermark(
@@ -857,32 +857,35 @@ class TranslateService:
         получение подсказок для перевода.
         """
 
-        def hints_prepaire(hints: dict) -> str:
-            """
-            преобразует словарь подсказок в текстовую форму
-            """
-            if not hints:
-                return ""
-
-            lines = ["\n"]
-            for word, translation_set in hints.items():
-                variants = " or ".join(f"'{t}'" for t in sorted(translation_set))
-                # lines.append(f"- '{word}': can be translated as {variants}")
-                lines.append(f"- '{word}' -> {variants}")
-            hints_str = "\n".join(lines)
-            return hints_str
-
         translation_hints = get_translations_with_aho(phrase, translator_auto)
         hints_str = hints_prepaire(translation_hints)
         return hints_str
 
     @classmethod
-    def __useful_test_converter__(cls, result: dict):
+    def useful_test_converter(cls, result: dict):
         """
         конвертирует словарь в плоский словарь с необходимой информацией
         для тестовых опций
         """
         result_dict = {
+            "content": get_nested2(result, "choices", 0, "message", "content"),
+            "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
+            "execution_time_second": get_nested2(result, "execution_time_second"),
+            "tokens_per_second": get_nested2(result, "tokens_per_second"),
+            "prompt_tokens": get_nested2(result, "usage", "prompt_tokens"),
+            "completion_tokens": get_nested2(result, "usage", "completion_tokens"),
+        }
+        return result_dict
+
+    @classmethod
+    def useful_tranlate_converter(cls, result: dict, data: Tuple[str, str, str]):
+        """
+        конвертирует словарь в плоский словарь с необходимой информацией
+        для тестовых опций
+        """
+        result_dict = {
+            "original": data[0],
+            "hints": hints_parse(data[2]) if data[2] else None,
             "content": get_nested2(result, "choices", 0, "message", "content"),
             "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
             "execution_time_second": get_nested2(result, "execution_time_second"),
