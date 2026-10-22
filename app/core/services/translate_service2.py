@@ -889,13 +889,13 @@ class TranslateService:
         """
         result_dict = {
             "original": data[0],
-            "hints": hints_parse(data[2]) if data[2] else None,
             "content": get_nested2(result, "choices", 0, "message", "content"),
             "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
             "execution_time_second": get_nested2(result, "execution_time_second"),
             "tokens_per_second": get_nested2(result, "tokens_per_second"),
             "prompt_tokens": get_nested2(result, "usage", "prompt_tokens"),
             "completion_tokens": get_nested2(result, "usage", "completion_tokens"),
+            "hints": hints_parse(data[2]) if data[2] else None,
         }
         return result_dict
 
