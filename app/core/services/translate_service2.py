@@ -504,7 +504,9 @@ class TranslateService:
         # resp: List[origin: str, destin: str, helpers: str]
         batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
         # длинный vllm
-        result2: list = await cls.repository.__send_batch__(openai_client, batch_data, sem)
+        result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
+            openai_client, batch_data, sem, cls.analyse_chat_response
+        )
         # result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
         origin_list = [a for a, b, c in resp]
         return cls.analyse_string_to_dict(result2, origin_list), last_id
@@ -770,7 +772,7 @@ class TranslateService:
     @classmethod
     async def __send_batch__(
         cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
-    ) -> List[Union[dict, str]]:
+    ) -> Tuple[Union[dict, str], ...]:
         """
         отправка массовых  запросов к vllm через семафор
         """

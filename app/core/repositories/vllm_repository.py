@@ -5,7 +5,7 @@ vllm repository
 """
 
 import asyncio
-from typing import List, Type, Union
+from typing import List, Tuple, Type, Union
 from collections.abc import Callable
 from openai import AsyncOpenAI
 
@@ -74,7 +74,7 @@ class VllmRepository:
         payload: List[dict],
         sem: asyncio.Semaphore,
         func=Callable[[List[dict], AsyncOpenAI], List[Union[dict, str]]],
-    ) -> List[Union[dict, str]]:
+    ) -> Tuple[Union[dict, str], ...]:
         """
         отправка массовых  запросов к vllm через семафор
         """
