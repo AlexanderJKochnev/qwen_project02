@@ -78,9 +78,15 @@ class WatermarkRepository:
         fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
         model = cls.model
         values: dict = {
-            field: func.rtrim(field, cls.clear_zwnj) + wtm for field in fields
+            field: func.concat(func.rtrim(field, cls.clear_zwnj), wtm)
+            for field in fields
         }
-        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        query: Update = (
+            update(model)
+            .where(model.id.in_(ids))
+            .values(values)
+            .execution_options(synchronize_session=False)
+        )
         result = await session.execute(query)
         rowcount = result.rowcount()
         await session.commit()
@@ -105,7 +111,12 @@ class WatermarkRepository:
         fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
         model = cls.model
         values: dict = {field: func.rtrim(field, wtm) for field in fields}
-        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        query: Update = (
+            update(model)
+            .where(model.id.in_(ids))
+            .values(values)
+            .execution_options(synchronize_session=False)
+        )
         result = await session.execute(query)
         rowcount = result.rowcount()
         await session.commit()
@@ -128,7 +139,12 @@ class WatermarkRepository:
         fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
         model = cls.model
         values: dict = {field: func.rtrim(field, cls.clear_zwnj) for field in fields}
-        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        query: Update = (
+            update(model)
+            .where(model.id.in_(ids))
+            .values(values)
+            .execution_options(synchronize_session=False)
+        )
         result = await session.execute(query)
         rowcount = result.rowcount()
         await session.commit()
