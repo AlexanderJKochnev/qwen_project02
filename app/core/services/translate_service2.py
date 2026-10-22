@@ -56,7 +56,11 @@ from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
-from app.core.utils.converters import convert_tuple_dict_set, hints_parse, hints_prepaire
+from app.core.utils.converters import (
+    convert_tuple_dict_set,
+    hints_parse,
+    hints_prepaire,
+)
 from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
