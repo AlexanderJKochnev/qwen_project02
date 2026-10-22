@@ -88,7 +88,7 @@ class WatermarkRepository:
             .execution_options(synchronize_session=False)
         )
         result = await session.execute(query)
-        rowcount = result.rowcount()
+        rowcount = result.rowcount
         await session.commit()
         return rowcount
 
@@ -118,7 +118,7 @@ class WatermarkRepository:
             .execution_options(synchronize_session=False)
         )
         result = await session.execute(query)
-        rowcount = result.rowcount()
+        rowcount = result.rowcount
         await session.commit()
         return rowcount
 
@@ -146,7 +146,7 @@ class WatermarkRepository:
             .execution_options(synchronize_session=False)
         )
         result = await session.execute(query)
-        rowcount = result.rowcount()
+        rowcount = result.rowcount
         await session.commit()
         return rowcount
 
