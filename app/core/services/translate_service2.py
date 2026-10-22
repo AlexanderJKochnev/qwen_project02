@@ -18,15 +18,12 @@ service layer for translation service
 """
 
 import asyncio
-from asyncio import Semaphore
-from typing import Any, Dict, List, Set, Tuple, Type, Union
+from typing import Any, Dict, List, Set, Tuple, Union
 
 import ahocorasick
-from fastapi import HTTPException
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import Result, select, Select
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
@@ -51,9 +48,7 @@ from app.core.schemas.translate_schema import (
 )
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
-    clean_text_with_aho,
     get_extractor,
-    get_loaded_extractor_tasks,
     get_translations_with_aho,
 )
 from app.core.utils.background_tasks import (
@@ -63,6 +58,7 @@ from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.converters import convert_tuple_dict_set
 from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_performance
 from app.core.utils.logger_decorators import log_progress
+from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.string_converters import split_to_alphanumeric
 from app.support.ollama.repository import (
     ISOLanguageRepository,
@@ -70,10 +66,7 @@ from app.support.ollama.repository import (
     ProptionRepository,
     WriterRuleRepository,
 )
-from app.support.vllm.model import TranslateHelper
 from app.support.vllm.repository import TranslateHelperRepository
-from app.core.utils.pymorphy import lemmatize_batch
-from app.support.vllm.schemas import TranslateHelperCreate
 
 
 class TranslateService:
@@ -230,19 +223,17 @@ class TranslateService:
         # если есть id - фильтр по id
         if id:
             query = query.where(cls.model.id.in_([id]))
-        """
         else:  # если ids None загружает все непомеченные ватермаркой записи
             query = query.where(
-                ~field_destin.endswith(cls.lemma_watermark),
-                ~field_destin.endswith(cls.watermark),
+                ~field_destin.endswith(cls.lemma_watermark),  # запись еще не обработана
+                ~field_origin.endswith(cls.watermark),  # перевод не ai generated
             )
-        """
         return query
 
     @classmethod
     def prepare_vllm_analyse(
         cls, data: Result, request_params: RequestParamsSchemaAdv
-    ) -> Union[Tuple[List[Tuple[str, str, str]], int], None]:
+    ) -> Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None]:
         """
         получает Result
         преобразовать в список кортежей data.all()
@@ -253,17 +244,21 @@ class TranslateService:
         - очистка от мусора
         - разбиение на предложения (что бы прошло vllm)
         - получаем подсказки
+        возвращает
         return List[(origin, translate, hints)], last_id
         """
-        result: List[Tuple[str, str, str]] = []
+        result: List[Tuple[str, str, str]] = []  # origin, translate, hints
+        ids: list = []  # список id
         # преобразовать в список кортежей data.all()
         data_list: list = data.all()
         if not data_list:
             return [], None
+        ids: list = []
         last_id = data_list[-1][0]
         cleaner_auto = request_params.cleaner_auto
         translator_auto = request_params.translator_auto
         for id, original, translate in data_list:
+            ids.append(id)
             # защита от NULL / пустых
             original = (original or "").strip()
             translate = (translate or "").strip()
@@ -271,8 +266,8 @@ class TranslateService:
                 logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
                 continue
             # очистка от мусора
-            original = cls.__clear_text__(original, cleaner_auto)
-            translate = cls.__clear_text__(translate, cleaner_auto)
+            original = cls.clean_text_with_aho(original, cleaner_auto)
+            translate = cls.clean_text_with_aho(translate, cleaner_auto)
             # разбиение на предложения (что бы прошло vllm)
             # точки не совпали — берём весь текст целиком, не рискуем разбиением
             if original.count(".") != translate.count("."):
@@ -302,7 +297,7 @@ class TranslateService:
                     origin, translator_auto
                 )  # получение подсказок
                 result.append((origin, translate_list[n], hints))
-        return result, last_id
+        return result, last_id, ids
 
     @classmethod
     def make_chat_message_analyse(
@@ -490,15 +485,15 @@ class TranslateService:
         data: RequestParamsSchemaAdv,
         openai_client: AsyncOpenAI,
         sem: asyncio.Semaphore,
-    ) -> Tuple[List[Tuple[str, str]], int]:
+    ) -> Tuple[Dict[str, Set[str]], int, List[int]]:
         """
         массовый анализ переводов, выявление сложностей перевода
         return List[Tuple[origin, translate]], last_id
         """
-        tmp: Union[Tuple[List[Tuple[str, str, str]], int], None] = (
+        tmp: Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None] = (
             cls.prepare_vllm_analyse(rows, data)
         )
-        resp, last_id = tmp
+        resp, last_id, ids = tmp
         if not last_id:  # если записи закончились - сигнал на прерывание
             return tmp
         # resp: List[origin: str, destin: str, helpers: str]
@@ -507,9 +502,8 @@ class TranslateService:
         result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        # result2: list = await cls.__send_batch__(openai_client, batch_data, sem)
         origin_list = [a for a, b, c in resp]
-        return cls.analyse_string_to_dict(result2, origin_list), last_id
+        return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
     @classmethod
     async def _get_common_data_(
@@ -712,7 +706,7 @@ class TranslateService:
                 )
                 # rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             # tier 2: rows processing
-            response, last_id = await tier2(rows, data, openai_client, sem)
+            response, last_id, ids = await tier2(rows, data, openai_client, sem)
 
             """
             if isinstance(response, dict):
@@ -727,11 +721,10 @@ class TranslateService:
                 return
 
             async with DatabaseManager.session_maker() as session:
-                res: bool = await tier3(response, session, data)
+                res: bool = await tier3(response, session, data, ids)
                 logger.info(
                     f"up to {len(response)} records implemented to ahocorasick dictionary"
                 )
-
             yield last_id
 
     @classmethod
@@ -762,32 +755,6 @@ class TranslateService:
         return hints_str
 
     @classmethod
-    def __clear_text__(cls, phrase: str, cleaner_auto: ahocorasick.Automaton) -> str:
-        """
-        очистка текста от мусора
-        """
-        result = clean_text_with_aho(phrase, cleaner_auto)
-        return result
-
-    @classmethod
-    async def __send_batch__(
-        cls, openai_client: AsyncOpenAI, payload: List[dict], sem: asyncio.Semaphore
-    ) -> Tuple[Union[dict, str], ...]:
-        """
-        отправка массовых  запросов к vllm через семафор
-        """
-
-        async def one(data) -> Union[dict, str]:
-            async with sem:
-                # response = await cls.test_convert_chat_response(data, openai_client)
-                response: Union[dict, str] = await cls.analyse_chat_response(
-                    data, openai_client
-                )
-                return response
-
-        return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
-
-    @classmethod
     def __useful_test_converter__(cls, result: dict):
         """
         конвертирует словарь в плоский словарь с необходимой информацией
@@ -810,18 +777,27 @@ class TranslateService:
         # translator_auto: ahocorasick.Automaton,
         session: TrackedAsyncSession,
         data: RequestParamsSchemaAdv,
+        ids: List[int],  # список ids
     ) -> bool:
         """
         Обновление словаря сложных слов
         0. обновление существующих (добавление варианта перевода
         1. добавление новых пар
+        Маркировка обработанных записей в исходной таблице (список ids + список полей)
         """
+        # 'ru', 'en'
         origin, destin = (
             data.origin_lang.iso,
             data.destin_lang.iso,
         )
-
+        field_destin = data.field_destin
+        wtm: str = cls.lemma_watermark  # lemma watermark
         repository = TranslateHelperRepository
+        # обновление TranslateHelper
         result = await repository.upsert_translate_helpers(
             session, origin, destin, result2
         )
+        # расстановка watermarks
+        rcount = await cls.repository.add_watermark(ids, wtm, session, field_destin)
+        logger.info(f"{rcount} records analyzed")
+        return result

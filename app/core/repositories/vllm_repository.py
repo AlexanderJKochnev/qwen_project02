@@ -77,6 +77,7 @@ class VllmRepository:
     ) -> Tuple[Union[dict, str], ...]:
         """
         отправка массовых  запросов к vllm через семафор
+        вызов см. app.core.services.translate_service.tier2_analyze
         """
         func = func or cls.__chat_vllm__
 

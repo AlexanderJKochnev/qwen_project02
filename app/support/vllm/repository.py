@@ -125,9 +125,9 @@ class TranslateHelperRepository(Repository):
     @classmethod
     async def upsert_translate_helpers(cls,
             session: AsyncSession,
-            origin: str,
-            destin: str,
-            source: dict[str, set[str]],
+            origin: str,    # origin language iso ('ru', 'en', etc.)
+            destin: str,    # destin language iso ('ru', 'en', etc.)
+            source: dict[str, set[str]],    # {'table': {'столб', 'столик', ...}, ...}
             ) -> bool:
         """
             обновление базы данных новыми парами

@@ -14,7 +14,7 @@ WATERMARK_THIRD=200D
 
 from typing import List, Type, Union
 
-from sqlalchemy import Select
+from sqlalchemy import func, Select, Update, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -24,13 +24,18 @@ from app.core.utils.watermark import add_wtm, MARKERS_STR, STATUS_MARKERS
 
 class WatermarkRepository:
     model: Type[ModelType]
+    clear_zwnj = "".join(MARKERS_STR)  # all watermarks in str
 
     @staticmethod
     def __get_watermarks__(watermark: Union[str, List[str]]) -> List[str]:
-        """получение watermarks по имени"""
+        """получение списка watermarks по имени"""
         if not isinstance(watermark, List):
             watermark: List = [watermark]
         return [val for key, val in STATUS_MARKERS.items() if key in watermark]
+
+    @staticmethod
+    def __get_one_watermark__(watermark: str) -> str:
+        return STATUS_MARKERS.get(watermark)
 
     @classmethod
     def __get_fields__(
@@ -45,28 +50,69 @@ class WatermarkRepository:
 
     @classmethod
     async def add_watermark(
-        cls, ids: List[int], watermark: str, session: AsyncSession, field
-    ):
+        cls,
+        ids: List[int],
+        watermark: str,
+        session: AsyncSession,
+        fields_name: Union[str, List[str]],
+    ) -> int:
         """
         добавление watermark
         """
-        pass
+        if not ids:
+            return 0
+        wtm: str = cls.__get_one_watermark__(watermark)
+        fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
+        model = cls.model
+        values: dict = {
+            field: func.rtrim(field, cls.clear_zwnj) + wtm for field in fields
+        }
+        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        result = await session.execute(query)
+        rowcount = result.rowcount()
+        await session.commit()
+        return rowcount
 
     @classmethod
     async def remove_watermark(
-        cls, ids: List[int], watermark: str, session: AsyncSession, field
-    ):
+        cls,
+        ids: List[int],
+        watermark: str,
+        session: AsyncSession,
+        fields_name: Union[str, List[str]],
+    ) -> int:
         """
-        добавление watermark
+        удаление заданной watermark
         """
-        pass
+        if not ids:
+            return 0
+        wtm: str = cls.__get_one_watermark__(watermark)
+        fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
+        model = cls.model
+        values: dict = {field: func.rtrim(field, wtm) for field in fields}
+        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        result = await session.execute(query)
+        rowcount = result.rowcount()
+        await session.commit()
+        return rowcount
 
     @classmethod
-    async def remove_all_watermark(cls, ids: List[int], session: AsyncSession, field):
+    async def remove_all_watermark(
+        cls, ids: List[int], session: AsyncSession, fields_name: Union[str, List[str]]
+    ) -> int:
         """
-        добавление watermark
+        удаление всех watermark
         """
-        pass
+        if not ids:
+            return 0
+        fields: List[InstrumentedAttribute] = cls.__get_fields__(fields_name)
+        model = cls.model
+        values: dict = {field: func.rtrim(field, cls.clear_zwnj) for field in fields}
+        query: Update = update(model).where(model.id.in_(ids)).values(values)
+        result = await session.execute(query)
+        rowcount = result.rowcount()
+        await session.commit()
+        return rowcount
 
     @classmethod
     async def search_watermark(
