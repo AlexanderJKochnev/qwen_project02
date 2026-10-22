@@ -881,6 +881,7 @@ class TranslateService:
         конвертирует словарь в плоский словарь с необходимой информацией
         для тестовых опций
         """
+        jprint(result)
         result_dict = {
             "content": get_nested2(result, "choices", 0, "message", "content"),
             "finish_reason": get_nested2(result, "choices", 0, "finish_reason"),
