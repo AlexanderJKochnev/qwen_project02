@@ -4,8 +4,9 @@ vllm repository
 
 """
 
-from typing import Type
-
+import asyncio
+from typing import List, Type, Union
+from collections.abc import Callable
 from openai import AsyncOpenAI
 
 from app.core.types import ModelType
@@ -65,3 +66,24 @@ class VllmRepository:
         if hasattr(response, "model_dump"):
             response = response.model_dump()
         return response
+
+    @classmethod
+    async def __send_batch__(
+        cls,
+        openai_client: AsyncOpenAI,
+        payload: List[dict],
+        sem: asyncio.Semaphore,
+        func=Callable[[List[dict], AsyncOpenAI], List[Union[dict, str]]],
+    ) -> List[Union[dict, str]]:
+        """
+        отправка массовых  запросов к vllm через семафор
+        """
+        func = func or cls.__chat_vllm__
+
+        async def one(data) -> Union[dict, str]:
+            async with sem:
+                # response = await cls.test_convert_chat_response(data, openai_client)
+                response: Union[dict, str] = await func(data, openai_client)
+                return response
+
+        return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
