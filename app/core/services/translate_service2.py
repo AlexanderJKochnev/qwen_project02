@@ -48,6 +48,7 @@ from app.core.schemas.translate_schema import (
 )
 from app.core.types import ModelType
 from app.core.utils.ahocorasick import (
+    clean_text_with_aho,
     get_extractor,
     get_translations_with_aho,
 )
@@ -224,10 +225,12 @@ class TranslateService:
         if id:
             query = query.where(cls.model.id.in_([id]))
         else:  # если ids None загружает все непомеченные ватермаркой записи
+            """
             query = query.where(
                 ~field_destin.endswith(cls.lemma_watermark),  # запись еще не обработана
                 ~field_origin.endswith(cls.watermark),  # перевод не ai generated
             )
+            """
         return query
 
     @classmethod
@@ -266,8 +269,8 @@ class TranslateService:
                 logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
                 continue
             # очистка от мусора
-            original = cls.clean_text_with_aho(original, cleaner_auto)
-            translate = cls.clean_text_with_aho(translate, cleaner_auto)
+            original = clean_text_with_aho(original, cleaner_auto)
+            translate = clean_text_with_aho(translate, cleaner_auto)
             # разбиение на предложения (что бы прошло vllm)
             # точки не совпали — берём весь текст целиком, не рискуем разбиением
             if original.count(".") != translate.count("."):
