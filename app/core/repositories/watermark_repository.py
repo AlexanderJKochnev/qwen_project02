@@ -48,9 +48,16 @@ class WatermarkRepository:
         получение полей по имени
         InstrumentedAttribute
         """
-        if isinstance(fields_name, str):
+        if not isinstance(fields_name, List):
             fields_name = [fields_name]
-        return [field for item in fields_name if (field := getattr(cls.model, item))]
+        result: List = []
+        for item in fields_name:
+            if isinstance(item, InstrumentedAttribute):
+                result.append(item)
+            else:
+                result.append(getattr(cls.model, item))
+        return result
+        # return [field for item in fields_name if (field := getattr(cls.model, item))]
 
     @classmethod
     async def add_watermark(
