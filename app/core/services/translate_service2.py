@@ -132,7 +132,7 @@ class TranslateService:
             query = cls.get_query(request_params, id)
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp, _ = cls.prepare_vllm_analyse(response, request_params)
+            resp, *_ = cls.prepare_vllm_analyse(response, request_params)
             result2 = []
             for data in resp:
                 # request_params + loaded data = prompt for  vllm
@@ -187,7 +187,7 @@ class TranslateService:
             query = cls.get_translate_query(request_params, id)
             response: Result = await session.execute(query)
             # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp, _ = cls.prepare_vllm_translate(response, request_params)
+            resp, *_ = cls.prepare_vllm_translate(response, request_params)
             result2 = []
             for data in resp:
                 # request_params + loaded data = prompt for  vllm
