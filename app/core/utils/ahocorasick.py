@@ -260,21 +260,21 @@ def clean_text_without_aho(text: str) -> str:
 
 
 async def refresh_all_active_aho(cls, session: AsyncSession):
-        """
-        обновление боров ахо карасика
-        'translator_{lang_origin}_{lang_destin}'
-        если origin: str = None, destin: str = None - перегружает все aho
-        если нет - только те что изменились
-        """
-        # активные боры 'translator_{lang_origin}_{lang_destin}', 'cleaner'
-        boras: list = get_loaded_extractor_tasks()
-        boras_names: list = []
-        for n, key in enumerate(boras):
-            boras_names.append(key)
-            if key == "cleaner":
-                db_filter = {"shit": True}
-            else:
-                s = key.split("_")
-                db_filter = {"shit": False, "origin": s[-2], "destin": s[-1]}
-            await refresh_extractor(task_type=key, session=session, db_filter=db_filter)
-        logger.info(f'updated {n} boras: {', '.join(boras_names)}')
+    """
+    обновление боров ахо карасика
+    'translator_{lang_origin}_{lang_destin}'
+    если origin: str = None, destin: str = None - перегружает все aho
+    если нет - только те что изменились
+    """
+    # активные боры 'translator_{lang_origin}_{lang_destin}', 'cleaner'
+    boras: list = get_loaded_extractor_tasks()
+    boras_names: list = []
+    for n, key in enumerate(boras):
+        boras_names.append(key)
+        if key == "cleaner":
+            db_filter = {"shit": True}
+        else:
+            s = key.split("_")
+            db_filter = {"shit": False, "origin": s[-2], "destin": s[-1]}
+        await refresh_extractor(task_type=key, session=session, db_filter=db_filter)
+    logger.info(f"updated {n} boras: {', '.join(boras_names)}")
