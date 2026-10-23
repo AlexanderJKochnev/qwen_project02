@@ -259,7 +259,7 @@ def clean_text_without_aho(text: str) -> str:
     return text
 
 
-async def refresh_all_active_aho(cls, session: AsyncSession):
+async def refresh_all_active_aho(session: AsyncSession):
     """
     обновление боров ахо карасика
     'translator_{lang_origin}_{lang_destin}'
