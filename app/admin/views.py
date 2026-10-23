@@ -42,6 +42,7 @@ from app.core.repositories.clickhouse_repository import (
     ClickHouseRepositoryFactory,
 )
 from app.core.services.chimera_service import ChimeraService
+from app.core.utils.ahocorasick import refresh_all_active_aho
 from app.core.utils.pydantic_utils import get_service
 from app.support import (
     Body,
@@ -222,9 +223,14 @@ class BaseModelView(ModelView):
 class SubcategoryView(ModelView):
     pk_attr = "id"
     fields = core_fields_free()
-    fields.insert(2, HasOne("category",
-                            # identity="category",
-                            searchable=True))
+    fields.insert(
+        2,
+        HasOne(
+            "category",
+            # identity="category",
+            searchable=True,
+        ),
+    )
     fields.insert(
         1,
         ColorField(
@@ -966,6 +972,24 @@ class TranslateHelperView(ModelView):
     fields = ["id", word, drow, origin, destin, shit, created_at, update_at]
     # sortable_fields: list = [field.name for field in fields if field.orderable]
     # sortable_field_mapping = {"superfood": Superfood.name, }
+
+    async def create(self, request: Request, data: Dict[str, Any]) -> Any:
+        """добавляем функционал в create"""
+        result = await super().create(request, data)
+        session: Union[Session, AsyncSession] = request.state.session
+        await refresh_all_active_aho(session)
+        return result
+
+    async def edit(self, request: Request, pk: Any, data: Dict[str, Any]) -> Any:
+        result = await super().edit(request, pk, data)
+        session: Union[Session, AsyncSession] = request.state.session
+        await refresh_all_active_aho(session)
+        return result
+
+    async def delete(self, request: Request, pks: List[Any]) -> Optional[int]:
+        result = await super().delete(request, pks)
+        session: Union[Session, AsyncSession] = request.state.session
+        await refresh_all_active_aho(session)
 
 
 class PromptView(ModelView):
