@@ -11,7 +11,6 @@ from app.core.schemas.laya_schema import (
     TranslationEvalResponse,
 )
 
-
 # порог, ниже которого ответ считаем неуверенным
 CONFIDENCE_THRESHOLD = 0.3
 # порог для бинаризации noul: >0.5 — "yes", <0.5 — "no"
@@ -64,9 +63,7 @@ class TranslationEvalService:
     # ---------- helpers ----------
 
     @staticmethod
-    def _label_for_score(
-        probs: dict[str, float], legend: dict[str, str]
-    ) -> str | None:
+    def _label_for_score(probs: dict[str, float], legend: dict[str, str]) -> str | None:
         """Индекс с максимальной вероятностью → слово из legend."""
         if not probs or not legend:
             return None
@@ -74,9 +71,7 @@ class TranslationEvalService:
         return legend.get(str(best_idx))
 
     @staticmethod
-    def _label_for_noul(
-        value: float | None, confidence: float | None
-    ) -> str | None:
+    def _label_for_noul(value: float | None, confidence: float | None) -> str | None:
         """Бинаризация вероятности в 'yes' / 'no' / 'uncertain'."""
         if value is None:
             return None
@@ -86,9 +81,7 @@ class TranslationEvalService:
 
     # ---------- main ----------
 
-    async def evaluate(
-        self, req: TranslationEvalRequest
-    ) -> TranslationEvalResponse:
+    async def evaluate(self, req: TranslationEvalRequest) -> TranslationEvalResponse:
         laya_repository = LayaRepository
         raw = await laya_repository.systemone(
             state={"source": req.source, "translation": req.translation},
@@ -153,6 +146,7 @@ class TranslationEvalService:
         Человекочитаемая сводка: итоговая оценка + уверенность + флаги,
         собранные из noul-ответов (с учётом 'uncertain').
         """
+
         # "Хорошо/плохо" для noul, где вопрос сформулирован как "есть ошибка?"
         # (contradicts, grammar_errors, lexical_errors) — "no" это хорошо.
         def status(ans: NoulAnswer, good_when: str) -> str:
