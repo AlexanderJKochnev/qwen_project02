@@ -39,6 +39,7 @@ from app.core.config.database.click_async import (
     get_dump,
 )  # , get_ch_client
 from app.core.config.database.db_async import DatabaseManager, init_db_extensions
+from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
@@ -211,12 +212,15 @@ async def lifespan(app: FastAPI):
     #     pass
     await openai_provider.close()
     logger.success("OpenAI provider stopped")
+    await laya_provider.close()
+    logger.success("laya provider stopped")
     await DatabaseManager.engine.dispose()
     logger.success("DatabaseManager stopped")
     await ch_manager.close()
     logger.success("ChManager stopped")
     await sw_manager.stop()
     logger.success("Seaweed stopped")
+
     # await service_manager.stop()
     # logger.success("ServiceManager stopped")
     # await redis_manager.disconnect()

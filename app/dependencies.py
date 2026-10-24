@@ -1,9 +1,12 @@
 # app/dependencies.py
 from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
+
+import httpx
 from loguru import logger
 from openai import AsyncOpenAI
 
+from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager
 
@@ -69,3 +72,11 @@ async def get_openai_client() -> AsyncOpenAI:
     применение: openai_client: AsyncOpenAI = Depends(get_openai_client))
     """
     return await openai_provider.get_client()
+
+
+async def get_laya_client() -> httpx.AsyncClient:
+    """
+    Зависимость, возвращающая лениво инициализированный httpx-клиент.
+    Применение: client: httpx.AsyncClient = Depends(get_laya_client))
+    """
+    return await laya_provider.get_client()
