@@ -248,7 +248,7 @@ class TranslateService:
         func_list: tuple = (cls.tier_1_translate, cls.tier_2_spellcheking)
         result = []
         for n, request_params in enumerate(request_params_list):
-            result2 = await func_list[n](session, openai_client, request_params)
+            result2 = await func_list[n](session, openai_client, request_params, id)
             jprint(result2)
             print(f"{n}.----------------------------")
             return result2
@@ -978,6 +978,7 @@ class TranslateService:
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
         request_params: RequestParamsSchemaAdv,
+        id: int = None
     ) -> List[Dict]:
         """
         первый этап - перевод текста
