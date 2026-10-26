@@ -250,7 +250,7 @@ class TranslateService:
         for n, request_params in enumerate(request_params_list):
             result2 = await func_list[n](session, openai_client, request_params)
             jprint(result2)
-            print(f'{n}.----------------------------')
+            print(f"{n}.----------------------------")
         return result2
 
     @classmethod
@@ -973,8 +973,12 @@ class TranslateService:
         return result
 
     @classmethod
-    async def tier_1_translate(cls, session: TrackedAsyncSession,
-                               openai_client: AsyncOpenAI, request_params: RequestParamsSchemaAdv) -> List[Dict]:
+    async def tier_1_translate(
+        cls,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        request_params: RequestParamsSchemaAdv,
+    ) -> List[Dict]:
         """
         первый этап - перевод текста
         """
@@ -994,10 +998,14 @@ class TranslateService:
             useful_result = cls.useful_tranlate_converter(chat_complete, data)
             result2.append(useful_result)
         return result2
-    
+
     @classmethod
-    async def tier_2_spellcheking(cls, session: TrackedAsyncSession,
-                               openai_client: AsyncOpenAI, request_params: RequestParamsSchemaAdv) -> List[Dict]:
+    async def tier_2_spellcheking(
+        cls,
+        session: TrackedAsyncSession,
+        openai_client: AsyncOpenAI,
+        request_params: RequestParamsSchemaAdv,
+    ) -> List[Dict]:
         """
         проверка нативности перевода
         """
