@@ -196,7 +196,6 @@ class TranslateService:
             resp, *_ = cls.prepare_vllm_translate(response, request_params)
             result2 = []
             for data in resp:  # origin, translate, hints: str
-                jprint(data)
                 # request_params + loaded data = prompt for  vllm
                 inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
                 # apply vllm
@@ -240,31 +239,18 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
             field_name, session, *args
         )
-
+        """
         request_params_list_dict = [
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
         ]
-        return request_params_list_dict
+        """
+        func_list: tuple = (cls.tier_1_translate, cls.tier_2_spellcheking)
         result = []
         for n, request_params in enumerate(request_params_list):
-            # Загрузка данных из pg для обработки
-            query = cls.get_translate_query(request_params, id)
-            response: Result = await session.execute(query)
-            # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp, *_ = cls.prepare_vllm_translate(response, request_params)
-            result2 = []
-            for data in resp:  # origin, translate, hints: str
-                jprint(data)
-                # request_params + loaded data = prompt for  vllm
-                inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
-                # apply vllm
-                chat_complete: dict = await cls.test_convert_chat_response(
-                    inst_dict, openai_client
-                )
-                useful_result = cls.useful_tranlate_converter(chat_complete, data)
-                result2.append(useful_result)
-
+            result2 = await func_list[n](session, openai_client, request_params)
+            jprint(result2)
+            print(f'{n}.----------------------------')
         return result2
 
     @classmethod
@@ -985,3 +971,34 @@ class TranslateService:
         rcount = await cls.repository.add_watermark(ids, wtm, session, field_destin)
         logger.info(f"{rcount} records analyzed")
         return result
+
+    @classmethod
+    async def tier_1_translate(cls, session: TrackedAsyncSession,
+                               openai_client: AsyncOpenAI, request_params: RequestParamsSchemaAdv) -> List[Dict]:
+        """
+        первый этап - перевод текста
+        """
+        query = cls.get_translate_query(request_params, id)
+        response: Result = await session.execute(query)
+        # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
+        resp, *_ = cls.prepare_vllm_translate(response, request_params)
+        result2 = []
+        for data in resp:  # origin, translate, hints: str
+            jprint(data)
+            # request_params + loaded data = prompt for  vllm
+            inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
+            # apply vllm
+            chat_complete: dict = await cls.test_convert_chat_response(
+                inst_dict, openai_client
+            )
+            useful_result = cls.useful_tranlate_converter(chat_complete, data)
+            result2.append(useful_result)
+        return result2
+    
+    @classmethod
+    async def tier_2_spellcheking(cls, session: TrackedAsyncSession,
+                               openai_client: AsyncOpenAI, request_params: RequestParamsSchemaAdv) -> List[Dict]:
+        """
+        проверка нативности перевода
+        """
+        return request_params
