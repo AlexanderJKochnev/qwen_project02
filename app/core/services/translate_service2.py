@@ -251,7 +251,7 @@ class TranslateService:
             result2 = await func_list[n](session, openai_client, request_params)
             jprint(result2)
             print(f"{n}.----------------------------")
-        return result2
+            return result2
 
     @classmethod
     @background_unique_without_session__
