@@ -43,6 +43,7 @@ from app.core.schemas.translate_schema import (
     RequestParamsSchema,
     RequestParamsSchemaAdv,
     ResponseParamsSchema,
+    SpellCheckerInputSchema,
     SystemMessage,
     UserMessage,
 )
@@ -123,7 +124,7 @@ class TranslateService:
         """
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
-            field_name, data, session
+            field_name, session, data
         )
         request_params_list_dict = [
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
@@ -178,13 +179,14 @@ class TranslateService:
         """
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
-            field_name, data, session
+            field_name, session, data
         )
+        """
         request_params_list_dict = [
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
         ]
-
+        """
         result = []
         for n, request_params in enumerate(request_params_list):
             # Загрузка данных из pg для обработки
@@ -213,6 +215,57 @@ class TranslateService:
         logger.warning("---------------------------")
         jprint(tests)
         """
+        return result2
+
+    @classmethod
+    async def run_test_translate2_vllm(
+        cls,
+        id: int,  # id записи из pg
+        session: Union[TrackedAsyncSession, AsyncSession],
+        openai_client: AsyncOpenAI,
+        field_name: str = "description",
+        analyse: bool = "True",
+        *args: NewInputSchema,
+    ) -> List[dict]:
+        """
+        метод для тестирования функций перевода pg+vllm+pg
+        обработка одно/нескольких записей асинхронно
+        0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
+        1.0 Этап загрузки данных для обработки
+        2.0 Запрос к vllm ответ
+        3.0 Обработка ответа
+        4.0 Сохранние ответа в pg
+        """
+        # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
+        request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
+            field_name, session, *args
+        )
+        
+        
+        request_params_list_dict = [
+            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
+            for r in request_params_list
+        ]
+        return request_params_list_dict
+        result = []
+        for n, request_params in enumerate(request_params_list):
+            # Загрузка данных из pg для обработки
+            query = cls.get_translate_query(request_params, id)
+            response: Result = await session.execute(query)
+            # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
+            resp, *_ = cls.prepare_vllm_translate(response, request_params)
+            result2 = []
+            for data in resp:  # origin, translate, hints: str
+                jprint(data)
+                # request_params + loaded data = prompt for  vllm
+                inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
+                # apply vllm
+                chat_complete: dict = await cls.test_convert_chat_response(
+                    inst_dict, openai_client
+                )
+                useful_result = cls.useful_tranlate_converter(chat_complete, data)
+                result2.append(useful_result)
+
         return result2
 
     @classmethod
@@ -246,7 +299,7 @@ class TranslateService:
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         async with DatabaseManager.session_maker() as session:
             request_params_list: List[RequestParamsSchemaAdv] = (
-                await cls._get_common_data_(field_name, data, session)
+                await cls._get_common_data_(field_name, session, data)
             )
         # 1.1. асинхроный цикл обработки
         for request_params in request_params_list:
@@ -633,7 +686,10 @@ class TranslateService:
 
     @classmethod
     async def _get_common_data_(
-        cls, field_name: str, data: NewInputSchema, session: TrackedAsyncSession
+        cls,
+        field_name: str,
+        session: TrackedAsyncSession,
+        *args: NewInputSchema,
     ) -> List[RequestParamsSchemaAdv]:
         """
         # 1. system/prompt, user_prompt, proption для любого количества этапов
@@ -646,7 +702,7 @@ class TranslateService:
         """
         # параметры для нескольких этапов
         request_params_list: List[RequestParamsSchemaAdv] = await cls.__get_params__(
-            session, data
+            session, *args
         )
         for tier1 in request_params_list:
             # Aho-Corasick / загрузка или получение

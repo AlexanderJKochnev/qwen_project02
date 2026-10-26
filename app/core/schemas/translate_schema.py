@@ -282,6 +282,11 @@ class NewInputSchema(BaseModel):
     assistance_prompt: Optional[str] = Field(None, description="название промпта ассистента")
     proption: str = Field(description="название настройки для этого этапа vllm")
     category: Optional[str] = Field(description="категория/область знаний")
-    langs: LanguagePair
+    langs: Optional[LanguagePair] = Field(description="языки оригинала/перевода")
     
+class SpellCheckerInputSchema(BaseModel):
+    system_prompt: str = Field(description="название системного промпта")
+    user_prompt: str = Field(description="название пользовательского промпта")
+    assistance_prompt: Optional[str] = Field(None, description="название промпта ассистента")
+    proption: str = Field(description="название настройки для этого этапа vllm")
     

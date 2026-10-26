@@ -16,6 +16,7 @@ from app.core.schemas.translate_schema import (
     InputSchema,
     LanguagePair,
     NewInputSchema,
+    SpellCheckerInputSchema,
     SystemMessage,
     TranslateInput,
     UserMessage,
@@ -58,7 +59,12 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
-
+        self.router.add_api_route(
+            "/translate/test3",
+            self.test_translate3,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
         self.router.add_api_route(
             "/ahocorasik_grabber",
             self.run_ahocorasick_grabber,
@@ -334,5 +340,67 @@ class TranslateRouter:
         # service = TranslateAnalyzeService
         result = await self.service.run_test_translate_vllm(
             id, data, session, openai_client, field_name, analyse
+        )
+        return result
+
+    async def test_translate3(
+        self,
+        id: int = Form(
+            ...,
+            description="id записи для перевода",
+        ),
+        system_prompt: Prompts = Form(
+            "M. F. K. Fisher", description="системный промпт"
+        ),
+        user_prompt: Writers = Form(
+            "Точный перевод",
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        params: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        field_name: str = Form("description", description="Имя поля для обработки"),
+        system_prompt2: Prompts = Form(
+            "Linguist", description="системный промпт для проверки перевода"
+        ),
+        user_prompt2: Writers = Form(
+            "Spellchecker",
+            description="User prompt (задание что нужно сделать и правила) для проверки перевода",
+        ),
+        params2: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        analyse: bool = Form(
+            False, description="анализ или перевод - используй дефолтное значение"
+        ),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ):
+        """
+        тестовый перевод с оценкой качества
+        """
+        langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        data = NewInputSchema(
+            langs=langs,
+            system_prompt=system_prompt.value,
+            user_prompt=user_prompt.value,
+            proption=params.value,
+            category="wine",  # !!!
+        )
+        data2 = NewInputSchema(
+            langs=langs,
+            system_prompt=system_prompt2.value,
+            user_prompt=user_prompt2.value,
+            proption=params.value,
+            category="wine",
+        )
+
+        # service = TranslateAnalyzeService
+        result = await self.service.run_test_translate2_vllm(
+            id, session, openai_client, field_name, analyse, data, data2
         )
         return result
