@@ -978,7 +978,7 @@ class TranslateService:
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
         request_params: RequestParamsSchemaAdv,
-        id: int = None
+        id: int = None,
     ) -> List[Dict]:
         """
         первый этап - перевод текста
