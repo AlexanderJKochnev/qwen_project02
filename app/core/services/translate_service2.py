@@ -240,8 +240,7 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
             field_name, session, *args
         )
-        
-        
+
         request_params_list_dict = [
             r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
             for r in request_params_list
