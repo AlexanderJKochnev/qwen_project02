@@ -227,9 +227,7 @@ class TranslateService:
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
             if result2:
-                content: List[str] = [
-                    val for key, val in result2.items() if key == "content"
-                ]
+                content: List[str] = [item.get("content") for item in result2]
                 request_params.content = content
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
