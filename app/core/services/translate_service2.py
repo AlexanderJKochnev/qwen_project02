@@ -224,9 +224,17 @@ class TranslateService:
         ]
         """
         func_list: tuple = (cls.tier_1_translate, cls.tier_2_spellcheking)
-        result = []
+        result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
-            result2 = await func_list[n](session, openai_client, request_params, id)
+            if result2:
+                content: List[str] = [
+                    val for key, val in result2.items() if key == "content"
+                ]
+                request_params.content = content
+            result2: List[Dict] = await func_list[n](
+                session, openai_client, request_params, id
+            )
+            content = result2[-1].get("content")
             logger.warning(f"{type(result2)=} =============")
             jprint(result2)
         return result2
