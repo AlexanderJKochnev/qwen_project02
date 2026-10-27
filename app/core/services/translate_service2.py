@@ -232,9 +232,6 @@ class TranslateService:
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
-
-            logger.warning(f"{type(result2)=} =============")
-            jprint(result2)
         return result2
 
     @classmethod
@@ -967,11 +964,10 @@ class TranslateService:
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
         result2 = []
-        for (
-            data
-        ) in (
-            resp
-        ):  # origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
+        for data in resp:
+            jprint(data)
+            logger.warning(data)
+            # origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
             # request_params + loaded data = prompt for  vllm
             inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
             # apply vllm
