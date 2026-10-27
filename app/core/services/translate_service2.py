@@ -227,7 +227,7 @@ class TranslateService:
         result = []
         for n, request_params in enumerate(request_params_list):
             result2 = await func_list[n](session, openai_client, request_params, id)
-            logger.warning(f'{type(result2)=} =============')
+            logger.warning(f"{type(result2)=} =============")
             jprint(result2)
         return result2
 
