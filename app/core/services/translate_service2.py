@@ -227,8 +227,8 @@ class TranslateService:
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
             if result2:
-                content = result2[-1].get("content")
-                request_params.content = content
+                translate = result2[-1].get("content")
+                request_params.translate = translate
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
@@ -965,9 +965,7 @@ class TranslateService:
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
         result2 = []
         for data in resp:
-            jprint(data)
-            logger.warning(data)
-            # origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
+            # data: origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
             # request_params + loaded data = prompt for  vllm
             inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
             # apply vllm
