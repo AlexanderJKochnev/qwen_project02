@@ -974,6 +974,7 @@ class TranslateService:
             )
             useful_result = cls.useful_tranlate_converter(chat_complete, data)
             result2.append(useful_result)
+        jprint(result2)
         return result2
 
     @classmethod
@@ -983,8 +984,10 @@ class TranslateService:
         openai_client: AsyncOpenAI,
         request_params: RequestParamsSchemaAdv,
         id: int = None,
-    ) -> List[Dict]:
+    ) -> Dict:
         """
         проверка нативности перевода
         """
+        translate: str = request_params.translate
+
         return request_params
