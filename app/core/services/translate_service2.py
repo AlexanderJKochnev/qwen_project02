@@ -249,9 +249,12 @@ class TranslateService:
         result = []
         for n, request_params in enumerate(request_params_list):
             result2 = await func_list[n](session, openai_client, request_params, id)
-            jprint(result2)
-            print(f"{n}.----------------------------")
-            return result2
+            if result2:
+                for item in result2:
+                    if content := item.get("content"):  # результат содержит перевод
+                        hints = item.get("hints")
+
+        return result2
 
     @classmethod
     @background_unique_without_session__
@@ -430,9 +433,11 @@ class TranslateService:
         cls, data: Result, request_params: RequestParamsSchemaAdv
     ) -> Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None]:
         """
-        получает Result
+        получает Result (одна или несколько записей в формате Select)
         преобразовать в список кортежей data.all()
+        List[origin, translate, hints]
         преобразовать в список словарей data.mapping.all()
+        List[{origin: val, translate: val, hints: Dict]
         на выходе список готовых словарей для диалога с vllm
         именно этот метод для анализа переводов - если нужно иное - перегрузить
         - очистка от нулевых записей ?
@@ -445,7 +450,7 @@ class TranslateService:
         result: List[Tuple[str, str, str]] = []  # origin, translate, hints
         ids: list = []  # список id
         # преобразовать в список кортежей data.all()
-        data_list: list = data.all()
+        data_list: List = data.all()
         if not data_list:
             return [], None, ids
         last_id = data_list[-1][0]
@@ -986,10 +991,12 @@ class TranslateService:
         query = cls.get_translate_query(request_params, id)
         response: Result = await session.execute(query)
         # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
+        # List[origin, translate, hints], last_id, ids
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
+        jprint(resp)
+        print("---------------------------------")
         result2 = []
         for data in resp:  # origin, translate, hints: str
-            jprint(data)
             # request_params + loaded data = prompt for  vllm
             inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
             # apply vllm
