@@ -187,33 +187,11 @@ class TranslateService:
             for r in request_params_list
         ]
         """
+        func_list: tuple = (cls.tier_1_translate,)
         result = []
         for n, request_params in enumerate(request_params_list):
             # Загрузка данных из pg для обработки
-            query = cls.get_translate_query(request_params, id)
-            response: Result = await session.execute(query)
-            # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
-            resp, *_ = cls.prepare_vllm_translate(response, request_params)
-            result2 = []
-            for data in resp:  # origin, translate, hints: str
-                # request_params + loaded data = prompt for  vllm
-                inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
-                # apply vllm
-                chat_complete: dict = await cls.test_convert_chat_response(
-                    inst_dict, openai_client
-                )
-                useful_result = cls.useful_tranlate_converter(chat_complete, data)
-                result2.append(useful_result)
-        """
-        tests = await cls.repository.search_watermark(
-            session, "lemma", "description_ru"
-        )
-        logger.warning("---------------------------")
-        jprint(tests)
-        tests = await cls.repository.search_no_mark(session, "lemma", "description_ru")
-        logger.warning("---------------------------")
-        jprint(tests)
-        """
+            result2 = await func_list[n](session, openai_client, request_params, id)
         return result2
 
     @classmethod
@@ -992,6 +970,7 @@ class TranslateService:
         response: Result = await session.execute(query)
         # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
         # List[origin, translate, hints], last_id, ids
+        # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
         jprint(resp)
         print("---------------------------------")
