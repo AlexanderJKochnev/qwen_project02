@@ -228,7 +228,7 @@ class Response:
 
 
 class ResponseDict:
-    content_dict: Optional[str] = None
+    content_dict: Optional[dict] = None
 
 
 class ResponseParamsSchema(RequestParamsSchema, LanguagePairOut, IdSchema, ResponseDict, Response):
