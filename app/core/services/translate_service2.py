@@ -227,11 +227,11 @@ class TranslateService:
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
             if result2:
-                content: str = result2[-1].get("content")
-                request_params.content = content
+                print(f'============================={type(result2)=}')
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
+
             content = result2[-1].get("content")
             logger.warning(f"{type(result2)=} =============")
             jprint(result2)
