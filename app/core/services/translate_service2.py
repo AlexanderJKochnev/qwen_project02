@@ -858,15 +858,6 @@ class TranslateService:
             # tier 2: rows processing
             response, last_id, ids = await tier2(rows, data, openai_client, sem)
 
-            """
-            if isinstance(response, dict):
-                sorted_items: list[tuple[str, set[str]]] = sorted(
-                    response.items(), key=lambda kv: len(kv[1])
-                )
-                jprint(sorted_items)
-            else:
-                logger.critical(f"suuuuuuuka {response=}")
-            """
             if not last_id:
                 return
 
@@ -972,10 +963,12 @@ class TranslateService:
         # List[origin, translate, hints], last_id, ids
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
-        jprint(resp)
-        print("---------------------------------")
         result2 = []
-        for data in resp:  # origin, translate, hints: str
+        for (
+            data
+        ) in (
+            resp
+        ):  # origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
             # request_params + loaded data = prompt for  vllm
             inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
             # apply vllm
@@ -992,6 +985,7 @@ class TranslateService:
         session: TrackedAsyncSession,
         openai_client: AsyncOpenAI,
         request_params: RequestParamsSchemaAdv,
+        id: int = None
     ) -> List[Dict]:
         """
         проверка нативности перевода
