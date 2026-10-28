@@ -891,35 +891,35 @@ class TranslateService:
         return hints_str
 
     @staticmethod
-    def extract_json_from_response(result: str) -> dict | None:
+    def parse_llm_response(result: str) -> dict:
         errors_dict = {}
+        
         if not result or not result.strip():
             return errors_dict
-
-        # 1. Очищаем от возможных маркдаун-оберток вокруг thinking (```thinking ... ```)
-        # и удаляем сам блок рассуждений <thinking>...</thinking>
-        clean_lines = re.sub(
-            r"```(?:thinking)?", "", result
-        )  # убираем маркдаун кавычки
-        clean_lines = re.sub(
-            r"<thinking>.*?</thinking>", "", clean_lines, flags=re.DOTALL
-        )  # вырезаем логи
-
-        # 2. Перебираем оставшиеся строки
+        
+        # 1. Забираем строго то, что после </thinking>
+        if "</thinking>" in result:
+            clean_lines = result.split("</thinking>")[-1].strip()
+        else:
+            clean_lines = result.strip()
+        
+        # 2. Построчный разбор с защитой от мусора
         for line in clean_lines.split("\n"):
             line = line.strip()
-
-            # Игнорируем пустые строки и случайный маркдаун-мусор
-            if not line or line.startswith("```"):
-                continue
-
-            # Парсим только валидные строки с разделителем "|"
-            if "|" in line:
-                fragment, suggestion = line.split("|", 1)
-                errors_dict[fragment.strip()] = suggestion.strip()
-
+            
+            # Строка должна содержать '|' и не должна содержать случайные XML теги или маркдаун
+            if "|" in line and "<" not in line and ">" not in line and not line.startswith("```"):
+                parts = line.split("|", 1)
+                fragment = parts[0].strip()
+                suggestion = parts[1].strip()
+                
+                # Проверяем, что это не дубль (замена А на А не нужна)
+                if fragment != suggestion:
+                    errors_dict[fragment] = suggestion
+        
         return errors_dict
-
+    
+    
     @classmethod
     def useful_test_converter(cls, result: dict):
         """
@@ -1040,26 +1040,12 @@ class TranslateService:
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         logger.critical(result)
-        res_dict = cls.extract_json_from_response(result)
+        res_dict = cls.parse_llm_response(result)
         translate_rev = translate
         for key, val in res_dict.items():
             translate_rev = translate_rev.replace(key, val)
         res_dict["original"] = original
         res_dict["translate"] = translate
         res_dict["translate_rev"] = translate_rev
-
-        return res_dict
-
-        try:
-            res_dict: dict = cls.extract_json_from_response(result)
-        except Exception as e:
-            logger.error(e)
-            res_dict = {}
-
-        res_dict["translate"] = translate
-
-        # Больше никакой склейки и чистки строк! Просто берем готовое из JSON
-        # Если правок не было, берем исходный перевод как фоллбэк
-        res_dict["translate_rev"] = res_dict.get("revised_text", translate)
 
         return res_dict
