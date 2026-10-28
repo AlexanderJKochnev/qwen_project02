@@ -228,13 +228,10 @@ class TranslateService:
         func_list: tuple = (cls.tier_1_translate, cls.tier_2_spellcheking)
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
-            logger.critical(f"={n}===================")
-            jprint(request_params)
             if result2:
                 request_params.translate = result2[-1].get(
                     "content"
                 )  # анализируемый перевод
-
                 if hints := result2[-1].get("hints"):
                     request_params.content = hints_prepaire(hints)  # подсказки
                     # request_params.content_dict = hints  # подсказки в словарной форме
