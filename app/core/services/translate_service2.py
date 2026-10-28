@@ -18,6 +18,7 @@ service layer for translation service
 """
 
 import asyncio
+from string import Template
 from typing import Any, Dict, List, Set, Tuple, Union
 
 import ahocorasick
@@ -470,8 +471,8 @@ class TranslateService:
             "lang_dest": request_param.destin_lang.name,
             "translation_hints": data[2],
         }
-        logger.warning(user_prompt)
-        content = user_prompt.format(**placeholders)
+        content = Template(user_prompt).safe_substitute(placeholders)
+        # content = user_prompt.format(**placeholders)
         request_param_dict = request_param.model_dump(
             mode="json", include=set(RequestParamsSchema.model_fields)
         )
