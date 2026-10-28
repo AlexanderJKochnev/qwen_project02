@@ -1039,8 +1039,29 @@ class TranslateService:
         chat_complete: dict = await cls.test_convert_chat_response(
             inst_dict, openai_client
         )
-        jprint(chat_complete)
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
+        jprint(result)
+        errors_dict = {}
+
+        if result and result.strip():
+            # 1. Удаляем блок <thinking>...</thinking>, если он есть
+            clean_lines = re.sub(
+                r"<thinking>.*?</thinking>", "", result, flags=re.DOTALL
+            ).strip()
+
+            # 2. Парсим строки формата "ошибка|исправление" в словарь
+            if clean_lines:
+                for line in clean_lines.split("\n"):
+                    line = line.strip()
+                    # Проверяем, что строка содержит разделитель и не является маркдаун-мусором
+                    if "|" in line and not line.startswith("```"):
+                        fragment, suggestion = line.split("|", 1)
+                        errors_dict[fragment.strip()] = suggestion.strip()
+
+        # На выходе получаем плоский словарь для безопасной замены за пределами LLM:
+        jprint(errors_dict)
+        return errors_dict
+    
         try:
             res_dict: dict = cls.extract_json_from_response(result)
         except Exception as e:
