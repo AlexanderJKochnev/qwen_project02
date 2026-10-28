@@ -1011,10 +1011,9 @@ class TranslateService:
         try:
             if y := result.replace("`", "").replace("`", "").replace("json\n", ""):
                 res_dict = json.loads(y)
-                jprint(res_dict)
         except Exception as e:
             logger.error(e)
             res_dict = {}
-        # jprint(chat_complete)
+        jprint(chat_complete)
         res_dict["translate"] = translate
         return res_dict
