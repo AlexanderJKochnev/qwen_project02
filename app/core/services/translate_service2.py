@@ -1047,6 +1047,48 @@ class TranslateService:
         except Exception as e:
             logger.error(e)
             res_dict = {}
-        jprint(chat_complete)
         res_dict["translate"] = translate
+        translate_rev = translate
+
+        # Функция для автоматической очистки поля suggestion от "Изменить: «...»"
+        def clean_suggestion(suggestion: str, fragment: str) -> str:
+            if not suggestion:
+                return ""
+
+            # 1. Удаляем префиксы вроде "Изменить:", "Заменить на:", "Minimal fix:", "Исправление:"
+            suggestion_clean = re.sub(
+                r"^(?i)(изменить|заменить\s+на|исправление|fix|minimal\s+fix|suggestion)\s*:\s*",
+                "",
+                suggestion,
+            )
+
+            # 2. Если текст обернут в кавычки «...», "...", '...' или “...”, достаем содержимое
+            quotes_match = re.search(r'^[«"\'“](.*)[»"\'”]$', suggestion_clean.strip())
+            if quotes_match:
+                suggestion_clean = quotes_match.group(1)
+
+            return suggestion_clean.strip()
+
+        # Применяем исправления, если они есть в ответе
+        if "issues" in res_dict and isinstance(res_dict["issues"], list):
+            for issue in res_dict["issues"]:
+                fragment = issue.get("fragment")
+                suggestion_raw = issue.get("suggestion")
+
+                if fragment and suggestion_raw:
+                    # Очищаем suggestion до чистого текста
+                    suggestion = clean_suggestion(suggestion_raw, fragment)
+
+                    # Применяем замену в тексте
+                    if fragment in translate_rev:
+                        translate_rev = translate_rev.replace(fragment, suggestion)
+                    else:
+                        # На случай, если модель слегка ошиблась в символах во фрагменте, пробуем замену без учета лишних пробелов по краям
+                        translate_rev = translate_rev.replace(
+                            fragment.strip(), suggestion
+                        )
+
+        # Записываем результат под ключом translate_rev
+        res_dict["translate_rev"] = translate_rev
+
         return res_dict
