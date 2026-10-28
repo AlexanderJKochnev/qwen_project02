@@ -1054,20 +1054,22 @@ class TranslateService:
         def clean_suggestion(suggestion: str, fragment: str) -> str:
             if not suggestion:
                 return ""
-            
+
             # 1. Безопасно удаляем префиксы без использования (?i) внутри паттерна
             suggestion_clean = re.sub(
-                    r"^(изменить|заменить\s+на|исправление|fix|minimal\s+fix|suggestion)\s*:\s*",
-                    "",
-                    suggestion,
-                    flags=re.IGNORECASE,  # Переносим флаг сюда
-                    )
-            
+                r"^(изменить|заменить\s+на|исправление|fix|minimal\s+fix|suggestion)\s*:\s*",
+                "",
+                suggestion,
+                flags=re.IGNORECASE,  # Переносим флаг сюда
+            )
+
             # 2. Если текст обернут в кавычки «...», "...", '...' или “...”, достаем содержимое
-            quotes_match = re.search(r"^[«" + r"'" + r'"' + r"“](.*)[»'\"”]$", suggestion_clean.strip())
+            quotes_match = re.search(
+                r"^[«" + r"'" + r'"' + r"“](.*)[»'\"”]$", suggestion_clean.strip()
+            )
             if quotes_match:
                 suggestion_clean = quotes_match.group(1)
-            
+
             return suggestion_clean.strip()
 
         # Применяем исправления, если они есть в ответе
