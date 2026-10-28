@@ -236,7 +236,6 @@ class TranslateService:
                 if hints := result2[-1].get("hints"):
                     request_params.content = hints_prepaire(hints)  # подсказки
                     # request_params.content_dict = hints  # подсказки в словарной форме
-                jprint(request_params)
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
@@ -1012,6 +1011,7 @@ class TranslateService:
         user prompt:   message[1].comtent
         """
         translate: str = request_params.translate
+        original: str = request_params.original
         # original: str = request_params.original
         data = (request_params.translate, "", request_params.content)
         inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
@@ -1022,7 +1022,7 @@ class TranslateService:
         logger.critical(result)
         revised_translate = cls.parse_llm_response(result)
         res_dict: dict = zip(
-            ("translate", "revised_translate"), (translate, revised_translate)
+            ("original", "translate", "final_res"), (original, translate, revised_translate)
         )
         # res_dict["translate_rev"] = translate_rev
 
