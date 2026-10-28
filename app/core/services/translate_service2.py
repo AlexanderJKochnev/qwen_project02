@@ -1032,6 +1032,7 @@ class TranslateService:
         user prompt:   message[1].comtent
         """
         translate: str = request_params.translate
+        original: str - request_params.original
         data = (request_params.translate, "", request_params.content)
         inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
         chat_complete: dict = await cls.test_convert_chat_response(
@@ -1043,6 +1044,7 @@ class TranslateService:
         translate_rev = translate
         for key, val in res_dict.items():
             translate_rev = translate_rev.replace(key, val)
+        res_dict["original"] = original
         res_dict["translate"] = translate
         res_dict["translate_rev"] = translate_rev
 
