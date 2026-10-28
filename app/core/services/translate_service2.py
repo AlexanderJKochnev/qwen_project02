@@ -998,6 +998,5 @@ class TranslateService:
         translate: str = request_params.translate
         data = (request_params.translate, "", request_params.content)
         inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
-        
 
         return inst_dict
