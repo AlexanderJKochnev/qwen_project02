@@ -402,7 +402,7 @@ def json_flattern(self, data: dict, parent: str = "") -> dict:
     return result
 
 
-def get_nested2(d, *keys, default=None) -> dict:
+def get_nested2(d, *keys, default=None) -> Union[dict, str, list]:
     """
     Безопасно достаёт значение по цепочке ключей из вложенных словарей.
 

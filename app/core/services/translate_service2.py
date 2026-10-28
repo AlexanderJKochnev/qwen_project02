@@ -18,6 +18,7 @@ service layer for translation service
 """
 
 import asyncio
+import json
 from string import Template
 from typing import Any, Dict, List, Set, Tuple, Union
 
@@ -1006,6 +1007,7 @@ class TranslateService:
         chat_complete: dict = await cls.test_convert_chat_response(
             inst_dict, openai_client
         )
-        result = get_nested2(chat_complete, "choices", 0, "message", "content")
-        logger.critical(result)
+        result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
+        
+        jprint(json.loads(result))
         return chat_complete
