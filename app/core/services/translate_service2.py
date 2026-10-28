@@ -227,8 +227,11 @@ class TranslateService:
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
             if result2:
-                request_params.translate = result2[-1].get("content")
-                request_params.content_dict = result2[-1].get("hints")
+                request_params.translate = result2[-1].get(
+                    "content"
+                )  # анализируемый пепевод
+                if hints := result2[-1].get("hints"):
+                    request_params.content_dict = hints_prepaire(hints)  # подсказки
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
