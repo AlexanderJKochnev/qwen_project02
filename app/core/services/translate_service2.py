@@ -231,7 +231,8 @@ class TranslateService:
                     "content"
                 )  # анализируемый пепевод
                 if hints := result2[-1].get("hints"):
-                    request_params.content_dict = hints_prepaire(hints)  # подсказки
+                    request_params.content = hints_prepaire(hints)  # подсказки
+                    # request_params.content_dict = hints  # подсказки в словарной форме
             result2: List[Dict] = await func_list[n](
                 session, openai_client, request_params, id
             )
