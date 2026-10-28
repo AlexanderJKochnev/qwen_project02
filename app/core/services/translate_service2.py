@@ -1016,5 +1016,5 @@ class TranslateService:
             logger.error(e)
             res_dict = {}
         # jprint(chat_complete)
-        res_dict['translate'] = translate
+        res_dict["translate"] = translate
         return res_dict
