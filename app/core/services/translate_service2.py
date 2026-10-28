@@ -892,37 +892,10 @@ class TranslateService:
 
     @staticmethod
     def parse_llm_response(result: str) -> dict:
-        errors_dict = {}
-
-        if not result or not result.strip():
-            return errors_dict
-
-        # 1. Забираем строго то, что после </thinking>
-        if "</thinking>" in result:
-            clean_lines = result.split("</thinking>")[-1].strip()
-        else:
-            clean_lines = result.strip()
-
-        # 2. Построчный разбор с защитой от мусора
-        for line in clean_lines.split("\n"):
-            line = line.strip()
-
-            # Строка должна содержать '|' и не должна содержать случайные XML теги или маркдаун
-            if (
-                "|" in line
-                and "<" not in line
-                and ">" not in line
-                and not line.startswith("```")
-            ):
-                parts = line.split("|", 1)
-                fragment = parts[0].strip()
-                suggestion = parts[1].strip()
-
-                # Проверяем, что это не дубль (замена А на А не нужна)
-                if fragment != suggestion:
-                    errors_dict[fragment] = suggestion
-
-        return errors_dict
+        """
+        
+        """
+        return {n: val for n, val in enumerate(result.split("\n"))}
 
     @classmethod
     def useful_test_converter(cls, result: dict):
