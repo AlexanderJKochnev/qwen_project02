@@ -1015,5 +1015,5 @@ class TranslateService:
         except Exception as e:
             logger.error(e)
             res_dict = {}
+        jprint(chat_complete)
         return res_dict
-        # return chat_complete
