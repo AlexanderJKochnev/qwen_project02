@@ -1042,56 +1042,14 @@ class TranslateService:
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         try:
             res_dict: dict = cls.extract_json_from_response(result)
-            # if y := result.replace("`", "").replace("`", "").replace("json\n", ""):
-            #     res_dict = json.loads(y)
         except Exception as e:
             logger.error(e)
             res_dict = {}
+
         res_dict["translate"] = translate
-        translate_rev = translate
 
-        # Функция для автоматической очистки поля suggestion от "Изменить: «...»"
-        def clean_suggestion(suggestion: str, fragment: str) -> str:
-            if not suggestion:
-                return ""
-
-            # 1. Безопасно удаляем префиксы без использования (?i) внутри паттерна
-            suggestion_clean = re.sub(
-                r"^(изменить|заменить\s+на|исправление|fix|minimal\s+fix|suggestion)\s*:\s*",
-                "",
-                suggestion,
-                flags=re.IGNORECASE,  # Переносим флаг сюда
-            )
-
-            # 2. Если текст обернут в кавычки «...», "...", '...' или “...”, достаем содержимое
-            quotes_match = re.search(
-                r"^[«" + r"'" + r'"' + r"“](.*)[»'\"”]$", suggestion_clean.strip()
-            )
-            if quotes_match:
-                suggestion_clean = quotes_match.group(1)
-
-            return suggestion_clean.strip()
-
-        # Применяем исправления, если они есть в ответе
-        if "issues" in res_dict and isinstance(res_dict["issues"], list):
-            for issue in res_dict["issues"]:
-                fragment = issue.get("fragment")
-                suggestion_raw = issue.get("suggestion")
-
-                if fragment and suggestion_raw:
-                    # Очищаем suggestion до чистого текста
-                    suggestion = clean_suggestion(suggestion_raw, fragment)
-
-                    # Применяем замену в тексте
-                    if fragment in translate_rev:
-                        translate_rev = translate_rev.replace(fragment, suggestion)
-                    else:
-                        # На случай, если модель слегка ошиблась в символах во фрагменте, пробуем замену без учета лишних пробелов по краям
-                        translate_rev = translate_rev.replace(
-                            fragment.strip(), suggestion
-                        )
-
-        # Записываем результат под ключом translate_rev
-        res_dict["translate_rev"] = translate_rev
+        # Больше никакой склейки и чистки строк! Просто берем готовое из JSON
+        # Если правок не было, берем исходный перевод как фоллбэк
+        res_dict["translate_rev"] = res_dict.get("revised_text", translate)
 
         return res_dict
