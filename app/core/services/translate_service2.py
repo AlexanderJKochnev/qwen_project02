@@ -1032,7 +1032,7 @@ class TranslateService:
         user prompt:   message[1].comtent
         """
         translate: str = request_params.translate
-        original: str - request_params.original
+        original: str = request_params.original
         data = (request_params.translate, "", request_params.content)
         inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
         chat_complete: dict = await cls.test_convert_chat_response(
