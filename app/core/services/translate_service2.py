@@ -1009,10 +1009,11 @@ class TranslateService:
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         try:
-            if y := result.replace("`", "").replace("`", ""):
+            if y := result.replace("`", "").replace("`", "").replace('json\n', ""):
                 res_dict = json.loads(y)
                 jprint(res_dict)
         except Exception as e:
+            logger.error(e)
             res_dict = {}
         return res_dict
         # return chat_complete
