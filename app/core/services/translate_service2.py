@@ -471,8 +471,11 @@ class TranslateService:
             "lang_dest": request_param.destin_lang.name,
             "translation_hints": data[2],
         }
-        content = Template(user_prompt).safe_substitute(placeholders)
-        # content = user_prompt.format(**placeholders)
+        # content = Template(user_prompt).safe_substitute(placeholders)
+        # в этом случае нужно заменить {placeholder} на $placeholder
+        # тогда не нужно будет экранировть {} (применять двойные {{}}
+        # но нужно экранировать $$
+        content = user_prompt.format(**placeholders)
         request_param_dict = request_param.model_dump(
             mode="json", include=set(RequestParamsSchema.model_fields)
         )
@@ -1003,4 +1006,6 @@ class TranslateService:
         chat_complete: dict = await cls.test_convert_chat_response(
             inst_dict, openai_client
         )
+        result = get_nested2(chat_complete, "choices", 0, "message", "content")
+        logger.critical(result)
         return chat_complete
