@@ -1022,7 +1022,8 @@ class TranslateService:
         logger.critical(result)
         revised_translate = cls.parse_llm_response(result)
         res_dict: dict = zip(
-            ("original", "translate", "final_res"), (original, translate, revised_translate)
+            ("original", "translate", "final_res"),
+            (original, translate, revised_translate),
         )
         # res_dict["translate_rev"] = translate_rev
 
