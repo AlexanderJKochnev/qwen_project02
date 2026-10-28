@@ -1039,6 +1039,7 @@ class TranslateService:
         chat_complete: dict = await cls.test_convert_chat_response(
             inst_dict, openai_client
         )
+        jprint(chat_complete)
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         try:
             res_dict: dict = cls.extract_json_from_response(result)
