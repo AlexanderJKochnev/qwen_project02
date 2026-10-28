@@ -892,35 +892,33 @@ class TranslateService:
 
     @staticmethod
     def extract_json_from_response(response_content: str) -> dict | None:
-        def parse_llm_response(result: str) -> dict:
-            errors_dict = {}
-
-            if not result or not result.strip():
-                return errors_dict
-
-            # 1. Очищаем от возможных маркдаун-оберток вокруг thinking (```thinking ... ```)
-            # и удаляем сам блок рассуждений <thinking>...</thinking>
-            clean_lines = re.sub(
-                r"```(?:thinking)?", "", result
-            )  # убираем маркдаун кавычки
-            clean_lines = re.sub(
-                r"<thinking>.*?</thinking>", "", clean_lines, flags=re.DOTALL
-            )  # вырезаем логи
-
-            # 2. Перебираем оставшиеся строки
-            for line in clean_lines.split("\n"):
-                line = line.strip()
-
-                # Игнорируем пустые строки и случайный маркдаун-мусор
-                if not line or line.startswith("```"):
-                    continue
-
-                # Парсим только валидные строки с разделителем "|"
-                if "|" in line:
-                    fragment, suggestion = line.split("|", 1)
-                    errors_dict[fragment.strip()] = suggestion.strip()
-
+        errors_dict = {}
+        if not result or not result.strip():
             return errors_dict
+
+        # 1. Очищаем от возможных маркдаун-оберток вокруг thinking (```thinking ... ```)
+        # и удаляем сам блок рассуждений <thinking>...</thinking>
+        clean_lines = re.sub(
+            r"```(?:thinking)?", "", result
+        )  # убираем маркдаун кавычки
+        clean_lines = re.sub(
+            r"<thinking>.*?</thinking>", "", clean_lines, flags=re.DOTALL
+        )  # вырезаем логи
+
+        # 2. Перебираем оставшиеся строки
+        for line in clean_lines.split("\n"):
+            line = line.strip()
+
+            # Игнорируем пустые строки и случайный маркдаун-мусор
+            if not line or line.startswith("```"):
+                continue
+
+            # Парсим только валидные строки с разделителем "|"
+            if "|" in line:
+                fragment, suggestion = line.split("|", 1)
+                errors_dict[fragment.strip()] = suggestion.strip()
+
+        return errors_dict
 
     @classmethod
     def useful_test_converter(cls, result: dict):
