@@ -21,7 +21,7 @@ import asyncio
 import json
 from string import Template
 from typing import Any, Dict, List, Set, Tuple, Union
-
+import re
 import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
@@ -890,6 +890,38 @@ class TranslateService:
         hints_str = hints_prepaire(translation_hints)
         return hints_str
 
+    @staticmethod
+    def extract_json_from_response(response_content: str) -> dict | None:
+        # 1. Удаляем блок <thinking>...</thinking>, если он есть
+        # Флаг re.DOTALL (или re.S) важен, так как текст внутри тегов многострочный
+        clean_text = re.sub(
+            r"<thinking>.*?</thinking>", "", response_content, flags=re.DOTALL
+        )
+
+        # 2. Ищем JSON внутри маркдаун-блоков ```json ... ``` или просто ``` ... ```
+        # Группа (.*?) захватит только сам JSON
+        json_match = re.search(
+            r"```(?:json)?\s*(\{.*?\})\s*```", clean_text, flags=re.DOTALL
+        )
+
+        if json_match:
+            json_string = json_match.group(1)
+        else:
+            # 3. Если маркдаун-блоков нет, ищем просто первую открывающую { и последнюю } фигурные скобки
+            json_string_match = re.search(r"(\{.*\})", clean_text, flags=re.DOTALL)
+            json_string = (
+                json_string_match.group(1) if json_string_match else clean_text.strip()
+            )
+
+        # 4. Безопасно преобразуем строку в Python-словарь
+        try:
+            return json.loads(json_string)
+        except json.JSONDecodeError as e:
+            print(f"Ошибка парсинга JSON: {e}")
+            # На всякий случай выводим то, что пытались распарсить, для дебага
+            print(f"Проблемная строка: {json_string}")
+            return None
+
     @classmethod
     def useful_test_converter(cls, result: dict):
         """
@@ -1009,8 +1041,9 @@ class TranslateService:
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         try:
-            if y := result.replace("`", "").replace("`", "").replace("json\n", ""):
-                res_dict = json.loads(y)
+            res_dict: dict = cls.extract_json_from_response(result)
+            # if y := result.replace("`", "").replace("`", "").replace("json\n", ""):
+            #     res_dict = json.loads(y)
         except Exception as e:
             logger.error(e)
             res_dict = {}
