@@ -233,6 +233,7 @@ class TranslateService:
                 request_params.translate = result2[-1].get(
                     "content"
                 )  # анализируемый перевод
+                request_params.original = result2[-1].get("original")
                 if hints := result2[-1].get("hints"):
                     request_params.content = hints_prepaire(hints)  # подсказки
                     # request_params.content_dict = hints  # подсказки в словарной форме
