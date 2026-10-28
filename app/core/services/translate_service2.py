@@ -978,7 +978,6 @@ class TranslateService:
             )
             useful_result = cls.useful_tranlate_converter(chat_complete, data)
             result2.append(useful_result)
-        jprint(result2)
         return result2
 
     @classmethod
@@ -991,7 +990,14 @@ class TranslateService:
     ) -> Dict:
         """
         проверка нативности перевода
+        подсказки: content
+        переаод:   translate
+        system prompt: message[0].content
+        user prompt:   message[1].comtent
         """
         translate: str = request_params.translate
+        data = (request_params.translate, "", request_params.content)
+        inst_dict: dict = cls.make_chat_message_analyse(request_params, data)
+        
 
-        return request_params
+        return inst_dict
