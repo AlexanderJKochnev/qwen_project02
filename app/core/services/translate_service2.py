@@ -1008,6 +1008,7 @@ class TranslateService:
             inst_dict, openai_client
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
-        
-        jprint(json.loads(result))
+        res_dict = json.loads(result)
+        logger.critical(f'{type(res_dict)=}')
+        jprint(res_dict)
         return chat_complete
