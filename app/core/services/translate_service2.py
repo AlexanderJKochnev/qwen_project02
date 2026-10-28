@@ -892,35 +892,35 @@ class TranslateService:
 
     @staticmethod
     def extract_json_from_response(response_content: str) -> dict | None:
-        # 1. Удаляем блок <thinking>...</thinking>, если он есть
-        # Флаг re.DOTALL (или re.S) важен, так как текст внутри тегов многострочный
-        clean_text = re.sub(
-            r"<thinking>.*?</thinking>", "", response_content, flags=re.DOTALL
-        )
+        def parse_llm_response(result: str) -> dict:
+            errors_dict = {}
 
-        # 2. Ищем JSON внутри маркдаун-блоков ```json ... ``` или просто ``` ... ```
-        # Группа (.*?) захватит только сам JSON
-        json_match = re.search(
-            r"```(?:json)?\s*(\{.*?\})\s*```", clean_text, flags=re.DOTALL
-        )
+            if not result or not result.strip():
+                return errors_dict
 
-        if json_match:
-            json_string = json_match.group(1)
-        else:
-            # 3. Если маркдаун-блоков нет, ищем просто первую открывающую { и последнюю } фигурные скобки
-            json_string_match = re.search(r"(\{.*\})", clean_text, flags=re.DOTALL)
-            json_string = (
-                json_string_match.group(1) if json_string_match else clean_text.strip()
-            )
+            # 1. Очищаем от возможных маркдаун-оберток вокруг thinking (```thinking ... ```)
+            # и удаляем сам блок рассуждений <thinking>...</thinking>
+            clean_lines = re.sub(
+                r"```(?:thinking)?", "", result
+            )  # убираем маркдаун кавычки
+            clean_lines = re.sub(
+                r"<thinking>.*?</thinking>", "", clean_lines, flags=re.DOTALL
+            )  # вырезаем логи
 
-        # 4. Безопасно преобразуем строку в Python-словарь
-        try:
-            return json.loads(json_string)
-        except json.JSONDecodeError as e:
-            print(f"Ошибка парсинга JSON: {e}")
-            # На всякий случай выводим то, что пытались распарсить, для дебага
-            print(f"Проблемная строка: {json_string}")
-            return None
+            # 2. Перебираем оставшиеся строки
+            for line in clean_lines.split("\n"):
+                line = line.strip()
+
+                # Игнорируем пустые строки и случайный маркдаун-мусор
+                if not line or line.startswith("```"):
+                    continue
+
+                # Парсим только валидные строки с разделителем "|"
+                if "|" in line:
+                    fragment, suggestion = line.split("|", 1)
+                    errors_dict[fragment.strip()] = suggestion.strip()
+
+            return errors_dict
 
     @classmethod
     def useful_test_converter(cls, result: dict):
@@ -1040,27 +1040,9 @@ class TranslateService:
             inst_dict, openai_client
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
-        jprint(result)
-        errors_dict = {}
-
-        if result and result.strip():
-            # 1. Удаляем блок <thinking>...</thinking>, если он есть
-            clean_lines = re.sub(
-                r"<thinking>.*?</thinking>", "", result, flags=re.DOTALL
-            ).strip()
-
-            # 2. Парсим строки формата "ошибка|исправление" в словарь
-            if clean_lines:
-                for line in clean_lines.split("\n"):
-                    line = line.strip()
-                    # Проверяем, что строка содержит разделитель и не является маркдаун-мусором
-                    if "|" in line and not line.startswith("```"):
-                        fragment, suggestion = line.split("|", 1)
-                        errors_dict[fragment.strip()] = suggestion.strip()
-
-        # На выходе получаем плоский словарь для безопасной замены за пределами LLM:
-        jprint(errors_dict)
-        return errors_dict
+        res_dict = cls.extract_json_from_response(result)
+        jprint(res_dict)
+        return res_dict
 
         try:
             res_dict: dict = cls.extract_json_from_response(result)
