@@ -1061,7 +1061,7 @@ class TranslateService:
         # На выходе получаем плоский словарь для безопасной замены за пределами LLM:
         jprint(errors_dict)
         return errors_dict
-    
+
         try:
             res_dict: dict = cls.extract_json_from_response(result)
         except Exception as e:
