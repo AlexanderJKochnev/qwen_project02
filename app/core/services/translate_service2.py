@@ -1009,6 +1009,6 @@ class TranslateService:
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         res_dict = json.loads(result)
-        logger.critical(f'{type(res_dict)=}')
+        logger.critical(f"{type(res_dict)=}")
         jprint(res_dict)
         return chat_complete
