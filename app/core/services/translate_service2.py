@@ -1045,7 +1045,7 @@ class TranslateService:
             translate_rev = translate_rev.replace(key, val)
         res_dict["translate"] = translate
         res_dict["translate_rev"] = translate_rev
-        
+
         return res_dict
 
         try:
