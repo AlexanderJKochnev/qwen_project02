@@ -891,9 +891,12 @@ class TranslateService:
         return hints_str
 
     @staticmethod
-    def parse_llm_response(result: str) -> dict:
+    def parse_llm_response(text: str) -> dict:
         """ """
-        return {n: val for n, val in enumerate(result.split("\n"))}
+        _, _, rest = text.partition("<result>\n")
+        result, _, _ = rest.partition("\n</result>")
+        return result
+        # return {n: val for n, val in enumerate(result.split("\n"))}
 
     @classmethod
     def useful_test_converter(cls, result: dict):
@@ -1015,8 +1018,8 @@ class TranslateService:
         )
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         logger.critical(result)
-        res_dict = cls.parse_llm_response(result)
-        res_dict["translate"] = translate
+        revised_translate = cls.parse_llm_response(result)
+        res_dict: dict = zip(("translate", "revised_translate"),(translate, revised_translate))
         # res_dict["translate_rev"] = translate_rev
 
         return res_dict
