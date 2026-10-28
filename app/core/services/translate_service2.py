@@ -228,6 +228,7 @@ class TranslateService:
         func_list: tuple = (cls.tier_1_translate, cls.tier_2_spellcheking)
         result2: List[Dict] = []
         for n, request_params in enumerate(request_params_list):
+            jprint(request_params)
             if result2:
                 request_params.translate = result2[-1].get(
                     "content"
@@ -1019,7 +1020,9 @@ class TranslateService:
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         logger.critical(result)
         revised_translate = cls.parse_llm_response(result)
-        res_dict: dict = zip(("translate", "revised_translate"),(translate, revised_translate))
+        res_dict: dict = zip(
+            ("translate", "revised_translate"), (translate, revised_translate)
+        )
         # res_dict["translate_rev"] = translate_rev
 
         return res_dict
