@@ -891,7 +891,7 @@ class TranslateService:
         return hints_str
 
     @staticmethod
-    def extract_json_from_response(response_content: str) -> dict | None:
+    def extract_json_from_response(result: str) -> dict | None:
         errors_dict = {}
         if not result or not result.strip():
             return errors_dict
