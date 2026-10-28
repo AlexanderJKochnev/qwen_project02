@@ -1040,6 +1040,12 @@ class TranslateService:
         result: str = get_nested2(chat_complete, "choices", 0, "message", "content")
         logger.critical(result)
         res_dict = cls.extract_json_from_response(result)
+        translate_rev = translate
+        for key, val in res_dict.items():
+            translate_rev = translate_rev.replace(key, val)
+        res_dict["translate"] = translate
+        res_dict["translate_rev"] = translate_rev
+        
         return res_dict
 
         try:
