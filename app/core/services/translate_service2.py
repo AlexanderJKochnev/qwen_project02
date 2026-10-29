@@ -208,6 +208,8 @@ class TranslateService:
     ) -> List[dict]:
         """
         метод для тестирования функций перевода pg+vllm+pg
+        ДВА ШАГА - 1. ПЕРЕВОД 2. ОЦЕНКА КАЧЕСТВА ПЕРЕВОДА
+        Пока проходит тестирование
         обработка одно/нескольких записей асинхронно
         0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         1.0 Этап загрузки данных для обработки
@@ -250,7 +252,7 @@ class TranslateService:
         session: Union[TrackedAsyncSession, AsyncSession],
         openai_client: AsyncOpenAI,
         field_name: str = "description",
-        task: int,  # 1: анализ перевода,
+        task: int,  # 1: анализ перевода, 2: перевод
         app_state: State = None,
     ):
         """
@@ -264,10 +266,15 @@ class TranslateService:
             4.0 Сохранние ответа в pg
         """
         # методы обработки запросов vllm {id: (pre, after)}
-        methods: Dict[int, Tuple[Any, Any]] = {
-            1: (cls.tier2_analyze, cls.__update_translate_helper__)
+        methods: Dict[int, Tuple[Any, Any, Any]] = {
+            1: (
+                cls.tier2_analyze,
+                cls.__update_translate_helper__,
+                cls.get_query,
+            ),  # analyses
+            2: (cls.tier2_translate, None, cls.get_translate_query),  # translate
         }
-        tier2, tier3 = methods.get(task)
+        tier2, tier3, get_query = methods.get(task)
 
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
         async with DatabaseManager.session_maker() as session:
@@ -278,7 +285,7 @@ class TranslateService:
         for request_params in request_params_list:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
-            query: Select = cls.get_query(request_params)
+            query: Select = get_query(request_params)
             n = 0
             async for last_id in cls.__pg_batching__(
                 # session,
@@ -331,7 +338,7 @@ class TranslateService:
         field_destin, field_origin = data.field_destin, data.field_origin
         #  отфильтровывает пустые поля
         query = select(cls.model.id, field_origin, field_destin).where(
-            field_origin.is_not(None)  # , field_destin.is_not(None)
+            field_origin.is_not(None), field_destin.is_(None)  #
         )
         # если есть id - фильтр по id
         if id:
@@ -662,6 +669,35 @@ class TranslateService:
         )
         origin_list = [a for a, b, c in resp]
         return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
+
+    @classmethod
+    async def tier2_translate(
+        cls,
+        rows: Result,
+        data: RequestParamsSchemaAdv,
+        openai_client: AsyncOpenAI,
+        sem: asyncio.Semaphore,
+    ) -> Tuple[Dict[str, Set[str]], int, List[int]]:
+        """
+        массовый анализ переводов, выявление сложностей перевода
+        return List[Tuple[origin, translate]], last_id
+        """
+        tmp: Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None] = (
+            cls.prepare_vllm_analyse(rows, data)
+        )
+        resp, last_id, ids = tmp
+        if not last_id:  # если записи закончились - сигнал на прерывание
+            return tmp
+        # resp: List[origin: str, destin: str, helpers: str]
+        batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
+        # длинный vllm
+        result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
+            openai_client, batch_data, sem, cls.analyse_chat_response
+        )
+        origin_list = [a for a, b, c in resp]
+        jprint(origin_list)
+        return origin_list, last_id, ids
+        # return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
     @classmethod
     async def _get_common_data_(

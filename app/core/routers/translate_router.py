@@ -66,6 +66,12 @@ class TranslateRouter:
             openapi_extra={"x-request-schema": None},
         )
         self.router.add_api_route(
+            "/translate/bulk",
+            self.run_translate_bulk,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
             "/ahocorasik_grabber",
             self.run_ahocorasick_grabber,
             methods=["POST"],
@@ -402,5 +408,48 @@ class TranslateRouter:
         # service = TranslateAnalyzeService
         result = await self.service.run_test_translate2_vllm(
             id, session, openai_client, field_name, analyse, data, data2
+        )
+        return result
+
+    async def run_translate_bulk(
+        self,
+        system_prompt: Prompts = Form(
+            "M. F. K. Fisher", description="системный промпт"
+        ),
+        user_prompt: Writers = Form(
+            "Точный перевод",
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        params: Preset = Form(
+            "cold",
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        origin_lang: Languages = Form("English", description="Язык оригинала"),
+        destin_lang: Languages = Form("Russian", description="Язык перевода"),
+        field_name: str = Form("description", description="Имя поля для обработки"),
+        analyse: bool = Form(
+            False, description="анализ или перевод - используй дефолтное значение"
+        ),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ):
+        """
+        массовый перевод:
+        """
+        langs = LanguagePair(origin_lang=origin_lang, destin_lang=destin_lang)
+        data = NewInputSchema(
+            langs=langs,
+            system_prompt=system_prompt.value,
+            user_prompt=user_prompt.value,
+            proption=params.value,
+            category="wine",  # !!!
+        )
+        # service = TranslateAnalyzeService
+        result = await self.service.run_pg_vllm(
+            data=data,
+            session=session,
+            openai_client=openai_client,
+            field_name="description",
+            task=2,  # 2: перевод
         )
         return result
