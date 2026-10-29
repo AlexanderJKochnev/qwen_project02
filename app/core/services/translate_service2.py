@@ -272,7 +272,7 @@ class TranslateService:
                 cls.__update_translate_helper__,
                 cls.get_query,
             ),  # analyses
-            2: (cls.tier2_translate, None, cls.get_translate_query),  # translate
+            2: (cls.tier2_translate, cls.__update_translate__, cls.get_translate_query),  # translate
         }
         tier2, tier3, get_query = methods.get(task)
 
@@ -984,6 +984,39 @@ class TranslateService:
         1. добавление новых пар
         Маркировка обработанных записей в исходной таблице (список ids + список полей)
         """
+        # 'ru', 'en'
+        origin, destin = (
+            data.origin_lang.iso,
+            data.destin_lang.iso,
+        )
+        field_destin = data.field_destin
+        wtm: str = cls.lemma_watermark  # lemma watermark
+        repository = TranslateHelperRepository
+        # обновление TranslateHelper
+        result = await repository.upsert_translate_helpers(
+            session, origin, destin, result2
+        )
+        # расстановка watermarks
+        rcount = await cls.repository.add_watermark(ids, wtm, session, field_destin)
+        logger.info(f"{rcount} records analyzed")
+        return result
+
+    @classmethod
+    async def __update_translate__(
+        cls,
+        result2: Dict[str, Set[str]],  # кандидаты в новые слова
+        # translator_auto: ahocorasick.Automaton,
+        session: TrackedAsyncSession,
+        data: RequestParamsSchemaAdv,
+        ids: List[int],  # список ids
+    ) -> bool:
+        """
+        Обновление словаря сложных слов
+        0. обновление существующих (добавление варианта перевода
+        1. добавление новых пар
+        Маркировка обработанных записей в исходной таблице (список ids + список полей)
+        """
+        return result2
         # 'ru', 'en'
         origin, destin = (
             data.origin_lang.iso,
