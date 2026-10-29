@@ -272,7 +272,11 @@ class TranslateService:
                 cls.__update_translate_helper__,
                 cls.get_query,
             ),  # analyses
-            2: (cls.tier2_translate, cls.__update_translate__, cls.get_translate_query),  # translate
+            2: (
+                cls.tier2_translate,
+                cls.__update_translate__,
+                cls.get_translate_query,
+            ),  # translate
         }
         tier2, tier3, get_query = methods.get(task)
 
