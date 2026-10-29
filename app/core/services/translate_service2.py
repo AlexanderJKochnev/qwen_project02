@@ -26,6 +26,7 @@ import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
 from sqlalchemy import Result, select, Select
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
@@ -354,6 +355,10 @@ class TranslateService:
                 ~field_origin.endswith(cls.watermark),  # перевод не ai generated
             )
         """
+        compiled_pg = query.compile(dialect=postgresql.dialect())
+        print(str(compiled_pg))
+        print("\n--- PARAMETERS ---")
+        print(compiled_pg.params)
         return query
 
     @classmethod
