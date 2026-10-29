@@ -459,7 +459,7 @@ class TranslateService:
             # защита от NULL / пустых
             # original = (original or "").strip()
             translate = (translate or "").strip()
-            if not translate:  # хотя на это есть фильтр в select
+            if not original:  # хотя на это есть фильтр в select
                 logger.debug(f"translate_batch: строка {id} пропущена (пустая)")
                 continue
             hints = cls.__get_hints_translator__(original, translator_auto)
