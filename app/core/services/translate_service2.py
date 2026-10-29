@@ -455,14 +455,17 @@ class TranslateService:
         for id, original, translate in data_list:
             ids.append(id)
             # защита от NULL / пустых
-            original = (original or "").strip()
+            # original = (original or "").strip()
             translate = (translate or "").strip()
-            if not original:
-                logger.debug(f"translate_analyse_batch: строка {id} пропущена (пустая)")
+            if not translate:  # хотя на это есть фильтр в select
+                logger.debug(f"translate_batch: строка {id} пропущена (пустая)")
                 continue
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
-        return result, last_id, ids
+        logger.critical(ids)
+        jprint(result)
+        # return result, last_id, ids
+        return None, None, None
 
     @classmethod
     def make_chat_message_analyse(
@@ -687,7 +690,7 @@ class TranslateService:
         return List[Tuple[origin, translate]], last_id
         """
         tmp: Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None] = (
-            cls.prepare_vllm_analyse(rows, data)
+            cls.prepare_vllm_translate(rows, data)
         )
         resp, last_id, ids = tmp
         if not last_id:  # если записи закончились - сигнал на прерывание
