@@ -6,6 +6,7 @@
 from typing import Type
 
 from sqlalchemy import Result, Select
+from sqlalchemy.dialects import postgresql
 
 from app.core.types import ModelType
 
@@ -30,6 +31,10 @@ class ChunkRepository:
         if last_id is not None:
             q: Select = q.where(cls.model.id > last_id)
         q = q.order_by(cls.model.id).limit(chunk_size)
+        compiled_pg = q.compile(dialect=postgresql.dialect())
+        print(str(compiled_pg))
+        print("\n--- PARAMETERS ---")
+        print(compiled_pg.params)
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
         return await session.execute(q)  # объект Result
