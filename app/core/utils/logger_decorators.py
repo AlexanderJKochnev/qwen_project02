@@ -78,7 +78,7 @@ def _log(total: Optional[int], count: int, start: float, unit: str) -> None:
     speed = count / elapsed if elapsed else 0.0
     if total:
         logger.info(
-            f"📈 {count * 100 / total:.1f}% ({count}/{total}) — {speed:.0f} {unit}/сек"
+            f"📈 {count * 100 / total:.1f}% ({count}/{total}) — {speed:.2f} {unit}/сек"
         )
     else:
         logger.info(f"📈 {count} {unit} — {speed:.2f} {unit}/сек")
