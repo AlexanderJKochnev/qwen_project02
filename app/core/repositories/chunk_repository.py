@@ -30,7 +30,7 @@ class ChunkRepository:
         """
 
         if last_id is not None:
-            q: Select = q.where(cls.model.id > last_id)
+            q: Select = q.where(cls.model.id > last_id).where(cls.model.id < 1000)
         q = q.order_by(cls.model.id).limit(chunk_size)
         compiled_pg = q.compile(dialect=postgresql.dialect())
         logger.critical(str(compiled_pg))

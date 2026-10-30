@@ -457,7 +457,7 @@ class TranslateService:
         for id, original, translate in data_list:
             ids.append(id)
             # защита от NULL / пустых
-            # original = (original or "").strip()
+            original = (original or "").strip()
             translate = (translate or "").strip()
             if not original:  # хотя на это есть фильтр в select
                 logger.debug(f"translate_batch: строка {id} пропущена (пустая)")
@@ -465,9 +465,9 @@ class TranslateService:
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
         logger.critical(ids)
-        jprint(result)
-        # return result, last_id, ids
-        return None, None, None
+        # jprint(result)
+        return result, last_id, ids
+        # return None, None, None
 
     @classmethod
     def make_chat_message_analyse(
@@ -703,9 +703,10 @@ class TranslateService:
         result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        origin_list = [a for a, b, c in resp]
-        jprint(origin_list)
-        return origin_list, last_id, ids
+        # origin_list = [a for a, b, c in resp]
+        jprint(result2)
+        print('--------result2----------')
+        return result2, last_id, ids
         # return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
     @classmethod
