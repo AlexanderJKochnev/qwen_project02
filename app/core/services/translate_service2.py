@@ -107,7 +107,7 @@ class TranslateService:
     )  # максимальное кол-во конкурентных запрососв в vllm должно быть согласовано с
     # --max-num-seqs в настройках vllm сейчас 6
     # chunk_size: int = settings.PG_CHUNK or 40  # размер чанка для postgresql
-    chunk_size: int = (
+    chunk_size_corellated: int = (
         max_concurrent * 10
     )  # коррелируем с max_concurren что бы не раздувать память
     max_group_sentence_size = settings.MAX_GROUP_SENTENCE_SIZE
@@ -365,7 +365,7 @@ class TranslateService:
             )
         # сортировка см chunk_repository
         # limit см chunk_repository
-        # query = query.where(cls.model.id < 3000)  # удалить после тестирования
+        query = query.where(cls.model.id < 1000)  # удалить после тестирования
         return query
 
     @classmethod
@@ -474,7 +474,7 @@ class TranslateService:
                 continue
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
-        logger.info(f'{last_id=}')
+        logger.info(f"{last_id=}")
         return result, last_id, ids
         # return None, None, None
 
@@ -919,7 +919,7 @@ class TranslateService:
         асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
         с логированием
         """
-        chunk_size = cls.chunk_size
+        chunk_size = cls.chunk_size_corellated
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
@@ -1047,6 +1047,9 @@ class TranslateService:
         row_count = await cls.repository.bulk_update_field_pg(
             session, cls.model, field_name, data, chunk_size=len(ids), commit=True
         )
+        if row_count and row_count > 0:
+            # запуск индексации в background
+            await cls.pre_run_background_task(id, 1, session=session)
         logger.info(f"обновлено {row_count} записей")
         return True
 
