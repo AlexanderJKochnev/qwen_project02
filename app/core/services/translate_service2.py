@@ -295,6 +295,7 @@ class TranslateService:
             query: Select = get_query(request_params)
             n = 0
             total = await get_count(query, session)
+            logger.critical(f'{total=}')
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
@@ -358,7 +359,7 @@ class TranslateService:
             query: Select = query.where(func.btrim(field_destin) == "")
         # сортировка см chunk_repository
         # limit см chunk_repository
-        query = query.where(cls.model.id < 1000)  # удалить после тестирования
+        query = query.where(cls.model.id < 3000)  # удалить после тестирования
         return query
 
     @classmethod
@@ -468,7 +469,6 @@ class TranslateService:
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
         logger.critical(ids)
-        # jprint(result)
         return result, last_id, ids
         # return None, None, None
 
@@ -1041,7 +1041,7 @@ class TranslateService:
         func = add_wtm
         result_wtm = (func(txt) for txt in result2)
         data: Tuple[int, str] = tuple(zip(ids, result_wtm))
-        logger.critical(ids)
+
         return
         row_count = await cls.repository.bulk_update_field_pg(
             session, cls.model, field_name, data, chunk_size=cls.chunk_size, commit=True
