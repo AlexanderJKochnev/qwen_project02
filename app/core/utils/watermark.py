@@ -24,7 +24,7 @@ def clear_wtm(txt: str) -> str:
 
 def add_wtm(txt: str, watermark: str = "ai") -> str:
     wtm = STATUS_MARKERS.get(watermark)
-    return f'{txt.rstrip(MARKERS_STR)}{STATUS_MARKERS.get(wtm, "")}'
+    return f"{txt.rstrip(MARKERS_STR)}{wtm}"
 
 
 def del_wtm(txt: str, watermark: str = "ai") -> str:

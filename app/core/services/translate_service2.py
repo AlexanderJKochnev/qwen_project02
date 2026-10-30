@@ -70,6 +70,7 @@ from app.core.utils.decorators import analyse_vllm_performance, measure_vllm_per
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.string_converters import split_to_alphanumeric
+from app.core.utils.watermark import add_wtm
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
@@ -1035,26 +1036,15 @@ class TranslateService:
         Маркировка обработанных записей в исходной таблице (список ids + список полей)
         """
 
-        # 'ru', 'en'
-        origin, destin = (
-            data.origin_lang.iso,
-            data.destin_lang.iso,
-        )
-        field_destin = data.field_destin
-        logger.critical(f"{type(field_destin)=}")
-        logger.critical(f"{field_destin.key=}")
-
-        return
-        wtm: str = cls.lemma_watermark  # lemma watermark
-        repository = TranslateHelperRepository
-        # обновление TranslateHelper
-        result = await repository.upsert_translate_helpers(
-            session, origin, destin, result2
-        )
-        # расстановка watermarks
-        rcount = await cls.repository.add_watermark(ids, wtm, session, field_destin)
-        logger.info(f"{rcount} records analyzed")
-        return result
+        field_name = data.field_destin.key
+        wtm: str = cls.watermark
+        # add watermark
+        func = add_wtm
+        result_wtm = (func(txt) for txt in result2)
+        data = tuple(zip(ids, result_wtm))
+        row_count = await cls.repository.bulk_update_field_pg(session, cls.model, field_name, data, commit=True)
+        logger.info(f'обновлено {row_count} записей')
+        return True
 
     @classmethod
     async def tier_1_translate(
