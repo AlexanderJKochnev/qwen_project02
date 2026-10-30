@@ -32,11 +32,9 @@ class ChunkRepository:
         if last_id is not None:
             q: Select = q.where(cls.model.id > last_id)
         q = q.order_by(cls.model.id).limit(chunk_size)
-        """
-        compiled_pg = q.compile(dialect=postgresql.dialect())
+        compiled_pg = q.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
         logger.critical(str(compiled_pg))
-        print("\n--- PARAMETERS ---")
-        print(compiled_pg.params)
+        
         """
         # return (await session.execute(q)).all()  # список кортежей
         # return (await session.execute(q)).mappings().all()  # список словарей
