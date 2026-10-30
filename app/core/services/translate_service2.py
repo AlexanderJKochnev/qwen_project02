@@ -356,10 +356,12 @@ class TranslateService:
                 id: List[id] = [id]
             query: Select = query.where(cls.model.id.in_(id))
         else:  # если id не передан
-            query: Select = query.where(func.btrim(field_destin) == "")
+            query: Select = query.where(
+                or_(func.btrim(field_destin) == "", field_destin.is_(None))
+            )
         # сортировка см chunk_repository
         # limit см chunk_repository
-        # query = query.where(cls.model.id < 200000)  # удалить после тестирования
+        query = query.where(cls.model.id < 3000)  # удалить после тестирования
         return query
 
     @classmethod
