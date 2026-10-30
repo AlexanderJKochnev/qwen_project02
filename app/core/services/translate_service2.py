@@ -56,6 +56,7 @@ from app.core.utils.ahocorasick import (
     get_extractor,
     get_translations_with_aho,
 )
+from app.core.utils.alchemy_utils import get_count
 from app.core.utils.background_tasks import (
     background_unique_without_session__,
 )
@@ -292,6 +293,7 @@ class TranslateService:
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
             query: Select = get_query(request_params)
             n = 0
+            total = await get_count(query, session)
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
@@ -301,6 +303,7 @@ class TranslateService:
                 sem,
                 query,
                 last_id,
+                total = total   # это аргумент для декоратора
             ):
                 await asyncio.sleep(0)
 
@@ -686,27 +689,33 @@ class TranslateService:
         data: RequestParamsSchemaAdv,
         openai_client: AsyncOpenAI,
         sem: asyncio.Semaphore,
-    ) -> Tuple[Dict[str, Set[str]], int, List[int]]:
+    ) -> Tuple[None, None, None] | Tuple[Tuple[Tuple[Any, Any]], int, List[int]]:
         """
         массовый анализ переводов, выявление сложностей перевода
         return List[Tuple[origin, translate]], last_id
         """
+        last_id: int
+        ids: List[int]
         tmp: Union[Tuple[List[Tuple[str, str, str]], int, List[int]], None] = (
             cls.prepare_vllm_translate(rows, data)
         )
         resp, last_id, ids = tmp
         if not last_id:  # если записи закончились - сигнал на прерывание
-            return tmp
+            return None, None, None
         # resp: List[origin: str, destin: str, helpers: str]
         batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
-        # длинный vllm
+        # длинный vllm: список переводов
         result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        origin_list = [a for a, b, c in resp]
-        for a, b, c in zip(ids, origin_list, result2):
-            print(a, b, c)
-        return result2, last_id, ids
+        if result2:
+            return (
+                Tuple((id, translate) for id, translate in zip(ids, result2)),
+                last_id,
+                ids,
+            )
+
+        return None, None, None
         # return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
     @classmethod

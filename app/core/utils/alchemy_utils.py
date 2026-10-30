@@ -25,7 +25,7 @@ from sqlalchemy import (
     func,
     inspect,
     or_,
-    String,
+    Select, select, String,
     Text,
     text,
     Unicode,
@@ -1305,3 +1305,9 @@ def get_sql_from_query(stmt):
         dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
     )
     return str(compiled)
+
+
+async def get_count(stmt: Select, session: AsyncSession) -> int:
+    "получение кол-ва записей"
+    count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
+    return session.execute(count_stmt).scalar_one()
