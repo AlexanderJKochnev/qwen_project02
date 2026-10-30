@@ -1042,7 +1042,9 @@ class TranslateService:
         )
         field_destin = data.field_destin
         logger.critical(f"{type(field_destin)=}")
-        logger.critical(f"{isinstance(field_destin, Column)}")
+        logger.critical(f"{field_destin.key=}")
+
+        return
         wtm: str = cls.lemma_watermark  # lemma watermark
         repository = TranslateHelperRepository
         # обновление TranslateHelper

@@ -39,7 +39,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert, Insert
 from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased, load_only
+from sqlalchemy.orm import aliased, InstrumentedAttribute, load_only
 from sqlalchemy.sql.dml import ReturningInsert, Update
 
 from app.core.config.project_config import settings
@@ -487,7 +487,7 @@ class Repository(metaclass=RepositoryMeta):
     async def bulk_update_field_pg(
         session: AsyncSession,
         model: Type[ModelType],
-        field_name: str,
+        field_name: str | InstrumentedAttribute,  # имя колонки или сразу колонка
         data: Union[Sequence[Tuple[int, str]], Dict[int, str]],
         *,
         chunk_size: int = 5000,
