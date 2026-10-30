@@ -484,7 +484,7 @@ class Repository(metaclass=RepositoryMeta):
         }
 
     @classmethod
-    async def bulk_update_field_pg(
+    async def bulk_update_field_pg(cls,
         session: AsyncSession,
         model: Type[ModelType],
         field_name: str | InstrumentedAttribute,  # имя колонки или сразу колонка
