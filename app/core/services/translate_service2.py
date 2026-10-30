@@ -92,7 +92,6 @@ class TranslateService:
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
     )  # размер запроса в vllm подбирается под лимит контекста vllm
-    chunk_size: int = settings.PG_CHUNK or 40  # размер чанка для postgresql
     translate_helper_repository = (
         TranslateHelperRepository  # репозиторий словаря сложных слов
     )
@@ -107,6 +106,10 @@ class TranslateService:
         settings.MAX_CONCURRENT
     )  # максимальное кол-во конкурентных запрососв в vllm должно быть согласовано с
     # --max-num-seqs в настройках vllm сейчас 6
+    # chunk_size: int = settings.PG_CHUNK or 40  # размер чанка для postgresql
+    chunk_size: int = (
+        max_concurrent * 10
+    )  # коррелируем с max_concurren что бы не раздувать память
     max_group_sentence_size = settings.MAX_GROUP_SENTENCE_SIZE
 
     @classmethod
@@ -362,7 +365,7 @@ class TranslateService:
             )
         # сортировка см chunk_repository
         # limit см chunk_repository
-        query = query.where(cls.model.id < 3000)  # удалить после тестирования
+        # query = query.where(cls.model.id < 3000)  # удалить после тестирования
         return query
 
     @classmethod
@@ -916,7 +919,7 @@ class TranslateService:
         асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
         с логированием
         """
-        chunk_size = 20  # cls.chunk_size
+        chunk_size = cls.chunk_size
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
@@ -929,7 +932,7 @@ class TranslateService:
 
             if not last_id:
                 return
-
+            # tier 3: rows processing
             async with DatabaseManager.session_maker() as session:
                 res: bool = await tier3(response, session, data, ids)
             yield len(response)
@@ -1029,7 +1032,7 @@ class TranslateService:
         ids: List[int],  # список ids
     ) -> bool:
         """
-        Обновление полея переводов
+        Обновление поля переводов
         0. обновление существующих (добавление варианта перевода
         1. добавление новых пар
         Маркировка обработанных записей в исходной таблице (список ids + список полей)
@@ -1041,10 +1044,8 @@ class TranslateService:
         func = add_wtm
         result_wtm = (func(txt) for txt in result2)
         data: Tuple[int, str] = tuple(zip(ids, result_wtm))
-
-        return
         row_count = await cls.repository.bulk_update_field_pg(
-            session, cls.model, field_name, data, chunk_size=cls.chunk_size, commit=True
+            session, cls.model, field_name, data, chunk_size=len(ids), commit=True
         )
         logger.info(f"обновлено {row_count} записей")
         return True
