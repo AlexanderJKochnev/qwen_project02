@@ -493,6 +493,7 @@ class Repository(metaclass=RepositoryMeta):
         *,
         chunk_size: int = 5000,
         commit: bool = True,
+        set_updated_at: bool = True,
     ) -> int:
         """
         Массовое обновление одного поля модели одним запросом на батч
@@ -542,6 +543,21 @@ class Repository(metaclass=RepositoryMeta):
             return 0
         pairs: List[Tuple[int, str]] = list(mapping.items())
 
+        # --- Подготовка updated_at ---
+        updated_at_col = mapper.columns.get("updated_at")
+        update_updated_at = set_updated_at and updated_at_col is not None
+
+        if update_updated_at:
+            if (
+                isinstance(updated_at_col.type, DateTime)
+                and updated_at_col.type.timezone
+            ):
+                # timestamptz — now() уже в UTC
+                updated_at_value: ColumnElement = func.now()
+            else:
+                # timestamp without time zone — «наивное» UTC
+                updated_at_value = func.timezone("utc", func.now())
+
         total = 0
         for start in range(0, len(pairs), chunk_size):
             chunk = pairs[start : start + chunk_size]
@@ -552,10 +568,14 @@ class Repository(metaclass=RepositoryMeta):
                 name="v",
             ).data(chunk)
 
+            values_dict = {field_attr: v.c.value}
+            if update_updated_at:
+                values_dict[getattr(model, "updated_at")] = updated_at_value
+
             stmt = (
                 update(model)
                 .where(pk_attr == v.c.id)
-                .values({field_attr: v.c.value})
+                .values(values_dict)
                 # Отключаем синхронизацию ORM-сессии — для bulk это лишний оверхед
                 .execution_options(synchronize_session=False)
             )
