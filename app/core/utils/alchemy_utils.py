@@ -1312,4 +1312,4 @@ def get_sql_from_query(stmt):
 async def get_count(stmt: Select, session: AsyncSession) -> int:
     "получение кол-ва записей"
     count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
-    return session.execute(count_stmt).scalar_one()
+    return await session.execute(count_stmt).scalar_one()
