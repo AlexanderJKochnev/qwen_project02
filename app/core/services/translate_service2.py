@@ -343,7 +343,7 @@ class TranslateService:
         field_destin, field_origin = data.field_destin, data.field_origin
         #  отфильтровывает пустые поля
         query = select(cls.model.id, field_origin, field_destin).where(
-            field_origin.is_not(None), field_destin.is_(None)  #
+            field_origin.is_not(None), field_destin.is_(None), field_origin != ""
         )
         # если есть id - фильтр по id
         if id:
@@ -703,9 +703,9 @@ class TranslateService:
         result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        # origin_list = [a for a, b, c in resp]
-        jprint(result2)
-        print("--------result2----------")
+        origin_list = [a for a, b, c in resp]
+        for a, b, c in zip(ids, origin_list, result2):
+            print(a, b, c)
         return result2, last_id, ids
         # return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
