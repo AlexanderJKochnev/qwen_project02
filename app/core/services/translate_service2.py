@@ -295,7 +295,7 @@ class TranslateService:
             query: Select = get_query(request_params)
             n = 0
             total = await get_count(query, session)
-            logger.critical(f'{total=}')
+            logger.critical(f"{total=}")
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
