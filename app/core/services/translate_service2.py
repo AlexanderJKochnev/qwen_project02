@@ -105,7 +105,8 @@ class TranslateService:
     error_watermark = settings.watermark_third  # RESERVED
     max_concurrent = (
         settings.MAX_CONCURRENT
-    )  # максимальное кол-во конкурентных запрососв в vllm
+    )  # максимальное кол-во конкурентных запрососв в vllm должно быть согласовано с
+    # --max-num-seqs в настройках vllm сейчас 6
     max_group_sentence_size = settings.MAX_GROUP_SENTENCE_SIZE
 
     @classmethod
