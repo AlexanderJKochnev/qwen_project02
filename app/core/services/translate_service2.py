@@ -25,7 +25,7 @@ import re
 import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import Result, select, Select
+from sqlalchemy import Column, Result, select, Select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -689,7 +689,7 @@ class TranslateService:
         data: RequestParamsSchemaAdv,
         openai_client: AsyncOpenAI,
         sem: asyncio.Semaphore,
-    ) -> Tuple[None, None, None] | Tuple[Tuple[Tuple[Any, Any]], int, List[int]]:
+    ) -> Tuple[None, None, None] | Tuple[List[str], int, List[int]]:
         """
         массовый анализ переводов, выявление сложностей перевода
         return List[Tuple[origin, translate]], last_id
@@ -704,14 +704,13 @@ class TranslateService:
             return None, None, None
         # resp: List[origin: str, destin: str, helpers: str]
         batch_data = [cls.make_chat_message_analyse(data, r) for r in resp]
-        # длинный vllm: список переводов
-        result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
+        # длинный vllm: список переводов List[str]
+        result2: List[str] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        jprint(tuple(zip(ids, result2)))
         if result2:
             return (
-                tuple(tuple(zip(ids, result2))),
+                result2,
                 last_id,
                 ids,
             )
@@ -1024,25 +1023,26 @@ class TranslateService:
     @classmethod
     async def __update_translate__(
         cls,
-        result2: Dict[str, Set[str]],  # кандидаты в новые слова
-        # translator_auto: ahocorasick.Automaton,
+        result2: List[str],
         session: TrackedAsyncSession,
         data: RequestParamsSchemaAdv,
         ids: List[int],  # список ids
     ) -> bool:
         """
-        Обновление словаря сложных слов
+        Обновление полея переводов
         0. обновление существующих (добавление варианта перевода
         1. добавление новых пар
         Маркировка обработанных записей в исходной таблице (список ids + список полей)
         """
-        return result2
+
         # 'ru', 'en'
         origin, destin = (
             data.origin_lang.iso,
             data.destin_lang.iso,
         )
         field_destin = data.field_destin
+        logger.critical(f"{type(field_destin)=}")
+        logger.critical(f"{isinstance(field_destin, Column)}")
         wtm: str = cls.lemma_watermark  # lemma watermark
         repository = TranslateHelperRepository
         # обновление TranslateHelper

@@ -18,6 +18,7 @@ from sqlalchemy import (
     and_,
     bindparam,
     Column,
+    column,
     delete,
     desc,
     func,
@@ -31,6 +32,7 @@ from sqlalchemy import (
     Select,
     text,
     update,
+    values,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.dialects.postgresql import insert as pg_insert, Insert
@@ -480,6 +482,90 @@ class Repository(metaclass=RepositoryMeta):
             "updated": total_updated,
             "result": total_items == total_updated,
         }
+
+    @classmethod
+    async def bulk_update_field_pg(
+        session: AsyncSession,
+        model: Type[ModelType],
+        field_name: str,
+        data: Union[Sequence[Tuple[int, str]], Dict[int, str]],
+        *,
+        chunk_size: int = 5000,
+        commit: bool = True,
+    ) -> int:
+        """
+        Массовое обновление одного поля модели одним запросом на батч
+        через PostgreSQL UPDATE ... FROM (VALUES ...).
+
+        Генерирует SQL вида:
+            UPDATE table SET field = v.value
+            FROM (VALUES (1, 'a'), (2, 'b'), ...) AS v(id, value)
+            WHERE table.id = v.id
+
+        Args:
+            session:    SQLAlchemy Session (асинхронный).
+            model:      ORM-модель.
+            field_name: имя обновляемого поля (валидируется по метаданным модели).
+            data:       [(id, value), ...] или {id: value}.
+            chunk_size: размер батча. Для очень больших списков разбивает на части,
+                        чтобы не упереться в лимит размера SQL-запроса.
+            commit:     коммитить ли транзакцию в конце.
+
+        Returns:
+            Суммарное число обновлённых строк (rowcount).
+        """
+        mapper = model.__mapper__
+
+        col = mapper.columns.get(field_name)
+        if col is None:
+            raise ValueError(
+                f"Поле {field_name!r} не найдено в модели {model.__name__}"
+            )
+
+        field_attr = getattr(model, field_name)  # InstrumentedAttribute для .values()
+        field_type = col.type  # тип берём из Column
+
+        # --- Определение PK (поддерживаем только одноколоночный) ---
+        pk_cols = list(mapper.primary_key)
+        if len(pk_cols) != 1:
+            raise NotImplementedError(
+                "bulk_update_field_pg поддерживает только одноколоночный PK"
+            )
+        pk_col = pk_cols[0]
+        pk_attr = getattr(model, pk_col.key)
+        pk_type = pk_col.type
+
+        # --- Нормализация входа (заодно дедупликация «последний побеждает») ---
+        mapping: Dict[int, str] = data if isinstance(data, dict) else dict(data)
+        if not mapping:
+            return 0
+        pairs: List[Tuple[int, str]] = list(mapping.items())
+
+        total = 0
+        for start in range(0, len(pairs), chunk_size):
+            chunk = pairs[start : start + chunk_size]
+
+            v = values(
+                column("id", pk_type),
+                column("value", field_type),
+                name="v",
+            ).data(chunk)
+
+            stmt = (
+                update(model)
+                .where(pk_attr == v.c.id)
+                .values({field_attr: v.c.value})
+                # Отключаем синхронизацию ORM-сессии — для bulk это лишний оверхед
+                .execution_options(synchronize_session=False)
+            )
+
+            result = await session.execute(stmt)
+            total += result.rowcount or 0
+
+        if commit:
+            await session.commit()
+
+        return total
 
     @classmethod
     async def patch_old(
