@@ -359,7 +359,7 @@ class TranslateService:
             query: Select = query.where(func.btrim(field_destin) == "")
         # сортировка см chunk_repository
         # limit см chunk_repository
-        query = query.where(cls.model.id < 10000)  # удалить после тестирования
+        query = query.where(cls.model.id < 200000)  # удалить после тестирования
         return query
 
     @classmethod

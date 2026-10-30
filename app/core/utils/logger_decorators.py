@@ -26,6 +26,7 @@ def log_progress(
     total передаётся снаружи как keyword-only аргумент декоратора:
         async for _ in gen(..., total=N): ...
     Если total неизвестен (None/0) — логируется просто накопленный счётчик.
+    генератор должен yield длину итератора
     """
 
     def decorator(func: Callable[..., AsyncIterator[Any]]):
