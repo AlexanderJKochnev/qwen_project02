@@ -929,10 +929,7 @@ class TranslateService:
 
             async with DatabaseManager.session_maker() as session:
                 res: bool = await tier3(response, session, data, ids)
-                logger.info(
-                    f"up to {len(response)} records implemented to ahocorasick dictionary"
-                )
-            yield last_id
+            yield len(response)
 
     @classmethod
     def __get_hints_translator__(
