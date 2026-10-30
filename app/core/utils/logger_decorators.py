@@ -64,8 +64,8 @@ def log_progress(
                 speed = count / elapsed if elapsed else 0
                 tail = f"/{total}" if total else ""
                 logger.success(
-                    f"✅ Готово: {count}{tail} {unit} за {elapsed:.1f}с "
-                    f"({speed:.0f} {unit}/сек)"
+                    f"✅ Готово: {count}{tail} {unit} за {elapsed:.2f}с "
+                    f"({speed:.2f} {unit}/сек)"
                 )
 
         return wrapper
