@@ -705,7 +705,7 @@ class TranslateService:
         )
         # origin_list = [a for a, b, c in resp]
         jprint(result2)
-        print('--------result2----------')
+        print("--------result2----------")
         return result2, last_id, ids
         # return cls.analyse_string_to_dict(result2, origin_list), last_id, ids
 
