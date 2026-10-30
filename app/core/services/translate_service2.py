@@ -915,7 +915,7 @@ class TranslateService:
         асинхронный неблокирующий конвейер -> запрос в pg -> ответ -> запрос в vllm -> ответ -> сохранение в pg
         с логированием
         """
-        chunk_size = 10  # cls.chunk_size
+        chunk_size = 20  # cls.chunk_size
         while True:
             # tier 1: get data for
             async with DatabaseManager.session_maker() as session:
