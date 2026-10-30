@@ -708,10 +708,10 @@ class TranslateService:
         result2: Tuple[Union[dict, str], ...] = await cls.repository.__send_batch__(
             openai_client, batch_data, sem, cls.analyse_chat_response
         )
-        jprint(result2)
+        jprint(zip(ids, result2))
         if result2:
             return (
-                Tuple((id, translate) for id, translate in zip(ids, result2)),
+                Tuple((a, b) for a, b in zip(ids, result2)),
                 last_id,
                 ids,
             )
