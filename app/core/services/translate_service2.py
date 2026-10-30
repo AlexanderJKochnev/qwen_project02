@@ -474,7 +474,7 @@ class TranslateService:
                 continue
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
-        logger.critical(ids)
+        logger.info(f'{last_id=}')
         return result, last_id, ids
         # return None, None, None
 
