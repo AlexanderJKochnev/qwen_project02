@@ -711,7 +711,7 @@ class TranslateService:
         jprint(tuple(zip(ids, result2)))
         if result2:
             return (
-                Tuple(tuple(zip(ids, result2))),
+                tuple(tuple(zip(ids, result2))),
                 last_id,
                 ids,
             )
