@@ -1042,8 +1042,10 @@ class TranslateService:
         func = add_wtm
         result_wtm = (func(txt) for txt in result2)
         data = tuple(zip(ids, result_wtm))
-        row_count = await cls.repository.bulk_update_field_pg(session, cls.model, field_name, data, commit=True)
-        logger.info(f'обновлено {row_count} записей')
+        row_count = await cls.repository.bulk_update_field_pg(
+            session, cls.model, field_name, data, commit=True
+        )
+        logger.info(f"обновлено {row_count} записей")
         return True
 
     @classmethod
