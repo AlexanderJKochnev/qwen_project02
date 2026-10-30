@@ -25,7 +25,7 @@ import re
 import ahocorasick
 from loguru import logger  # noqa: F401
 from openai import AsyncOpenAI
-from sqlalchemy import Column, Result, select, Select
+from sqlalchemy import Column, func, or_, Result, select, Select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -337,7 +337,7 @@ class TranslateService:
 
     @classmethod
     def get_translate_query(
-        cls, data: RequestParamsSchemaAdv, id: int = None
+        cls, data: RequestParamsSchemaAdv, id: int | List[int] = None
     ) -> Select:
         """
         создание запроса на выборку ДОЛЖЕН СОДЕРЖАТЬ ID НА ПЕРВОМ МЕСТЕ,
@@ -345,21 +345,20 @@ class TranslateService:
         этот метод - для перевода
         """
         field_destin, field_origin = data.field_destin, data.field_origin
-        #  отфильтровывает пустые поля
-        query = select(cls.model.id, field_origin, field_destin).where(
-            field_origin.is_not(None), field_destin.is_(None), field_origin != ""
-        )
-        # если есть id - фильтр по id
+        query: Select = select(cls.model.id, field_origin, field_destin)
+        # фильтры
+        # не пустые origin
+        query: Select = query.where(func.btrim(field_origin) != "")
+        # если передан id
         if id:
-            query = query.where(cls.model.id.in_([id]))
-        """
-        else:  # если ids None загружает все непустые записи
-            query = query.where(
-                ~field_destin.endswith(cls.lemma_watermark),  # запись еще не обработана
-                ~field_origin.endswith(cls.watermark),  # перевод не ai generated
-            )
-        """
-
+            if isinstance(id, int):
+                id: List[id] = [id]
+            query: Select = query.where(cls.model.id.in_(id))
+        else:  # если id не передан
+            query: Select = query.where(func.btrim(field_destin) == "")
+        # сортировка см chunk_repository
+        # limit см chunk_repository
+        query = query.where(cls.model.id < 1000)  # удалить после тестирования
         return query
 
     @classmethod
@@ -1042,6 +1041,8 @@ class TranslateService:
         func = add_wtm
         result_wtm = (func(txt) for txt in result2)
         data: Tuple[int, str] = tuple(zip(ids, result_wtm))
+        logger.critical(ids)
+        return
         row_count = await cls.repository.bulk_update_field_pg(
             session, cls.model, field_name, data, chunk_size=cls.chunk_size, commit=True
         )
