@@ -100,7 +100,7 @@ services:
       # NLTK_DATA: "/usr/share/nltk_data"
       SEARXNG_URL: "http://searxng:8080"
       # OLLAMA_HOST: "http://ollama:11434"
-      # REDIS_HOST: redis
+      REDIS_HOST: redis
       CH_HOST: clickhouse
       CH_PORT: 8123
     volumes:
@@ -121,7 +121,7 @@ services:
         soft: 65535
         hard: 65535
     extra_hosts:
-      # - "redis:${IP_REDIS}"
+      - "redis:${IP_REDIS}"
       # - "searxng:${IP_SEARXNG}"
       # - "ollama:${IP_OLLAMA}"
       - "postgres:${IP_POSTGRES}"
@@ -141,7 +141,7 @@ services:
     networks:
       # - postgres_network  # расскомментировать для теста
       - pgbouncer_network # Для связи с pgbouncer
-      # - redis_network    # Для связи с redis
+      - redis_network    # Для связи с redis
       # - ollama_network
       # - searxng_network
       # - mongodb_network
@@ -238,21 +238,21 @@ services:
         # ipv4_address: ${IP_PGBOUNCER}
       
 
-  # redis:
-  #   logging:
-  #     driver: ${LOGGER_DRIVER}
-  #     options:
-  #       max-size: ${MAX_SIZE}
-  #       max-file: ${MAX_FILE}
-  #   image: redis:local
-  #   container_name: fast_search_redis
-  #   command: redis-server --appendonly yes --requirepass ${REDIS_PWD}
-  #   volumes:
-  #     - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_redis_search_data:/data
-  #   restart: unless-stopped
-  #   networks:
-  #     redis_network:
-  #         ipv4_address: ${IP_REDIS}
+  redis:
+    logging:
+      driver: ${LOGGER_DRIVER}
+      options:
+        max-size: ${MAX_SIZE}
+        max-file: ${MAX_FILE}
+    image: redis:local
+    container_name: fast_search_redis
+    command: redis-server --appendonly yes --requirepass ${REDIS_PWD}
+    volumes:
+      - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_redis_search_data:/data
+    restart: unless-stopped
+    networks:
+      redis_network:
+          ipv4_address: ${IP_REDIS}
 
 volumes:
   migration_volume: # alembic migrations
@@ -260,7 +260,7 @@ volumes:
   pg_dump: # postgres dump/restore
   # mongodb_data:
   upload_volume:
-  # redis_search_data:
+  redis_search_data:
   # certs_data:
   # certbot_www:
 
@@ -275,11 +275,11 @@ networks:
     ipam:
       config:
         - subnet: ${SUBNET_PGBOUNCER}
-  # redis_network:
-  #   driver: bridge
-  #   ipam:
-  #     config:
-  #       - subnet: ${SUBNET_REDIS}
+  redis_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SUBNET_REDIS}
   # mongodb_network:
   #   driver: bridge
   #   ipam:
