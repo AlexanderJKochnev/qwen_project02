@@ -250,6 +250,11 @@ services:
     volumes:
       - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_redis_search_data:/data
     restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
       redis_network:
           ipv4_address: ${IP_REDIS}
