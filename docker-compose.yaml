@@ -245,7 +245,7 @@ services:
         max-size: ${MAX_SIZE}
         max-file: ${MAX_FILE}
     image: redis:local
-    container_name: fast_search_redis
+    # container_name: fast_search_redis
     command: redis-server --appendonly yes --requirepass ${REDIS_PWD}
     volumes:
       - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_redis_search_data:/data
@@ -261,7 +261,7 @@ services:
 
   worker:
     build: .
-    container_name: redis-worker
+    # container_name: redis-worker
     command: arq worker.WorkerSettings
     environment:
       - REDIS_HOST=redis
