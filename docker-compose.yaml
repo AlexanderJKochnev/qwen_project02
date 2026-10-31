@@ -271,6 +271,9 @@ services:
         condition: service_healthy
     volumes:
       - ./app:/app
+    networks:
+      - redis_network
+
 
 volumes:
   migration_volume: # alembic migrations
