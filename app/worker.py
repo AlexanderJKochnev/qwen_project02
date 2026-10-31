@@ -2,6 +2,8 @@
 import importlib
 from arq.connections import RedisSettings
 
+from app.core.config.project_config import settings
+
 
 async def background_func(ctx, func_path: str, args: list, kwargs: dict):
     """
@@ -35,5 +37,5 @@ async def background_func(ctx, func_path: str, args: list, kwargs: dict):
 
 
 class WorkerSettings:
-    redis_settings = RedisSettings(host="redis", port=6379)
+    redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
     functions = [background_func]  # ← одна, навсегда

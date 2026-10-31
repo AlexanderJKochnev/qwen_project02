@@ -266,6 +266,7 @@ services:
     working_dir: /app
     environment:
       - REDIS_HOST=redis
+      - REDIS_PASSWORD=${REDIS_PWD}
     depends_on:
       redis:
         condition: service_healthy
