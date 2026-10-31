@@ -262,7 +262,7 @@ services:
   worker:
     build: .
     # container_name: redis-worker
-    command: arq worker.WorkerSettings
+    command: arq app.worker.WorkerSettings
     # working_dir: /app
     environment:
       - REDIS_HOST=redis
