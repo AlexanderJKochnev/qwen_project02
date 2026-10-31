@@ -270,7 +270,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - .:/app
+      - .app:/app
 
 volumes:
   migration_volume: # alembic migrations

@@ -7,11 +7,52 @@ import asyncio
 from functools import wraps
 from typing import Callable
 from loguru import logger
+from arq import create_pool
+from arq.connections import RedisSettings
 
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
 
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
+
+_pool = None
+
+
+# ----REDIS DECORATOR
+def background_task(func):
+    """
+    Декоратор для @classmethod (и обычных async-функций).
+    При вызове ставит в очередь worker-функцию background_func
+    с func_path, *args, **kwargs.
+    """
+    # Для classmethod func.__self__ — это класс; для обычной функции — нет
+    if hasattr(func, "__self__") and isinstance(func.__self__, type):
+        cls = func.__self__
+        full_path = f"{cls.__module__}.{cls.__qualname__}.{func.__name__}"
+    else:
+        full_path = f"{func.__module__}.{func.__qualname__}"
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        pool = await get_pool()
+        return await pool.enqueue_job(
+            "background_func",  # имя зарегистрированной worker-функции
+            func_path=full_path,
+            args=args,  # list — сериализуется
+            kwargs=kwargs,  # dict — сериализуется
+        )
+
+    return wrapper
+
+
+# ----END REDIS DECORATOR
+
+
+async def get_pool():
+    global _pool
+    if _pool is None:
+        _pool = await create_pool(RedisSettings(host="redis", port=6379))
+    return _pool
 
 
 def background(func: Callable) -> Callable:
