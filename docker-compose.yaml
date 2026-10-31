@@ -263,6 +263,7 @@ services:
     build: .
     # container_name: redis-worker
     command: arq worker.WorkerSettings
+    working_dir: /app
     environment:
       - REDIS_HOST=redis
     depends_on:
