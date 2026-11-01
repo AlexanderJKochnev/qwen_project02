@@ -51,6 +51,19 @@ async def on_startup(ctx):
         colorize=False,
     )
     logger.info("ARQ worker loguru настроен")
+    logger.info("ARQ воркер запускает полную инициализацию приложения...")
+
+    # 2. ЖЕСТКИЙ ИМПОРТ ВСЕГО ПРИЛОЖЕНИЯ
+    # Импортируя main, мы заставляем Python загрузить абсолютно все модули,
+    # роутеры, сервисы и декораторы в точно таком же порядке, как это делает FastAPI.
+    try:
+        import app.main  # Замените на правильный путь к вашему main.py
+
+        logger.success("Все модули приложения и реестры успешно импортированы в воркер")
+    except Exception as e:
+        logger.error(f"Ошибка при импорте app.main: {e}")
+        raise e
+
     db_manager.init()
     await db_manager.check_connection()
 
@@ -58,15 +71,6 @@ async def on_startup(ctx):
     ctx["session_maker"] = db_manager.session_maker
     logger.info("session_maker успешно добавлен в контекст ctx воркера")
     logger.info("OpenAIProvider готов к ленивой инициализации в воркере")
-    # импорт модулей с глобальными пепеменными в ARQ
-    for module_path in MODULES_TO_REGISTER:
-        try:
-            importlib.import_module(module_path)
-            logger.debug(f"Модуль {module_path} успешно загружен в реестр воркера")
-        except Exception as e:
-            logger.error(f"Ошибка при импорте {module_path} для реестра: {e}")
-
-    logger.info("Реестр сервисов успешно инициализирован в воркере")
 
 
 async def on_shutdown(ctx):
