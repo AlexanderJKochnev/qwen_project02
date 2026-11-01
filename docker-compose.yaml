@@ -274,6 +274,8 @@ services:
         condition: service_healthy
     volumes:
       - ./app:/app/app
+      - ${BIND_VOLUMES}/fonts/:/app/fonts:ro
+      - ./statics:/app/statics:ro
     networks:
       - redis_network
       - pgbouncer_network
