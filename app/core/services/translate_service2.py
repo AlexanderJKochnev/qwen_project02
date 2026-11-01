@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import State
 
-from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.database.db_async import db_manager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.chunk_repository import ChunkRepository
@@ -288,7 +288,7 @@ class TranslateService:
         tier2, tier3, get_query = methods.get(task)
 
         # 0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
-        async with DatabaseManager.session_maker() as session:
+        async with db_manager.session_maker() as session:
             request_params_list: List[RequestParamsSchemaAdv] = (
                 await cls._get_common_data_(field_name, session, data)
             )
@@ -923,7 +923,7 @@ class TranslateService:
         chunk_size = cls.chunk_size_corellated
         while True:
             # tier 1: get data for
-            async with DatabaseManager.session_maker() as session:
+            async with db_manager.session_maker() as session:
                 rows: Result = await cls.repository.__fetch_chunk__(
                     session, last_id, query, chunk_size
                 )
@@ -934,7 +934,7 @@ class TranslateService:
             if not last_id:
                 return
             # tier 3: rows processing
-            async with DatabaseManager.session_maker() as session:
+            async with db_manager.session_maker() as session:
                 res: bool = await tier3(response, session, data, ids)
             yield len(response)
 

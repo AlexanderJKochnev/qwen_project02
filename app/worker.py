@@ -6,6 +6,8 @@ from loguru import logger
 from arq.connections import RedisSettings
 from arq.worker import func as arq_func
 
+from app.core.config.database.db_async import db_manager
+from app.core.config.database.openai_async import openai_provider
 from app.core.config.project_config import settings
 
 
@@ -41,6 +43,20 @@ async def on_startup(ctx):
         colorize=False,
     )
     logger.info("ARQ worker loguru настроен")
+    db_manager.init()
+    await db_manager.check_connection()
+
+    # Записываем фабрику сессий в контекст ARQ воркера
+    ctx["session_maker"] = db_manager.session_maker
+    logger.info("session_maker успешно добавлен в контекст ctx воркера")
+    logger.info("OpenAIProvider готов к ленивой инициализации в воркере")
+
+
+async def on_shutdown(ctx):
+    logger.info("Закрытие пула соединений воркера...")
+    await db_manager.close()
+    await openai_provider.close()  # <--- Освобождаем ресурсы httpx.AsyncClient
+    logger.info("Все соединения воркера успешно закрыты")
 
 
 class WorkerSettings:
@@ -48,5 +64,6 @@ class WorkerSettings:
     # Ключевое исправление: оборачиваем в arq_func с max_tries=1
     functions = [arq_func(background_func, max_tries=1)]
     on_startup = on_startup
+    on_shutdown = on_shutdown
     # Дополнительно отключаем retry на уровне Worker
     retry_jobs = False
