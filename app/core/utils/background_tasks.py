@@ -11,6 +11,7 @@ from arq import create_pool
 from arq.connections import RedisSettings
 
 from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.project_config import settings
 
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
@@ -48,7 +49,9 @@ def redis_background_task(func):
 async def get_pool():
     global _pool
     if _pool is None:
-        _pool = await create_pool(RedisSettings(host="redis", port=6379))
+        _pool = await create_pool(
+            RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
+        )
     return _pool
 
 
