@@ -29,16 +29,14 @@ def redis_background_task(func):
     с func_path, *args, **kwargs.
     """
     # Для classmethod func.__self__ — это класс; для обычной функции — нет
-    if hasattr(func, "__self__") and isinstance(func.__self__, type):
-        cls = func.__self__
-        full_path = f"{cls.__module__}.{cls.__qualname__}.{func.__name__}"
-        logger.critical(f"self. {full_path}")
-    else:
-        full_path = f"{func.__module__}.{func.__qualname__}"
-        logger.critical(f"no self. {full_path}")
+    cls = func.__self__
+    module_path = cls.__module__
+    attr_path = f"{cls.__qualname__}.{func.__name__}"
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
+        """
+        # расскомментировать что бы найти что не сериализируется
         try:
             pickle.dumps({"args": args, "kwargs": kwargs})
         except Exception as e:
@@ -46,14 +44,23 @@ def redis_background_task(func):
             print(f"args={args}")
             print(f"kwargs={kwargs}")
             raise
-
+        """
+        WORKER_INJECTED = {"session", "openai_client", "app_state"}
+        clean_args = args[1:] if args and args[0] is cls else args
+        clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
         pool = await get_pool()
-        return await pool.enqueue_job(
-            "background_func",  # имя зарегистрированной worker-функции
-            func_path=full_path,
-            args=args,  # list — сериализуется
-            kwargs=kwargs,  # dict — сериализуется
+        job = await pool.enqueue_job(
+            "background_func",
+            module_path=module_path,
+            attr_path=attr_path,
+            args=list(clean_args),
+            kwargs=clean_kwargs,
         )
+        return {
+            "status": "queued",
+            "task": f"{module_path}.{attr_path}",
+            "job_id": job.job_id if job else None,
+        }
 
     return wrapper
 
