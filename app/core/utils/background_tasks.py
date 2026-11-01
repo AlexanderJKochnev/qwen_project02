@@ -30,8 +30,10 @@ def redis_background_task(func):
     if hasattr(func, "__self__") and isinstance(func.__self__, type):
         cls = func.__self__
         full_path = f"{cls.__module__}.{cls.__qualname__}.{func.__name__}"
+        logger.critical(f"self. {full_path}")
     else:
         full_path = f"{func.__module__}.{func.__qualname__}"
+        logger.critical(f"no self. {full_path}")
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
