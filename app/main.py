@@ -38,7 +38,11 @@ from app.core.config.database.click_async import (
     ClickHouseManager,
     get_dump,
 )  # , get_ch_client
-from app.core.config.database.db_async import DatabaseManager, init_db_extensions
+from app.core.config.database.db_async import (
+    DatabaseManager,
+    db_manager,
+    init_db_extensions,
+)
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager
@@ -120,7 +124,7 @@ logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
 
-db_manager = DatabaseManager()
+# db_manager = DatabaseManager()
 
 
 @asynccontextmanager
@@ -145,7 +149,7 @@ async def lifespan(app: FastAPI):
         enqueue=True,
     )
     logger.success("logger инициализирован")
-    # db_manager = DatabaseManager()
+    db_manager.init()
     logger.info("Lifespan: Инициализация ресурсов...")
     generate_nginx_whitelist(app)
     try:
