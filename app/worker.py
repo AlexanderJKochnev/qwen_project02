@@ -11,6 +11,7 @@ async def background_func(ctx, func_path: str, args: list, kwargs: dict):
     func_path — "module.Class.method" или "module.func"
     args, kwargs — аргументы для вызова.
     """
+    print(f"func_path = {func_path!r}")
     module_path, _, attr_path = func_path.rpartition(".")
     module = importlib.import_module(module_path)
 
