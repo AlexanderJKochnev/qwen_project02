@@ -276,6 +276,7 @@ services:
       - ./app:/app/app
     networks:
       - redis_network
+      - pgbouncer_network
 
 
 volumes:
