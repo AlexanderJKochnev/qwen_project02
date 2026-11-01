@@ -6,6 +6,8 @@ from loguru import logger
 from arq.connections import RedisSettings
 from arq.worker import func as arq_func
 
+from app.core.config.project_config import settings
+
 
 async def background_func(
     ctx, module_path: str, attr_path: str, args: list, kwargs: dict
@@ -39,7 +41,7 @@ async def on_startup(ctx):
 
 
 class WorkerSettings:
-    redis_settings = RedisSettings(host="redis", port=6379)
+    redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
     # Ключевое исправление: оборачиваем в arq_func с max_tries=1
     functions = [arq_func(background_func, max_tries=1)]
     on_startup = on_startup
