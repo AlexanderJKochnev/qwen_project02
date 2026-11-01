@@ -26,6 +26,7 @@ async def get_extractor(
     """
     global _extractors
     translatehelpservice = get_service("TranslateHelper")
+    logger.info(f"{translatehelpservice=}")
     if task_type not in _extractors:
         async with _lock:
             # Double-check под блокировкой для безопасного асинхронного доступа

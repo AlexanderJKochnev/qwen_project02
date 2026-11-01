@@ -58,6 +58,7 @@ async def on_startup(ctx):
     ctx["session_maker"] = db_manager.session_maker
     logger.info("session_maker успешно добавлен в контекст ctx воркера")
     logger.info("OpenAIProvider готов к ленивой инициализации в воркере")
+    # импорт модулей с глобальными пепеменными в ARQ
     for module_path in MODULES_TO_REGISTER:
         try:
             importlib.import_module(module_path)
