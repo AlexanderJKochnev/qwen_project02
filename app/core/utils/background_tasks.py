@@ -3,6 +3,8 @@
 декораторы
 """
 
+import pickle
+
 import asyncio
 from functools import wraps
 from typing import Callable
@@ -37,6 +39,14 @@ def redis_background_task(func):
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
+        try:
+            pickle.dumps({"args": args, "kwargs": kwargs})
+        except Exception as e:
+            print(f"НЕ СЕРИАЛИЗУЕТСЯ: {e}")
+            print(f"args={args}")
+            print(f"kwargs={kwargs}")
+            raise
+
         pool = await get_pool()
         return await pool.enqueue_job(
             "background_func",  # имя зарегистрированной worker-функции
