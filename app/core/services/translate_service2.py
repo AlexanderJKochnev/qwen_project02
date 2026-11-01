@@ -359,7 +359,7 @@ class TranslateService:
             )
         # сортировка см chunk_repository
         # limit см chunk_repository
-        query = query.where(cls.model.id < 1000)  # удалить после тестирования
+        # query = query.where(cls.model.id < 1000)  # удалить после тестирования
         return query
 
     @classmethod
@@ -1064,7 +1064,7 @@ class TranslateService:
         # List[origin, translate, hints], last_id, ids
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
-        jprint(resp)
+
         result2 = []
         for data in resp:
             # data: origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
