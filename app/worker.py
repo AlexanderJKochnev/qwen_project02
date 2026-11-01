@@ -18,6 +18,8 @@ async def background_func(ctx, func_path: str, args: list, kwargs: dict):
     for part in attr_path.split("."):
         obj = getattr(obj, part)
     func = obj  # для classmethod — уже bound method
+    result = await func(*args, **kwargs)
+    return result
 
     from app.core.config.database.db_async import DatabaseManager
 
