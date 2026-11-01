@@ -123,7 +123,8 @@ logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
 logger.success("logger инициализирован")
-db_manager.init()   # обязяетльно перед lifespan - требуется для starlette-admin
+db_manager.init()  # обязяетльно перед lifespan - требуется для starlette-admin
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
