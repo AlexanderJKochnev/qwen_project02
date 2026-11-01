@@ -27,6 +27,7 @@ from app.core.services.translate_service2 import (
     TranslateService,
 )
 from app.core.types import ModelType
+from app.core.utils.common_utils import jprint
 from app.dependencies import get_openai_client
 
 
@@ -444,6 +445,7 @@ class TranslateRouter:
             proption=params.value,
             category="wine",  # !!!
         )
+        jprint(data.model_dump(mode='json'))
         # service = TranslateAnalyzeService
         result = await self.service.run_pg_vllm(
             data=data.model_dump(),
