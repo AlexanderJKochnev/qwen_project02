@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # from fastapi import Request
 # from app.core.config.database.ollama_async import OllamaClientManager
-from app.core.config.project_config import settings
 
 # from app.core.config.database.ollama_async import get_ollama_manager
 from app.core.repositories.sqlalchemy_repository import Repository
@@ -20,6 +19,8 @@ from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, Writ
 
 class LLMRepository:
     def __init__(self):
+        from app.core.config.project_config import settings
+
         self.host = settings.OLLAMA_HOST
         # self.ollama_manager = get_ollama_manager()
         # self.client = AsyncClient(host=self.host)
@@ -218,6 +219,8 @@ class ISOLanguageRepository(Repository):
         получение языков
         return: {'english': '', 'russian': '_ru'}
         """
+        from app.core.config.project_config import settings
+
         if isinstance(data, str):
             data = [data]
         query = select(cls.model.name_en, cls.model.iso_639_1).where(
@@ -238,6 +241,8 @@ class ISOLanguageRepository(Repository):
         получение языков
         names
         """
+        from app.core.config.project_config import settings
+
         if isinstance(names, str):
             data = [names]
         def_lang: str = settings.DEFAULT_LANG
