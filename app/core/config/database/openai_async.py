@@ -10,15 +10,20 @@ class OpenAIProvider:
 
     def __init__(self) -> None:
         self._client: AsyncOpenAI | None = None
-        self._lock = asyncio.Lock()
+        self._lock: asyncio.Lock | None = None
+        # self._lock = asyncio.Lock()
         self._http_client: httpx.AsyncClient | None = None
-        # self.base_url = settings.VLLM_URL or "http://vllm-node:8000/v1/"
         self.base_url = "http://vllm-node:8000/v1/"
+
+    def _get_lock(self) -> asyncio.Lock:
+        if self._lock is None:
+            self._lock = asyncio.Lock()  # создаётся в текущем loop
+        return self._lock
 
     async def get_client(self) -> AsyncOpenAI:
         """Ленивая, потокобезопасная инициализация."""
         if self._client is None:
-            async with self._lock:
+            async with self._get_lock():  # self._lock:
                 if self._client is None:
                     # 1. Создаем правильный AsyncClient с адекватными пулами
                     self._http_client = httpx.AsyncClient(
@@ -41,7 +46,7 @@ class OpenAIProvider:
 
     async def close(self) -> None:
         """Цивилизованно закрываем пулы при остановке FastAPI."""
-        async with self._lock:
+        async with self._get_lock():  # self._lock:
             # Важно: закрываем именно httpx.AsyncClient, так как мы создали его вручную
             if self._http_client is not None:
                 await self._http_client.aclose()

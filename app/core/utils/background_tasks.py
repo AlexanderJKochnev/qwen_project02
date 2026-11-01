@@ -18,7 +18,7 @@ _locks: dict[str, asyncio.Lock] = {}
 _pool = None
 
 
-# ----REDIS DECORATOR
+# ----REDIS DECORATOR-----
 def background_task(func):
     """
     Декоратор для @classmethod (и обычных async-функций).
@@ -45,14 +45,16 @@ def background_task(func):
     return wrapper
 
 
-# ----END REDIS DECORATOR
-
-
 async def get_pool():
     global _pool
     if _pool is None:
         _pool = await create_pool(RedisSettings(host="redis", port=6379))
     return _pool
+
+
+# ----END REDIS DECORATOR
+
+# ----FAST API BACKGROUND TASKS
 
 
 def background(func: Callable) -> Callable:
