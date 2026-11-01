@@ -1,4 +1,4 @@
-# app/service_registry.py
+# app.service_registry.py
 """
 здесь явно регистрируются все
 сервисы

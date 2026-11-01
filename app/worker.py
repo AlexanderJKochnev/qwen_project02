@@ -10,6 +10,14 @@ from app.core.config.database.db_async import db_manager
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.project_config import settings
 
+# модули с глобальными переменными для передачи в ARQ
+MODULES_TO_REGISTER = [
+    "app.core.services.translate_service2",
+    "app.service_registry",
+    # "app.core.models.some_model",  # импортируйте модули с моделями-справочниками
+    # "app.core.repositories.some_repo",
+]
+
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
     logger.info(f"START {module_path}.{attr_path}")
@@ -50,6 +58,14 @@ async def on_startup(ctx):
     ctx["session_maker"] = db_manager.session_maker
     logger.info("session_maker успешно добавлен в контекст ctx воркера")
     logger.info("OpenAIProvider готов к ленивой инициализации в воркере")
+    for module_path in MODULES_TO_REGISTER:
+        try:
+            importlib.import_module(module_path)
+            logger.debug(f"Модуль {module_path} успешно загружен в реестр воркера")
+        except Exception as e:
+            logger.error(f"Ошибка при импорте {module_path} для реестра: {e}")
+
+    logger.info("Реестр сервисов успешно инициализирован в воркере")
 
 
 async def on_shutdown(ctx):
