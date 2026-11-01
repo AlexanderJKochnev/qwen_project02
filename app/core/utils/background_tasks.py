@@ -44,7 +44,7 @@ def redis_background_task(func):
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        clean_args = args[1:] if args else args          # убираем cls
+        clean_args = args[1:] if args else args  # убираем cls
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
         pool = await get_pool()
         job = await pool.enqueue_job(
