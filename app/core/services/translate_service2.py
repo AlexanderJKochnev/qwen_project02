@@ -250,12 +250,12 @@ class TranslateService:
     @redis_background_task
     async def run_pg_vllm(
         cls,
-        *,
-        data: NewInputSchema,  # промпты / языки / proption / etc.
+        #  *,
+        data: dict,  # NewInputSchema,  # промпты / языки / proption / etc.
         # session: Union[TrackedAsyncSession, AsyncSession],
         # openai_client: AsyncOpenAI,
         field_name: str = "description",
-        task: int,  # 1: анализ перевода, 2: перевод
+        task: int = 1,  # 1: анализ перевода, 2: перевод
         # app_state: State = None,
     ):
         """
