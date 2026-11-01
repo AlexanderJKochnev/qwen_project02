@@ -1044,13 +1044,13 @@ class TranslateService:
         result_wtm = (func(txt) for txt in result2)
         data: Tuple[int, str] = tuple(zip(ids, result_wtm))
         jprint(data)
-        logger.critical(f'{ids=} reindexation')
+        logger.critical(f"{ids=} reindexation")
         # row_count = await cls.repository.bulk_update_field_pg(
         #     session, cls.model, field_name, data, chunk_size=len(ids), commit=True
         # )
         # if row_count and row_count > 0:
-            # запуск индексации в background
-            # await cls.pre_run_background_task(ids, 1, session=session)
+        # запуск индексации в background
+        # await cls.pre_run_background_task(ids, 1, session=session)
         # logger.info(f"обновлено {row_count} записей")
         return True
 
