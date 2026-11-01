@@ -17,8 +17,8 @@ from app.auth.dependencies import get_active_user_or_internal
 from app.core.services.seaweed_service import SeaweedsService
 from app.core.utils.pydantic_utils import get_service
 from app.dependencies import get_swfs
-from app.support import Item, ItemService
 from app.support.item.repository import ItemRepository
+from app.support.item.service import ItemService
 
 """
     all bellow routes for the test purpose only
@@ -581,6 +581,8 @@ class SeaweedDirectRouter:
         """
         тестовый роут для всяких тестов
         """
+        from app.support import Item
+
         model = Item
         service = ItemService
         result = await service.create_image(id, model, file, session)

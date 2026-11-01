@@ -23,8 +23,9 @@ from app.core.utils.alchemy_utils import get_model_by_tablename, get_models_with
 from app.core.utils.background_tasks import background_unique
 from app.core.utils.common_utils import rich_print
 from app.core.utils.pydantic_utils import list_dict
-from app.support import Drink, DrinkService, Subcategory, TranslateRawData
+from app.support import Drink, Subcategory, TranslateRawData
 from app.support.drink.repository import DrinkRepository
+from app.support.drink.service import DrinkService
 # from app.core.utils.common_utils import jprint
 from app.support.ollama.model import Prompt, Proption, WriterRule
 from app.support.ollama.repository import (PromptRepository, ProptionRepository, WriterRuleRepository, )

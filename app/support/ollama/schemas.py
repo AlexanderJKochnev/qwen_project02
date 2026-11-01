@@ -3,9 +3,6 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import model_validator, Field, field_validator, computed_field
 from app.core.schemas.base import PkSchema, BaseModel
-from app.support import CategoryRead
-
-# from app.support.ollama.model import Prompt
 
 
 class SubcategoriesArray:

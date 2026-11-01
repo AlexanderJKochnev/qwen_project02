@@ -11,9 +11,6 @@ from app.core.routers.base import BaseRouter
 from app.core.utils.common_utils import compare_lists_compact
 from app.core.utils.pydantic_utils import orresponse
 
-# from app.support import Category
-# from app.support.category.service import CategoryService
-# from app.support.category.repository import CategoryRepository
 from app.support.ollama.model import ISOLanguage, Ollama, Prompt, Proption, WriterRule
 from app.support.ollama.repository import WriterRuleRepository
 from app.support.ollama.schemas import (

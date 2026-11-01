@@ -3,6 +3,7 @@ from enum import Enum
 from sqlalchemy import select
 from app.core.config.database.db_sync import SessionLocalSync
 from app.support import Category
+
 from app.support.ollama.model import Prompt, Proption, ISOLanguage, WriterRule
 
 

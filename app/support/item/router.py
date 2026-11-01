@@ -23,13 +23,11 @@ from app.core.config.project_config import get_paging
 from app.core.routers.base import BaseRouter
 from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
 from app.core.routers.search_router import SearchCHRouter
-from app.core.routers.translate_router import TranslateRouter
 from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import get_seaweeds_service, SeaweedsService
 
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
-from app.dependencies import get_swfs
 from app.support.item.model import Item
 from app.support.item.repository import ItemRepository
 from app.support.item.schemas import (
