@@ -269,6 +269,7 @@ class TranslateService:
             3.0 Обработка ответа
             4.0 Сохранние ответа в pg
         """
+        data = NewInputSchema(**data)
         openai_client: AsyncOpenAI = await get_openai_client()
         # методы обработки запросов vllm {id: (pre, after)}
         methods: Dict[int, Tuple[Any, Any, Any]] = {

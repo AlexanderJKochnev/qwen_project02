@@ -446,7 +446,7 @@ class TranslateRouter:
         )
         # service = TranslateAnalyzeService
         result = await self.service.run_pg_vllm(
-            data=data,
+            data=data.model_dump(),
             session=session,
             openai_client=openai_client,
             field_name="description",
