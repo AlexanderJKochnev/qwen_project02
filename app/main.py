@@ -39,7 +39,6 @@ from app.core.config.database.click_async import (
     get_dump,
 )  # , get_ch_client
 from app.core.config.database.db_async import (
-    DatabaseManager,
     db_manager,
     init_db_extensions,
 )
@@ -124,9 +123,6 @@ logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
 
-# db_manager = DatabaseManager()
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
@@ -153,7 +149,6 @@ async def lifespan(app: FastAPI):
     logger.info("Lifespan: Инициализация ресурсов...")
     generate_nginx_whitelist(app)
     try:
-        # db_manager = DatabaseManager()
         await db_manager.check_connection()
         logger.success(
             f"Lifespan: PostgreSQL соединение установлено (OK) {db_manager.connection_string}"
@@ -218,7 +213,7 @@ async def lifespan(app: FastAPI):
     logger.success("OpenAI provider stopped")
     await laya_provider.close()
     logger.success("laya provider stopped")
-    await DatabaseManager.engine.dispose()
+    await db_manager.close()
     logger.success("DatabaseManager stopped")
     await ch_manager.close()
     logger.success("ChManager stopped")
