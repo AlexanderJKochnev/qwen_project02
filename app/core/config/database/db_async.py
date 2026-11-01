@@ -224,3 +224,36 @@ async def init_db_extensions():
                     $$ LANGUAGE sql IMMUTABLE PARALLEL SAFE;
                 """))
         await session.commit()
+
+
+"""
+запуск
+# Инициализируем изолированный пул соединений для процесса Воркера
+    try:
+        db_manager.init()
+        await db_manager.check_connection()
+        logger.info("DatabaseManager успешно инициализирован для ARQ воркера")
+    except Exception as e:
+        logger.critical(f"Критическая ошибка инициализации БД в воркере: {e}")
+        raise e
+
+async def on_shutdown(ctx):
+    logger.info("Закрытие пула соединений воркера...")
+    await db_manager.close()
+
+остановка
+# Инициализируем изолированный пул соединений для процесса Воркера
+    try:
+        db_manager.init()
+        await db_manager.check_connection()
+        logger.info("DatabaseManager успешно инициализирован для ARQ воркера")
+    except Exception as e:
+        logger.critical(f"Критическая ошибка инициализации БД в воркере: {e}")
+        raise e
+
+async def on_shutdown(ctx):
+    logger.info("Закрытие пула соединений воркера...")
+    await db_manager.close()
+
+
+"""

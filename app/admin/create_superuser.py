@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.auth.models import User
 from app.auth.repository import UserRepository
-from app.core.config.database.db_async import DatabaseManager
+from app.core.config.database.db_async import db_manager
 from app.core.config.database.db_config import settings_db
 
 engine = create_async_engine(settings_db.database_url, echo=False, pool_pre_ping=True)
@@ -41,7 +41,7 @@ async def create_superuser_interactive():
             continue
         break
 
-    async with DatabaseManager.session_maker() as session:
+    async with db_manager.session_maker() as session:
         # Проверяем, существует ли уже пользователь с таким именем
         stmt = select(User).where(User.username == username)
         result = await session.execute(stmt)

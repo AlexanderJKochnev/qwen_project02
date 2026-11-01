@@ -122,6 +122,8 @@ from app.support.vllm.router import (
 logger.info("start initialisation")
 
 _seaweeds_fids_dump: Optional[List[str]] = None
+logger.success("logger инициализирован")
+db_manager.init()   # обязяетльно перед lifespan - требуется для starlette-admin
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -144,8 +146,7 @@ async def lifespan(app: FastAPI):
         compression="zip",
         enqueue=True,
     )
-    logger.success("logger инициализирован")
-    db_manager.init()
+
     logger.info("Lifespan: Инициализация ресурсов...")
     generate_nginx_whitelist(app)
     try:
