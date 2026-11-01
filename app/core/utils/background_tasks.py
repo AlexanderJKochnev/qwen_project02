@@ -29,9 +29,9 @@ def redis_background_task(func):
     с func_path, *args, **kwargs.
     """
     # Для classmethod func.__self__ — это класс; для обычной функции — нет
-    cls = func.__self__
-    module_path = cls.__module__
-    attr_path = f"{cls.__qualname__}.{func.__name__}"
+    # cls = func.__self__
+    module_path = func.__module__
+    attr_path = func.__qualname__
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
@@ -46,7 +46,7 @@ def redis_background_task(func):
             raise
         """
         WORKER_INJECTED = {"session", "openai_client", "app_state"}
-        clean_args = args[1:] if args and args[0] is cls else args
+        clean_args = args[1:] if args else args
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
         pool = await get_pool()
         job = await pool.enqueue_job(
