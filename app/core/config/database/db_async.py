@@ -168,30 +168,27 @@ def get_app_state(request: Request):
 
 
 async def get_db(background_tasks: BackgroundTasks, app_state=Depends(get_app_state)):
-    async with DatabaseManager.session_maker() as session:
-        """
-        получение сессии с доп. аргументами (request.app.state и BackgroundTasks)
-        можно получить доступ к спец аргументам в non-fastapi методах
-        НЕ МЕНЯТЬ !!! ОТСЮДА БЕРУТ request и background_tasks
-        """
+    """
+    получение сессии с доп. аргументами (request.app.state и BackgroundTasks)
+    можно получить доступ к спец аргументам в non-fastapi методах
+    НЕ МЕНЯТЬ !!! ОТСЮДА БЕРУТ request и background_tasks
+    """
 
-        if db_manager.session_maker is None:
-            raise RuntimeError(
-                "DatabaseManager не инициализирован в FastAPI приложении!"
-            )
+    if db_manager.session_maker is None:
+        raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
 
-        async with db_manager.session_maker() as session:
-            session._background_tasks = background_tasks
-            session._app_state = app_state
+    async with db_manager.session_maker() as session:
+        session._background_tasks = background_tasks
+        session._app_state = app_state
 
-            try:
-                yield session
-                await session.commit()
-            except Exception:
-                await session.rollback()
-                raise
-            finally:
-                await session.close()
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
 
 
 async def get_dbi():
