@@ -18,35 +18,33 @@ from app.core.config.project_config import settings
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
 
+# ----REDIS DECORATOR-----
 _pool = None
 
+WORKER_INJECTED = {"session", "openai_client", "app_state"}
 
-# ----REDIS DECORATOR-----
+
+async def get_pool():
+    global _pool
+    if _pool is None:
+        _pool = await create_pool(
+            RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
+        )
+    return _pool
+
+
 def redis_background_task(func):
     """
     Декоратор для @classmethod (и обычных async-функций).
     При вызове ставит в очередь worker-функцию background_func
-    с func_path, *args, **kwargs.
+    с module_path, attr_path, args, kwargs.
     """
-    # Для classmethod func.__self__ — это класс; для обычной функции — нет
-    # cls = func.__self__
     module_path = func.__module__
     attr_path = func.__qualname__
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        """
-        # расскомментировать что бы найти что не сериализируется
-        try:
-            pickle.dumps({"args": args, "kwargs": kwargs})
-        except Exception as e:
-            print(f"НЕ СЕРИАЛИЗУЕТСЯ: {e}")
-            print(f"args={args}")
-            print(f"kwargs={kwargs}")
-            raise
-        """
-        WORKER_INJECTED = {"session", "openai_client", "app_state"}
-        clean_args = args[1:] if args else args
+        clean_args = args[1:] if args else args          # убираем cls
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
         pool = await get_pool()
         job = await pool.enqueue_job(
@@ -62,16 +60,9 @@ def redis_background_task(func):
             "job_id": job.job_id if job else None,
         }
 
+    # сохраняем оригинал, чтобы worker мог вызвать его без рекурсии
+    wrapper.__original__ = func
     return wrapper
-
-
-async def get_pool():
-    global _pool
-    if _pool is None:
-        _pool = await create_pool(
-            RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
-        )
-    return _pool
 
 
 # ----END REDIS DECORATOR

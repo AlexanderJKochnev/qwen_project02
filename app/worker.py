@@ -19,9 +19,14 @@ async def background_func(
         for part in attr_path.split("."):
             obj = getattr(obj, part)
         func = obj
+
+        # разворачиваем декоратор: bound method -> wrapper -> оригинал
+        raw = getattr(func, "__func__", func)  # wrapper (если bound)
+        func = getattr(raw, "__original__", raw)  # оригинальный метод
         logger.debug(f"func resolved: {func}")
 
         result = await func(*args, **kwargs)
+        logger.success(f"func done: {result!r}")
         return result
     except Exception as e:
         logger.error(f"background_func FAILED: {type(e).__name__}: {e}")
