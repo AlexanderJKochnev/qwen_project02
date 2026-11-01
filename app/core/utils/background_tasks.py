@@ -34,28 +34,38 @@ async def get_pool():
 
 
 def redis_background_task(func):
-    module_path = func.__module__
-    attr_path = func.__qualname__
+    # Убираем жесткую фиксацию путей отсюда!
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        # Если это вызов из воркера с маркером _run_now
+        # 1. Если вызов из воркера — просто выполняем оригинал
         if kwargs.pop("_run_now", False):
             return await func(*args, **kwargs)
 
-        # Вызов из основного приложения (постановка в очередь)
-        # Для @classmethod: args[0] — это всегда cls
-        cls_or_self = args[0] if args else None
+        # 2. Вызов из основного приложения: определяем реальный класс (cls)
+        if args and isinstance(args[0], type):
+            # Случай @classmethod: args[0] — это актуальный дочерний класс в рантайме
+            actual_cls = args[0]
+            module_path = actual_cls.__module__
+            # Собираем путь: имя дочернего класса + имя метода
+            attr_path = f"{actual_cls.__name__}.{func.__name__}"
+        else:
+            # Фолбэк для обычных функций (если декоратор применится не к @classmethod)
+            module_path = func.__module__
+            attr_path = func.__qualname__
 
-        # Передаем только реальные аргументы (исключая cls/self)
+        logger.debug(f"Динамически определен класс задачи: {module_path}.{attr_path}")
+
+        # Очищаем аргументы
         clean_args = args[1:] if args else ()
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
 
+        # Отправляем в ARQ
         pool = await get_pool()
         job = await pool.enqueue_job(
             "background_func",
             module_path=module_path,
-            attr_path=attr_path,
+            attr_path=attr_path,  # Передаем путь к ДОЧЕРНЕМУ классу (например, "ChildTranslateService.run_pg_vllm")
             args=list(clean_args),
             kwargs=clean_kwargs,
         )
