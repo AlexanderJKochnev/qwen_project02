@@ -190,12 +190,6 @@ class TranslateService:
         request_params_list: List[RequestParamsSchemaAdv] = await cls._get_common_data_(
             field_name, session, data
         )
-        """
-        request_params_list_dict = [
-            r.model_dump(mode="json", include=set(ResponseParamsSchema.model_fields))
-            for r in request_params_list
-        ]
-        """
         func_list: tuple = (cls.tier_1_translate,)
         result = []
         for n, request_params in enumerate(request_params_list):
@@ -1070,6 +1064,7 @@ class TranslateService:
         # List[origin, translate, hints], last_id, ids
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
+        jprint(resp)
         result2 = []
         for data in resp:
             # data: origin, translate, hints: str - ДЛИНА resp ВСЕГДА 1 ДЛЯ ТЕСТОВОГО РЕЖИМА
