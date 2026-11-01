@@ -66,6 +66,9 @@ def get_file_list(directory: Path) -> List:
     """
     получает список файлов в директории
     """
+    if directory is None:
+        logger.warning("get_file_list получил None вместо пути к директории")
+        return []
     if not directory.exists():
         return []
     files = [f.name for f in directory.iterdir() if f.is_file()]
