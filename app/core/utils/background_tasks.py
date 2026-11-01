@@ -34,17 +34,16 @@ async def get_pool():
 
 
 def redis_background_task(func):
-    """
-    Декоратор для @classmethod (и обычных async-функций).
-    При вызове ставит в очередь worker-функцию background_func
-    с module_path, attr_path, args, kwargs.
-    """
     module_path = func.__module__
     attr_path = func.__qualname__
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        clean_args = args[1:] if args else args  # убираем cls
+        if kwargs.pop("_run_now", False):
+            # вызов из worker-а: args[0] — cls, переданный явно
+            return await func(*args, **kwargs)
+
+        clean_args = args[1:] if args else args
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
         pool = await get_pool()
         job = await pool.enqueue_job(
@@ -60,8 +59,6 @@ def redis_background_task(func):
             "job_id": job.job_id if job else None,
         }
 
-    # сохраняем оригинал, чтобы worker мог вызвать его без рекурсии
-    wrapper.__original__ = func
     return wrapper
 
 

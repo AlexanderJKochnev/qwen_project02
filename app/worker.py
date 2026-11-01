@@ -9,27 +9,20 @@ from arq.worker import func as arq_func
 from app.core.config.project_config import settings
 
 
-async def background_func(
-    ctx, module_path: str, attr_path: str, args: list, kwargs: dict
-):
-    logger.info(f"START {module_path}.{attr_path}, job_try={ctx.get('job_try')}")
+async def background_func(ctx, module_path, attr_path, args, kwargs):
+    logger.info(f"START {module_path}.{attr_path}")
     try:
         module = importlib.import_module(module_path)
-        obj = module
-        for part in attr_path.split("."):
-            obj = getattr(obj, part)
-        func = obj
+        class_name, method_name = attr_path.rsplit(".", 1)
+        cls = getattr(module, class_name)
+        method = getattr(cls, method_name)  # bound classmethod от wrapper
 
-        # разворачиваем декоратор: bound method -> wrapper -> оригинал
-        raw = getattr(func, "__func__", func)  # wrapper (если bound)
-        func = getattr(raw, "__original__", raw)  # оригинальный метод
-        logger.debug(f"func resolved: {func}")
-
-        result = await func(*args, **kwargs)
-        logger.success(f"func done: {result!r}")
+        # передаём cls явно + маркер, чтобы wrapper выполнил оригинал
+        result = await method(cls, *args, _run_now=True, **kwargs)
+        logger.success(f"done: {result!r}")
         return result
     except Exception as e:
-        logger.error(f"background_func FAILED: {type(e).__name__}: {e}")
+        logger.error(f"FAILED: {type(e).__name__}: {e}")
         logger.error(traceback.format_exc())
         raise
 
