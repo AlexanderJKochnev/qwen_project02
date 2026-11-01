@@ -39,12 +39,18 @@ def redis_background_task(func):
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
+        # Если это вызов из воркера с маркером _run_now
         if kwargs.pop("_run_now", False):
-            # вызов из worker-а: args[0] — cls, переданный явно
             return await func(*args, **kwargs)
 
-        clean_args = args[1:] if args else args
+        # Вызов из основного приложения (постановка в очередь)
+        # Для @classmethod: args[0] — это всегда cls
+        cls_or_self = args[0] if args else None
+
+        # Передаем только реальные аргументы (исключая cls/self)
+        clean_args = args[1:] if args else ()
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
+
         pool = await get_pool()
         job = await pool.enqueue_job(
             "background_func",

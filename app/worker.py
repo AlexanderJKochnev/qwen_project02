@@ -15,15 +15,20 @@ async def background_func(ctx, module_path, attr_path, args, kwargs):
         module = importlib.import_module(module_path)
         class_name, method_name = attr_path.rsplit(".", 1)
         cls = getattr(module, class_name)
-        method = getattr(cls, method_name)  # bound classmethod от wrapper
 
-        # передаём cls явно + маркер, чтобы wrapper выполнил оригинал
-        result = await method(cls, *args, _run_now=True, **kwargs)
+        # Извлекаем декоратор (wrapper), но берем его прямо у класса,
+        # чтобы он вел себя как обычная функция, либо вызываем через класс
+        method = getattr(cls, method_name)
+
+        # ВАЖНО: передаем маркер _run_now.
+        # Так как method — это bound-метод класса, Python САМ подставит cls первым аргументом.
+        # Мы передаем только оставшиеся *args и **kwargs.
+        result = await method(*args, _run_now=True, **kwargs)
+
         logger.success(f"done: {result!r}")
         return result
     except Exception as e:
         logger.error(f"FAILED: {type(e).__name__}: {e}")
-        logger.error(traceback.format_exc())
         raise
 
 
