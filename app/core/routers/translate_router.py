@@ -453,4 +453,4 @@ class TranslateRouter:
             field_name="description",
             task=2,  # 2: перевод
         )
-        return result
+        return True
