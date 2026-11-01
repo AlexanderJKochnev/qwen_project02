@@ -445,10 +445,9 @@ class TranslateRouter:
             proption=params.value,
             category="wine",  # !!!
         )
-        jprint(data.model_dump(mode='json'))
         # service = TranslateAnalyzeService
         result = await self.service.run_pg_vllm(
-            data=data.model_dump(),
+            data=data.model_dump(mode="json"),
             # session=session,
             # openai_client=openai_client,
             field_name="description",
