@@ -59,6 +59,7 @@ from app.core.utils.ahocorasick import (
 from app.core.utils.alchemy_utils import get_count
 from app.core.utils.background_tasks import (
     background_unique_without_session__,
+    redis_background_task,
 )
 from app.core.utils.common_utils import get_nested2, group_sentences, jprint
 from app.core.utils.converters import (
@@ -71,6 +72,7 @@ from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pymorphy import lemmatize_batch
 from app.core.utils.string_converters import split_to_alphanumeric
 from app.core.utils.watermark import add_wtm
+from app.dependencies import get_openai_client
 from app.support.ollama.repository import (
     ISOLanguageRepository,
     PromptRepository,
@@ -245,18 +247,19 @@ class TranslateService:
         return result2
 
     @classmethod
-    @background_unique_without_session__
+    @redis_background_task
     async def run_pg_vllm(
         cls,
         *,
         data: NewInputSchema,  # промпты / языки / proption / etc.
-        session: Union[TrackedAsyncSession, AsyncSession],
-        openai_client: AsyncOpenAI,
+        # session: Union[TrackedAsyncSession, AsyncSession],
+        # openai_client: AsyncOpenAI,
         field_name: str = "description",
         task: int,  # 1: анализ перевода, 2: перевод
-        app_state: State = None,
+        # app_state: State = None,
     ):
         """
+        # @background_unique_without_session__
         заруск массовой обработки данных в background_tasks
         обработка нескольких/множества записей асинхронно
         0.0 Этап сборки общих параметров (prompts, proptions, поля для данных, словари aho_corasock
@@ -266,6 +269,7 @@ class TranslateService:
             3.0 Обработка ответа
             4.0 Сохранние ответа в pg
         """
+        openai_client: AsyncOpenAI = await get_openai_client()
         # методы обработки запросов vllm {id: (pre, after)}
         methods: Dict[int, Tuple[Any, Any, Any]] = {
             1: (
@@ -291,6 +295,7 @@ class TranslateService:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
             query: Select = get_query(request_params)
+            query = query.where(cls.model.id < 2000)  # удалить после тестирования
             n = 0
             total = await get_count(query, session)
             logger.critical(f"{total=}")
@@ -1038,13 +1043,15 @@ class TranslateService:
         func = add_wtm
         result_wtm = (func(txt) for txt in result2)
         data: Tuple[int, str] = tuple(zip(ids, result_wtm))
-        row_count = await cls.repository.bulk_update_field_pg(
-            session, cls.model, field_name, data, chunk_size=len(ids), commit=True
-        )
-        if row_count and row_count > 0:
+        jprint(data)
+        logger.critical(f'{ids=} reindexation')
+        # row_count = await cls.repository.bulk_update_field_pg(
+        #     session, cls.model, field_name, data, chunk_size=len(ids), commit=True
+        # )
+        # if row_count and row_count > 0:
             # запуск индексации в background
-            await cls.pre_run_background_task(id, 1, session=session)
-        logger.info(f"обновлено {row_count} записей")
+            # await cls.pre_run_background_task(ids, 1, session=session)
+        # logger.info(f"обновлено {row_count} записей")
         return True
 
     @classmethod

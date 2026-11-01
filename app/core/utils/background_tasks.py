@@ -19,7 +19,7 @@ _pool = None
 
 
 # ----REDIS DECORATOR-----
-def background_task(func):
+def redis_background_task(func):
     """
     Декоратор для @classmethod (и обычных async-функций).
     При вызове ставит в очередь worker-функцию background_func
