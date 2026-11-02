@@ -43,6 +43,7 @@ async def background_func(ctx, module_path, attr_path, args, kwargs):
 
 
 async def on_startup(ctx):
+    """
     logger.remove()
     logger.add(
         sys.stdout,
@@ -50,6 +51,25 @@ async def on_startup(ctx):
         format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} - {message}",
         colorize=False,
     )
+    """
+    logger.remove()  # Удаляем стандартный обработчик
+    std_id = logger.add(
+        sys.stdout,
+        colorize=True,
+        format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | "
+        "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
+        level="DEBUG",
+        enqueue=True,  # ВАЖНО: делает логирование неблокирующим (использует очередь)
+    )
+    """
+    log_id = logger.add(
+        "logs/app.log",
+        rotation="50 MB",
+        retention="5 days",
+        compression="zip",
+        enqueue=True,
+    )
+    """
     logger.info("ARQ worker loguru настроен")
     logger.info("ARQ воркер запускает полную инициализацию приложения...")
 
