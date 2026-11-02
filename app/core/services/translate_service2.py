@@ -928,9 +928,9 @@ class TranslateService:
                 # rows: Result = await cls.__fetch_chunk__(session, last_id, query)
             # tier 2: rows processing
             response, last_id, ids = await tier2(rows, data, openai_client, sem)
-            ids, response = cls.split_ok(ids, response)
             if not last_id:
                 return
+            ids, response = cls.split_ok(ids, response)
             # tier 3: rows processing
             async with db_manager.session_maker() as session:
                 res: bool = await tier3(response, session, data, ids)
