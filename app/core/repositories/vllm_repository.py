@@ -88,3 +88,10 @@ class VllmRepository:
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)
+        """
+        for r in results:
+            if isinstance(r, Exception):
+            print(f"Ошибка: {r}")
+        else:
+            print(f"OK: {r}")
+        """
