@@ -271,9 +271,7 @@ class TranslateService:
             4.0 Сохранние ответа в pg
         """
         data = NewInputSchema(**data)
-        logger.critical(data)
         openai_client: AsyncOpenAI = await openai_provider.get_client()
-        # openai_client: AsyncOpenAI = await get_openai_client()
         # методы обработки запросов vllm {id: (pre, after)}
         methods: Dict[int, Tuple[Any, Any, Any]] = {
             1: (
@@ -302,7 +300,6 @@ class TranslateService:
             query = query.where(cls.model.id < 2000)  # удалить после тестирования
             n = 0
             total = await get_count(query, session)
-            logger.critical(f"{total=}")
             async for last_id in cls.__pg_batching__(
                 # session,
                 openai_client,
@@ -477,7 +474,6 @@ class TranslateService:
                 continue
             hints = cls.__get_hints_translator__(original, translator_auto)
             result.append((original, translate, hints))
-        logger.info(f"{last_id=}")
         return result, last_id, ids
         # return None, None, None
 

@@ -78,9 +78,8 @@ def redis_background_task(func):
     return wrapper
 
 
-# ----END REDIS DECORATOR
-
-# ----FAST API BACKGROUND TASKS
+# ----END REDIS DECORATOR----------
+# ----FAST API BACKGROUND TASKS----
 
 
 def background(func: Callable) -> Callable:

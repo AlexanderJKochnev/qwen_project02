@@ -10,14 +10,6 @@ from app.core.config.database.db_async import db_manager
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.project_config import settings
 
-# модули с глобальными переменными для передачи в ARQ
-MODULES_TO_REGISTER = [
-    "app.core.services.translate_service2",
-    "app.service_registry",
-    # "app.core.models.some_model",  # импортируйте модули с моделями-справочниками
-    # "app.core.repositories.some_repo",
-]
-
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
     logger.info(f"START {module_path}.{attr_path}")
