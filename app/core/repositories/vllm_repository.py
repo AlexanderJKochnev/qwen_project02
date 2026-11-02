@@ -87,7 +87,7 @@ class VllmRepository:
             async with sem:
                 # response = await cls.test_convert_chat_response(data, openai_client)
                 response: Union[dict, str] = await func(data, openai_client)
-                logger.critical(f"==={response}===")
+                # logger.critical(f"==={response}===")
                 return response
 
         return await asyncio.gather(*(one(d) for d in payload), return_exceptions=True)

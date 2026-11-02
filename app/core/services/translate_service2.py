@@ -938,10 +938,11 @@ class TranslateService:
 
     @staticmethod
     def split_ok(ids, results):
-        """удалаение ошибочных записей"""
+        """удаление ошибочных записей"""
         ok = [(i, r) for i, r in zip(ids, results) if not isinstance(r, BaseException)]
         err = [(i, r) for i, r in zip(ids, results) if isinstance(r, BaseException)]
-        logger.critical(err)
+        if err:
+            logger.error(f"ошибки vllm server: {err}")
         return [i for i, _ in ok], [r for _, r in ok]
 
     @classmethod
