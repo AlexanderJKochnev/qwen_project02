@@ -297,7 +297,7 @@ class TranslateService:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
             query: Select = get_query(request_params)
-            query = query.where(cls.model.id < 2000)  # удалить после тестирования
+            query = query.where(cls.model.id < 3500)  # удалить после тестирования
             n = 0
             total = await get_count(query, session)
             async for last_id in cls.__pg_batching__(
