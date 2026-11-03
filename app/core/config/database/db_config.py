@@ -67,6 +67,8 @@ class ConfigDataBase(BaseSettings):
             f"{self.POSTGRES_PASSWORD}@{self.PGBOUNCER_CONTAINER_NAME}:"
             f"{self.PGBOUNCER_PORT}/{self.POSTGRES_DB}"
         )
+
+
 """
         return (
             f"postgresql://{self.POSTGRES_USER}:"
