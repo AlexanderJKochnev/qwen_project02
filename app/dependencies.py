@@ -30,13 +30,14 @@ def get_ch_client(request=None) -> ClickAsyncClient:
     return ch_manager.client
 
 
-def get_clickhouse_repository_factory(request: Request) -> ClickHouseRepositoryFactory:
+def get_clickhouse_repository_factory(request=None) -> ClickHouseRepositoryFactory:
     """Фабрика для работы с любыми таблицами.
     пример:
     repo_factory: ClickHouseRepositoryFactory = Depends(get_clickhouse_repository_factory)
     repo = repo_factory.for_table('images_metadata')
     """
-    return request.app.state.ch_repo_factory
+    return ch_manager.repo_factory
+    # return request.app.state.ch_repo_factory
 
 
 def get_translator_func() -> (
