@@ -130,7 +130,7 @@ class BackgroundService:
         #     return
         # 1. получение списка пар (item.id, drink.id)
         async with db_manager.session_maker() as session:
-            logger.error(f'{get_pair=} ==================')
+            logger.error(f"{get_pair=} ==================")
             pairs: List[Tuple[int, int]] = await get_pair(
                 session, start_model, start_id, path_str, item_model
             )
