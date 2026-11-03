@@ -379,7 +379,7 @@ class ItemRouter(
         request: Request,
         id: int,
         session: AsyncSession = Depends(get_db),
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         получение thumbnail по id напитка. Версия 1 (StreamingResponse)

@@ -372,7 +372,7 @@ class ArrayService:
         request: Request,
         image_id: str,
         table: str = "items",
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         удаление одного изображения и его thumbnail по fid
@@ -381,7 +381,10 @@ class ArrayService:
 
     @classmethod
     async def get_full_image(
-        cls, request: Request, file_id: str, image_service: SeaweedsService = Depends()
+        cls,
+        request: Request,
+        file_id: str,
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> bytes:
         """Получить полноразмерное изображение - по fid"""
         image: bytes = await image_service.get_image(file_id)
@@ -389,7 +392,10 @@ class ArrayService:
 
     @classmethod
     async def get_thumbnail(
-        cls, request: Request, file_id: str, image_service: SeaweedsService = Depends()
+        cls,
+        request: Request,
+        file_id: str,
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> bytes:
         """Получить thumbnail by fid"""
         image: bytes = await image_service.get_thumb_by_fid(file_id)
@@ -400,7 +406,7 @@ class ArrayService:
         cls,
         request: Request,
         file_name: str,
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> bytes:
         """Получить полноразмерное изображение по имени файла
         в seaweeds вместо имени файла используется tags который состоит из названия напитка
@@ -411,7 +417,9 @@ class ArrayService:
 
     @classmethod
     async def get_thumbnail_by_filename(
-        self, file_name: str, image_service: SeaweedsService = Depends()
+        self,
+        file_name: str,
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> bytes:
         """Получить thumbnail (для списков) - ИСПРАВЛЕННАЯ ВЕРСИЯ"""
         image: bytes = await image_service.search_image_by_tag(file_name, 2)
@@ -422,7 +430,7 @@ class ArrayService:
         self,
         file: UploadFile,
         description: str,
-        image_service: SeaweedsService = Depends(),
+        image_service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> Tuple:
         """
         сохраняет полное изображение и thumbnail

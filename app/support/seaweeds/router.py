@@ -44,7 +44,7 @@ class SeaweedsRouter:
             tags=self.tags,
             dependencies=[Depends(get_active_user_or_internal)],
         )
-        # self.service: SeaweedsService = Depends()
+        # self.service: SeaweedsService = Depends(get_seaweeds_service)
         self.setup_routes()
         # super().__init__(prefix='/seaweeds')
 
@@ -153,7 +153,7 @@ class SeaweedsRouter:
             "1 - полное изображение, 2 - thumbnail",
         ),
         file: UploadFile = File(...),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         try:
             content = await file.read()
@@ -192,7 +192,7 @@ class SeaweedsRouter:
             "1 - полное изображение, 2 - thumbnail",
         ),
         file: UploadFile = File(...),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         загрзука готовых png изображений с прозрачным фоном в базу данных:
@@ -228,7 +228,7 @@ class SeaweedsRouter:
             "items",
             description="имя таблицы для которой " "предназначено изображение. items",
         ),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> dict:
         """
         удаление изображения
@@ -242,7 +242,7 @@ class SeaweedsRouter:
         page_size: int = Query(1, description="размер страницы страница"),
         # include_deleted: bool = Query(False, description='включить удаленные записи?'),
         order_by: str = Query("inserted_at DESC", description="порядок сортировки "),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ) -> dict:
         """
         получение списка  fid изображений по странично / только для тестирования
@@ -250,7 +250,9 @@ class SeaweedsRouter:
         response = await service.get(page, page_size, order_by)
         return response
 
-    async def get_by_fid(self, fid: str, service: SeaweedsService = Depends()):
+    async def get_by_fid(
+        self, fid: str, service: SeaweedsService = Depends(get_seaweeds_service)
+    ):
         """
         получение изображения по fid
         """
@@ -258,14 +260,18 @@ class SeaweedsRouter:
         return ResponseStreaming(image_data)
         # return StreamingResponse(**image_data)
 
-    async def get_thumb_by_fid(self, fid: str, service: SeaweedsService = Depends()):
+    async def get_thumb_by_fid(
+        self, fid: str, service: SeaweedsService = Depends(get_seaweeds_service)
+    ):
         """
         получение thum изображения
         """
         image_data: bytes = await service.get_thumb_by_fid(fid)
         return ResponseStreaming(image_data)
 
-    async def get_thumb(self, fid: str, service: SeaweedsService = Depends()):
+    async def get_thumb(
+        self, fid: str, service: SeaweedsService = Depends(get_seaweeds_service)
+    ):
         """
         получение fid, fid_thumb by fid
         """
@@ -273,7 +279,7 @@ class SeaweedsRouter:
         return response
 
     async def get_direct_by_fid(
-        self, fid: str, service: SeaweedsService = Depends()
+        self, fid: str, service: SeaweedsService = Depends(get_seaweeds_service)
     ) -> bytes:
         """
         получение изображения по fid напрямую из seaweed
@@ -281,7 +287,9 @@ class SeaweedsRouter:
         image_data: bytes = await service.get_direct_image(fid)
         return ResponseJust(image_data)
 
-    async def search_by_tag(self, tag_value: str, service: SeaweedsService = Depends()):
+    async def search_by_tag(
+        self, tag_value: str, service: SeaweedsService = Depends(get_seaweeds_service)
+    ):
         """
         получение fid изображения по tag
         """
@@ -293,7 +301,7 @@ class SeaweedsRouter:
         self,
         tag_value: str,
         image_type: int = Query(1, description="1: полное изображениеб 2: thumbnail"),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         получение изображения по tag
@@ -320,7 +328,7 @@ class SeaweedsRouter:
             "4. WEBP LOSSY, 5. WEBP LOSSY BATCH",
         ),
         full: bool = Query(True, description="True полное, False thumbnail"),
-        service: SeaweedsService = Depends(),
+        service: SeaweedsService = Depends(get_seaweeds_service),
     ):
         """
         загрузка обработка и возврат изображеня БЕЗ сохранения - для оценки качества обработки
@@ -539,7 +547,7 @@ class SeaweedsRouter:
         return ResponseStreaming(response)
 
     async def get_direct_url_by_fid(
-        self, fid: str, service: SeaweedsService = Depends()
+        self, fid: str, service: SeaweedsService = Depends(get_seaweeds_service)
     ) -> dict:
         """
         получение прямой ссылки изображения по fid напрямую из seaweed
