@@ -74,17 +74,8 @@ class BackgroundService:
     ):
         """
         Точка входа для фоновой синхронизации поля search_content модели Item
-
         если start_model = None: полная реиндексация
         skip_keys: список полей не участвующих в индексе (все нетекстовые поля + текстовые не нужные дл поиска
-        если такие есть.
-        0.0. есть модель -> 0.1. , нет модели -> 2.0
-        1.1. определяем модель: Item, Drink, остальные Handbooks
-        1.2. Если Item/Drink: определяем тип запроса: Create, Update
-        1.3. Если Handbooks: определяем path
-        1.4. Выход Item.Update or Drink.Update or Hanbook. no path
-        2.0  Получение пар item.id:drink.id
-
         """
         # список методов получения пар item-drink
         get_pairs_source: dict = {
