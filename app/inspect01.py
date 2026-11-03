@@ -18,8 +18,10 @@ SEPARATOR = " | "  # разделитель
 SCHEMA = "public"
 # ===================================
 
+
 def q(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
+
 
 # ---------- 1. Найти ВСЕ таблицы-потомки items (транзитивно) ----------
 def find_all_descendants(inspector, root: str, schema: str = None):
@@ -32,13 +34,15 @@ def find_all_descendants(inspector, root: str, schema: str = None):
     for t in inspector.get_table_names(schema=schema):
         for fk in inspector.get_foreign_keys(t, schema=schema):
             parent = fk["referred_table"]
-            graph.setdefault(t, []).append({
-                "fk_cols": fk["constrained_columns"],
-                "parent": parent,
-                "parent_cols": fk["referred_columns"],
-            })
+            graph.setdefault(t, []).append(
+                {
+                    "fk_cols": fk["constrained_columns"],
+                    "parent": parent,
+                    "parent_cols": fk["referred_columns"],
+                }
+            )
 
-    descendants = {}   # table -> {"fk_cols": [...], "parent": ...}
+    descendants = {}  # table -> {"fk_cols": [...], "parent": ...}
     queue = [(root, None)]  # (текущий родитель, откуда пришли)
     seen = {root}
 
@@ -63,6 +67,7 @@ def find_all_descendants(inspector, root: str, schema: str = None):
         frontier = next_frontier
 
     return descendants
+
 
 # ---------- 2. SQL-функция: подъём к items.id + сборка txt ----------
 def build_transitive_function(descendants: dict) -> str:
@@ -117,6 +122,7 @@ END;
 $$ LANGUAGE plpgsql;
 """
 
+
 # ---------- 3. Генерация триггеров для каждой таблицы-потомка ----------
 def build_trigger(child: str, schema: str) -> str:
     trig = f"trg_refresh_items_txt_{child}"
@@ -127,12 +133,15 @@ FOR EACH ROW
 EXECUTE FUNCTION refresh_items_txt();
 """
 
+
 if __name__ == "__main__":
     inspector = inspect(engine)
     desc = find_all_descendants(inspector, PARENT_TABLE, schema=SCHEMA)
     print(f"Потомков {PARENT_TABLE}: {len(desc)}")
     for t, info in desc.items():
-        print(f"  - {SCHEMA}.{t}  (FK {info['fk_cols']} -> {info['parent']}.{info['parent_cols']})")
+        print(
+            f"  - {SCHEMA}.{t}  (FK {info['fk_cols']} -> {info['parent']}.{info['parent_cols']})"
+        )
 
     print("\n--- SQL ---\n")
     # Заготовка функции (см. ниже — она строится динамически, потому что
