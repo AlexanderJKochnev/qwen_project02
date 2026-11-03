@@ -24,7 +24,7 @@ class ClickHouseManager:
         # Настройка 'max_connections' важна для FastAPI под нагрузкой
         if self._client is not None:
             return self._client
-        print(f'click_async.pu: {self.host=}, {self.port=}')
+        print(f"click_async.pu: {self.host=}, {self.port=}")
         self._client = await clickhouse_connect.get_async_client(
             host=self.host,
             port=self.port,

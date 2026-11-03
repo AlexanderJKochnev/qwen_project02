@@ -267,8 +267,8 @@ services:
     environment:
       - REDIS_HOST=redis
       - REDIS_PASSWORD=${REDIS_PWD}
-      - CH_HOST: clickhouse
-      - CH_PORT: 8123
+      - CH_HOST=clickhouse
+      - CH_PORT=8123
     depends_on:
       redis:
         condition: service_healthy
