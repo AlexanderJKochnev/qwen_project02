@@ -6,8 +6,10 @@ from loguru import logger
 from arq.connections import RedisSettings
 from arq.worker import func as arq_func
 
+from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
 from app.core.config.database.openai_async import openai_provider
+from app.core.config.database.seaweed_async import sw_manager
 from app.core.config.project_config import settings
 
 
@@ -53,15 +55,7 @@ async def background_func(ctx, module_path, attr_path, args, kwargs):
 
 
 async def on_startup(ctx):
-    """
-    logger.remove()
-    logger.add(
-        sys.stdout,
-        level="DEBUG",
-        format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} - {message}",
-        colorize=False,
-    )
-    """
+
     logger.remove()  # Удаляем стандартный обработчик
     std_id = logger.add(
         sys.stdout,
@@ -87,27 +81,49 @@ async def on_startup(ctx):
     # Импортируя main, мы заставляем Python загрузить абсолютно все модули,
     # роутеры, сервисы и декораторы в точно таком же порядке, как это делает FastAPI.
     try:
-        import app.main  # Замените на правильный путь к вашему main.py
+        import app.main
 
         logger.success("Все модули приложения и реестры успешно импортированы в воркер")
     except Exception as e:
         logger.error(f"Ошибка при импорте app.main: {e}")
         raise e
+    # 3. ПОСЛЕДОВАТЕЛЬНАЯ ИНИЦИАЛИЗАЦИЯ ПОДКЛЮЧЕНИЙ (Порядок критичен!)
+    try:
+        # 3.1. PostgreSQL
+        db_manager.init()
+        await db_manager.check_connection()
+        logger.success("✅ ARQ: PostgreSQL пул запущен.")
 
-    db_manager.init()
-    await db_manager.check_connection()
+        # 3.2. ClickHouse (Настраивает фабрику ch_manager.repo_factory)
+        await ch_manager.connect()
+        logger.success("✅ ARQ: ClickHouse пул и фабрика репозиториев готовы.")
 
-    # Записываем фабрику сессий в контекст ARQ воркера
+        # 3.3. SeaweedFS (Использует aiohttp сессию воркера)
+        await sw_manager.start()
+        logger.success("✅ ARQ: SeaweedFS клиент запущен.")
+        # Провайдер OpenAI готов к ленивой инициализации при первом вызове
+    except Exception as init_err:
+        logger.critical(f"Критическая ошибка старта пулов в воркере: {init_err}")
+        raise init_err
+
+    # 4. Запись менеджеров в контекст ARQ (на всякий случай)
     ctx["session_maker"] = db_manager.session_maker
-    logger.info("session_maker успешно добавлен в контекст ctx воркера")
-    logger.info("OpenAIProvider готов к ленивой инициализации в воркере")
+    ctx["ch_manager"] = ch_manager
+    ctx["sw_manager"] = sw_manager
+
+    logger.success("🚀 ARQ воркер полностью готов к обработке задач!")
 
 
 async def on_shutdown(ctx):
-    logger.info("Закрытие пула соединений воркера...")
+    """
+    Цивилизованное закрытие всех пулов соединений текущего процесса воркера.
+    """
+    logger.info("Закрытие пулов соединений воркера...")
     await db_manager.close()
-    await openai_provider.close()  # <--- Освобождаем ресурсы httpx.AsyncClient
-    logger.info("Все соединения воркера успешно закрыты")
+    await openai_provider.close()
+    await ch_manager.close()
+    await sw_manager.stop()
+    logger.success("Все соединения процесса воркера успешно закрыты.")
 
 
 class WorkerSettings:
