@@ -12,7 +12,11 @@ from loguru import logger
 from arq import create_pool
 from arq.connections import RedisSettings
 
-from app.core.config.database.db_async import db_manager, TrackedAsyncSession, db_manager
+from app.core.config.database.db_async import (
+    db_manager,
+    TrackedAsyncSession,
+    db_manager,
+)
 from app.core.config.project_config import settings
 
 # Глобальный словарь блокировок
