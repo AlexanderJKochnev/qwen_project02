@@ -224,7 +224,7 @@ async def init_db_extensions():
                     $$ LANGUAGE sql IMMUTABLE PARALLEL SAFE;
                 """))
         # активируем pgvector
-        await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+        # await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         await session.commit()
 
 
