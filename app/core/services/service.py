@@ -560,6 +560,9 @@ class Service(
         """
         # app_state = session._app_state
         # app_state = request.app.state
+        await cls.indexation_sync_background(None, None, cls.skip_keys, 1)
+        return True
+        
         await cls.item_search_content_sync_background(
             session=session,
             start_model=None,
