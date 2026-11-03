@@ -40,12 +40,13 @@ async def background_func(ctx, module_path, attr_path, args, kwargs):
 
         logger.success(f"done: {result!r}")
 
-        # Гарантируем, что ARQ получит абсолютно чистый, примитивный JSON-тип
-        # Никакие скрытые объекты asyncio не улетят в сериализатор
-        if result is True or result is None:
-            return {"status": "success"}
+        # --- ПРИНУДИТЕЛЬНАЯ ОЧИСТКА ДЛЯ СЕРИАЛИЗАТОРА ---
+        kwargs.clear()
+        args = []
 
-        return result
+        # Возвращаем None. Так как keep_result_s=0, ARQ даже не попытается это пиклить.
+        return None
+
     except Exception as e:
         logger.error(f"FAILED: {type(e).__name__}: {e}")
         raise
@@ -111,8 +112,9 @@ async def on_shutdown(ctx):
 
 class WorkerSettings:
     redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
-    # Ключевое исправление: оборачиваем в arq_func с max_tries=1
-    functions = [arq_func(background_func, max_tries=1)]
+    # оборачиваем в arq_func с max_tries=1 (одна попытка что бы не молотил в случае ошибки
+    # keep_result_s=0 - не сохранять результат фунцкии в redis (что бы не раздувать базу данных)
+    functions = [arq_func(background_func, max_tries=1, keep_result_s=0)]
     on_startup = on_startup
     on_shutdown = on_shutdown
     # Дополнительно отключаем retry на уровне Worker

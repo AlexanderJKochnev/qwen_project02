@@ -1045,8 +1045,6 @@ class TranslateService:
         1. добавление новых пар
         Маркировка обработанных записей в исходной таблице (список ids + список полей)
         """
-        logger.critical(f"============={result2=}")
-        logger.critical(f"{type(result2[0])=}")
         field_name = data.field_destin.key
         wtm: str = cls.watermark
         # add watermark
