@@ -1,7 +1,7 @@
 import os
 from sqlalchemy import create_engine, inspect, text
 
-from app.app.core.config.database.db_config import settings_db
+from core.config.database.db_config import settings_db
 
 """
 docker exec -i app python app/app/inspect01.py
