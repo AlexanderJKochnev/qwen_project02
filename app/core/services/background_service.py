@@ -513,71 +513,11 @@ class BackgroundService:
             elif isinstance(current, list):
                 # Добавляем элементы в обратном порядке для сохранения порядка
                 stack.extend(reversed(current))
-
         return " ".join(parts)
 
-    @classmethod
-    async def prepare_ch_repo1(
-        cls, app_state: State, model: ModelType
-    ) -> ClickHouseRepository:
-        """
-        метод дублирует аналогичный метод из SearchCHService
-        0. получает фабрику
-        1. создает ch_repo
-        2. проверяет и при необходимости создает таблицу для хранения индекса
-        3. возвращает ch_repo
-        """
-        ch_repo_factory: ClickHouseRepositoryFactory = (
-            # get_clickhouse_repository_factory(request)
-            app_state.ch_repo_factory
-        )
 
-        table_name = f"{model.__tablename__}_fuzzy"
-        sql_table: str = f"""
-                                        CREATE TABLE IF NOT EXISTS default.{table_name}
-                                        (
-                                            id UInt64,
-                                            search_content String,
-                                            updated_at DateTime
-                                        )
-                                        ENGINE = ReplacingMergeTree(updated_at)
-                                        ORDER BY id;
-                                    """
-        sql_index: str = f"""
-                                        ALTER TABLE default.{table_name}
-                                        ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
-                                       'splitByNonAlpha', preprocessor = lower(search_content));
-                                      """
-        ch_repo = ch_repo_factory.for_table(table_name)
-        create_table = await ch_repo.create_table(sql_table, sql_index)
-        return ch_repo
+class IndexationService:
+    """
+    класс для индексации модели
 
-    @classmethod
-    async def prepare_ch_repo_redis(cls, model: ModelType) -> ClickHouseRepository:
-        """
-        метод дублирует аналогичный метод из SearchCHService
-        0. получает фабрику
-        1. создает ch_repo
-        2. проверяет и при необходимости создает таблицу для хранения индекса
-        3. возвращает ch_repo
-        """
-        ch_repo_factory: ClickHouseRepositoryFactory = ch_manager.repo_factory
-        table_name = f"{model.__tablename__}_fuzzy"
-        sql_table: str = f"""
-                                            CREATE TABLE IF NOT EXISTS default.{table_name}
-                                            (
-                                                id UInt64,
-                                                search_content String,
-                                                updated_at DateTime
-                                            )
-                                            ENGINE = ReplacingMergeTree(updated_at)
-                                            ORDER BY id;
-                                        """
-        sql_index: str = f"""
-                                            ALTER TABLE default.{table_name}
-                                            ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
-                                           'splitByNonAlpha', preprocessor = lower(search_content));
-                                          """
-        ch_repo = ch_repo_factory.for_table(table_name)
-        create_table = await ch_repo.create_table(sql_table, sql_index)
-        return ch_repo
+    """
