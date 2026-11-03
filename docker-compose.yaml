@@ -7,9 +7,10 @@ services:
         max-size: ${MAX_SIZE}
         max-file: ${MAX_FILE}
     restart: unless-stopped
-    build:
-      context: .
-      dockerfile: Dockerfile.pgvector
+    # build:
+    #  context: .
+    #  dockerfile: Dockerfile.pgvector
+    image: kgrozdanovski/pgvector.17-alpine
     # image: postgres:local
     # image: postgres:17-alpine # based on this image
     # image: ghcr.io/alexanderjkochnev/postgres:17-alpine
