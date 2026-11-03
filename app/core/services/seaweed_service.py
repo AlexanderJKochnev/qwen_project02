@@ -69,7 +69,7 @@ class SeaweedsService:
         # Если FastAPI передал фабрику через Depends(get_clickhouse_repository_factory)
         if click_repo_factory is not None:
             self.click_repo = click_repo_factory.for_table("images_metadata")
-        
+
         # Если вызов из воркера ИЛИ если FastAPI по какой-то причине передал None
         else:
             # Проверяем наш глобальный менеджер процессов (ch_manager)
@@ -78,13 +78,12 @@ class SeaweedsService:
             else:
                 # Если пулы ClickHouse вообще не инициализированы нигде в текущем процессе ОС
                 raise RuntimeError(
-                        "Критическая ошибка: ClickHouseRepositoryFactory не инициализирована в текущем процессе! "
-                        "SeaweedFS не может работать без каталога ClickHouse. "
-                        "Убедитесь, что в FastAPI (lifespan) или в ARQ (on_startup) "
-                        "вызов ch_manager.connect() происходит ДО создания или использования этого сервиса."
-                        )
-    
-    
+                    "Критическая ошибка: ClickHouseRepositoryFactory не инициализирована в текущем процессе! "
+                    "SeaweedFS не может работать без каталога ClickHouse. "
+                    "Убедитесь, что в FastAPI (lifespan) или в ARQ (on_startup) "
+                    "вызов ch_manager.connect() происходит ДО создания или использования этого сервиса."
+                )
+
         self.seaweed_repo = SeaweedRepository
         self.seaweed_fids = settings.IMAGE_FIELD
 
