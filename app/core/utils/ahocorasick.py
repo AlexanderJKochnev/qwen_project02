@@ -24,9 +24,11 @@ async def get_extractor(
 ) -> ahocorasick.Automaton:
     """
     Ленивая инициализация нужного бора. При первом вызове загружает данные из БД.
+    Отказоустойчиво регистрирует имя бора в Redis.
     """
     global _extractors
     translatehelpservice = get_service("TranslateHelper")
+
     if task_type not in _extractors:
         async with _lock:
             # Double-check под блокировкой для безопасного асинхронного доступа
@@ -36,12 +38,22 @@ async def get_extractor(
                 auto = ahocorasick.Automaton()
                 if term_to_data:
                     for term, val in term_to_data.items():
-                        # Ключ всегда приводим к нижнему регистру для регистронезависимого поиска.
-                        # В значение сохраняем кортеж (длина_ключа, целевое_значение).
                         auto.add_word(term.lower(), (len(term), val))
 
                 auto.make_automaton()
                 _extractors[task_type] = auto
+
+                # --- ГИБКАЯ РЕГИСТРАЦИЯ В REDIS С ОТКАЗОУСТОЙЧИВОСТЬЮ ---
+                try:
+                    pool = await get_pool()  # Получаем ваш пул Redis
+                    await pool.sadd("active_aho_boras", task_type)
+                    logger.debug(f"Бор '{task_type}' успешно зарегистрирован в Redis")
+                except Exception as redis_err:
+                    # Если Redis недоступен, просто пишем warning. Приложение НЕ падает.
+                    logger.warning(
+                        f"Redis недоступен при регистрации бора '{task_type}': {redis_err}. "
+                        f"Используется локальный режим."
+                    )
 
     return _extractors[task_type]
 
@@ -275,20 +287,51 @@ def clean_text_without_aho(text: str) -> str:
 
 async def refresh_all_active_aho(session: AsyncSession):
     """
-    обновление боров ахо карасика
-    'translator_{lang_origin}_{lang_destin}'
-    если origin: str = None, destin: str = None - перегружает все aho
-    если нет - только те что изменились
+    Обновление боров ахо карасика.
+    Пытается взять список из Redis, при его отказе — обновляет локальные словари FastAPI.
     """
-    # активные боры 'translator_{lang_origin}_{lang_destin}', 'cleaner'
-    boras: list = get_loaded_extractor_tasks()
-    boras_names: list = []
-    for n, key in enumerate(boras):
+    boras = []
+    using_redis = False
+
+    # 1. Пытаемся получить централизованный список из Redis
+    try:
+        pool = await get_pool()
+        redis_boras = await pool.smembers("active_aho_boras")
+        if redis_boras:
+            boras = [
+                b.decode("utf-8") if isinstance(b, bytes) else b for b in redis_boras
+            ]
+            using_redis = True
+    except Exception as redis_err:
+        logger.error(
+            f"Отказ Redis при получении списка боров: {redis_err}. "
+            f"Переключаемся на обновление локальных extractors FastAPI..."
+        )
+
+    # 2. ФОЛБЭК: Если Redis упал или вернул пустоту, берем локальные таски FastAPI
+    if not using_redis:
+        boras = get_loaded_extractor_tasks()
+
+    boras_names = []
+    if not boras:
+        logger.info("updated 0 boras: нет активных словарей для обновления")
+        return
+
+    # 3. Запускаем обновление по вычисленному списку
+    for key in boras:
         boras_names.append(key)
         if key == "cleaner":
             db_filter = {"shit": True}
         else:
             s = key.split("_")
             db_filter = {"shit": False, "origin": s[-2], "destin": s[-1]}
+
+        # Перевызываем метод обновления (внутри него отправка в ARQ тоже должна быть в try/except)
         await refresh_extractor(task_type=key, session=session, db_filter=db_filter)
-    logger.info(f"updated {n} boras: {', '.join(boras_names)}")
+
+    source_str = (
+        "Redis (FastAPI + ARQ)" if using_redis else "локальной памяти (только FastAPI)"
+    )
+    logger.info(
+        f"Успешно обновлено {len(boras_names)} боров на основе {source_str}: {', '.join(boras_names)}"
+    )
