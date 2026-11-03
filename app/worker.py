@@ -14,18 +14,26 @@ from app.core.config.project_config import settings
 async def background_func(ctx, module_path, attr_path, args, kwargs):
     logger.info(f"START {module_path}.{attr_path}")
     try:
+        # Динамически импортируем модуль, где объявлена функция/класс
         module = importlib.import_module(module_path)
-        class_name, method_name = attr_path.rsplit(".", 1)
-        cls = getattr(module, class_name)
 
-        # Извлекаем декоратор (wrapper), но берем его прямо у класса,
-        # чтобы он вел себя как обычная функция, либо вызываем через класс
-        method = getattr(cls, method_name)
+        # ПРОВЕРКА: Метод класса или свободная функция?
+        if "." in attr_path:
+            # Это @classmethod класса (например, TranslateService.run_pg_vllm)
+            class_name, method_name = attr_path.rsplit(".", 1)
+            cls = getattr(module, class_name)
+            method = getattr(cls, method_name)
 
-        # ВАЖНО: передаем маркер _run_now.
-        # Так как method — это bound-метод класса, Python САМ подставит cls первым аргументом.
-        # Мы передаем только оставшиеся *args и **kwargs.
-        result = await method(*args, _run_now=True, **kwargs)
+            # Вызываем bound-метод класса. Python сам подставит cls первым аргументом
+            result = await method(*args, _run_now=True, **kwargs)
+        else:
+            # Это свободная функция (например, update_worker_extractor_from_data)
+            func = getattr(module, attr_path)
+
+            # Вызываем функцию напрямую, передавая контекст воркера 'ctx' в kwargs,
+            # на случай если функции внутри воркера понадобится ctx['session_maker']
+            kwargs["ctx"] = ctx
+            result = await func(*args, _run_now=True, **kwargs)
 
         logger.success(f"done: {result!r}")
         return result

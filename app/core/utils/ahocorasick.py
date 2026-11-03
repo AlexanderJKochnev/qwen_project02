@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import re
 import unicodedata
 
-from app.core.utils.background_tasks import get_pool
+from app.core.utils.background_tasks import get_pool, redis_free_task
 from app.core.utils.pydantic_utils import get_service
 
 # Глобальные хранилища для боров и блокировка от состояния гонки
@@ -199,6 +199,46 @@ def get_translations_with_aho(text: str, auto: ahocorasick.Automaton) -> dict:
         return {}
 
 
+@redis_free_task
+async def update_worker_extractor_from_data(
+    task_type: str, term_to_data: dict, *args, **kwargs
+):
+    """
+    Свободная функция для синхронизации Aho-Corasick.
+    Вызывается в FastAPI -> улетает в ARQ -> выполняется на воркере.
+    """
+    global _extractors
+
+    # Если воркер ещё ни разу локально не загружал этот бор,
+    # мы пропускаем обновление, чтобы зря не забивать RAM воркера
+    if task_type not in _extractors:
+        logger.debug(
+            f"ARQ Worker: Пропущено обновление {task_type}, бор не используется воркером."
+        )
+        return True
+
+    logger.info(
+        f"ARQ Worker: Начинается пересборка бора {task_type} из полученных данных..."
+    )
+
+    new_auto = ahocorasick.Automaton()
+    if term_to_data:
+        for term, val in term_to_data.items():
+            if task_type == "cleaner":
+                if isinstance(val, (list, set, tuple)):
+                    val = str(next(iter(val))) if val else ""
+                else:
+                    val = str(val)
+            new_auto.add_word(term.lower(), (len(term), val))
+
+    new_auto.make_automaton()
+
+    # Атомарно подменяем ссылку в памяти воркера
+    _extractors[task_type] = new_auto
+    logger.success(f"ARQ Worker: Бор {task_type} успешно обновлен в памяти воркера!")
+    return True
+
+
 async def refresh_extractor(
     task_type: str, session: AsyncSession, db_filter: dict
 ) -> ahocorasick.Automaton:
@@ -210,7 +250,7 @@ async def refresh_extractor(
     translatehelpservice = get_service("TranslateHelper")
     async with _lock:
         # 1. Загружаем свежие данные из базы данных
-        term_to_data = await translatehelpservice.get_dict(session, db_filter)
+        term_to_data: dict = await translatehelpservice.get_dict(session, db_filter)
 
         # 2. Строим новый автомат во временную переменную.
         # Пока идет этот процесс, ваши циклы продолжают читать старый бор без сбоев.
@@ -230,19 +270,18 @@ async def refresh_extractor(
         # 3. Атомарно подменяем ссылку в глобальном словаре
         _extractors[task_type] = new_auto
 
-        # --- ОПТИМИЗАЦИЯ ДЛЯ ARQ ВОРКЕРА ---
-        # Отправляем уже готовый term_to_data в воркер, база данных воркера не задействуется!
+        # --- ОПТИМИЗИРОВАННЫЙ ВЫЗОВ ДЛЯ ARQ ВОРКЕРА ---
+        # Вызываем созданную нами свободную функцию.
+        # Благодаря декоратору @redis_free_task она сама прозрачно уйдет в Redis.
         try:
-            pool = await get_pool()  # Получаем ваш пул Redis
-            await pool.enqueue_job(
-                "update_worker_extractor_from_data",
-                task_type=task_type,
-                term_to_data=term_to_data,
+            await update_worker_extractor_from_data(
+                task_type=task_type, term_to_data=term_to_data
             )
             logger.info(f"Данные для бора {task_type} успешно отправлены в очередь ARQ")
         except Exception as arq_err:
             logger.error(f"Не удалось отправить обновление бора в ARQ: {arq_err}")
-        return new_auto
+
+    return new_auto
 
 
 def get_loaded_extractor_tasks() -> list[str]:
