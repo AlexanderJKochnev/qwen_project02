@@ -1,21 +1,21 @@
 FROM postgres:local
 # FROM postgres:17-alpine
 
-# Устанавливаем инструменты для сборки расширения
+# Устанавливаем инструменты для сборки
 RUN apk add --no-cache --virtual .build-deps \
     git \
     build-base \
     clang \
     llvm-dev
 
-# Скачиваем и компилируем pgvector
+# Скачиваем корректный репозиторий и компилируем pgvector
 RUN cd /tmp && \
     git clone --branch v0.8.0 https://github.com && \
     cd pgvector && \
     make clean && \
-    make OPTFLAGS="-march=native" && \
+    make && \
     make install
 
-# Очищаем временные файлы и удаляем инструменты сборки
+# Очищаем временные файлы
 RUN rm -rf /tmp/pgvector && \
     apk del .build-deps
