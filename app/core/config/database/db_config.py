@@ -64,10 +64,16 @@ class ConfigDataBase(BaseSettings):
         """
         return (
             f"postgresql://{self.POSTGRES_USER}:"
+            f"{self.POSTGRES_PASSWORD}@{self.PGBOUNCER_CONTAINER_NAME}:"
+            f"{self.PGBOUNCER_PORT}/{self.POSTGRES_DB}"
+        )
+"""
+        return (
+            f"postgresql://{self.POSTGRES_USER}:"
             f"{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:"
             f"{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
-
+"""
 
 settings_db = ConfigDataBase()
 
