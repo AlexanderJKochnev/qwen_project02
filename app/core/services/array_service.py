@@ -13,7 +13,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.schemas.base import BaseModel
 from app.core.types import ModelType
 from app.core.repositories.array_repository import ArrayRepository, SetArrayRepository
-from app.core.services.seaweed_service import SeaweedsService
+from app.core.services.seaweed_service import get_seaweeds_service, SeaweedsService
 from app.core.utils.alchemy_utils import has_column
 from app.core.utils.io_utils import get_font_list
 from app.core.utils.pillow_generator import (

@@ -14,7 +14,7 @@ from app.core.utils.io_utils import (
 )
 from app.core.config.database.db_async import get_db
 from app.auth.dependencies import get_active_user_or_internal
-from app.core.services.seaweed_service import SeaweedsService
+from app.core.services.seaweed_service import get_seaweeds_service, SeaweedsService
 from app.core.utils.pydantic_utils import get_service
 from app.dependencies import get_swfs
 from app.support.item.repository import ItemRepository
