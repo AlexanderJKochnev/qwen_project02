@@ -114,7 +114,8 @@ class WorkerSettings:
     redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
     # оборачиваем в arq_func с max_tries=1 (одна попытка что бы не молотил в случае ошибки
     # keep_result_s=0 - не сохранять результат фунцкии в redis (что бы не раздувать базу данных)
-    functions = [arq_func(background_func, max_tries=1, keep_result_s=0)]
+    functions = [arq_func(background_func, max_tries=1)]
+    keep_result = 0
     on_startup = on_startup
     on_shutdown = on_shutdown
     # Дополнительно отключаем retry на уровне Worker
