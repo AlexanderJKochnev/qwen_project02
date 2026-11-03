@@ -589,6 +589,10 @@ class Service(
             создание item
             обновление item.drink_id
         """
+        await cls.indexation_sync_background(
+            cls.model.__name__, id, cls.skip_keys, type_action
+        )
+        """
         app_state = session._app_state
         background_tasks = background_tasks or session._background_tasks
         await cls.item_search_content_sync_background(
@@ -601,6 +605,7 @@ class Service(
             # app_state=app_state,
             # background_tasks=background_tasks,
         )
+        """
         logger.warning("background_tasks.add_task: status: ok")
         return True
 

@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from app.core.config.database.click_async import ch_manager
+from app.core.config.database.db_async import db_manager
 from app.core.config.project_config import settings
 from app.core.models.base_model import get_model_by_name
 from app.core.repositories.clickhouse_repository import (
@@ -19,6 +21,7 @@ from app.core.types import ModelType
 from app.core.utils.background_tasks import (
     background_unique,
     background_unique_with_async,
+    redis_background_task,
     with_async_session,
 )
 from app.core.utils.fts_tokenizer import tokenized_string
@@ -59,6 +62,107 @@ class BackgroundService:
     chunk_size = settings.PG_CHUNK
     model: ModelType
     repository: Repository
+
+    @classmethod
+    @redis_background_task
+    async def indexation_sync_background(
+        cls,
+        start_model_name: str,
+        start_id: int | List[int],
+        skip_keys: set,
+        type_action: int,  # 1: update, 2: create, ...
+    ):
+        """
+        Точка входа для фоновой синхронизации поля search_content модели Item
+
+        если start_model = None: полная реиндексация
+        skip_keys: список полей не участвующих в индексе (все нетекстовые поля + текстовые не нужные дл поиска
+        если такие есть.
+        0.0. есть модель -> 0.1. , нет модели -> 2.0
+        1.1. определяем модель: Item, Drink, остальные Handbooks
+        1.2. Если Item/Drink: определяем тип запроса: Create, Update
+        1.3. Если Handbooks: определяем path
+        1.4. Выход Item.Update or Drink.Update or Hanbook. no path
+        2.0  Получение пар item.id:drink.id
+
+        """
+        # список методов получения пар item-drink
+        get_pairs_source: dict = {
+            1: cls._get_item_drink_pairs_,
+            2: cls._get_item_drink_by_drink_,
+            3: cls._get_item_drink_by_item_,
+        }
+        # на входе может быть как один id (update/create) так и несколко (bulk update/create)
+        if isinstance(start_id, int):
+            start_id: List = [start_id]
+
+        if start_model_name:
+            start_model = get_model_by_name(start_model_name)
+            # если есть стартовая модель - делаем выборку пар item-drinks зависящих от ids этой модели
+        else:
+            start_model = None
+        if start_model:
+            match start_model.__name__:
+                case "Drink":
+                    if type_action != 1:
+                        logger.info("Ничего нет для индексации. Drink")
+                        return None
+                    path_str = None
+                    get_pair = get_pairs_source.get(2)
+                case "Item":
+                    if type_action != 2:
+                        logger.info("Ничего нет для индексации. Item")
+                        return None
+                    path_str = None
+                    get_pair = get_pairs_source.get(3)
+                case _:
+                    path_str = cls.get_path(start_model)
+                    if path_str is None:
+                        logger.info("Ничего нет для индексации.")
+                        return None
+                    get_pair = get_pairs_source.get(1)
+            task_name = f"{start_model}_{start_id[0:3]}..."
+        else:  # если модели нет - тотальная реиндексация
+            task_name = "full_reindexation"
+            path_str = None
+
+        logger.info(f"🚀 Начало фоновой синхронизации: {task_name}")
+        # 00. объявляем переменные
+        search_repo = SearchCHRepository()
+        item_model: ModelType = get_model_by_name("Item")
+        drink_model: ModelType = get_model_by_name("Drink")
+        item_repository: Type[Repository] = get_repo("Item")
+        drink_repository: Type[Repository] = get_repo("Drink")
+        ch_repo: ClickHouseRepository = await cls.prepare_ch_repo_redis(item_model)
+        # 0. проверяем входит ли изменяемая модель в стек зависимости Item -> если нет, то выход
+        # if not cls.is_items_child(start_model):
+        #     return
+        # 1. получение списка пар (item.id, drink.id)
+        async with db_manager.session_maker() as session:
+            pairs: List[Tuple[int, int]] = await get_pair(
+                session, start_model, start_id, path_str, item_model
+            )
+            updated_count = 0
+            if pairs:
+                logger.info(f"📊 Найдено {len(pairs)} записей для обработки")
+                # Обрабатываем с прогресс-баром
+                async for weight in cls._process_pairs_(
+                    # request,
+                    session,
+                    pairs,
+                    skip_keys,
+                    ch_repo,
+                    drink_model,
+                    item_model,
+                    search_repo,
+                    drink_repository,
+                    item_repository,
+                    total=len(pairs),
+                ):
+                    updated_count += weight
+            else:
+                logger.warning(f"⚠️ Нет данных для синхронизации: {task_name}")
+        return updated_count
 
     @classmethod
     @background_unique_with_async
@@ -452,6 +556,36 @@ class BackgroundService:
                                         ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
                                        'splitByNonAlpha', preprocessor = lower(search_content));
                                       """
+        ch_repo = ch_repo_factory.for_table(table_name)
+        create_table = await ch_repo.create_table(sql_table, sql_index)
+        return ch_repo
+
+    @classmethod
+    async def prepare_ch_repo_redis(cls, model: ModelType) -> ClickHouseRepository:
+        """
+        метод дублирует аналогичный метод из SearchCHService
+        0. получает фабрику
+        1. создает ch_repo
+        2. проверяет и при необходимости создает таблицу для хранения индекса
+        3. возвращает ch_repo
+        """
+        ch_repo_factory: ClickHouseRepositoryFactory = ch_manager.repo_factory
+        table_name = f"{model.__tablename__}_fuzzy"
+        sql_table: str = f"""
+                                            CREATE TABLE IF NOT EXISTS default.{table_name}
+                                            (
+                                                id UInt64,
+                                                search_content String,
+                                                updated_at DateTime
+                                            )
+                                            ENGINE = ReplacingMergeTree(updated_at)
+                                            ORDER BY id;
+                                        """
+        sql_index: str = f"""
+                                            ALTER TABLE default.{table_name}
+                                            ADD INDEX IF NOT EXISTS inv_text_idx(search_content) TYPE text(tokenizer =
+                                           'splitByNonAlpha', preprocessor = lower(search_content));
+                                          """
         ch_repo = ch_repo_factory.for_table(table_name)
         create_table = await ch_repo.create_table(sql_table, sql_index)
         return ch_repo

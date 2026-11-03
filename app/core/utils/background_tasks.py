@@ -33,10 +33,6 @@ async def get_pool():
     return _pool
 
 
-# app/core/utils/background_tasks.py
-from functools import wraps
-
-
 def redis_free_task(func):
     module_path = func.__module__
     attr_path = func.__name__
