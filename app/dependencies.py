@@ -11,8 +11,11 @@ from app.core.config.database.click_async import ch_manager
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager, sw_manager
+
 # from app.core.config.database.redis_async import RedisManager
-from app.core.repositories.clickhouse_repository import (ClickHouseRepositoryFactory, )
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepositoryFactory,
+)
 from app.core.utils.translation_utils import fill_missing_translations
 
 
