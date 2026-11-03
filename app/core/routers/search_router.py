@@ -54,7 +54,7 @@ class SearchRouter:
         limit: int = Query(10, description="размер страницы"),
     ):
         service: TService = self.service  # SearchService
-        query_data = await service.search_items(request, q, limit, session)
+        query_data = await service.search_items(q, limit, session)
         return query_data
 
     async def search_items_keyset(
@@ -71,7 +71,7 @@ class SearchRouter:
         """постраничный поиск со смещением по keyset"""
         service = self.service
         search_result = await service.search_items_keyset(
-            request, search_str, limit, last_id, session
+            search_str, limit, last_id, session
         )
         return search_result
 

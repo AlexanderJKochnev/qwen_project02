@@ -11,31 +11,37 @@ class SeaweedFSManager:
         self._cache = {}
 
     async def start(self):
-        if not self._session:
+        """Безопасная инициализация сессии. Можно вызывать повторно."""
+        if not self._session or self._session.closed:
             self._session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=30),
-                raise_for_status=True,  # Упрощает проверку статусов (бросает исключение сам)
+                raise_for_status=True,
             )
+            logger.debug("SeaweedFSManager: aiohttp сессия успешно открыта")
 
     async def stop(self):
-        if self._session:
+        """Цивилизованное закрытие сессии."""
+        if self._session and not self._session.closed:
             await self._session.close()
+            self._session = None
+            logger.debug("SeaweedFSManager: aiohttp сессия закрыта")
 
     def _format_url(self, url: str) -> str:
         return f"http://{url}" if not url.startswith("http") else url
 
-    # @retry(stop=stop_after_attempt(3), wait=wait_exponential(0.5))
-    async def assign(self) -> Tuple[str, str]:
-        if not self._session:
-            # Если здесь упадет — значит старт не был вызван!
+    async def _ensure_session(self):
+        """Внутренний защитный метод: гарантирует, что сессия активна перед запросом."""
+        if not self._session or self._session.closed:
             await self.start()
+
+    async def assign(self) -> Tuple[str, str]:
+        await self._ensure_session()  # Защита
         url = f"{self.master_url}/dir/assign"
         try:
             async with self._session.get(url) as r:
                 data = await r.json()
                 return data["fid"], self._format_url(data["url"])
         except aiohttp.ClientResponseError as e:
-            # ТУТ БУДЕТ ОТВЕТ: 404, 406 или 500
             logger.error(
                 f"Seaweed Error: Status={e.status}, Method={e.method}, URL={e.url}"
             )
@@ -45,12 +51,13 @@ class SeaweedFSManager:
             raise
 
     async def upload(self, file_data: bytes) -> str:
-        """Create: Загрузка и возврат FID"""
+        await self._ensure_session()
         fid, vol_url = await self.assign()
         async with self._session.post(f"{vol_url}/{fid}", data=file_data):
             return fid
 
     async def get_url(self, fid: str) -> str:
+        await self._ensure_session()
         vid = fid.split(",")[0]
         if vid not in self._cache:
             async with self._session.get(
@@ -63,16 +70,21 @@ class SeaweedFSManager:
         return f"{self._cache[vid]}/{fid}"
 
     async def download(self, fid: str) -> bytes:
-        """Read: Получение бинарных данных"""
+        await self._ensure_session()
         url = await self.get_url(fid)
         async with self._session.get(url) as r:
             return await r.read()
 
     async def delete(self, fid: str):
-        """Delete: Удаление файла"""
-        url = await self.get_url(fid)
-        async with self._session.delete(url) as r:
-            return r.status in (202, 204, 404)  # 404 тоже считаем успехом при удалении
+        await self._ensure_session()
+        try:
+            url = await self.get_url(fid)
+            async with self._session.delete(url) as r:
+                return r.status in (202, 204, 404)
+        except aiohttp.ClientResponseError as e:
+            if e.status == 404:
+                return True
+            raise
 
     async def get_public_url(self, fid: str, internal: bool = False) -> str:
         """
@@ -86,6 +98,7 @@ class SeaweedFSManager:
         return f"{base_url}/{fid}"
 
     async def _get_volume_base_url(self, vid: str) -> str:
+        await self._ensure_session()
         if vid not in self._cache:
             async with self._session.get(
                 f"{self.master_url}/dir/lookup?volumeId={vid}"

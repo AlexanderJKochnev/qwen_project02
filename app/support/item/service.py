@@ -439,7 +439,7 @@ class ItemService(
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        ids: list = await cls.search_items(request, query, limit, session)
+        ids: list = await cls.search_items(query, limit, session)
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         return cls.convert_list_instance_to_list_view(request, items, lang)
 
