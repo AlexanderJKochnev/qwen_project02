@@ -224,11 +224,11 @@ class ItemViewRouter:
         # await self.service.run_reindex_worker(DatabaseManager.session_maker, force_all,
         # background_tasks=background_tasks)
         try:
-            logger.info('===fill_index===')
+            logger.info("===fill_index===")
             await self.service.reindexation(session)
             return {"result": "Reindexation started in backgound taska"}
         except Exception as e:
-            logger.error(f'fill_index.error: {e}')
+            logger.error(f"fill_index.error: {e}")
 
     async def search_smart(
         self,
