@@ -10,7 +10,7 @@ RUN apk add --no-cache --virtual .build-deps \
 
 # Скачиваем корректный репозиторий и компилируем pgvector
 RUN cd /tmp && \
-    git clone --branch v0.8.0 https://github.com && \
+    git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git && \
     cd pgvector && \
     make clean && \
     make && \
