@@ -1,29 +1,19 @@
 FROM postgres:local
 # FROM postgres:17-alpine
 
-# RUN apk add --no-cache postgresql-pgvector
-
-
-# Создаем символические ссылки для управляющих файлов и самой динамической библиотеки .so
-# RUN ln -s /usr/share/postgresql/extension/* /usr/local/share/postgresql/extension/ && \
-#     ln -s /usr/lib/postgresql/vector.so /usr/local/lib/postgresql/ && \
-#     mkdir -p /usr/local/lib/postgresql/bitcode && \
-#     ln -s /usr/lib/postgresql/bitcode/* /usr/local/lib/postgresql/bitcode/ 2>/dev/null || true
-
-RUN apk add --no-cache --virtual .build-deps \
-    git \
+# Устанавливаем зависимости, необходимые для компиляции
+RUN apk add --no-cache \
     build-base \
-    clang19 \
-    llvm19-dev
+    git \
+    postgresql17-dev \
+    clang \
+    llvm
 
-# Явно указываем путь к pg_config текущего образа, чтобы make сам разложил файлы правильно
-RUN cd /tmp && \
-    git clone --branch v0.8.0 https://github.com/pgvector/pgvector.git && \
-    cd pgvector && \
-    make clean && \
-    make PG_CONFIG=/usr/local/bin/pg_config && \
-    make install PG_CONFIG=/usr/local/bin/pg_config
+# Компилируем и устанавливаем pgvector
+WORKDIR /tmp/pgvector
+RUN git clone --branch v0.8.6 https://github.com/pgvector/pgvector.git . \
+    && make with_llvm=no \
+    && make install
 
-# Удаляем тяжелые инструменты сборки, сохраняя образ чистым
-RUN rm -rf /tmp/pgvector && \
-    apk del .build-deps
+# Возвращаемся в рабочую директорию по умолчанию
+WORKDIR /
