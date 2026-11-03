@@ -175,7 +175,7 @@ async def lifespan(app: FastAPI):
     # app.state.ch_manager = ch_manager
     # app.state.ch_client = ch_manager.client
     # app.state.ch_repo_factory = ClickHouseRepositoryFactory(ch_manager.client)
-    app.state.seaweed_fids_default = await get_dump(app.state.ch_client)
+    app.state.seaweed_fids_default = await get_dump(ch_manager.client)
     logger.success(
         f"заглушка для изображний инициализирована {app.state.seaweed_fids_default}"
     )
