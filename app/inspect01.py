@@ -1,10 +1,11 @@
 import os
 from sqlalchemy import create_engine, inspect, text
 
-from core.config.database.db_config import settings_db
+from app.core.config.database.db_config import settings_db
 
 """
-docker exec -i app python app/app/inspect01.py
+docker compose exec -i app python app/app/inspect01.py
+docker compose exec -w /app -i app python -m app.inspect01
 """
 # ============ НАСТРОЙКИ ============
 DB_URL = settings_db.database_url
