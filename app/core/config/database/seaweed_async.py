@@ -108,3 +108,6 @@ class SeaweedFSManager:
                     raise RuntimeError(f"Volume {vid} not found")
                 self._cache[vid] = self._format_url(locs[0]["url"])
         return self._cache[vid]
+
+
+sw_manager = SeaweedFSManager(master_url="http://seaweedfs_master:9333")

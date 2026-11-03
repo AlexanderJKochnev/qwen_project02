@@ -9,7 +9,7 @@ from openai import AsyncOpenAI
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
-from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.database.seaweed_async import SeaweedFSManager, sw_manager
 
 # from app.core.config.database.redis_async import RedisManager
 from app.core.repositories.clickhouse_repository import (
@@ -18,8 +18,9 @@ from app.core.repositories.clickhouse_repository import (
 )
 from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
 from redis.asyncio import Redis as AsyncRedis
-from fastapi import Request
+from fastapi import Depends, Request
 
+from app.core.services.seaweed_service import SeaweedsService
 from app.core.utils.translation_utils import fill_missing_translations
 
 
@@ -57,13 +58,16 @@ def get_redis_client(request: Request) -> AsyncRedis:
     return redis_manager.get_async_client()
 
 
-def get_swfs(request: Request) -> SeaweedFSManager | None:
-    try:
-        manager = request.app.state.sw_manager
-        return manager
-    except Exception as e:
-        logger.error(f"SeaweedFSManager not found. {e}")
-        return None
+def get_swfs(request=None) -> SeaweedFSManager:
+    """Универсальная зависимость для SeaweedFSManager"""
+    return sw_manager
+
+
+def get_seaweeds_service(
+    fs=Depends(get_swfs), click_repo_factory=Depends(get_clickhouse_repository_factory)
+) -> SeaweedsService:
+    """Инжектирует менеджеры FastAPI в конструктор сервиса."""
+    return SeaweedsService(fs=fs, click_repo_factory=click_repo_factory)
 
 
 async def get_openai_client() -> AsyncOpenAI:

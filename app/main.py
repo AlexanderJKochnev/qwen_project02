@@ -44,7 +44,7 @@ from app.core.config.database.db_async import (
 )
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
-from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.database.seaweed_async import SeaweedFSManager, sw_manager
 from app.core.config.project_config import settings
 from app.core.config.routes_whitelist import generate_nginx_whitelist
 from app.core.exceptions import AppBaseException
@@ -182,8 +182,9 @@ async def lifespan(app: FastAPI):
     logger.success("✅ ClickHouse connected")
 
     # SEAWEED
-    sw_manager = SeaweedFSManager(master_url="http://seaweedfs_master:9333")
+    # sw_manager = SeaweedFSManager(master_url="http://seaweedfs_master:9333")
     await sw_manager.start()
+    #  удалить строку ниже
     app.state.sw_manager = sw_manager
     # await init_seaweed(master_url="http://seaweedfs_master:9333")
     logger.success('✅ Seaweed connected with url "http://seaweedfs_master:9333"')

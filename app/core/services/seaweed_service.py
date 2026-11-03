@@ -15,14 +15,18 @@ update
 
 """
 
-from typing import List, Tuple, Union
+from typing import List, Optional, Tuple, Union
 
 import aiohttp
 from aiohttp.client_exceptions import ClientResponseError
 from fastapi import Depends, HTTPException
 from loguru import logger  # NOQA: F401
 
-from app.core.config.database.seaweed_async import SeaweedFSManager  # , get_swfs
+from app.core.config.database.click_async import ch_manager
+from app.core.config.database.seaweed_async import (
+    SeaweedFSManager,
+    sw_manager,
+)  # , get_swfs
 from app.core.config.project_config import settings
 from app.core.repositories.seaweed_repository import SeaweedRepository
 from app.core.utils.common_utils import jprint  # noqa: F401
@@ -40,8 +44,6 @@ from app.dependencies import (
     get_swfs,
 )
 
-# from app.core.utils.pydantic_utils import get_repo
-
 """
     SeaweedService для прямого общения с SeaweedRepository
     для работы используются fid и tags (id изображений и их тэги)
@@ -52,13 +54,29 @@ from app.dependencies import (
 class SeaweedsService:
     def __init__(
         self,
-        fs: SeaweedFSManager = Depends(get_swfs),
-        click_repo_factory: ClickHouseRepositoryFactory = Depends(
-            get_clickhouse_repository_factory
-        ),
+        fs: Optional[any] = None,
+        click_repo_factory: Optional[any] = None,
     ):
-        self.fs = fs
-        self.click_repo = click_repo_factory.for_table("images_metadata")
+        """
+        Универсальный конструктор.
+        Поддерживает FastAPI Depends(SeaweedsService) и прямой вызов в воркере SeaweedsService().
+        """
+        # 1. Задаем SeaweedFSManager (из параметров DI или синглтона воркера)
+        if fs is not None:
+            self.fs = fs
+        else:
+            self.fs = sw_manager
+
+        # 2. Задаем ClickHouse репозиторий
+        if click_repo_factory is not None:
+            self.click_repo = click_repo_factory.for_table("images_metadata")
+        else:
+            if ch_manager.repo_factory is None:
+                raise RuntimeError(
+                    "ClickHouseRepositoryFactory не инициализирована в текущем процессе!"
+                )
+            self.click_repo = ch_manager.repo_factory.for_table("images_metadata")
+
         self.seaweed_repo = SeaweedRepository
         self.seaweed_fids = settings.IMAGE_FIELD
 
