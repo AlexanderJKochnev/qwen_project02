@@ -1,11 +1,11 @@
 FROM postgres:local
 # FROM postgres:17-alpine
 
-# RUN apk add --no-cache postgresql-pgvector
-
 RUN apk add --no-cache postgresql-pgvector
 
-# Создаем символические ссылки, чтобы Postgres из /usr/local увидел пакеты из /usr
+
+# Создаем символические ссылки для управляющих файлов и самой динамической библиотеки .so
 RUN ln -s /usr/share/postgresql/extension/* /usr/local/share/postgresql/extension/ && \
+    ln -s /usr/lib/postgresql/vector.so /usr/local/lib/postgresql/ && \
     mkdir -p /usr/local/lib/postgresql/bitcode && \
     ln -s /usr/lib/postgresql/bitcode/* /usr/local/lib/postgresql/bitcode/ 2>/dev/null || true
