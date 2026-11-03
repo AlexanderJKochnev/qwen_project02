@@ -14,28 +14,37 @@ from app.core.config.project_config import settings
 async def background_func(ctx, module_path, attr_path, args, kwargs):
     logger.info(f"START {module_path}.{attr_path}")
     try:
-        # Динамически импортируем модуль, где объявлена функция/класс
         module = importlib.import_module(module_path)
 
-        # ПРОВЕРКА: Метод класса или свободная функция?
         if "." in attr_path:
-            # Это @classmethod класса (например, TranslateService.run_pg_vllm)
             class_name, method_name = attr_path.rsplit(".", 1)
             cls = getattr(module, class_name)
-            method = getattr(cls, method_name)
+            wrapped_method = getattr(cls, method_name)
 
-            # Вызываем bound-метод класса. Python сам подставит cls первым аргументом
-            result = await method(*args, _run_now=True, **kwargs)
+            # Разворачиваем декоратор, если он есть, чтобы получить чистый метод
+            method = getattr(wrapped_method, "__wrapped__", wrapped_method)
+
+            # Для classmethod передаем cls явно, так как мы развернули bound-метод
+            result = await method(cls, *args, **kwargs)
         else:
-            # Это свободная функция (например, update_worker_extractor_from_data)
-            func = getattr(module, attr_path)
+            wrapped_func = getattr(module, attr_path)
 
-            # Вызываем функцию напрямую, передавая контекст воркера 'ctx' в kwargs,
-            # на случай если функции внутри воркера понадобится ctx['session_maker']
+            # КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: Берем чистую функцию в обход декоратора
+            func = getattr(wrapped_func, "__wrapped__", wrapped_func)
+
+            # Маркер _run_now больше не нужен, так как декоратор не вызывается
+            kwargs.pop("_run_now", False)
             kwargs["ctx"] = ctx
-            result = await func(*args, _run_now=True, **kwargs)
+
+            result = await func(*args, **kwargs)
 
         logger.success(f"done: {result!r}")
+
+        # Гарантируем, что ARQ получит абсолютно чистый, примитивный JSON-тип
+        # Никакие скрытые объекты asyncio не улетят в сериализатор
+        if result is True or result is None:
+            return {"status": "success"}
+
         return result
     except Exception as e:
         logger.error(f"FAILED: {type(e).__name__}: {e}")

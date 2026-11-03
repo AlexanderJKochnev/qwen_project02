@@ -33,35 +33,33 @@ async def get_pool():
     return _pool
 
 
+# app/core/utils/background_tasks.py
+from functools import wraps
+
+
 def redis_free_task(func):
-    """
-    Декоратор для свободных (free) функций, выполняемых в ARQ воркере.
-    """
     module_path = func.__module__
-    attr_path = func.__name__  # Для свободных функций это просто имя функции, без точек
+    attr_path = func.__name__
 
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        # 1. Вызов внутри воркера: выполняем оригинал
+        # Если вызов идет из воркера (фолбэк-проверка)
         if kwargs.pop("_run_now", False):
             return await func(*args, **kwargs)
 
-        # 2. Постановка в очередь из FastAPI
+        # Вызов из FastAPI — ставим в очередь
         clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
 
         pool = await get_pool()
         job = await pool.enqueue_job(
             "background_func",
             module_path=module_path,
-            attr_path=attr_path,  # Передастся просто имя функции, например: "update_worker_extractor_from_data"
-            args=list(
-                args
-            ),  # Для свободных функций args не очищаем, передаем всё как есть
+            attr_path=attr_path,
+            args=list(args),
             kwargs=clean_kwargs,
         )
+        # Возвращаем строго сериализуемый плоский словарь
         return {
-            "status": "queued",
-            "task": f"{module_path}.{attr_path}",
             "job_id": job.job_id if job else None,
         }
 
