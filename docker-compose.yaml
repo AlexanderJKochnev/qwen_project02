@@ -280,6 +280,7 @@ services:
       - redis_network
       - pgbouncer_network
       - vllm_network
+      - clickhouse_network
 
 volumes:
   migration_volume: # alembic migrations
