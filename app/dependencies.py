@@ -6,6 +6,7 @@ import httpx
 from loguru import logger
 from openai import AsyncOpenAI
 
+from app.core.config.database.click_async import ch_manager
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager
@@ -22,13 +23,11 @@ from fastapi import Request
 from app.core.utils.translation_utils import fill_missing_translations
 
 
-@lru_cache()
-def get_ch_client(request: Request) -> ClickAsyncClient:
-    """Получение асинхронного клиента ClickHouse."""
-    client = request.app.state.ch_client
-    if client is None:
+def get_ch_client(request=None) -> ClickAsyncClient:
+    """Универсальное получение клиента. Поддерживает FastAPI (через request) и вызовы напрямую."""
+    if ch_manager.client is None:
         raise RuntimeError("ClickHouse client not initialized")
-    return client
+    return ch_manager.client
 
 
 def get_clickhouse_repository_factory(request: Request) -> ClickHouseRepositoryFactory:

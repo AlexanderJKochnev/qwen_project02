@@ -6,6 +6,7 @@ from loguru import logger
 from pypika import CustomFunction, Query, Table  # , functions as fn, CustomFunction
 
 from app.core.config.project_config import settings
+from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 
 
 class ClickHouseManager:
@@ -15,10 +16,15 @@ class ClickHouseManager:
         self.user = settings.CH_USER
         self.password = settings.CH_PASSWORD
         self._client: Optional[clickhouse_connect.driver.asyncclient.AsyncClient] = None
+        # Добавляем фабрику репозиториев прямо в менеджер, чтобы она инициализировалась вместе с клиентом
+        self.repo_factory = None
 
     async def connect(self):
         # Создаем асинхронный клиент
         # Настройка 'max_connections' важна для FastAPI под нагрузкой
+        if self._client is not None:
+            return self._client
+
         self._client = await clickhouse_connect.get_async_client(
             host=self.host,
             port=self.port,
@@ -29,17 +35,27 @@ class ClickHouseManager:
             # connect_timeout=30,
             # send_receive_timeout=30
         )
+
+        # Сразу настраиваем фабрику репозиториев для текущего процесса
+        self.repo_factory = ClickHouseRepositoryFactory(self._client)
+
         return self._client
 
     async def close(self):
         if self._client:
             await self._client.close()
+            self._client = None
+            self.repo_factory = None
 
     @property
     def client(self):
         if not self._client:
             raise RuntimeError("ClickHouse not connected")
         return self._client
+
+
+# Создаем синглтон для всего приложения
+ch_manager = ClickHouseManager()
 
 
 # получение заглушки для изображений

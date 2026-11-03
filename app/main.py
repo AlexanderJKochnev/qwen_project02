@@ -172,9 +172,9 @@ async def lifespan(app: FastAPI):
     # CLICKHOUSE MANAGER INITIATE
     ch_manager = ClickHouseManager()
     await ch_manager.connect()
-    app.state.ch_manager = ch_manager
-    app.state.ch_client = ch_manager.client
-    app.state.ch_repo_factory = ClickHouseRepositoryFactory(ch_manager.client)
+    # app.state.ch_manager = ch_manager
+    # app.state.ch_client = ch_manager.client
+    # app.state.ch_repo_factory = ClickHouseRepositoryFactory(ch_manager.client)
     app.state.seaweed_fids_default = await get_dump(app.state.ch_client)
     logger.success(
         f"заглушка для изображний инициализирована {app.state.seaweed_fids_default}"
@@ -213,8 +213,8 @@ async def lifespan(app: FastAPI):
     #     pass
     await openai_provider.close()
     logger.success("OpenAI provider stopped")
-    await laya_provider.close()
-    logger.success("laya provider stopped")
+    # await laya_provider.close()
+    # logger.success("laya provider stopped")
     await db_manager.close()
     logger.success("DatabaseManager stopped")
     await ch_manager.close()
