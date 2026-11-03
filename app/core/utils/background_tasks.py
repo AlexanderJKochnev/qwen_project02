@@ -12,7 +12,7 @@ from loguru import logger
 from arq import create_pool
 from arq.connections import RedisSettings
 
-from app.core.config.database.db_async import DatabaseManager, TrackedAsyncSession
+from app.core.config.database.db_async import db_manager, TrackedAsyncSession, db_manager
 from app.core.config.project_config import settings
 
 # Глобальный словарь блокировок
@@ -167,7 +167,7 @@ def with_async_session(func: Callable) -> Callable:
         # Извлекаем фабрику сессий из аргументов
         # session_factory = kwargs.pop("session_factory", None)
         # берем фабрику из-вне
-        session_factory = DatabaseManager.session_maker
+        session_factory = db_manager.session_maker
         if not session_factory:
             raise ValueError(
                 "session_factory обязателен для декоратора @with_async_session"
@@ -215,7 +215,7 @@ def background_unique_with_async(func: Callable) -> Callable:
                 "session обязателен для декоратора @background_unique_with_async"
             )
         # берем фабрику из-вне
-        session_factory = DatabaseManager.session_maker
+        session_factory = db_manager.session_maker
         # получаем background_tasks & app.state
         background_tasks = session._background_tasks
         app_state = session._app_state
@@ -274,7 +274,7 @@ def background_with_async(func: Callable) -> Callable:
                 "session обязателен для декоратора @background_unique_with_async"
             )
         # берем фабрику из-вне
-        session_factory = DatabaseManager.session_maker
+        session_factory = db_manager.session_maker
         # получаем background_tasks & app.state
         background_tasks = session._background_tasks
         app_state = session._app_state
@@ -309,7 +309,7 @@ def background_unique_without_session__(func: Callable) -> Callable:
     Декоратор: одновременно выполняется только одна задача с таким именем
     сессия в аргументах используется только для получения app_state и background_tasks
     метод с таким декоратором должен сам создавать сессии:
-    async with DatabaseManager.session_maker() as session:
+    async with db_manager.session_maker() as session:
         validated_language: LanguagePairOut = await cls.__get_languages__(
             data.language, session
         )
