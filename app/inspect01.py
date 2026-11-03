@@ -8,7 +8,7 @@ docker compose exec -i app python app/app/inspect01.py
 docker compose exec -w /app -i app python -m app.inspect01
 """
 # ============ НАСТРОЙКИ ============
-DB_URL = settings_db.database_url
+DB_URL = settings_db.django_database_url
 # DB_URL = os.getenv("DATABASE_URL", "postgresql://user:pass@localhost:5432/mydb")
 PARENT_TABLE = "items"
 PARENT_PK = "id"  # первичный ключ t1
