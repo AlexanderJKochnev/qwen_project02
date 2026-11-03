@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import re
 import unicodedata
 
+from app.core.utils.background_tasks import get_pool
 from app.core.utils.pydantic_utils import get_service
 
 # Глобальные хранилища для боров и блокировка от состояния гонки
@@ -216,6 +217,19 @@ async def refresh_extractor(
 
         # 3. Атомарно подменяем ссылку в глобальном словаре
         _extractors[task_type] = new_auto
+
+        # --- ОПТИМИЗАЦИЯ ДЛЯ ARQ ВОРКЕРА ---
+        # Отправляем уже готовый term_to_data в воркер, база данных воркера не задействуется!
+        try:
+            pool = await get_pool()  # Получаем ваш пул Redis
+            await pool.enqueue_job(
+                "update_worker_extractor_from_data",
+                task_type=task_type,
+                term_to_data=term_to_data,
+            )
+            logger.info(f"Данные для бора {task_type} успешно отправлены в очередь ARQ")
+        except Exception as arq_err:
+            logger.error(f"Не удалось отправить обновление бора в ARQ: {arq_err}")
         return new_auto
 
 
