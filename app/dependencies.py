@@ -1,26 +1,18 @@
 # app/dependencies.py
-from functools import lru_cache
 from typing import Any, Awaitable, Callable, Dict, Optional
 
 import httpx
-from loguru import logger
+from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
+from fastapi import Request
 from openai import AsyncOpenAI
+from redis.asyncio import Redis as AsyncRedis
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import SeaweedFSManager, sw_manager
-
 # from app.core.config.database.redis_async import RedisManager
-from app.core.repositories.clickhouse_repository import (
-    ClickHouseRepository,
-    ClickHouseRepositoryFactory,
-)
-from clickhouse_connect.driver.asyncclient import AsyncClient as ClickAsyncClient
-from redis.asyncio import Redis as AsyncRedis
-from fastapi import Depends, Request
-
-from app.core.services.seaweed_service import SeaweedsService
+from app.core.repositories.clickhouse_repository import (ClickHouseRepositoryFactory, )
 from app.core.utils.translation_utils import fill_missing_translations
 
 
@@ -61,13 +53,6 @@ def get_redis_client(request: Request) -> AsyncRedis:
 def get_swfs(request=None) -> SeaweedFSManager:
     """Универсальная зависимость для SeaweedFSManager"""
     return sw_manager
-
-
-def get_seaweeds_service(
-    fs=Depends(get_swfs), click_repo_factory=Depends(get_clickhouse_repository_factory)
-) -> SeaweedsService:
-    """Инжектирует менеджеры FastAPI в конструктор сервиса."""
-    return SeaweedsService(fs=fs, click_repo_factory=click_repo_factory)
 
 
 async def get_openai_client() -> AsyncOpenAI:
