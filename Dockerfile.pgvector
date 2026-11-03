@@ -1,21 +1,4 @@
 FROM postgres:local
 # FROM postgres:17-alpine
 
-# Устанавливаем инструменты для сборки
-RUN apk add --no-cache --virtual .build-deps \
-    git \
-    build-base \
-    clang \
-    llvm-dev
-
-# Скачиваем корректный репозиторий и компилируем pgvector
-RUN cd /tmp && \
-    git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git && \
-    cd pgvector && \
-    make clean && \
-    make && \
-    make install
-
-# Очищаем временные файлы
-RUN rm -rf /tmp/pgvector && \
-    apk del .build-deps
+RUN apk add --no-cache postgresql-pgvector
