@@ -1,8 +1,11 @@
 import os
 from sqlalchemy import create_engine, inspect, text
 
-from app.core.config.database.db_config import settings_db
+from app.app.core.config.database.db_config import settings_db
 
+"""
+docker exec -i app python app/app/inspect01.py
+"""
 # ============ НАСТРОЙКИ ============
 DB_URL = settings_db.database_url
 # DB_URL = os.getenv("DATABASE_URL", "postgresql://user:pass@localhost:5432/mydb")
