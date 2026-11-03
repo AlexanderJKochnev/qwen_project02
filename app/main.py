@@ -35,22 +35,18 @@ from app.admin.config import setup_starlette_admin
 from app.admin.middle import FixAmisCookieMiddleware
 from app.auth.routers import auth_router, user_router
 from app.core.config.database.click_async import (
-    ClickHouseManager,
+    ch_manager,
     get_dump,
 )  # , get_ch_client
 from app.core.config.database.db_async import (
     db_manager,
     init_db_extensions,
 )
-from app.core.config.database.laya_async import laya_provider
 from app.core.config.database.openai_async import openai_provider
-from app.core.config.database.seaweed_async import SeaweedFSManager, sw_manager
+from app.core.config.database.seaweed_async import sw_manager
 from app.core.config.project_config import settings
 from app.core.config.routes_whitelist import generate_nginx_whitelist
 from app.core.exceptions import AppBaseException
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
-from app.core.services.translate_service import TranslationService
-from app.core.services.vllm_service_manager import ServiceManager
 from app.preact.create.router import CreateRouter
 from app.preact.delete.router import DeleteRouter
 from app.preact.get.router import GetRouter
@@ -170,7 +166,6 @@ async def lifespan(app: FastAPI):
     # logger.success("Lifespan: соединение с MongoDB установлены")
 
     # CLICKHOUSE MANAGER INITIATE
-    ch_manager = ClickHouseManager()
     await ch_manager.connect()
     # app.state.ch_manager = ch_manager
     # app.state.ch_client = ch_manager.client
