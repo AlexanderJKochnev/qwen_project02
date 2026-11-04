@@ -50,6 +50,7 @@ DENY_COLS = {
     "search_content",
     "search_vector",
     "seaweed_fids",
+    "color",
 }
 
 # Включать ли текстовые поля родителей ROOT (sources, producers, ...)

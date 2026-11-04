@@ -775,3 +775,74 @@ def hints_parse(hints_str: str) -> Dict[str, Set[str]]:
         hints[word] = translations
 
     return hints
+
+
+def split_sql_statements(sql: str) -> list[str]:
+    """
+    Режет SQL-скрипт на отдельные стейтменты по ';',
+    игнорируя ';' внутри dollar-quoted ($$...$$ / $tag$...$tag$)
+    и обычных строковых литералов ('...').
+    """
+    stmts = []
+    buf = []
+    i, n = 0, len(sql)
+    dollar_tag = None  # None | '$$' | '$tag$'
+    in_single = False
+    while i < n:
+        c = sql[i]
+
+        # внутри dollar-quoted
+        if dollar_tag:
+            if sql.startswith(dollar_tag, i):
+                buf.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+                continue
+            buf.append(c)
+            i += 1
+            continue
+
+        # внутри обычной строки
+        if in_single:
+            buf.append(c)
+            if c == "'":
+                if i + 1 < n and sql[i + 1] == "'":  # экранированный '
+                    buf.append("'")
+                    i += 2
+                    continue
+                in_single = False
+            i += 1
+            continue
+
+        # старт dollar-quote: $$ или $tag$
+        if c == "$":
+            j = i + 1
+            while j < n and (sql[j].isalnum() or sql[j] == "_"):
+                j += 1
+            if j < n and sql[j] == "$":
+                dollar_tag = sql[i : j + 1]
+                buf.append(dollar_tag)
+                i = j + 1
+                continue
+
+        # старт обычной строки
+        if c == "'":
+            in_single = True
+            buf.append(c)
+            i += 1
+            continue
+
+        # конец стейтмента
+        if c == ";":
+            stmts.append("".join(buf).strip())
+            buf = []
+            i += 1
+            continue
+
+        buf.append(c)
+        i += 1
+
+    rest = "".join(buf).strip()
+    if rest:
+        stmts.append(rest)
+    return stmts

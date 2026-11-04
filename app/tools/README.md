@@ -1,14 +1,24 @@
 # генерация и очистка триггеров на стороне Postgresql для индексирования Items
 
-## 1. Посмотреть сгенерированный SQL, не применяя
-docker compose exec -w /app -i app python -m app.tools.gen_search_triggers > /tmp/triggers.sql
-less /tmp/triggers.sql
+## порядок действий:
+    1) поменяли модели — сгенерировали SQL
+        docker compose exec -w /app -i app python -m app.tools.gen_search_triggers
+    2) перезапустили приложение — триггеры применились автоматически
+        docker compose restart app
 
-docker compose exec -w /app -i app python -m app.tools.gen_search_triggers > ./tmp/triggers.sql
+## первоначальное заполнение items.seach_content 
+    docker compose exec -w /app -i app python -m app.tools.fill_search_content
 
-## 2. Применить
-docker compose exec -w /app -i -e APPLY=1 app python -m app.tools.gen_search_triggers
+## проверка заполнения
+docker exec -it test-wine_host-1 psql -U wine -d wine_db -c "
+SELECT
+    count(*) FILTER (WHERE search_content IS NULL OR search_content = '') AS empty,
+    count(*) AS total
+FROM items WHERE drink_id IS NOT NULL;
+"
 
+# Далее описание 
+    https://chat.deepseek.com/a/chat/s/b3ebd39e-7df4-4059-871e-0e633c63fb64
 ## как это работает
 1. load_catalog — читает information_schema в два запроса: все FK и все колонки. Ничего не захардкожено. 
 2. bfs_descendants — обходит граф от drinks вниз, находит всех потомков (сейчас — 6 таблиц + m2m-мосты). 

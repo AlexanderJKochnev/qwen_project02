@@ -1,6 +1,7 @@
 # app/core/config/database/db_async.py
 # асинхронный драйвер
 import asyncio
+from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends
 from sqlalchemy.ext.asyncio import (
@@ -14,6 +15,7 @@ from loguru import logger
 from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
+from app.core.utils.converters import split_sql_statements
 
 
 class TrackedAsyncSession(AsyncSession):
@@ -209,6 +211,7 @@ async def get_dbi():
 
 async def init_db_extensions():
     """Инициализация расширений PostgreSQL"""
+    TRIGGERS_FILE = Path("/app/tmp/triggers.sql")
     if db_manager.session_maker is None:
         raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
 
@@ -226,6 +229,24 @@ async def init_db_extensions():
         # активируем pgvector
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         await session.commit()
+        # --- триггеры для search_content ---
+        if TRIGGERS_FILE.exists():
+            sql = TRIGGERS_FILE.read_text(encoding="utf-8")
+            # psql-скрипт содержит $$...$$; asyncpg/sqlalchemy не умеют
+            # выполнять несколько стейтментов за раз через execute().
+            # Режем по ';' с учётом dollar-quoted блоков — см. helper ниже.
+            for stmt in split_sql_statements(sql):
+                if stmt.strip():
+                    await session.execute(text(stmt))
+            await session.commit()
+            logger.info("Триггеры search_content применены из %s", TRIGGERS_FILE)
+        else:
+            logger.warning(
+                "Файл %s не найден — триггеры search_content НЕ применены. "
+                "Сгенерируйте: docker compose exec -w /app -i app "
+                "python -m app.tools.gen_search_triggers",
+                TRIGGERS_FILE,
+            )
 
 
 """
