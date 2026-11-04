@@ -116,6 +116,7 @@ services:
       - ${BIND_VOLUMES}/nginx_shared:/app/shared_nginx_config
       - ./templates:/app/templates:consistent
       - ./statics:/app/statics:consistent
+      - ./tmp:/app/tmp
       # llm models
       # - ${BIND_VOLUMES}/distill/models:/app/models
       # - ${BIND_VOLUMES}/distill/onnx:/app/onnx

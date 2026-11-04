@@ -4,6 +4,8 @@
 docker compose exec -w /app -i app python -m app.tools.gen_search_triggers > /tmp/triggers.sql
 less /tmp/triggers.sql
 
+docker compose exec -w /app -i app python -m app.tools.gen_search_triggers > ./tmp/triggers.sql
+
 ## 2. Применить
 docker compose exec -w /app -i -e APPLY=1 app python -m app.tools.gen_search_triggers
 
