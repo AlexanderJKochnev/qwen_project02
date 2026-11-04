@@ -63,3 +63,4 @@ pg_data
 pg_dump
 upload_volume
 /DOCS/test.json
+/DOCS/triggers.sql
