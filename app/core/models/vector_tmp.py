@@ -1,12 +1,8 @@
 # app.core.models.vector_tmp.py
 from sqlalchemy import event, Index, Integer, LargeBinary, String
-from sqlalchemy.ext.asyncio import AsyncAttrs
-from sqlalchemy.orm import DeclarativeBase, declared_attr, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
-
-class Base(AsyncAttrs, DeclarativeBase):
-    __abstract__ = True
-    pass
+from app.core.models.base_model import Base
 
 
 class Vector_tmp(Base):
