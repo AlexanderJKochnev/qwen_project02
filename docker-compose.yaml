@@ -289,15 +289,15 @@ services:
       - vllm_network
       - clickhouse_network
   
-  listener:
-    build: .
-    command: python -m app.tools.search_content_listener
-    depends_on: [ wine_host, redis ]
-    restart: unless-stopped
+#  listener:
+#    build: .
+#    command: python -m app.tools.search_content_listener
+#    depends_on: [ wine_host, redis ]
+#    restart: unless-stopped
     
-    networks:
-      - redis_network
-      - pgbouncer_network
+#    networks:
+#      - redis_network
+#      - pgbouncer_network
 
 volumes:
   migration_volume: # alembic migrations

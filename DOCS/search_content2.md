@@ -9,6 +9,11 @@ SQLAlchemy model Item (таблица в Postgresql items)
 IVFLat индекса и embedding модели
     sergeyzh/LaBSE-ru-turbo или
     sergeyzh/rubert-tiny-turbo только на CPU.
+
+hf download sergeyzh/LaBSE-ru-turbo --local-dir /mnt/hdd_data/@named_volumes/vllm_node/models/LaBSE-ru-turbo
+
+
+
 аснхронное соединение: session: AsyncSession (уже есть используй как заглушку).
 на входе - текстовый запрос (слово, несколько слов, фраза)
 результат - список items.id длиной до 20 элементов отсортированных по семантичской релевантности.
