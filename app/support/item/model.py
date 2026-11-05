@@ -29,7 +29,7 @@ class Item(Search, Base, BaseAt, ImageMixin):
     drink: Mapped["Drink"] = relationship(back_populates="items")
 
     search_content: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
-    vector_status: Mapped[str] = mapped_column(CHAR, nullable=False, default="p")
+    vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
 
     __table_args__ = (
         UniqueConstraint("vol", "drink_id", name="uq_items_unique"),
