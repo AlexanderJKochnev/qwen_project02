@@ -16,7 +16,7 @@ from loguru import logger
 import asyncpg
 
 from app.core.config.database.db_config import settings_db
-from app.workers.tasks import vector_pending_task  # ваш redis_free_task-метод
+from app.tools.vector_pending_tasksk import vector_pending_task
 
 PG_DSN = settings_db.django_database_url
 CHANNEL = "search_content_ready"
