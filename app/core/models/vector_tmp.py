@@ -8,7 +8,6 @@ from app.core.models.base_model import Base
 class Vector_tmp(Base):
     __tablename__ = "vector_tmp"
 
-    product_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     tbl: Mapped[str] = mapped_column(String, primary_key=True)
     vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
 
