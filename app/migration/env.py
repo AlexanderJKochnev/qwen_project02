@@ -46,7 +46,7 @@ from app.support.tasting.model import (
     BaseIngredient,
 )
 from app.support.vllm.model import TranslateRawData, TmpTranslate, TranslateHelper
-from app.core.models.vector_tmp import Vector_tmp
+# from app.core.models.vector_tmp import Vector_tmp
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
