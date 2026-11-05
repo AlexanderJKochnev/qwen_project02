@@ -107,6 +107,7 @@ services:
       REDIS_HOST: redis
       CH_HOST: clickhouse
       CH_PORT: 8123
+      EMBEDDER_URL: http://embedder:8001
     volumes:
       - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_templates:/app/templates
       - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_migration_volume:/app/app/migration/versions

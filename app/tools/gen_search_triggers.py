@@ -367,7 +367,7 @@ BEGIN
     -- будим listener только если search_content реально изменился
     -- (FOUND = UPDATE затронул >= 1 строку)
     IF FOUND THEN
-        NOTIFY search_content_ready, p_drink_id::text;
+        PERFORM pg_notify('search_content_ready', p_drink_id::text);
     END IF;
 END;
 $$ LANGUAGE plpgsql;
