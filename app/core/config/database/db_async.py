@@ -245,7 +245,7 @@ async def init_db_extensions():
                 if stmt.strip():
                     await session.execute(text(stmt))
             await session.commit()
-            logger.info("Триггеры search_content применены из %s", TRIGGERS_FILE)
+            logger.info(f"Триггеры search_content применены из {TRIGGERS_FILE}")
         else:
             logger.warning(
                 "Файл %s не найден — триггеры search_content НЕ применены. "
