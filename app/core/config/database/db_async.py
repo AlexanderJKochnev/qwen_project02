@@ -16,6 +16,7 @@ from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
 from app.core.utils.converters import split_sql_statements
+from app.tools.gen_search_triggers import DROP_SEARCH_OBJECTS
 
 
 class TrackedAsyncSession(AsyncSession):
@@ -231,6 +232,11 @@ async def init_db_extensions():
         await session.commit()
         # --- триггеры для search_content ---
         if TRIGGERS_FILE.exists():
+            logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
+            # 2.1 сносим все старые объекты (в т.ч. осиротевшие)
+            await session.execute(text(DROP_SEARCH_OBJECTS))
+            await session.commit()
+
             sql = TRIGGERS_FILE.read_text(encoding="utf-8")
             # psql-скрипт содержит $$...$$; asyncpg/sqlalchemy не умеют
             # выполнять несколько стейтментов за раз через execute().

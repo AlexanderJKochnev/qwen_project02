@@ -5,8 +5,9 @@
         docker compose exec -w /app -i app python -m app.tools.gen_search_triggers
     2) перезапустили приложение — триггеры применились автоматически
         docker compose restart app
+    3) перазаполнии поле (длительная операция в background)
 
-## первоначальное заполнение items.seach_content 
+## первоначальное заполнение items.seach_content / заполение после изменения логики сбора / стркутуры таблиц
     docker compose exec -w /app -i app python -m app.tools.fill_search_content
 
 ## проверка заполнения
