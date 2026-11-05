@@ -17,6 +17,8 @@ SELECT
 FROM items WHERE drink_id IS NOT NULL;
 "
 
+
+
 # Далее описание 
     https://chat.deepseek.com/a/chat/s/b3ebd39e-7df4-4059-871e-0e633c63fb64
 ## как это работает
