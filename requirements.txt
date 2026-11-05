@@ -75,10 +75,10 @@ uvloop
 xxhash
 zstandard
 
-sentence-transformers>=3.0,<4.0
-transformers>=4.40,<5.0
-huggingface-hub>=0.23,<1.0
-safetensors>=0.4
+# sentence-transformers>=3.0,<4.0
+# transformers>=4.40,<5.0
+# huggingface-hub>=0.23,<1.0
+# safetensors>=0.4
 
-referencing<0.36
-jsonschema<4.24
+# referencing<0.36
+# jsonschema<4.24
