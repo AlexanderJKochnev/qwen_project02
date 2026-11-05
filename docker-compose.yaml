@@ -288,6 +288,12 @@ services:
       - pgbouncer_network
       - vllm_network
       - clickhouse_network
+  
+  listener:
+    build: .
+    command: python -m app.tools.search_content_listener.py
+    depends_on: [ wine_host, redis ]
+    restart: unless-stopped
 
 volumes:
   migration_volume: # alembic migrations

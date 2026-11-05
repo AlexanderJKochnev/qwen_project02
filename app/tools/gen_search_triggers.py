@@ -360,8 +360,15 @@ BEGIN
     INTO v_text;
 
     UPDATE {q(SCHEMA)}.{q(TARGET_TABLE)}
-    SET {q(TARGET_COL)} = COALESCE(v_text, '')
-    WHERE {q(TARGET_FK)} = p_drink_id;
+    SET {q(TARGET_COL)} = COALESCE(v_text, ''),
+        vector_status    = 'p',
+        updated_at       = now()
+    WHERE {q(TARGET_FK)} = p_drink_id AND {q(TARGET_COL)} IS DISTINCT FROM COALESCE(v_text, '');
+    -- будим listener только если search_content реально изменился
+    -- (FOUND = UPDATE затронул >= 1 строку)
+    IF FOUND THEN
+        NOTIFY search_content_ready, p_drink_id::text;
+    END IF;
 END;
 $$ LANGUAGE plpgsql;
 """

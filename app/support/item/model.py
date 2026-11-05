@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 from typing import TYPE_CHECKING
-from sqlalchemy import ForeignKey, Index, select, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, select, Text, text, UniqueConstraint
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import CHAR
 
 # from sqlalchemy.engine import Connection
 # from sqlalchemy.sql import Table
@@ -27,6 +28,34 @@ class Item(Search, Base, BaseAt, ImageMixin):
     )
     drink: Mapped["Drink"] = relationship(back_populates="items")
 
+    search_content: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
+    vector_status: Mapped[str] = mapped_column(CHAR, nullable=False, default="p")
+
+    __table_args__ = (
+        UniqueConstraint("vol", "drink_id", name="uq_items_unique"),
+        Index(
+            "uq_unique",
+            "drink_id",
+            "vol",
+            "price",
+            "count",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+        Index(
+            "idx_p_name",
+            "vector_status",
+            postgresql_where=text("vector_status = 'p'"),
+        ),
+        # Индекс для синхронизатора, который ищет готовые векторы для отправки в ClickHouse
+        Index(
+            "idx_c_name",
+            "vector_status",
+            postgresql_where=text("vector_status = 'c'"),
+        ),
+    )
+
+    """
     _local_table_args = (
         UniqueConstraint("vol", "drink_id", name="uq_items_unique"),
         Index(
@@ -39,6 +68,7 @@ class Item(Search, Base, BaseAt, ImageMixin):
             postgresql_nulls_not_distinct=True,
         ),
     )
+    """
 
     def __str__(self):
         # переоопределять в особенных формах
