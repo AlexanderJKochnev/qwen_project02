@@ -22,6 +22,7 @@ class Vector_tmp(Base):
 
 @event.listens_for(Vector_tmp.__table__, "after_create")
 def set_storage_external(target, connection, **kw):
+    # скорее всего не сработает - выполнить в psql вручную
     connection.execute(
         f"ALTER TABLE {target.name} ALTER COLUMN vector SET STORAGE EXTERNAL;"
     )

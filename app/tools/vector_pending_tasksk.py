@@ -3,7 +3,7 @@ from app.core.utils.background_tasks import redis_free_task
 
 
 @redis_free_task
-async def vector_pending_task():
+async def vector_pending_task(*args, **kwargs):
     """
     Дёргает воркер Фазы 2: «проверь pending items и посчитай векторы».
     Реализацию Фазы 2 обсудим отдельно — пока заглушка.
