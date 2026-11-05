@@ -10,9 +10,9 @@ RUN apt-get update && \
 
 # 2. torch CPU-only — ОТДЕЛЬНО, до requirements.txt.
 #    Явная версия + CPU-индекс → без CUDA, ~200 МБ вместо ~2.5 ГБ.
-RUN pip install --no-cache-dir \
-        torch==2.2.2 \
-        --index-url https://download.pytorch.org/whl/cpu
+# RUN pip install --no-cache-dir \
+#         torch==2.2.2 \
+#         --index-url https://download.pytorch.org/whl/cpu
 
 # Устанавливаем Python зависимости. Docker кэширует этот слой, если requirements.txt не меняется.
 RUN pip install --user --no-cache-dir -r requirements.txt
