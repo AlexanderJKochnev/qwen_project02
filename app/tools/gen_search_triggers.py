@@ -193,11 +193,20 @@ def classify_descendant(child, fk_graph, text_cols):
 # SQL-выражения
 # ----------------------------------------------------------------
 def text_concat_expr(table: str, alias: str, text_cols: dict) -> str:
+    """
+    Собирает непустые текстовые поля таблицы в строку через SEP.
+    Пустые/NULL/пробельные значения отбрасываются — разделители не висят.
+    Возвращает ''::text, если у таблицы нет текстовых колонок.
+    """
     cols = text_cols.get(table, [])
     if not cols:
         return "''::text"
-    parts = ", ".join(f"COALESCE({alias}.{q(c)}, '')" for c in cols)
-    return f"concat_ws('{SEP}', {parts})"
+    arr = ", ".join(f"{alias}.{q(c)}" for c in cols)
+    return (
+        f"(SELECT string_agg(trim(x), '{SEP}') "
+        f"FROM unnest(ARRAY[{arr}]::text[]) AS x "
+        f"WHERE x IS NOT NULL AND trim(x) <> '')"
+    )
 
 
 def build_refresh_function(fk_graph, text_cols):
