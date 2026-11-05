@@ -291,7 +291,7 @@ services:
   
   listener:
     build: .
-    command: python -m app.tools.search_content_listener.py
+    command: python -m app.app.tools.search_content_listener.py
     depends_on: [ wine_host, redis ]
     restart: unless-stopped
 
