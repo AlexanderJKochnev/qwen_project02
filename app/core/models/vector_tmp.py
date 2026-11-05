@@ -3,9 +3,11 @@ from sqlalchemy import event, Index, Integer, LargeBinary, String
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase, declared_attr, Mapped, mapped_column
 
+
 class Base(AsyncAttrs, DeclarativeBase):
     __abstract__ = True
     pass
+
 
 class Vector_tmp(Base):
     __tablename__ = "vector_tmp"
