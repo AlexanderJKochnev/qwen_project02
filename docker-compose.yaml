@@ -264,41 +264,6 @@ services:
       redis_network:
           ipv4_address: ${IP_REDIS}
 
-  worker:
-    build: .
-    # container_name: redis-worker
-    command: arq app.worker.WorkerSettings
-    # working_dir: /app
-    environment:
-      - REDIS_HOST=redis
-      - REDIS_PASSWORD=${REDIS_PWD}
-      - CH_HOST=clickhouse
-      - CH_PORT=8123
-    depends_on:
-      redis:
-        condition: service_healthy
-      wine_host:
-        condition: service_healthy
-    volumes:
-      - ./app:/app/app
-      - ${BIND_VOLUMES}/fonts/:/app/fonts:ro
-      - ./statics:/app/statics:ro
-    networks:
-      - redis_network
-      - pgbouncer_network
-      - vllm_network
-      - clickhouse_network
-  
-#  listener:
-#    build: .
-#    command: python -m app.tools.search_content_listener
-#    depends_on: [ wine_host, redis ]
-#    restart: unless-stopped
-    
-#    networks:
-#      - redis_network
-#      - pgbouncer_network
-
 volumes:
   migration_volume: # alembic migrations
   pg_data: # postgresql data
