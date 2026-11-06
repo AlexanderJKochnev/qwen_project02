@@ -16,7 +16,7 @@ from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
 from app.core.utils.converters import split_sql_statements
-from app.tools.gen_search_triggers import DROP_SEARCH_OBJECTS
+from app.tools.drop_search_triggers import DROP_SEARCH_OBJECTS
 
 
 class TrackedAsyncSession(AsyncSession):
