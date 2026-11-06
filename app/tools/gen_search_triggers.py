@@ -1,93 +1,54 @@
 #!/usr/bin/env python
 # app/tools/gen_search_triggers.py
 #
-# Генератор триггеров для поддержки items.search_content
-# =====================================================
-# Правила:
-#   1. ROOT = drinks — хаб. TARGET = items, колонка search_content.
-#   2. Потомки ROOT ищутся обходом FK вниз по каталогу PG.
-#   3. m2m-мост = таблица, у которой FK на ROOT + ещё FK на справочник
-#      И у самой таблицы НЕТ собственных текстовых колонок (кроме FK/PK).
-#      Для m2m в конкатенацию идёт только текст справочника (без a.<fk>_id).
-#   4. leaf = таблица с собственными текстовыми колонками (translaterawdatas
-#      сюда попадает: у него есть result/lang_origin/lang_result).
-#      Пустые leaf (нет текстовых колонок) пропускаются.
-#   5. parents ROOT (справочники, на которые смотрит drinks) — триггер
-#      через цикл FOR v_drink_id IN SELECT id FROM drinks WHERE fk = NEW.id.
-#   6. Идемпотентно: CREATE OR REPLACE FUNCTION + DROP TRIGGER IF EXISTS.
+# Генератор триггеров для items.search_content.
+# Стратегия:
+#   1. Обходом FK вниз от ROOT (drinks) находим ВСЕХ потомков (любой уровень).
+#   2. Для каждого потомка генерируем блок leaf_chain:
+#      JOIN-цепочка от drinks до таблицы + все её текстовые колонки.
+#   3. Плюс блок root (drinks) и блоки parents (справочники drinks).
+#   4. Все блоки складываются в CTE all_text (UNION ALL).
+#   5. Дедупликация: SELECT DISTINCT trim(x) FROM all_text WHERE trim(x) <> ''
+#   6. string_agg → v_text → UPDATE items.
 #
 # Запуск:
 #   docker compose exec -w /app -i app python -m app.tools.gen_search_triggers
 #   APPLY=1 ... — применить к БД
-#   WRITE_FILE=0 ... — печатать в stdout (по умолчанию пишет /app/tmp/triggers.sql)
+#   WRITE_FILE=0 ... — печатать в stdout
+#   WRITE_FILE=1 (по умолчанию) — писать в /app/tmp/triggers.sql
 
 import os
 import sys
 import pathlib
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from app.core.config.database.db_config import settings_db
-
-# sql - удаление всех триггеров перед созданием новых
-DROP_SEARCH_OBJECTS = """
-DO $$
-DECLARE r RECORD;
-BEGIN
-    FOR r IN
-        SELECT tgname, tgrelid::regclass AS tbl
-        FROM pg_trigger
-        WHERE tgname LIKE 'sc_trg_refresh_%'
-    LOOP
-        EXECUTE format('DROP TRIGGER IF EXISTS %I ON %s', r.tgname, r.tbl);
-    END LOOP;
-
-    FOR r IN
-        SELECT proname
-        FROM pg_proc p
-        JOIN pg_namespace n ON n.oid = p.pronamespace
-        WHERE n.nspname = 'public'
-          AND (proname LIKE 'sc_refresh_from_%'
-               OR proname = 'refresh_items_search_content')
-    LOOP
-        EXECUTE format('DROP FUNCTION IF EXISTS public.%I() CASCADE', r.proname);
-    END LOOP;
-END $$;
-"""
 
 # ============================ CONFIG ============================
 DB_URL = settings_db.database_url
 if "postgresql+asyncpg://" in DB_URL:
     DB_URL = DB_URL.replace("postgresql+asyncpg://", "postgresql://")
 
-SCHEMA = "public"
-ROOT_TABLE = "drinks"
-ROOT_PK = "id"
+SCHEMA       = "public"
+ROOT_TABLE   = "drinks"
+ROOT_PK      = "id"
 TARGET_TABLE = "items"
-TARGET_COL = "search_content"
-TARGET_FK = "drink_id"
-SEP = " | "
+TARGET_COL   = "search_content"
+TARGET_FK    = "drink_id"
+SEP          = " | "
 
 # Колонки, которые НЕ включаем в поисковый контент
 DENY_COLS = {
-    "id",
-    "created_at",
-    "updated_at",
-    "image_path",
-    "image_id",
-    "search_content",
-    "search_vector",
-    "seaweed_fids",
-    "color",
-    "lwin",
+    "id", "created_at", "updated_at",
+    "image_path", "image_id",
+    "search_content", "search_vector", "seaweed_fids",
+    "vector_status",
 }
 
-# Включать ли текстовые поля родителей ROOT (sources, producers, ...)
 INCLUDE_ROOT_PARENTS = True
-
 OBJ_PREFIX = "sc_"
-
 OUT_FILE = "/app/tmp/triggers.sql"
 WRITE_FILE = os.getenv("WRITE_FILE", "1") == "1"
-APPLY = os.getenv("APPLY", "0") == "1"
+APPLY      = os.getenv("APPLY", "0") == "1"
 # ================================================================
 
 TEXT_TYPES = {"text", "character varying", "character"}
@@ -101,22 +62,13 @@ def q(name: str) -> str:
 # Каталог БД
 # ----------------------------------------------------------------
 def load_catalog(engine):
-    """Возвращает (fk_graph, text_cols, col_types).
-
-    fk_graph:  {child: [{fk_col, parent, parent_col, conname}, ...]}
-    text_cols: {table: [col, ...]}  — только text-типа, без DENY_COLS
-    col_types: {table: {col: data_type}} — все колонки (нужно для «мостов»)
-    """
     with engine.connect() as conn:
-        fk_rows = (
-            conn.execute(
-                text("""
+        fk_rows = conn.execute(text("""
             SELECT
                 tc.table_name       AS child,
                 kcu.column_name     AS fk_col,
                 ccu.table_name      AS parent,
-                ccu.column_name     AS parent_col,
-                tc.constraint_name  AS conname
+                ccu.column_name     AS parent_col
             FROM information_schema.table_constraints tc
             JOIN information_schema.key_column_usage kcu
               ON tc.constraint_name = kcu.constraint_name
@@ -126,68 +78,53 @@ def load_catalog(engine):
              AND ccu.table_schema    = tc.table_schema
             WHERE tc.constraint_type = 'FOREIGN KEY'
               AND tc.table_schema    = :schema
-        """),
-                {"schema": SCHEMA},
-            )
-            .mappings()
-            .all()
-        )
+        """), {"schema": SCHEMA}).mappings().all()
 
-        col_rows = (
-            conn.execute(
-                text("""
+        col_rows = conn.execute(text("""
             SELECT table_name, column_name, data_type
             FROM information_schema.columns
             WHERE table_schema = :schema
-        """),
-                {"schema": SCHEMA},
-            )
-            .mappings()
-            .all()
-        )
+        """), {"schema": SCHEMA}).mappings().all()
 
     fk_graph = {}
     for r in fk_rows:
-        fk_graph.setdefault(r["child"], []).append(
-            {
-                "fk_col": r["fk_col"],
-                "parent": r["parent"],
-                "parent_col": r["parent_col"],
-                "conname": r["conname"],
-            }
-        )
+        fk_graph.setdefault(r["child"], []).append({
+            "fk_col": r["fk_col"],
+            "parent": r["parent"],
+            "parent_col": r["parent_col"],
+        })
 
-    col_types = {}
     text_cols = {}
     for r in col_rows:
-        col_types.setdefault(r["table_name"], {})[r["column_name"]] = r["data_type"]
         if r["data_type"] in TEXT_TYPES and r["column_name"] not in DENY_COLS:
             text_cols.setdefault(r["table_name"], []).append(r["column_name"])
 
-    return fk_graph, text_cols, col_types
+    return fk_graph, text_cols
 
 
 # ----------------------------------------------------------------
 # Граф
 # ----------------------------------------------------------------
 def find_children(fk_graph, parent):
-    return [
-        (child, fk["fk_col"])
-        for child, fks in fk_graph.items()
-        for fk in fks
-        if fk["parent"] == parent
-    ]
+    return [(child, fk["fk_col"])
+            for child, fks in fk_graph.items()
+            for fk in fks
+            if fk["parent"] == parent]
 
 
 def find_parents(fk_graph, child):
-    return [
-        (fk["parent"], fk["fk_col"], fk["parent_col"]) for fk in fk_graph.get(child, [])
-    ]
+    return [(fk["parent"], fk["fk_col"], fk["parent_col"])
+            for fk in fk_graph.get(child, [])]
 
 
 def bfs_descendants(fk_graph, root):
+    """
+    BFS вниз от root. Возвращает {child: fk_col_to_parent}.
+    fk_col_to_parent — колонка в child, которая ссылается на родителя по
+    цепочке (не обязательно на root напрямую).
+    """
     seen = {root}
-    result = {}  # {child: fk_col_to_parent}
+    result = {}          # child -> fk_col_to_parent
     frontier = [root]
     while frontier:
         nxt = []
@@ -202,150 +139,95 @@ def bfs_descendants(fk_graph, root):
     return result
 
 
-def classify_descendant(child, fk_graph, text_cols):
+def path_from_root(child, descendants, root, fk_graph):
     """
-    m2m  — у child есть FK на ROOT, ещё FK на другого родителя
-            И нет собственных текстовых колонок (чистый мост).
-    leaf — всё остальное (включая translaterawdatas: у него есть result).
+    Строит цепочку [(table, fk_col_to_parent), ...] от root к child.
+    fk_col_to_parent — колонка в table, ссылающаяся на предыдущую таблицу цепочки.
     """
-    fks = fk_graph.get(child, [])
-    parents = [fk["parent"] for fk in fks]
-    if ROOT_TABLE in parents and len(fks) >= 2 and not text_cols.get(child):
-        return "m2m"
-    return "leaf"
+    chain = []
+    cur = child
+    while cur != root:
+        fk_col = descendants[cur]
+        # находим parent: тот, у кого fk_col ссылается на уже пройденную таблицу
+        parent = None
+        for fk in fk_graph.get(cur, []):
+            if fk["fk_col"] == fk_col and fk["parent"] in descendants and fk["parent"] != cur:
+                parent = fk["parent"]
+                break
+        if parent is None:
+            # fk_col может ссылаться прямо на root
+            for fk in fk_graph.get(cur, []):
+                if fk["fk_col"] == fk_col and fk["parent"] == root:
+                    parent = root
+                    break
+        if parent is None:
+            break
+        chain.append((cur, fk_col))
+        cur = parent
+    return list(reversed(chain))
 
 
 # ----------------------------------------------------------------
-# SQL-выражения
+# SQL-блоки
 # ----------------------------------------------------------------
-def text_concat_expr(table: str, alias: str, text_cols: dict) -> str:
+def col_selects(table, alias, text_cols, joins, where_clause):
     """
-    Собирает непустые текстовые поля таблицы в строку через SEP.
-    Пустые/NULL/пробельные значения отбрасываются — разделители не висят.
-    Возвращает ''::text, если у таблицы нет текстовых колонок.
+    Для каждой текстовой колонки таблицы — отдельный SELECT alias.col AS x.
     """
     cols = text_cols.get(table, [])
-    if not cols:
-        return "''::text"
-    arr = ", ".join(f"{alias}.{q(c)}" for c in cols)
-    return (
-        f"(SELECT string_agg(trim(x), '{SEP}') "
-        f"FROM unnest(ARRAY[{arr}]::text[]) AS x "
-        f"WHERE x IS NOT NULL AND trim(x) <> '')"
-    )
+    parts = []
+    for col in cols:
+        parts.append(
+            f"        SELECT {alias}.{q(col)} AS x\n"
+            f"        FROM {q(SCHEMA)}.{q(ROOT_TABLE)} r\n"
+            f"        {' '.join(joins)}\n"
+            f"        {where_clause}"
+        )
+    return parts
 
 
 def build_refresh_function(fk_graph, text_cols):
     descendants = bfs_descendants(fk_graph, ROOT_TABLE)
-    blocks = []
+    selects = []
 
-    # 1) сам ROOT
-    blocks.append(("root", text_concat_expr(ROOT_TABLE, "r", text_cols), None))
+    # 1) ROOT — свои колонки
+    selects.extend(col_selects(
+        ROOT_TABLE, "r", text_cols, joins=[],
+        where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+    ))
 
-    # 2) потомки
-    for child, fk_col_to_parent in descendants.items():
-        kind = classify_descendant(child, fk_graph, text_cols)
-
-        if kind == "m2m":
-            # второй родитель (не ROOT)
-            others = [
-                (fk["fk_col"], fk["parent"], fk["parent_col"])
-                for fk in fk_graph.get(child, [])
-                if fk["parent"] != ROOT_TABLE
-            ]
-            if not others:
-                continue
-            other_fk_col, other_table, other_pk = others[0]
-            if not text_cols.get(other_table):
-                continue
-            # только текст справочника, без a.<other_fk_col>
-            expr = text_concat_expr(other_table, "o", text_cols)
-            blocks.append(
-                (
-                    "m2m",
-                    expr,
-                    {
-                        "child": child,
-                        "fk_col_to_root": fk_col_to_parent,
-                        "other": other_table,
-                        "fk_other": other_fk_col,
-                        "fk_other_pk": other_pk,
-                    },
-                )
-            )
-            continue
-
-        # leaf — пропускаем, если текстовых колонок нет
+    # 2) ВСЕ потомки (любой уровень) — leaf_chain
+    for child in descendants:
         if not text_cols.get(child):
             continue
-        blocks.append(
-            (
-                "leaf",
-                text_concat_expr(child, "c", text_cols),
-                {
-                    "child": child,
-                    "fk_col_to_root": fk_col_to_parent,
-                },
+        chain = path_from_root(child, descendants, ROOT_TABLE, fk_graph)
+        if not chain:
+            continue
+        joins = []
+        prev_alias = "r"
+        for i, (tbl, fk_col) in enumerate(chain, start=1):
+            alias = f"j{i}"
+            joins.append(
+                f"JOIN {q(SCHEMA)}.{q(tbl)} {alias} ON {alias}.{q(ROOT_PK)} = {prev_alias}.{q(fk_col)}"
             )
-        )
+            prev_alias = alias
+        selects.extend(col_selects(
+            child, prev_alias, text_cols, joins=joins,
+            where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+        ))
 
-    # 3) parents ROOT
+    # 3) parents ROOT (справочники drinks)
     if INCLUDE_ROOT_PARENTS:
-        for parent, fk_col, parent_col in find_parents(fk_graph, ROOT_TABLE):
+        for parent, fk_col, _ in find_parents(fk_graph, ROOT_TABLE):
             if not text_cols.get(parent):
                 continue
-            blocks.append(
-                (
-                    "root_parent",
-                    text_concat_expr(parent, "p", text_cols),
-                    {
-                        "parent": parent,
-                        "fk_col": fk_col,
-                        "parent_col": parent_col,
-                    },
-                )
-            )
+            selects.extend(col_selects(
+                parent, "p", text_cols,
+                joins=[f"JOIN {q(SCHEMA)}.{q(parent)} p ON p.{q(ROOT_PK)} = r.{q(fk_col)}"],
+                where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+            ))
 
-    # --- формируем SQL ---
-    parts = []
-    for kind, expr, meta in blocks:
-        if kind == "root":
-            parts.append(f"""(
-        SELECT {expr} FROM {q(SCHEMA)}.{q(ROOT_TABLE)} r WHERE r.{q(ROOT_PK)} = p_drink_id
-      )""")
-        elif kind == "leaf":
-            child = meta["child"]
-            fk = meta["fk_col_to_root"]
-            parts.append(f"""(
-        SELECT string_agg({expr}, '{SEP}')
-        FROM {q(SCHEMA)}.{q(child)} c
-        WHERE c.{q(fk)} = p_drink_id
-      )""")
-        elif kind == "m2m":
-            child = meta["child"]
-            fk_root = meta["fk_col_to_root"]
-            other = meta["other"]
-            fk_o = meta["fk_other"]
-            pk_o = meta["fk_other_pk"]
-            parts.append(f"""(
-        SELECT string_agg({expr}, '{SEP}')
-        FROM {q(SCHEMA)}.{q(child)} a
-        JOIN {q(SCHEMA)}.{q(other)} o ON o.{q(pk_o)} = a.{q(fk_o)}
-        WHERE a.{q(fk_root)} = p_drink_id
-      )""")
-        elif kind == "root_parent":
-            parent = meta["parent"]
-            fk_col = meta["fk_col"]
-            parts.append(f"""(
-        SELECT {expr}
-        FROM {q(SCHEMA)}.{q(ROOT_TABLE)} r
-        JOIN {q(SCHEMA)}.{q(parent)} p ON p.{q(ROOT_PK)} = r.{q(fk_col)}
-        WHERE r.{q(ROOT_PK)} = p_drink_id
-      )""")
-
-    body = (
-        "concat_ws(\n      '" + SEP + "',\n      " + ",\n      ".join(parts) + "\n    )"
-    )
+    union_sql = "\n    UNION ALL\n".join(selects)
 
     return f"""
 -- ============================================================
@@ -356,16 +238,25 @@ RETURNS VOID AS $$
 DECLARE
     v_text TEXT;
 BEGIN
-    SELECT {body}
-    INTO v_text;
+    WITH all_text AS (
+    {union_sql}
+    )
+    SELECT string_agg(x, '{SEP}')
+    INTO v_text
+    FROM (
+        SELECT DISTINCT trim(x) AS x
+        FROM all_text
+        WHERE x IS NOT NULL AND trim(x) <> ''
+        ORDER BY 1
+    ) t;
 
     UPDATE {q(SCHEMA)}.{q(TARGET_TABLE)}
     SET {q(TARGET_COL)} = COALESCE(v_text, ''),
-        vector_status    = 'p',
-        updated_at       = now()
-    WHERE {q(TARGET_FK)} = p_drink_id AND {q(TARGET_COL)} IS DISTINCT FROM COALESCE(v_text, '');
-    -- будим listener только если search_content реально изменился
-    -- (FOUND = UPDATE затронул >= 1 строку)
+        vector_status   = 'p',
+        updated_at      = now()
+    WHERE {q(TARGET_FK)} = p_drink_id
+      AND {q(TARGET_COL)} IS DISTINCT FROM COALESCE(v_text, '');
+
     IF FOUND THEN
         PERFORM pg_notify('search_content_ready', p_drink_id::text);
     END IF;
@@ -377,11 +268,7 @@ $$ LANGUAGE plpgsql;
 # ----------------------------------------------------------------
 # Триггеры
 # ----------------------------------------------------------------
-def build_trigger_for_source(src: str, key_new: str, key_old: str) -> str:
-    """
-    Триггер для таблицы, где есть колонка drink_id напрямую
-    (ROOT или потомки с fk_col_to_root).
-    """
+def build_trigger_for_source(src, key_new, key_old):
     func = f"{OBJ_PREFIX}refresh_from_{src}"
     trig = f"{OBJ_PREFIX}trg_refresh_{src}"
     return f"""
@@ -421,13 +308,7 @@ FOR EACH ROW EXECUTE FUNCTION {q(SCHEMA)}.{q(func)}();
 """
 
 
-def build_trigger_for_parent(parent: str, fk_col: str) -> str:
-    """
-    Триггер для справочника, на который ссылается drinks.
-    Находит все drinks с этим FK и пересобирает search_content.
-    Работает и для DELETE (при условии, что FK на drinks
-    ON DELETE SET NULL/CASCADE — иначе DELETE не пройдёт вообще).
-    """
+def build_trigger_for_parent(parent, fk_col):
     func = f"{OBJ_PREFIX}refresh_from_{parent}"
     trig = f"{OBJ_PREFIX}trg_refresh_{parent}"
     return f"""
@@ -454,8 +335,7 @@ BEGIN
         PERFORM {q(SCHEMA)}.refresh_items_search_content(v_drink_id);
     END LOOP;
 
-    IF TG_OP = 'UPDATE'
-       AND OLD.{q(ROOT_PK)} IS DISTINCT FROM NEW.{q(ROOT_PK)} THEN
+    IF TG_OP = 'UPDATE' AND OLD.{q(ROOT_PK)} IS DISTINCT FROM NEW.{q(ROOT_PK)} THEN
         FOR v_drink_id IN
             SELECT {q(ROOT_PK)} FROM {q(SCHEMA)}.{q(ROOT_TABLE)}
             WHERE {q(fk_col)} = OLD.{q(ROOT_PK)}
@@ -479,17 +359,13 @@ def build_triggers(fk_graph, text_cols):
     out = []
     descendants = bfs_descendants(fk_graph, ROOT_TABLE)
 
-    # 1) ROOT + потомки (у них есть прямой доступ к drink_id)
-    #    Триггер вешаем только если таблица реально участвует в сборке
-    #    (leaf с текстом или m2m-мост).
+    # 1) ROOT + потомки
     for src in [ROOT_TABLE] + list(descendants.keys()):
         if src == ROOT_TABLE:
             key_new, key_old = f"NEW.{q(ROOT_PK)}", f"OLD.{q(ROOT_PK)}"
         else:
             fk_col = descendants[src]
-            # leaf без текстовых колонок — не нужен
-            kind = classify_descendant(src, fk_graph, text_cols)
-            if kind == "leaf" and not text_cols.get(src):
+            if not text_cols.get(src):
                 continue
             key_new = f"NEW.{q(fk_col)}"
             key_old = f"OLD.{q(fk_col)}"
@@ -497,7 +373,7 @@ def build_triggers(fk_graph, text_cols):
 
     # 2) parents ROOT
     if INCLUDE_ROOT_PARENTS:
-        for parent, fk_col, _parent_col in find_parents(fk_graph, ROOT_TABLE):
+        for parent, fk_col, _ in find_parents(fk_graph, ROOT_TABLE):
             if not text_cols.get(parent):
                 continue
             out.append(build_trigger_for_parent(parent, fk_col))
@@ -510,20 +386,19 @@ def build_triggers(fk_graph, text_cols):
 # ----------------------------------------------------------------
 def main():
     engine = create_engine(DB_URL)
-    fk_graph, text_cols, _col_types = load_catalog(engine)
+    fk_graph, text_cols = load_catalog(engine)
 
     descendants = bfs_descendants(fk_graph, ROOT_TABLE)
     print(f"ROOT={ROOT_TABLE}, потомков: {len(descendants)}")
     for c in descendants:
-        kind = classify_descendant(c, fk_graph, text_cols)
         n = len(text_cols.get(c, []))
-        print(f"  - {c:40s} [{kind:4s}] text_cols={n}")
+        print(f"  - {c:40s} text_cols={n}")
     if INCLUDE_ROOT_PARENTS:
         parents = find_parents(fk_graph, ROOT_TABLE)
         print(f"parents {ROOT_TABLE}: {len(parents)}")
         for p, fk_col, _ in parents:
             n = len(text_cols.get(p, []))
-            print(f"  - {p:40s} [parent] fk={fk_col} text_cols={n}")
+            print(f"  - {p:40s} text_cols={n}")
 
     parts = [build_refresh_function(fk_graph, text_cols)]
     parts.extend(build_triggers(fk_graph, text_cols))
@@ -539,12 +414,11 @@ def main():
 
     if APPLY:
         with engine.begin() as conn:
-            # делим по ';' аккуратно — наши SQL не содержат ';' в строках
             for stmt in sql.split(";\n"):
-                stmt = stmt.strip()
-                if not stmt or stmt.startswith("--"):
+                s = stmt.strip()
+                if not s or s.startswith("--"):
                     continue
-                conn.execute(text(stmt))
+                conn.execute(text(s))
         print("-- Применено.")
 
 
