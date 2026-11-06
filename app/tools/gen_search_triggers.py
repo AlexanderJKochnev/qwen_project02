@@ -28,19 +28,24 @@ DB_URL = settings_db.database_url
 if "postgresql+asyncpg://" in DB_URL:
     DB_URL = DB_URL.replace("postgresql+asyncpg://", "postgresql://")
 
-SCHEMA       = "public"
-ROOT_TABLE   = "drinks"
-ROOT_PK      = "id"
+SCHEMA = "public"
+ROOT_TABLE = "drinks"
+ROOT_PK = "id"
 TARGET_TABLE = "items"
-TARGET_COL   = "search_content"
-TARGET_FK    = "drink_id"
-SEP          = " | "
+TARGET_COL = "search_content"
+TARGET_FK = "drink_id"
+SEP = " | "
 
 # Колонки, которые НЕ включаем в поисковый контент
 DENY_COLS = {
-    "id", "created_at", "updated_at",
-    "image_path", "image_id",
-    "search_content", "search_vector", "seaweed_fids",
+    "id",
+    "created_at",
+    "updated_at",
+    "image_path",
+    "image_id",
+    "search_content",
+    "search_vector",
+    "seaweed_fids",
     "vector_status",
 }
 
@@ -48,7 +53,7 @@ INCLUDE_ROOT_PARENTS = True
 OBJ_PREFIX = "sc_"
 OUT_FILE = "/app/tmp/triggers.sql"
 WRITE_FILE = os.getenv("WRITE_FILE", "1") == "1"
-APPLY      = os.getenv("APPLY", "0") == "1"
+APPLY = os.getenv("APPLY", "0") == "1"
 # ================================================================
 
 TEXT_TYPES = {"text", "character varying", "character"}
@@ -63,7 +68,9 @@ def q(name: str) -> str:
 # ----------------------------------------------------------------
 def load_catalog(engine):
     with engine.connect() as conn:
-        fk_rows = conn.execute(text("""
+        fk_rows = (
+            conn.execute(
+                text("""
             SELECT
                 tc.table_name       AS child,
                 kcu.column_name     AS fk_col,
@@ -78,21 +85,35 @@ def load_catalog(engine):
              AND ccu.table_schema    = tc.table_schema
             WHERE tc.constraint_type = 'FOREIGN KEY'
               AND tc.table_schema    = :schema
-        """), {"schema": SCHEMA}).mappings().all()
+        """),
+                {"schema": SCHEMA},
+            )
+            .mappings()
+            .all()
+        )
 
-        col_rows = conn.execute(text("""
+        col_rows = (
+            conn.execute(
+                text("""
             SELECT table_name, column_name, data_type
             FROM information_schema.columns
             WHERE table_schema = :schema
-        """), {"schema": SCHEMA}).mappings().all()
+        """),
+                {"schema": SCHEMA},
+            )
+            .mappings()
+            .all()
+        )
 
     fk_graph = {}
     for r in fk_rows:
-        fk_graph.setdefault(r["child"], []).append({
-            "fk_col": r["fk_col"],
-            "parent": r["parent"],
-            "parent_col": r["parent_col"],
-        })
+        fk_graph.setdefault(r["child"], []).append(
+            {
+                "fk_col": r["fk_col"],
+                "parent": r["parent"],
+                "parent_col": r["parent_col"],
+            }
+        )
 
     text_cols = {}
     for r in col_rows:
@@ -106,15 +127,18 @@ def load_catalog(engine):
 # Граф
 # ----------------------------------------------------------------
 def find_children(fk_graph, parent):
-    return [(child, fk["fk_col"])
-            for child, fks in fk_graph.items()
-            for fk in fks
-            if fk["parent"] == parent]
+    return [
+        (child, fk["fk_col"])
+        for child, fks in fk_graph.items()
+        for fk in fks
+        if fk["parent"] == parent
+    ]
 
 
 def find_parents(fk_graph, child):
-    return [(fk["parent"], fk["fk_col"], fk["parent_col"])
-            for fk in fk_graph.get(child, [])]
+    return [
+        (fk["parent"], fk["fk_col"], fk["parent_col"]) for fk in fk_graph.get(child, [])
+    ]
 
 
 def bfs_descendants(fk_graph, root):
@@ -124,7 +148,7 @@ def bfs_descendants(fk_graph, root):
     цепочке (не обязательно на root напрямую).
     """
     seen = {root}
-    result = {}          # child -> fk_col_to_parent
+    result = {}  # child -> fk_col_to_parent
     frontier = [root]
     while frontier:
         nxt = []
@@ -151,7 +175,11 @@ def path_from_root(child, descendants, root, fk_graph):
         # находим parent: тот, у кого fk_col ссылается на уже пройденную таблицу
         parent = None
         for fk in fk_graph.get(cur, []):
-            if fk["fk_col"] == fk_col and fk["parent"] in descendants and fk["parent"] != cur:
+            if (
+                fk["fk_col"] == fk_col
+                and fk["parent"] in descendants
+                and fk["parent"] != cur
+            ):
                 parent = fk["parent"]
                 break
         if parent is None:
@@ -191,10 +219,15 @@ def build_refresh_function(fk_graph, text_cols):
     selects = []
 
     # 1) ROOT — свои колонки
-    selects.extend(col_selects(
-        ROOT_TABLE, "r", text_cols, joins=[],
-        where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
-    ))
+    selects.extend(
+        col_selects(
+            ROOT_TABLE,
+            "r",
+            text_cols,
+            joins=[],
+            where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+        )
+    )
 
     # 2) ВСЕ потомки (любой уровень) — leaf_chain
     for child in descendants:
@@ -211,21 +244,32 @@ def build_refresh_function(fk_graph, text_cols):
                 f"JOIN {q(SCHEMA)}.{q(tbl)} {alias} ON {alias}.{q(ROOT_PK)} = {prev_alias}.{q(fk_col)}"
             )
             prev_alias = alias
-        selects.extend(col_selects(
-            child, prev_alias, text_cols, joins=joins,
-            where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
-        ))
+        selects.extend(
+            col_selects(
+                child,
+                prev_alias,
+                text_cols,
+                joins=joins,
+                where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+            )
+        )
 
     # 3) parents ROOT (справочники drinks)
     if INCLUDE_ROOT_PARENTS:
         for parent, fk_col, _ in find_parents(fk_graph, ROOT_TABLE):
             if not text_cols.get(parent):
                 continue
-            selects.extend(col_selects(
-                parent, "p", text_cols,
-                joins=[f"JOIN {q(SCHEMA)}.{q(parent)} p ON p.{q(ROOT_PK)} = r.{q(fk_col)}"],
-                where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
-            ))
+            selects.extend(
+                col_selects(
+                    parent,
+                    "p",
+                    text_cols,
+                    joins=[
+                        f"JOIN {q(SCHEMA)}.{q(parent)} p ON p.{q(ROOT_PK)} = r.{q(fk_col)}"
+                    ],
+                    where_clause=f"WHERE r.{q(ROOT_PK)} = p_drink_id",
+                )
+            )
 
     union_sql = "\n    UNION ALL\n".join(selects)
 
