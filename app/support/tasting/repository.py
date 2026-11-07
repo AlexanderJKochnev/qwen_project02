@@ -1,4 +1,5 @@
 # app/support/tasting/repository.py
+from typing import List
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -25,6 +26,15 @@ class BaseIngredientRepository(HandbookRepository):
         )
 
     @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Drink.id: DrinkBaseIngredient.drink_id,
+            DrinkBaseIngredient.baseingredient_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
+
+    @classmethod
     def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(BaseIngredient).options(
@@ -46,6 +56,15 @@ class TastingNoteRepository(HandbookRepository):
         )
 
     @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Drink.id: DrinkTastingNote.drink_id,
+            DrinkTastingNote.tastingnote_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
+
+    @classmethod
     def get_query(cls):
         # Добавляем загрузку связи с relationships
         return select(TastingNote).options(
@@ -64,6 +83,11 @@ class BodyRepository(HandbookRepository):
             Drink.id == Item.drink_id, Drink.body_id == id
         )
 
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id == Item.drink_id, Drink.body_id == id}
+        return [column == value for column, value in where_dict.items()]
+
 
 class GlasswareRepository(HandbookRepository):
     model = Glassware
@@ -74,6 +98,11 @@ class GlasswareRepository(HandbookRepository):
             Drink.id == Item.drink_id, Drink.glassware_id == id
         )
 
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id: Item.drink_id, Drink.glassware_id: id}
+        return [column == value for column, value in where_dict.items()]
+
 
 class ScaleRepository(HandbookRepository):
     model = Scale
@@ -83,3 +112,8 @@ class ScaleRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id, Drink.scale_id == id
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id: Item.drink_id, Drink.scale_id: id}
+        return [column == value for column, value in where_dict.items()]

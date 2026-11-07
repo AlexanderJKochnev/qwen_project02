@@ -1,4 +1,6 @@
 # app/support/food/repository.py
+from typing import List
+
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.support.food.model import Food
@@ -19,6 +21,20 @@ class FoodRepository(HandbookRepository):
             Drink.id == DrinkFood.drink_id,
             DrinkFood.food_id == id,
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        """
+        условие отбора item.ids
+        применение select(Item.id, Item.drink_id).where(*where_item_ids)
+        перегрузить для нужных моделей
+        """
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Drink.id: DrinkFood.drink_id,
+            DrinkFood.food_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
 
     @classmethod
     def get_query(cls):

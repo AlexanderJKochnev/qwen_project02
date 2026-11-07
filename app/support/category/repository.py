@@ -1,4 +1,5 @@
 # app/support/category/repository.py
+from typing import List
 
 from sqlalchemy import select
 from app.core.repositories.sqlalchemy_repository import HandbookRepository
@@ -22,3 +23,17 @@ class CategoryRepository(HandbookRepository):
             Subcategory.id == Drink.subcategory_id,
             Subcategory.category_id == id,
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        """
+        условие отбора item.ids
+        применение select(Item.id, Item.drink_id).where(*where_item_ids)
+        перегрузить для нужных моделей
+        """
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Subcategory.id: Drink.subcategory_id,
+            Subcategory.category_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]

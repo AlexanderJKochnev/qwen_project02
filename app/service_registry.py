@@ -34,7 +34,7 @@ def get_repo(name: str):
     return _REPOSITORY_REGISTRY.get(name.lower())
 
 
-def get_all_repo():
+def get_all_repo() -> dict:
     return _REPOSITORY_REGISTRY.copy()
 
 

@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     PORT: int = 18091
 
     DEV: int = 1
-
+    COMPOSE_PROJECT_NAME: str = "dev"
     API_PREFIX: str = "api"
     # === PREACT ===
     PREACT_PORT: int = 5555

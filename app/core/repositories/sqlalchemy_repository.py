@@ -19,6 +19,8 @@ from sqlalchemy import (
     bindparam,
     Column,
     column,
+    ColumnElement,
+    DateTime,
     delete,
     desc,
     func,
@@ -78,6 +80,19 @@ class Repository(metaclass=RepositoryMeta):
     __abstract__ = True
     model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
+    # колонки исключенный из текстового индекса
+    DENY_COLS = {
+        "id",
+        "created_at",
+        "updated_at",
+        "image_path",
+        "image_id",
+        "search_content",
+        "search_vector",
+        "seaweed_fids",
+        "vector_status",
+    }
+    TEXT_TYPES = ("text", "character varying", "character")
 
     @staticmethod
     def get_related_model(model):
@@ -317,7 +332,7 @@ class Repository(metaclass=RepositoryMeta):
             .on_conflict_do_nothing(index_elements=index_elements)
             .returning(cls.model)
         )
-        response = await cls.get_one_or_none(stmt, session)
+        response: Type[ModelType] = await cls.get_one_or_none(stmt, session)
         if response is not None:  # запись добавлена
             id = response.id
             # добавляем дефолтное значение name = None в child таблицу
@@ -1069,7 +1084,7 @@ class Repository(metaclass=RepositoryMeta):
         model = cls.model
         # проверка наличия поля image_id
         stmt = select(model.image_id).where(model.id == id)
-        await cls.get_one_or_none(stmt, session)
+        return await cls.get_one_or_none(stmt, session)
 
     @classmethod
     async def get_full_with_pagination(
@@ -1368,9 +1383,152 @@ class Repository(metaclass=RepositoryMeta):
         return many_to_many
 
     @classmethod
-    def get_item_drink(cls, id: int) -> Select:
+    def get_item_drink(cls, id: int) -> Optional[Select]:
         """SHALL BE IMPLEMENTED IN SUPPORT REPOSITORIES"""
-        pass
+        return None
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> Optional[List]:
+        """
+        условие отбора item.ids
+        применение select(Item.id, Item.drink_id).where(*where_item_ids)
+        перегрузить для нужных моделей
+        """
+        return None
+
+    @classmethod
+    def get_items_ids(cls, id: int) -> Optional[Select]:
+        """
+        select для отбора item.ids
+        """
+        # имя таблицы + проекта
+        if where_ids := cls.where_item_ids(id):
+            item: Type[ModelType] = get_model_by_name("Item")
+            tbl = f"{item}_{settings.COMPOSE_PROJECT_NAME}"
+            return select(item.id, tbl).where(*where_ids)
+        return None
+
+    @classmethod
+    def get_missing_vectors(cls, id: int, vector: Type[ModelType]) -> Optional[Select]:
+        """
+        select items.ids толькоотсутсвующие в таблице vector_tmp
+        """
+
+        if core_query := cls.get_items_ids(id):
+            base_query = core_query.subquery()
+        else:
+            return None
+        # 2. Строим итоговый запрос с LEFT OUTER JOIN
+        query = (
+            select(base_query).outerjoin(
+                vector,
+                (vector.id == base_query.c.id) & (vector.tbl == base_query.c.tbl),
+            )
+            # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
+            .where(vector.id.is_(None))
+        )
+
+        return query
+
+    @classmethod
+    def bulk_insert_missing_vectors(cls, id: int):
+        """
+        запрос на добавление записей в Vector_tmp
+        """
+        from app.core.models.vector_tmp import Vector_tmp
+
+        vector: Type[ModelType] = Vector_tmp
+
+        # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
+        if select_query := cls.get_missing_vectors(id, vector):
+            # 2. Формируем INSERT запрос из этого SELECT
+            # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
+            insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
+            safe_insert_query = insert_stmt.on_conflict_do_nothing()
+            return safe_insert_query
+        else:
+            return None
+
+    @classmethod
+    def generate_trigger_sql(cls) -> Optional[str]:
+        """
+        Генерирует RAW SQL триггера и триггерной функции.
+        """
+        # 1. Генерируем базовый ORM-запрос для вставки.
+        # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
+        table_name = cls.model.__name__
+        placeholder_val = 999999999
+        if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
+
+            # 2. Компилируем ORM-запрос в RAW SQL для PostgreSQL
+            compiled_engine = orm_query.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+            raw_insert_sql = str(compiled_engine)
+
+            # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
+            # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
+            trigger_insert_sql = raw_insert_sql.replace(
+                str(placeholder_val), f"NEW.id::INT"
+            )
+
+            # 4. Формируем итоговый скрипт создания функции и триггера
+            # Используем блоки $function$ для безопасного экранирования
+            trigger_script = f"""
+                CREATE OR REPLACE FUNCTION tg_func_vtmp_insert_{table_name}()
+                RETURNS TRIGGER AS $function$
+                BEGIN
+                    {trigger_insert_sql};
+                    RETURN NEW;
+                END;
+                $function$ LANGUAGE plpgsql;
+            
+                CREATE OR REPLACE TRIGGER tg_vtmp_upsert_{table_name}
+                AFTER INSERT OR UPDATE ON {table_name}
+                FOR EACH ROW
+                EXECUTE FUNCTION tg_func_vtmp_insert_{table_name}();
+                """
+            return trigger_script.strip()
+        else:
+            return None
+
+    @classmethod
+    def generate_delete_trigger_sql(cls) -> Optional[str]:
+        """
+        Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
+        """
+        table_name = cls.model.__name__
+        placeholder_val = 999999999
+
+        # Передаем id=placeholder_val, как в вашем скорректированном методе
+        if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
+
+            compiled_engine = orm_query.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+            raw_insert_sql = str(compiled_engine)
+
+            # Важно: Для DELETE используем OLD.id::INT вместо NEW.id::INT
+            trigger_insert_sql = raw_insert_sql.replace(
+                str(placeholder_val), "OLD.id::INT"
+            )
+
+            trigger_script = f"""
+                CREATE OR REPLACE FUNCTION tg_func_vtmp_delete_{table_name}()
+                RETURNS TRIGGER AS $function$
+                BEGIN
+                    {trigger_insert_sql};
+                    RETURN OLD; -- Обязательно RETURN OLD для BEFORE DELETE
+                END;
+                $function$ LANGUAGE plpgsql;
+            
+                CREATE OR REPLACE TRIGGER tg_vtmp_delete_{table_name}
+                BEFORE DELETE ON {table_name}
+                FOR EACH ROW
+                EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
+                """
+            return trigger_script.strip()
+        return None
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

@@ -4,6 +4,8 @@
 producer section
 """
 
+from typing import List
+
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, load_only
 
@@ -24,6 +26,15 @@ class ProducerTitleRepository(HandbookRepository):
             Producer.producertitle_id == id,
         )
 
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Drink.producer_id: Producer.id,
+            Producer.producertitle_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
+
 
 class ProducerRepository(HandbookRepository):
     model = Producer
@@ -33,6 +44,11 @@ class ProducerRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id, Drink.producer_id == id
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id: Item.drink_id, Drink.producer_id: id}
+        return [column == value for column, value in where_dict.items()]
 
     @classmethod
     def get_query(cls):

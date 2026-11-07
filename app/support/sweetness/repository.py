@@ -1,4 +1,6 @@
 # app/support/sweetness/repository.py
+from typing import List
+
 from sqlalchemy import select
 
 from app.support.sweetness.model import Sweetness
@@ -15,3 +17,8 @@ class SweetnessRepository(Repository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id, Drink.sweetness_id == id
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id: Item.drink_id, Drink.sweetness_id: id}
+        return [column == value for column, value in where_dict.items()]

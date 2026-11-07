@@ -1,4 +1,6 @@
 # app.support.parcel.repository.py
+from typing import List
+
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload, joinedload, load_only
 from app.core.repositories.sqlalchemy_repository import HandbookRepository
@@ -15,6 +17,16 @@ class ParcelRepository(HandbookRepository):
             Drink.id == Item.drink_id, Drink.parcel_id == id
         )
 
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        """
+        условие отбора item.ids
+        применение select(Item.id, Item.drink_id).where(*where_item_ids)
+        перегрузить для нужных моделей
+        """
+        where_dict = {Drink.id: Item.drink_id, Drink.parcel_id: id}
+        return [column == value for column, value in where_dict.items()]
+
 
 class SiteRepository(HandbookRepository):
     model = Site
@@ -24,6 +36,11 @@ class SiteRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id, Drink.site_id == id
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {Drink.id: Item.drink_id, Drink.site_id: id}
+        return [column == value for column, value in where_dict.items()]
 
     @classmethod
     def get_query(cls):

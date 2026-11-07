@@ -16,7 +16,9 @@ from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
 from app.core.utils.converters import split_sql_statements
+from app.service_registry import get_all_repo
 from app.tools.drop_search_triggers import DROP_SEARCH_OBJECTS
+from app.tools2.scripts import sync_and_register_triggers
 
 
 class TrackedAsyncSession(AsyncSession):
@@ -231,6 +233,8 @@ async def init_db_extensions():
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         await session.commit()
         # --- триггеры для search_content ---
+        await sync_and_register_triggers(session, get_all_repo)
+        """
         if TRIGGERS_FILE.exists():
             logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
             # 2.1 сносим все старые объекты (в т.ч. осиротевшие)
@@ -253,6 +257,7 @@ async def init_db_extensions():
                 "python -m app.tools.gen_search_triggers",
                 TRIGGERS_FILE,
             )
+        """
 
 
 """

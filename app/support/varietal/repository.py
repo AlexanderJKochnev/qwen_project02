@@ -23,6 +23,15 @@ class VarietalRepository(HandbookRepository):
         )
 
     @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Drink.id: DrinkVarietal.drink_id,
+            DrinkVarietal.varietal_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
+
+    @classmethod
     def get_query_back(cls, id: int):
         """Returns a query to select Item IDs related to this model
         just for memory

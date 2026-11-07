@@ -1,4 +1,5 @@
 # app/support/subregion/repository.py
+from typing import List
 
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, load_only, selectinload
@@ -16,6 +17,15 @@ class SubregionRepository(HandbookRepository):
         return select(Item.id, Item.drink_id).where(
             Drink.id == Item.drink_id, Site.id == Drink.site_id, Site.subregion_id == id
         )
+
+    @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        where_dict = {
+            Drink.id: Item.drink_id,
+            Site.id: Drink.site_id,
+            Site.subregion_id: id,
+        }
+        return [column == value for column, value in where_dict.items()]
 
     @classmethod
     def get_query(cls):

@@ -37,6 +37,16 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
         return select(Item.id, Item.drink_id).where(Item.drink_id == id)
 
     @classmethod
+    def where_item_ids(cls, id: int) -> List:
+        """
+        условие отбора item.ids
+        применение select(Item.id, Item.drink_id).where(*where_item_ids)
+        перегрузить для нужных моделей
+        """
+        where_dict = {Item.drink_id: id}
+        return [column == value for column, value in where_dict.items()]
+
+    @classmethod
     def get_selectin(cls):
         return (
             selectinload(Drink.site)
