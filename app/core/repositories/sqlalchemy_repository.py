@@ -1460,8 +1460,18 @@ class Repository(metaclass=RepositoryMeta):
         """
         # 1. Генерируем базовый ORM-запрос для вставки.
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
-        model_cls = cls.model() if callable(cls.model) else cls.model
-        table_name = model_cls.__name__
+        # 1. Получаем объект/класс модели
+        model_obj = cls.model() if callable(cls.model) else cls.model
+        
+        # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
+        if hasattr(model_obj, "__name__"):
+            # Если это класс
+            class_name = model_obj.__name__
+            table_name = model_obj.__tablename__
+        else:
+            # Если это инстанс (объект) класса Classification
+            class_name = model_obj.__class__.__name__
+            table_name = model_obj.__table__.name
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
 
@@ -1502,9 +1512,22 @@ class Repository(metaclass=RepositoryMeta):
         """
         Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
         """
-        model_cls = cls.model() if callable(cls.model) else cls.model
-        logger.critical(f"{type(model_cls)=}")
-        table_name = model_cls.__name__
+        # 1. Получаем объект/класс модели
+        model_obj = cls.model() if callable(cls.model) else cls.model
+
+        # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
+        if hasattr(model_obj, "__name__"):
+            # Если это класс
+            class_name = model_obj.__name__
+            table_name = model_obj.__tablename__
+        else:
+            # Если это инстанс (объект) класса Classification
+            class_name = model_obj.__class__.__name__
+            table_name = model_obj.__table__.name
+
+        # model_cls = cls.model() if callable(cls.model) else cls.model
+        # logger.critical(f"{type(model_cls)=}")
+        # table_name = model_cls.__name__
         placeholder_val = 999999999
 
         # Передаем id=placeholder_val, как в вашем скорректированном методе
