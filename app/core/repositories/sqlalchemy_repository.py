@@ -1503,6 +1503,7 @@ class Repository(metaclass=RepositoryMeta):
         Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
         """
         model_cls = cls.model() if callable(cls.model) else cls.model
+        logger.critical(f'{type(model_cls)=}')
         table_name = model_cls.__name__
         placeholder_val = 999999999
 
