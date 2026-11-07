@@ -33,6 +33,7 @@ class CategoryRepository(HandbookRepository):
         """
         logger.critical(f"{type(cls.model)=}")
         logger.critical(f"{cls.model=}")
+        logger.critical(f"{cls.model.__name__}")
         where_dict = {
             Drink.id: Item.drink_id,
             Subcategory.id: Drink.subcategory_id,
