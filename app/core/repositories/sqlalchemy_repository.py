@@ -1462,7 +1462,7 @@ class Repository(metaclass=RepositoryMeta):
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
         # 1. Получаем объект/класс модели
         model_obj = cls.model() if callable(cls.model) else cls.model
-        
+
         # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
         if hasattr(model_obj, "__name__"):
             # Если это класс
