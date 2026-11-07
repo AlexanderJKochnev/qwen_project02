@@ -1,6 +1,6 @@
 # app/support/category/repository.py
 from typing import List
-
+from loguru import logger
 from sqlalchemy import select
 from app.core.repositories.sqlalchemy_repository import HandbookRepository
 from app.support.item.model import Item
@@ -31,6 +31,8 @@ class CategoryRepository(HandbookRepository):
         применение select(Item.id, Item.drink_id).where(*where_item_ids)
         перегрузить для нужных моделей
         """
+        logger.critical(f"{type(cls.model)=}")
+        logger.critical(f"{cls.model=}")
         where_dict = {
             Drink.id: Item.drink_id,
             Subcategory.id: Drink.subcategory_id,
