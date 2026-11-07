@@ -27,6 +27,7 @@ from sqlalchemy import (
     Index,
     insert,
     inspect,
+    literal_column,
     or_,
     Row,
     RowMapping,
@@ -1406,7 +1407,9 @@ class Repository(metaclass=RepositoryMeta):
             item: Type[ModelType] = get_model_by_name("Item")
             tbl = f"{item}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
-            return select(item.id.label.id, literal_column(tbl).label("tbl")).where(*where_ids)
+            return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
+                *where_ids
+            )
         return None
 
     @classmethod
@@ -1457,7 +1460,8 @@ class Repository(metaclass=RepositoryMeta):
         """
         # 1. Генерируем базовый ORM-запрос для вставки.
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
-        table_name = cls.model.__name__
+        model_cls = cls.model() if callable(cls.model) else cls.model
+        table_name = model_cls.__name__
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
 
@@ -1498,7 +1502,8 @@ class Repository(metaclass=RepositoryMeta):
         """
         Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
         """
-        table_name = cls.model.__name__
+        model_cls = cls.model() if callable(cls.model) else cls.model
+        table_name = model_cls.__name__
         placeholder_val = 999999999
 
         # Передаем id=placeholder_val, как в вашем скорректированном методе
