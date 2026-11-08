@@ -1,6 +1,14 @@
 # usefull tips relating postgresql
 ## entry to container:
 docker exec -it test-wine_host-1 psql -U wine -d wine_db
+
+docker exec -it test-wine_host-1 psql -U wine -d wine_db -c "
+SELECT trigger_name, event_object_table
+FROM information_schema.triggers
+WHERE trigger_name LIKE '%vtmp%'
+ORDER BY event_object_table;
+"
+
 ## команды psql
 1. \dt список таблиц
 2. \l  список баз данных
