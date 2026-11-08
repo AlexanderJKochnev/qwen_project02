@@ -1448,8 +1448,8 @@ class Repository(metaclass=RepositoryMeta):
         insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
         safe_insert_query = insert_stmt.on_conflict_do_nothing()
         x = safe_insert_query.compile(dialect=postgresql.dialect())
-        
-        logger.critical('------------------safe_insert_query----------------------')
+
+        logger.critical("------------------safe_insert_query----------------------")
         print(str(x))
         return safe_insert_query
 
