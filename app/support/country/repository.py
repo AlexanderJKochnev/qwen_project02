@@ -21,11 +21,6 @@ class CountryRepository(HandbookRepository):
 
     @classmethod
     def where_item_ids(cls, id: int) -> List:
-        """
-        условие отбора item.ids
-        применение select(Item.id, Item.drink_id).where(*where_item_ids)
-        перегрузить для нужных моделей
-        """
         where_dict = {
             Drink.id: Item.drink_id,
             Site.id: Drink.site_id,
