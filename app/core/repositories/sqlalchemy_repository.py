@@ -1405,7 +1405,6 @@ class Repository(metaclass=RepositoryMeta):
         # имя таблицы + проекта
         if where_ids := cls.where_item_ids(id):
             item: Type[ModelType] = get_model_by_name("Item")
-            logger(f"{item.id=} =====================")
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
@@ -1465,7 +1464,6 @@ class Repository(metaclass=RepositoryMeta):
         try:
             table_name = cls.model.__name__
         except Exception as e:
-            logger.error(e)
             return None
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
@@ -1509,21 +1507,10 @@ class Repository(metaclass=RepositoryMeta):
         Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
         """
         # 1. Получаем объект/класс модели
-        model_obj = cls.model() if callable(cls.model) else cls.model
-
-        # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
-        if hasattr(model_obj, "__name__"):
-            # Если это класс
-            class_name = model_obj.__name__
-            table_name = model_obj.__tablename__
-        else:
-            # Если это инстанс (объект) класса Classification
-            class_name = model_obj.__class__.__name__
-            table_name = model_obj.__table__.name
-
-        # model_cls = cls.model() if callable(cls.model) else cls.model
-        # logger.critical(f"{type(model_cls)=}")
-        # table_name = model_cls.__name__
+        try:
+            table_name = cls.model.__name__
+        except Exception as e:
+            return None
         placeholder_val = 999999999
 
         # Передаем id=placeholder_val, как в вашем скорректированном методе
