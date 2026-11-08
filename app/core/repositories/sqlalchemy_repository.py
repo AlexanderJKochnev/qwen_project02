@@ -1407,6 +1407,7 @@ class Repository(metaclass=RepositoryMeta):
             item: Type[ModelType] = get_model_by_name("Item")
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
+            logger.critical(F'GET_ITEM_IDS {tbl}')
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
                 *where_ids
             )
@@ -1417,8 +1418,11 @@ class Repository(metaclass=RepositoryMeta):
         """
         select items.ids толькоотсутсвующие в таблице vector_tmp
         """
+        logger.critical("222222============================")
         if core_query := cls.get_items_ids(id):
+            logger.critical(212121)
             base_query = core_query.subquery()
+            logger.critical('dddddddd')
         else:
             return None
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
@@ -1444,7 +1448,7 @@ class Repository(metaclass=RepositoryMeta):
         vector: Type[ModelType] = Vector_tmp
 
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
-        logger.critical('111111=======')
+        logger.critical("111111=======")
         if select_query := cls.get_missing_vectors(id, vector):
             # 2. Формируем INSERT запрос из этого SELECT
             # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
