@@ -1407,7 +1407,7 @@ class Repository(metaclass=RepositoryMeta):
             item: Type[ModelType] = get_model_by_name("Item")
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
-            logger.critical(F'GET_ITEM_IDS {tbl}')
+            logger.critical(f"GET_ITEM_IDS {tbl}")
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
                 *where_ids
             )
@@ -1422,7 +1422,7 @@ class Repository(metaclass=RepositoryMeta):
         if core_query := cls.get_items_ids(id):
             logger.critical(212121)
             base_query = core_query.subquery()
-            logger.critical('dddddddd')
+            logger.critical("dddddddd")
         else:
             return None
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
