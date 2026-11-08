@@ -237,16 +237,14 @@ async def init_db_extensions():
         # await sync_and_register_triggers(session, get_all_repo)
         await sync_and_register_triggers(
             session,
-            get_all_repo,                 # ваша функция
+            get_all_repo,  # ваша функция
             db_host=settings.DB_HOST,
             db_port=settings.DB_PORT,
             db_user=settings.DB_USER,
             db_password=settings.DB_PASSWORD,
             db_name=settings.DB_NAME,
         )
-        
-        
-        
+
         """
         if TRIGGERS_FILE.exists():
             logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
