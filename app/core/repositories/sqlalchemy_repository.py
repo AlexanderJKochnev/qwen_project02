@@ -1470,7 +1470,7 @@ class Repository(metaclass=RepositoryMeta):
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             )
             raw_insert_sql = str(compiled_engine)
-
+            print(raw_insert_sql)
             # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
             # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
             trigger_insert_sql = raw_insert_sql.replace(
