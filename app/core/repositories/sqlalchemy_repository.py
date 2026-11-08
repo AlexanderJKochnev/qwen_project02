@@ -1403,34 +1403,28 @@ class Repository(metaclass=RepositoryMeta):
         select для отбора item.ids
         """
         # имя таблицы + проекта
-        if where_ids := cls.where_item_ids(id):
-            logger.critical(
-                f"=========================={where_ids=}===================="
-            )
-            logger.critical(
-                "============================================================="
-            )
-            item: Type[ModelType] = get_model_by_name("Item")
-            tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
-            # return select(item.id, tbl).where(*where_ids)
-            logger.critical(f"GET_ITEM_IDS {tbl}")
-            return select(
-                item.id.label("id"), literal_column(f"'{tbl}'").label("tbl")
-            ).where(*where_ids)
-        return None
+        where_ids = cls.where_item_ids(id)
+        if where_ids is None:
+            return None
+        item: Type[ModelType] = get_model_by_name("Item")
+        tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
+        # return select(item.id, tbl).where(*where_ids)
+        logger.critical(f"GET_ITEM_IDS {tbl}")
+        return select(
+            item.id.label("id"), literal_column(f"'{tbl}'").label("tbl")
+        ).where(*where_ids)
 
     @classmethod
     def get_missing_vectors(cls, id: int, vector: Type[ModelType]) -> Optional[Select]:
         """
         select items.ids толькоотсутсвующие в таблице vector_tmp
         """
-        logger.critical("222222============================")
-        if core_query := cls.get_items_ids(id):
-            logger.critical(212121)
-            base_query = core_query.subquery()
-            logger.critical("dddddddd")
-        else:
+        core_query = cls.get_items_ids(id)
+        if core_query is None:
             return None
+        logger.critical(212121)
+        base_query = core_query.subquery()
+        logger.critical("dddddddd")
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
         logger.critical("3333============================")
         query = (
@@ -1455,16 +1449,16 @@ class Repository(metaclass=RepositoryMeta):
 
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
         logger.critical("111111=======")
-        if select_query := cls.get_missing_vectors(id, vector):
-            # 2. Формируем INSERT запрос из этого SELECT
-            # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
-            insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
-            safe_insert_query = insert_stmt.on_conflict_do_nothing()
-            x = safe_insert_query.compile(dialect=postgresql.dialect())
-            logger.warning(str(x))
-            return safe_insert_query
-        else:
+        select_query = cls.get_missing_vectors(id, vector)
+        if select_query is None:
             return None
+        # 2. Формируем INSERT запрос из этого SELECT
+        # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
+        insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
+        safe_insert_query = insert_stmt.on_conflict_do_nothing()
+        x = safe_insert_query.compile(dialect=postgresql.dialect())
+        logger.warning(str(x))
+        return safe_insert_query
 
     @classmethod
     def generate_trigger_sql(cls) -> Optional[str]:
@@ -1479,8 +1473,10 @@ class Repository(metaclass=RepositoryMeta):
         except Exception as e:
             return None
         placeholder_val = 999999999
-        if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
-            logger.warning("1==========================")
+        orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
+
+        # ИСПРАВЛЕНО: Явное сравнение с None вместо implicit bool
+        if orm_query is not None:
             # 2. Компилируем ORM-запрос в RAW SQL для PostgreSQL
             compiled_engine = orm_query.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
@@ -1527,7 +1523,10 @@ class Repository(metaclass=RepositoryMeta):
         placeholder_val = 999999999
 
         # Передаем id=placeholder_val, как в вашем скорректированном методе
-        if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
+        orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
+
+        # ИСПРАВЛЕНО: Явное сравнение с None вместо implicit bool
+        if orm_query is not None:
 
             compiled_engine = orm_query.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
