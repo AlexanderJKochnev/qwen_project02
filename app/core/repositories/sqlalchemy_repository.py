@@ -1406,8 +1406,6 @@ class Repository(metaclass=RepositoryMeta):
         if where_ids := cls.where_item_ids(id):
             item: Type[ModelType] = get_model_by_name("Item")
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
-            logger.warning(f"{tbl=} =======")
-            logger.warning(f"{item.id=}")
             # return select(item.id, tbl).where(*where_ids)
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
                 *where_ids
@@ -1419,7 +1417,6 @@ class Repository(metaclass=RepositoryMeta):
         """
         select items.ids толькоотсутсвующие в таблице vector_tmp
         """
-
         if core_query := cls.get_items_ids(id):
             base_query = core_query.subquery()
         else:
@@ -1444,6 +1441,7 @@ class Repository(metaclass=RepositoryMeta):
         from app.core.models.vector_tmp import Vector_tmp
 
         vector: Type[ModelType] = Vector_tmp
+        logger.warning(f"{vector.id=}")
 
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
         if select_query := cls.get_missing_vectors(id, vector):
