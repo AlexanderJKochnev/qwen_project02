@@ -1,125 +1,257 @@
-# app.tools2.py
+# app/tools2.py
 """
-триггеры
+Управление SQL-триггерами для vector_tmp.
+
+Применение файла триггеров идёт через `psql -f`, а не через
+SQLAlchemy/asyncpg: asyncpg не поддерживает multi-statement в
+prepared statement (`cannot insert multiple commands into a prepared
+statement`), а файл содержит десятки DROP/CREATE, разделённых `;`,
+включая тела функций в $function$ ... $function$.
 """
 
+from __future__ import annotations
+
+import asyncio
+import os
 from pathlib import Path
+from typing import Callable
+
+from loguru import logger
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from loguru import logger
 
 TRIGGERS_FILE = Path("/app/tmp/vector_triggers.sql")
 
 
+# ---------------------------------------------------------------------------
+# Очистка старых объектов
+# ---------------------------------------------------------------------------
+
+
 def get_cleanup_sql() -> str:
+    """
+    Один DO-блок: удаляет все триггеры и функции, чьё имя содержит 'vtmp'.
+    Использует pg_trigger / pg_proc (а не information_schema) — видит объекты
+    независимо от прав на таблицы.
+    """
     return """
     DO $$
     DECLARE
         r RECORD;
     BEGIN
+        -- 1) триггеры
         FOR r IN (
-            SELECT trigger_name, event_object_table
-            FROM information_schema.triggers
-            WHERE trigger_name LIKE '%vtmp%'
+            SELECT tgname, tgrelid::regclass AS tbl
+            FROM pg_trigger
+            WHERE NOT tgisinternal
+              AND tgname LIKE '%vtmp%'
         ) LOOP
-            EXECUTE 'DROP TRIGGER IF EXISTS ' || quote_ident(r.trigger_name)
-                 || ' ON ' || quote_ident(r.event_object_table) || ' CASCADE;';
+            EXECUTE format('DROP TRIGGER IF EXISTS %I ON %s;', r.tgname, r.tbl);
         END LOOP;
 
+        -- 2) функции
         FOR r IN (
-            SELECT routine_name
-            FROM information_schema.routines
-            WHERE routine_schema = 'public' AND routine_name LIKE '%vtmp%'
+            SELECT n.nspname, p.proname,
+                   pg_get_function_identity_arguments(p.oid) AS args
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public'
+              AND p.proname LIKE '%vtmp%'
         ) LOOP
-            EXECUTE 'DROP FUNCTION IF EXISTS ' || quote_ident(r.routine_name) || '() CASCADE;';
+            EXECUTE format(
+                'DROP FUNCTION IF EXISTS %I.%I(%s) CASCADE;',
+                r.nspname, r.proname, r.args
+            );
         END LOOP;
     END $$;
     """
 
 
-async def sync_and_register_triggers(session: AsyncSession, get_all_repo_func) -> None:
+# ---------------------------------------------------------------------------
+# Применение файла триггеров через psql
+# ---------------------------------------------------------------------------
+
+
+async def apply_triggers_file_via_psql(
+    *,
+    host: str,
+    port: int,
+    user: str,
+    password: str,
+    database: str,
+    file_path: Path = TRIGGERS_FILE,
+    timeout: float = 120.0,
+) -> bool:
     """
-    Регистрирует существующие триггеры из файла, опрашивает репозитории
-    и проверяет наличие изменений.
+    Применяет SQL-файл через `psql -f`.
+    Возвращает True при успехе, False — при ошибке (детали в логах).
     """
-    # --- ШАГ 1: Чтение и накат старых (текущих) триггеров из файла ---
-    logger.critical("start sync_and_register_triggers")
-    old_sql_content = ""
-    if TRIGGERS_FILE.exists():
-        try:
-            old_sql_content = TRIGGERS_FILE.read_text(encoding="utf-8")
-            logger.critical("-------------OLD_SQL_CONTENT---------------")
-            print(old_sql_content)
-            if old_sql_content.strip():
-                logger.info(f"Пересоздаю триггеры векторов из {TRIGGERS_FILE}")
+    if not file_path.exists():
+        logger.warning(f"Файл триггеров не найден: {file_path}")
+        return True
 
-                # Очищаем все старые объекты с суффиксом _vtmp_
-                logger.critical("-----------get_clean_up---------------")
-                print(get_cleanup_sql())
-                await session.execute(text(get_cleanup_sql()))
+    content = file_path.read_text(encoding="utf-8")
+    if not content.strip():
+        logger.info(f"Файл триггеров пуст: {file_path}")
+        return True
 
-                # Выполняем сохраненный SQL-скрипт триггеров
-                await session.execute(text(old_sql_content))
-                await session.commit()
-        except Exception as e:
-            logger.error(f"Ошибка при накате существующих триггеров: {e}")
-            await session.rollback()
+    cmd = [
+        "psql",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-h",
+        host,
+        "-p",
+        str(port),
+        "-U",
+        user,
+        "-d",
+        database,
+        "-f",
+        str(file_path),
+    ]
+    env = {**os.environ, "PGPASSWORD": password}
 
-    # --- ШАГ 2: Сбор новых триггеров из репозиториев ---
-    new_triggers_list = []
+    logger.info(f"Применяю триггеры через psql: {' '.join(cmd)}")
 
     try:
-        # Получаем словарь всех репозиториев {имя_модели: объект_репозитория}
+        proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            env=env,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except FileNotFoundError:
+        logger.error(
+            "psql не найден в PATH. Установите postgresql-client в образ "
+            "или используйте split_sql_script-вариант."
+        )
+        return False
+
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        logger.error(f"psql не завершился за {timeout}с — прерван")
+        return False
+
+    out_s = out.decode(errors="replace")
+    err_s = err.decode(errors="replace")
+
+    if proc.returncode != 0:
+        logger.error(
+            f"psql вернул код {proc.returncode}\n"
+            f"--- stderr ---\n{err_s}\n"
+            f"--- stdout ---\n{out_s}"
+        )
+        return False
+
+    logger.info(
+        f"Триггеры применены успешно "
+        f"(psql rc={proc.returncode}, stdout: {len(out_s)} байт)"
+    )
+    if out_s.strip():
+        logger.debug(f"psql stdout:\n{out_s}")
+    if err_s.strip():
+        logger.warning(f"psql stderr (warnings/notices):\n{err_s}")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Основная точка входа (вызывается из lifespan)
+# ---------------------------------------------------------------------------
+
+
+async def sync_and_register_triggers(
+    session: AsyncSession,
+    get_all_repo_func: Callable,
+    *,
+    db_host: str,
+    db_port: int,
+    db_user: str,
+    db_password: str,
+    db_name: str,
+) -> None:
+    """
+    1. Читает TRIGGERS_FILE (если есть).
+    2. Сносит старые объекты *vtmp*.
+    3. Применяет файл через psql -f.
+    4. Опрашивает репозитории, генерирует актуальный SQL.
+    5. Если содержимое изменилось — пишет в файл (применится при следующем старте).
+    """
+    logger.info("sync_and_register_triggers: старт")
+    old_sql_content = ""
+
+    # --- ШАГ 1: применить существующий файл ---
+    if TRIGGERS_FILE.exists():
+        old_sql_content = TRIGGERS_FILE.read_text(encoding="utf-8")
+
+        if old_sql_content.strip():
+            # 1a. очистка — один DO-стейтмент, asyncpg съест
+            try:
+                await session.execute(text(get_cleanup_sql()))
+                await session.commit()
+                logger.info("Старые триггеры/функции *vtmp* удалены")
+            except Exception as e:
+                logger.error(f"Ошибка очистки старых триггеров: {e}")
+                await session.rollback()
+                return
+
+            # 1b. накат файла через psql
+            ok = await apply_triggers_file_via_psql(
+                host=db_host,
+                port=db_port,
+                user=db_user,
+                password=db_password,
+                database=db_name,
+            )
+            if not ok:
+                logger.error(
+                    "Накат триггеров провалился — смотрите stderr psql выше. "
+                    "Файл НЕ будет перезаписан, чтобы не потерять диагностику."
+                )
+                return
+
+    # --- ШАГ 2: сгенерировать актуальный SQL из репозиториев ---
+    new_triggers_list: list[str] = []
+    try:
         repositories = get_all_repo_func()
     except Exception as e:
-        logger.warning(
-            f"Не удалось получить репозитории (возможно, импорты не завершены): {e}"
-        )
+        logger.warning(f"Не удалось получить репозитории: {e}")
         return
 
     for repo_name, repo_cls in repositories.items():
-        # Проверяем наличие методов генерации триггеров
-        gen_upsert = getattr(repo_cls, "generate_trigger_sql", None)
-        gen_delete = getattr(repo_cls, "generate_delete_trigger_sql", None)
-
-        if gen_upsert:
+        for method_name in ("generate_trigger_sql", "generate_delete_trigger_sql"):
+            fn = getattr(repo_cls, method_name, None)
+            if fn is None:
+                continue
             try:
-                if sql := gen_upsert():
+                if sql := fn():
                     new_triggers_list.append(sql)
             except Exception as e:
-                logger.error(
-                    f"Ошибка generate_trigger_sql в репозитории {repo_name}: {e}"
-                )
+                logger.error(f"Ошибка {method_name} в {repo_name}: {e}")
 
-        if gen_delete:
-            try:
-                if sql := gen_delete():
-                    new_triggers_list.append(sql)
-            except Exception as e:
-                logger.error(
-                    f"Ошибка generate_delete_trigger_sql в репозитории {repo_name}: {e}"
-                )
-
-    # Объединяем все сгенерированные триггеры в один текст
     new_sql_content = "\n\n".join(new_triggers_list).strip()
-
-    # --- ШАГ 3: Сравнение и обновление файла ---
     if not new_sql_content:
+        logger.warning("Репозитории не сгенерировали ни одного триггера")
         return
 
-    if old_sql_content.strip() != new_sql_content:
-        # Обеспечиваем существование директории /app/tmp
-        TRIGGERS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        TRIGGERS_FILE.write_text(new_sql_content, encoding="utf-8")
+    # --- ШАГ 3: сравнить и сохранить ---
+    if old_sql_content.strip() == new_sql_content:
+        logger.info("Структура триггеров не изменилась")
+        return
 
-        # Если файл уже существовал и контент изменился — выдаем предупреждение
-        if old_sql_content.strip():
-            logger.warning(
-                "⚠️ ОБНАРУЖЕНЫ ИЗМЕНЕНИЯ В СТРУКТУРЕ ТРИГГЕРОВ! "
-                "Обновленный SQL сохранен в файл. Новые триггеры вступят в силу "
-                "ПРИ СЛЕДУЮЩЕЙ ПЕРЕЗАГРУЗКЕ приложения."
-            )
-        else:
-            logger.info(
-                f"Создан новый файл триггеров: {TRIGGERS_FILE}. Они применятся при следующем запуске."
-            )
+    TRIGGERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    TRIGGERS_FILE.write_text(new_sql_content, encoding="utf-8")
+
+    if old_sql_content.strip():
+        logger.warning(
+            "⚠️  Структура триггеров изменилась. Новый SQL сохранён в "
+            f"{TRIGGERS_FILE}. Применится при следующем старте приложения."
+        )
+    else:
+        logger.info(
+            f"Создан файл триггеров {TRIGGERS_FILE}. "
+            "Применится при следующем старте."
+        )
