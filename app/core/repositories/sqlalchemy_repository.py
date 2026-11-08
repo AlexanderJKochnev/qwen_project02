@@ -1444,6 +1444,7 @@ class Repository(metaclass=RepositoryMeta):
         vector: Type[ModelType] = Vector_tmp
 
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
+        logger.critical('111111=======')
         if select_query := cls.get_missing_vectors(id, vector):
             # 2. Формируем INSERT запрос из этого SELECT
             # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
