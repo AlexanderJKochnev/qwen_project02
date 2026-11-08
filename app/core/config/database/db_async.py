@@ -238,11 +238,11 @@ async def init_db_extensions():
         await sync_and_register_triggers(
             session,
             get_all_repo,  # ваша функция
-            db_host=settings.DB_HOST,
-            db_port=settings.DB_PORT,
-            db_user=settings.DB_USER,
-            db_password=settings.DB_PASSWORD,
-            db_name=settings.DB_NAME,
+            db_host=settings.POSTGRES_HOST,
+            db_port=settings.POSTGRES_PORT,
+            db_user=settings.POSTGRES_USER,
+            db_password=settings.POSTGRES_PASSWORD,
+            db_name=settings.POSTGRES_DB,
         )
 
         """
