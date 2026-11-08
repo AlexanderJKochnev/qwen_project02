@@ -1461,15 +1461,20 @@ class Repository(metaclass=RepositoryMeta):
         # 1. Генерируем базовый ORM-запрос для вставки.
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
         # 1. Получаем объект/класс модели
-        table_name = cls.model.__name__
+        try:
+            table_name = cls.model.__name__
+        except Exception as e:
+            logger.error(e)
+            return None
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
-
+            logger.warning('1==========================')
             # 2. Компилируем ORM-запрос в RAW SQL для PostgreSQL
             compiled_engine = orm_query.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             )
             raw_insert_sql = str(compiled_engine)
+            logger.warning('2============================')
             print(raw_insert_sql)
             # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
             # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
