@@ -1447,8 +1447,10 @@ class Repository(metaclass=RepositoryMeta):
         # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
         insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
         safe_insert_query = insert_stmt.on_conflict_do_nothing()
-        # x = safe_insert_query.compile(dialect=postgresql.dialect())
-        # logger.warning(str(x))
+        x = safe_insert_query.compile(dialect=postgresql.dialect())
+        
+        logger.critical('------------------safe_insert_query----------------------')
+        print(str(x))
         return safe_insert_query
 
     @classmethod
