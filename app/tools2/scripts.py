@@ -43,6 +43,7 @@ async def sync_and_register_triggers(session: AsyncSession, get_all_repo_func) -
     и проверяет наличие изменений.
     """
     # --- ШАГ 1: Чтение и накат старых (текущих) триггеров из файла ---
+    logger.critical("start sync_and_register_triggers")
     old_sql_content = ""
     if TRIGGERS_FILE.exists():
         try:

@@ -1458,8 +1458,7 @@ class Repository(metaclass=RepositoryMeta):
         insert_stmt = insert_stmt.on_conflict_do_nothing(index_elements=["id", "tbl"])
 
         x = insert_stmt.compile(dialect=postgresql.dialect())
-        logger.critical("------safe_insert_query------")
-        print(str(x))
+        # print(str(x))
         return insert_stmt
 
     @classmethod
