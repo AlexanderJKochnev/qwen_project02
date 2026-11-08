@@ -1487,19 +1487,18 @@ class Repository(metaclass=RepositoryMeta):
             # 4. Формируем итоговый скрипт создания функции и триггера
             # Используем блоки $function$ для безопасного экранирования
             trigger_script = f"""
-                CREATE OR REPLACE FUNCTION tg_func_vtmp_insert_{table_name}()
-                RETURNS TRIGGER AS $function$
-                BEGIN
-                    {trigger_insert_sql};
-                    RETURN NEW;
-                END;
-                $function$ LANGUAGE plpgsql;
-            
-                CREATE OR REPLACE TRIGGER tg_vtmp_upsert_{table_name}
-                AFTER INSERT OR UPDATE ON {table_name}
-                FOR EACH ROW
-                EXECUTE FUNCTION tg_func_vtmp_insert_{table_name}();
-                """
+CREATE OR REPLACE FUNCTION tg_func_vtmp_insert_{table_name}()
+RETURNS TRIGGER AS $function$
+BEGIN
+    {trigger_insert_sql};
+RETURN NEW;
+END;
+$function$ LANGUAGE plpgsql;
+CREATE OR REPLACE TRIGGER tg_vtmp_upsert_{table_name}
+AFTER INSERT OR UPDATE ON {table_name}
+FOR EACH ROW
+EXECUTE FUNCTION tg_func_vtmp_insert_{table_name}();
+"""
             return trigger_script.strip()
         else:
             return None
@@ -1533,19 +1532,18 @@ class Repository(metaclass=RepositoryMeta):
             )
 
             trigger_script = f"""
-                CREATE OR REPLACE FUNCTION tg_func_vtmp_delete_{table_name}()
-                RETURNS TRIGGER AS $function$
-                BEGIN
-                    {trigger_insert_sql};
-                    RETURN OLD; -- Обязательно RETURN OLD для BEFORE DELETE
-                END;
-                $function$ LANGUAGE plpgsql;
-            
-                CREATE OR REPLACE TRIGGER tg_vtmp_delete_{table_name}
-                BEFORE DELETE ON {table_name}
-                FOR EACH ROW
-                EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
-                """
+CREATE OR REPLACE FUNCTION tg_func_vtmp_delete_{table_name}()
+RETURNS TRIGGER AS $function$
+BEGIN
+{trigger_insert_sql};
+RETURN OLD; -- Обязательно RETURN OLD для BEFORE DELETE
+END;
+$function$ LANGUAGE plpgsql;
+CREATE OR REPLACE TRIGGER tg_vtmp_delete_{table_name}
+BEFORE DELETE ON {table_name}
+    FOR EACH ROW
+        EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
+"""
             return trigger_script.strip()
         return None
 
