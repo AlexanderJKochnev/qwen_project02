@@ -12,28 +12,25 @@ TRIGGERS_FILE = Path("/app/tmp/vector_triggers.sql")
 
 
 def get_cleanup_sql() -> str:
-    """
-    Генерирует PL/pgSQL блок для динамического удаления всех функций и триггеров,
-    имена которых содержат '_vtmp_'. Это гарантирует очистку 'осиротевших' объектов.
-    """
     return """
     DO $$
     DECLARE
         r RECORD;
     BEGIN
-        -- 1. Удаляем триггеры
-        FOR r IN (SELECT trigger_name, event_object_table
-                  FROM information_schema.triggers
-                  WHERE trigger_name LIKE '%_vtmp_%')
-        LOOP
-            EXECUTE 'DROP TRIGGER IF EXISTS ' || quote_ident(r.trigger_name) || ' ON ' || quote_ident(r.event_object_table) || ' CASCADE;';
+        FOR r IN (
+            SELECT trigger_name, event_object_table
+            FROM information_schema.triggers
+            WHERE trigger_name LIKE '%vtmp%'
+        ) LOOP
+            EXECUTE 'DROP TRIGGER IF EXISTS ' || quote_ident(r.trigger_name)
+                 || ' ON ' || quote_ident(r.event_object_table) || ' CASCADE;';
         END LOOP;
 
-        -- 2. Удаляем триггерные функции
-        FOR r IN (SELECT routine_name
-                  FROM information_schema.routines
-                  WHERE routine_schema = 'public' AND routine_name LIKE '%_vtmp_%')
-        LOOP
+        FOR r IN (
+            SELECT routine_name
+            FROM information_schema.routines
+            WHERE routine_schema = 'public' AND routine_name LIKE '%vtmp%'
+        ) LOOP
             EXECUTE 'DROP FUNCTION IF EXISTS ' || quote_ident(r.routine_name) || '() CASCADE;';
         END LOOP;
     END $$;

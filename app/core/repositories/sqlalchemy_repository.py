@@ -1415,137 +1415,138 @@ class Repository(metaclass=RepositoryMeta):
     @classmethod
     def get_missing_vectors(cls, id: int, vector: Type[ModelType]) -> Optional[Select]:
         """
-        select items.ids толькоотсутсвующие в таблице vector_tmp
+        SELECT items.id, tbl, 'p' AS vector_status
+        только отсутствующие в vector_tmp
         """
         core_query = cls.get_items_ids(id)
         if core_query is None:
             return None
+
         base_query = core_query.subquery()
-        # 2. Строим итоговый запрос с LEFT OUTER JOIN
+
+        # ЯВНО перечисляем колонки — не тащим NULL из outerjoin
         query = (
-            select(base_query)
+            select(
+                base_query.c.id,
+                base_query.c.tbl,
+                base_query.c.vector_status,
+            )
             .outerjoin(
                 vector,
                 (vector.id == base_query.c.id) & (vector.tbl == base_query.c.tbl),
             )
             .where(vector.id.is_(None))
-            # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
         )
         return query
 
     @classmethod
     def bulk_insert_missing_vectors(cls, id: int):
-        """
-        запрос на добавление записей в Vector_tmp
-        """
         from app.core.models.vector_tmp import Vector_tmp
 
-        vector: Type[ModelType] = Vector_tmp
+        vector = Vector_tmp
 
-        # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
         select_query = cls.get_missing_vectors(id, vector)
         if select_query is None:
             return None
-        # 2. Формируем INSERT запрос из этого SELECT
-        # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
-        insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
-        safe_insert_query = insert_stmt  # .on_conflict_do_nothing()
-        x = safe_insert_query.compile(dialect=postgresql.dialect())
 
+        # порядок колонок строго соответствует SELECT выше
+        insert_stmt = pg_insert(Vector_tmp).from_select(
+            ["id", "tbl", "vector_status"],
+            select_query,
+        )
+        # защита от гонки триггеров
+        insert_stmt = insert_stmt.on_conflict_do_nothing(index_elements=["id", "tbl"])
+
+        x = insert_stmt.compile(dialect=postgresql.dialect())
         logger.critical("------safe_insert_query------")
         print(str(x))
-        return safe_insert_query
+        return insert_stmt
 
     @classmethod
     def generate_trigger_sql(cls) -> Optional[str]:
-        """
-        Генерирует RAW SQL триггера и триггерной функции.
-        """
-        # 1. Генерируем базовый ORM-запрос для вставки.
-        # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
-        # 1. Получаем объект/класс модели
         try:
             table_name = cls.model.__name__
-        except Exception as e:
+        except Exception:
             return None
+
         placeholder_val = 999999999
         orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
-
-        # ИСПРАВЛЕНО: Явное сравнение с None вместо implicit bool
-        if orm_query is not None:
-            # 2. Компилируем ORM-запрос в RAW SQL для PostgreSQL
-            compiled_engine = orm_query.compile(
-                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-            )
-            raw_insert_sql = str(compiled_engine)
-            # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
-            # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
-            trigger_insert_sql = raw_insert_sql.replace(
-                str(placeholder_val), f"NEW.id::INT"
-            )
-
-            # 4. Формируем итоговый скрипт создания функции и триггера
-            # Используем блоки $function$ для безопасного экранирования
-            trigger_script = f"""
-CREATE OR REPLACE FUNCTION tg_func_vtmp_insert_{table_name}()
-RETURNS TRIGGER AS $function$
-BEGIN
-    {trigger_insert_sql};
-RETURN NEW;
-END;
-$function$ LANGUAGE plpgsql;
-CREATE OR REPLACE TRIGGER tg_vtmp_upsert_{table_name}
-AFTER INSERT OR UPDATE ON {table_name}
-FOR EACH ROW
-EXECUTE FUNCTION tg_func_vtmp_insert_{table_name}();
-"""
-            return trigger_script.strip()
-        else:
+        if orm_query is None:
             return None
+
+        compiled_engine = orm_query.compile(
+            dialect=postgresql.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+        raw_insert_sql = str(compiled_engine).strip().rstrip(";")
+
+        trigger_insert_sql = raw_insert_sql.replace(str(placeholder_val), "NEW.id::INT")
+
+        trigger_script = f"""
+    DROP TRIGGER IF EXISTS tg_vtmp_upsert_{table_name} ON "{table_name}";
+    CREATE OR REPLACE FUNCTION tg_func_vtmp_insert_{table_name}()
+    RETURNS TRIGGER AS $function$
+    BEGIN
+        {trigger_insert_sql};
+        RETURN NEW;
+    END;
+    $function$ LANGUAGE plpgsql;
+
+    CREATE TRIGGER tg_vtmp_upsert_{table_name}
+    AFTER INSERT OR UPDATE ON "{table_name}"
+    FOR EACH ROW
+    EXECUTE FUNCTION tg_func_vtmp_insert_{table_name}();
+    """
+        return trigger_script.strip()
 
     @classmethod
     def generate_delete_trigger_sql(cls) -> Optional[str]:
         """
-        Генерирует RAW SQL триггера BEFORE DELETE, выполняющий bulk_insert_missing_vectors.
+        Генерирует RAW SQL триггера BEFORE DELETE.
+        При удалении строки помещает связанные items.id в vector_tmp
+        (чтобы фоновый воркер успел удалить/переиндексировать векторы).
         """
-        # 1. Получаем объект/класс модели
+        # 1. Имя таблицы (используем __tablename__, а не __name__ — важно для SQL)
         try:
-            table_name = cls.model.__name__
-        except Exception as e:
+            table_name = cls.model.__tablename__
+        except Exception:
             return None
+
         placeholder_val = 999999999
 
-        # Передаем id=placeholder_val, как в вашем скорректированном методе
+        # 2. ORM-запрос на вставку отсутствующих векторов
         orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
+        if orm_query is None:
+            return None
 
-        # ИСПРАВЛЕНО: Явное сравнение с None вместо implicit bool
-        if orm_query is not None:
+        # 3. Компиляция в RAW SQL с literal_binds
+        compiled = orm_query.compile(
+            dialect=postgresql.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+        raw_insert_sql = str(compiled).strip().rstrip(";")
 
-            compiled_engine = orm_query.compile(
-                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-            )
-            raw_insert_sql = str(compiled_engine)
+        # 4. Подстановка OLD.id вместо плейсхолдера
+        trigger_insert_sql = raw_insert_sql.replace(str(placeholder_val), "OLD.id::INT")
 
-            # Важно: Для DELETE используем OLD.id::INT вместо NEW.id::INT
-            trigger_insert_sql = raw_insert_sql.replace(
-                str(placeholder_val), "OLD.id::INT"
-            )
+        # 5. Итоговый скрипт: DROP + CREATE (идемпотентно на любой версии PG)
+        trigger_script = f"""
+    DROP TRIGGER IF EXISTS tg_vtmp_delete_{table_name} ON "{table_name}";
 
-            trigger_script = f"""
-CREATE OR REPLACE FUNCTION tg_func_vtmp_delete_{table_name}()
-RETURNS TRIGGER AS $function$
-BEGIN
-{trigger_insert_sql};
-RETURN OLD; -- Обязательно RETURN OLD для BEFORE DELETE
-END;
-$function$ LANGUAGE plpgsql;
-CREATE OR REPLACE TRIGGER tg_vtmp_delete_{table_name}
-BEFORE DELETE ON {table_name}
+    CREATE OR REPLACE FUNCTION tg_func_vtmp_delete_{table_name}()
+    RETURNS TRIGGER AS $function$
+    BEGIN
+        {trigger_insert_sql};
+        RETURN OLD;
+    END;
+    $function$ LANGUAGE plpgsql;
+
+    CREATE TRIGGER tg_vtmp_delete_{table_name}
+    BEFORE DELETE ON "{table_name}"
     FOR EACH ROW
-        EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
-"""
-            return trigger_script.strip()
-        return None
+    EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
+    """
+        return trigger_script.strip()
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
