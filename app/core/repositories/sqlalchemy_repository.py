@@ -1405,7 +1405,7 @@ class Repository(metaclass=RepositoryMeta):
         # имя таблицы + проекта
         if where_ids := cls.where_item_ids(id):
             item: Type[ModelType] = get_model_by_name("Item")
-            logger(f'{item.id=} =====================')
+            logger(f"{item.id=} =====================")
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
