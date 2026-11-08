@@ -1465,7 +1465,7 @@ class Repository(metaclass=RepositoryMeta):
     @classmethod
     def generate_trigger_sql(cls) -> Optional[str]:
         try:
-            table_name = cls.model.__name__
+            table_name = cls.model.__tablename__
         except Exception:
             return None
 
