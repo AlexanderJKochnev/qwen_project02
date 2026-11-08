@@ -1404,10 +1404,12 @@ class Repository(metaclass=RepositoryMeta):
         if where_ids is None:
             return None
         item: Type[ModelType] = get_model_by_name("Item")
-        tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
+        tbl = f"{item.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # return select(item.id, tbl).where(*where_ids)
         return select(
-            item.id.label("id"), literal_column(f"'{tbl}'").label("tbl")
+            item.id.label("id"),
+            literal_column(f"'{tbl}'").label("tbl"),
+            literal_column("'p'").label("vector_status"),
         ).where(*where_ids)
 
     @classmethod
@@ -1421,12 +1423,13 @@ class Repository(metaclass=RepositoryMeta):
         base_query = core_query.subquery()
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
         query = (
-            select(base_query).outerjoin(
+            select(base_query)
+            .outerjoin(
                 vector,
                 (vector.id == base_query.c.id) & (vector.tbl == base_query.c.tbl),
             )
-            # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
             .where(vector.id.is_(None))
+            # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
         )
         return query
 
