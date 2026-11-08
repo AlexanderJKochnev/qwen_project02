@@ -1414,10 +1414,9 @@ class Repository(metaclass=RepositoryMeta):
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
             logger.critical(f"GET_ITEM_IDS {tbl}")
-            return select(item.id.label("id"),
-            literal_column(f"'{tbl}'").label("tbl")).where(
-                *where_ids
-            )
+            return select(
+                item.id.label("id"), literal_column(f"'{tbl}'").label("tbl")
+            ).where(*where_ids)
         return None
 
     @classmethod
