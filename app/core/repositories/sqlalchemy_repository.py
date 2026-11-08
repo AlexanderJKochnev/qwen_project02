@@ -1405,7 +1405,7 @@ class Repository(metaclass=RepositoryMeta):
         # имя таблицы + проекта
         if where_ids := cls.where_item_ids(id):
             item: Type[ModelType] = get_model_by_name("Item")
-            tbl = f"{item}_{settings.COMPOSE_PROJECT_NAME}"
+            tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
                 *where_ids
@@ -1461,6 +1461,7 @@ class Repository(metaclass=RepositoryMeta):
         # 1. Генерируем базовый ORM-запрос для вставки.
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
         # 1. Получаем объект/класс модели
+        LO
         model_obj = cls.model() if callable(cls.model) else cls.model
 
         # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
