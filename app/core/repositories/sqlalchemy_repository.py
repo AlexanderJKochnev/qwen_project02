@@ -1461,18 +1461,7 @@ class Repository(metaclass=RepositoryMeta):
         # 1. Генерируем базовый ORM-запрос для вставки.
         # Вместо числа передаем уникальный текстовый маркер, который мы потом заменим на NEW.колонка
         # 1. Получаем объект/класс модели
-        LO
-        model_obj = cls.model() if callable(cls.model) else cls.model
-
-        # 2. Безопасно извлекаем имя класса и имя таблицы SQLAlchemy
-        if hasattr(model_obj, "__name__"):
-            # Если это класс
-            class_name = model_obj.__name__
-            table_name = model_obj.__tablename__
-        else:
-            # Если это инстанс (объект) класса Classification
-            class_name = model_obj.__class__.__name__
-            table_name = model_obj.__table__.name
+        table_name = cls.model.__name__
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
 
