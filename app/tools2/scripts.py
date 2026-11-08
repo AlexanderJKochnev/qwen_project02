@@ -1,20 +1,18 @@
-# app/tools2.py
+# app/tools2/scripts.py
 """
 Управление SQL-триггерами для vector_tmp.
 
-Применение файла триггеров идёт через `psql -f`, а не через
-SQLAlchemy/asyncpg: asyncpg не поддерживает multi-statement в
-prepared statement (`cannot insert multiple commands into a prepared
-statement`), а файл содержит десятки DROP/CREATE, разделённых `;`,
-включая тела функций в $function$ ... $function$.
+Применение файла триггеров идёт по одному стейтменту через asyncpg:
+asyncpg не поддерживает multi-statement в prepared statement
+(`cannot insert multiple commands into a prepared statement`),
+а psql в образе приложения (Alpine) нет — поэтому парсим SQL сами.
 """
 
 from __future__ import annotations
 
-import asyncio
-import os
+import re
 from pathlib import Path
-from typing import Callable
+from typing import Callable, List
 
 from loguru import logger
 from sqlalchemy import text
@@ -24,7 +22,129 @@ TRIGGERS_FILE = Path("/app/tmp/vector_triggers.sql")
 
 
 # ---------------------------------------------------------------------------
-# Очистка старых объектов
+# Парсер SQL: режет по ';' вне $tag$ ... $tag$ и '...'
+# ---------------------------------------------------------------------------
+
+_DOLLAR_TAG_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$")
+
+
+def split_sql_script(sql: str) -> List[str]:
+    """
+    Режет SQL-скрипт на отдельные стейтменты по ';'.
+
+    Корректно обрабатывает:
+      - dollar-quoted строки: $$ ... $$, $function$ ... $function$, $body$ ... $body$
+      - single-quoted строки: '...' с '' как экранированием
+      - line-комментарии: -- ...
+      - block-комментарии: /* ... */
+
+    Возвращает список стейтментов без завершающих ';'.
+    Пустые стейтменты (из-за лишних ';' или комментариев) отбрасываются.
+    """
+    result: List[str] = []
+    buf: List[str] = []
+    i, n = 0, len(sql)
+    in_dollar: str | None = None
+    in_single = False
+    in_line_comment = False
+    in_block_comment = False
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        # --- внутри line-комментария ---
+        if in_line_comment:
+            buf.append(ch)
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+
+        # --- внутри block-комментария ---
+        if in_block_comment:
+            buf.append(ch)
+            if ch == "*" and nxt == "/":
+                buf.append("/")
+                i += 2
+                in_block_comment = False
+                continue
+            i += 1
+            continue
+
+        # --- внутри dollar-quoted ---
+        if in_dollar:
+            if sql.startswith(in_dollar, i):
+                buf.append(in_dollar)
+                i += len(in_dollar)
+                in_dollar = None
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+
+        # --- внутри single-quoted ---
+        if in_single:
+            buf.append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    buf.append("'")
+                    i += 2
+                    continue
+                in_single = False
+            i += 1
+            continue
+
+        # --- вне всех блоков ---
+        if ch == "-" and nxt == "-":
+            buf.append("--")
+            i += 2
+            in_line_comment = True
+            continue
+
+        if ch == "/" and nxt == "*":
+            buf.append("/*")
+            i += 2
+            in_block_comment = True
+            continue
+
+        if ch == "'":
+            buf.append(ch)
+            i += 1
+            in_single = True
+            continue
+
+        if ch == "$":
+            m = _DOLLAR_TAG_RE.match(sql, i)
+            if m:
+                tag = m.group(0)
+                buf.append(tag)
+                i += len(tag)
+                in_dollar = tag
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == ";":
+            stmt = "".join(buf).strip()
+            if stmt:
+                result.append(stmt)
+            buf = []
+            i += 1
+            continue
+
+        buf.append(ch)
+        i += 1
+
+    tail = "".join(buf).strip()
+    if tail:
+        result.append(tail)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Очистка старых объектов *vtmp*
 # ---------------------------------------------------------------------------
 
 
@@ -39,7 +159,6 @@ def get_cleanup_sql() -> str:
     DECLARE
         r RECORD;
     BEGIN
-        -- 1) триггеры
         FOR r IN (
             SELECT tgname, tgrelid::regclass AS tbl
             FROM pg_trigger
@@ -49,7 +168,6 @@ def get_cleanup_sql() -> str:
             EXECUTE format('DROP TRIGGER IF EXISTS %I ON %s;', r.tgname, r.tbl);
         END LOOP;
 
-        -- 2) функции
         FOR r IN (
             SELECT n.nspname, p.proname,
                    pg_get_function_identity_arguments(p.oid) AS args
@@ -68,23 +186,17 @@ def get_cleanup_sql() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Применение файла триггеров через psql
+# Применение файла триггеров по стейтментам
 # ---------------------------------------------------------------------------
 
 
-async def apply_triggers_file_via_psql(
-    *,
-    host: str,
-    port: int,
-    user: str,
-    password: str,
-    database: str,
+async def apply_triggers_file_via_session(
+    session: AsyncSession,
     file_path: Path = TRIGGERS_FILE,
-    timeout: float = 120.0,
 ) -> bool:
     """
-    Применяет SQL-файл через `psql -f`.
-    Возвращает True при успехе, False — при ошибке (детали в логах).
+    Читает SQL-файл, режет на стейтменты и выполняет по одному через asyncpg.
+    Возвращает True при полном успехе, False — при первой ошибке (детали в логах).
     """
     if not file_path.exists():
         logger.warning(f"Файл триггеров не найден: {file_path}")
@@ -95,66 +207,25 @@ async def apply_triggers_file_via_psql(
         logger.info(f"Файл триггеров пуст: {file_path}")
         return True
 
-    cmd = [
-        "psql",
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-h",
-        host,
-        "-p",
-        str(port),
-        "-U",
-        user,
-        "-d",
-        database,
-        "-f",
-        str(file_path),
-    ]
-    env = {**os.environ, "PGPASSWORD": password}
+    statements = split_sql_script(content)
+    logger.info(f"Применяю {len(statements)} стейтментов из {file_path.name}")
 
-    logger.info(f"Применяю триггеры через psql: {' '.join(cmd)}")
+    for idx, stmt in enumerate(statements, 1):
+        if not stmt.strip():
+            continue
+        try:
+            await session.execute(text(stmt))
+        except Exception as e:
+            logger.error(
+                f"Стейтмент #{idx}/{len(statements)} упал:\n"
+                f"--- SQL ---\n{stmt[:600]}\n"
+                f"--- ERROR ---\n{e}"
+            )
+            await session.rollback()
+            return False
 
-    try:
-        proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            env=env,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-    except FileNotFoundError:
-        logger.error(
-            "psql не найден в PATH. Установите postgresql-client в образ "
-            "или используйте split_sql_script-вариант."
-        )
-        return False
-
-    try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
-        await proc.wait()
-        logger.error(f"psql не завершился за {timeout}с — прерван")
-        return False
-
-    out_s = out.decode(errors="replace")
-    err_s = err.decode(errors="replace")
-
-    if proc.returncode != 0:
-        logger.error(
-            f"psql вернул код {proc.returncode}\n"
-            f"--- stderr ---\n{err_s}\n"
-            f"--- stdout ---\n{out_s}"
-        )
-        return False
-
-    logger.info(
-        f"Триггеры применены успешно "
-        f"(psql rc={proc.returncode}, stdout: {len(out_s)} байт)"
-    )
-    if out_s.strip():
-        logger.debug(f"psql stdout:\n{out_s}")
-    if err_s.strip():
-        logger.warning(f"psql stderr (warnings/notices):\n{err_s}")
+    await session.commit()
+    logger.info(f"Все {len(statements)} стейтментов применены успешно")
     return True
 
 
@@ -166,17 +237,11 @@ async def apply_triggers_file_via_psql(
 async def sync_and_register_triggers(
     session: AsyncSession,
     get_all_repo_func: Callable,
-    *,
-    db_host: str,
-    db_port: int,
-    db_user: str,
-    db_password: str,
-    db_name: str,
 ) -> None:
     """
     1. Читает TRIGGERS_FILE (если есть).
     2. Сносит старые объекты *vtmp*.
-    3. Применяет файл через psql -f.
+    3. Применяет файл по стейтментам через asyncpg.
     4. Опрашивает репозитории, генерирует актуальный SQL.
     5. Если содержимое изменилось — пишет в файл (применится при следующем старте).
     """
@@ -198,17 +263,11 @@ async def sync_and_register_triggers(
                 await session.rollback()
                 return
 
-            # 1b. накат файла через psql
-            ok = await apply_triggers_file_via_psql(
-                host=db_host,
-                port=db_port,
-                user=db_user,
-                password=db_password,
-                database=db_name,
-            )
+            # 1b. накат файла по стейтментам
+            ok = await apply_triggers_file_via_session(session)
             if not ok:
                 logger.error(
-                    "Накат триггеров провалился — смотрите stderr psql выше. "
+                    "Накат триггеров провалился — смотрите SQL и ошибку выше. "
                     "Файл НЕ будет перезаписан, чтобы не потерять диагностику."
                 )
                 return
