@@ -46,6 +46,7 @@ services:
       - "${POSTGRES_PORT}"
     volumes:
       - ${BIND_VOLUMES}/${COMPOSE_PROJECT_NAME}_pg_data:/var/lib/postgresql/data
+      - ./tmp:/app/tmp:ro
       # - ./pg_data:/var/lib/postgresql/data
       # - ./pg_dump:/tmp
     healthcheck:
