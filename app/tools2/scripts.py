@@ -20,7 +20,7 @@ def get_cleanup_sql() -> str:
         FOR r IN (
             SELECT trigger_name, event_object_table
             FROM information_schema.triggers
-            WHERE trigger_name LIKE '%vtmp%' OR trigger_name LIKE '%sc_trg_refresh%'
+            WHERE trigger_name LIKE '%trg_refresh%'
         ) LOOP
             EXECUTE 'DROP TRIGGER IF EXISTS ' || quote_ident(r.trigger_name)
                  || ' ON ' || quote_ident(r.event_object_table) || ' CASCADE;';
