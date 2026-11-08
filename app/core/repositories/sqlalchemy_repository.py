@@ -1441,14 +1441,16 @@ class Repository(metaclass=RepositoryMeta):
         from app.core.models.vector_tmp import Vector_tmp
 
         vector: Type[ModelType] = Vector_tmp
-        logger.warning(f"{vector.id=}")
-
+        
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
         if select_query := cls.get_missing_vectors(id, vector):
             # 2. Формируем INSERT запрос из этого SELECT
             # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
             insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
             safe_insert_query = insert_stmt.on_conflict_do_nothing()
+            x = safe_insert_query.compile(
+                dialect=postgresql.dialect())
+            logger.warning(str(x))
             return safe_insert_query
         else:
             return None
