@@ -1242,16 +1242,13 @@ class Repository(metaclass=RepositoryMeta):
             if not rows:
                 logger.info("sync_items_by_path. no records for update")
                 return 0
-            logger.info("sync_items_by_path 1")
             # 5. Обработка и обновление
             processed_drinks: list = []
             for item_obj, drink_obj in rows:
                 if drink_obj.id not in processed_drinks:
                     drink_dict = drink_obj.to_dict_fast()
                     content = extract_text_ultra_fast(drink_dict, skip_keys).lower()
-                    logger.info("sync_items_by_path 2")
                     processed_drinks.append(drink_obj.id)
-                    logger.info("sync_items_by_path 3")
                     item_obj.search_content = content
 
             # 6. Принудительная синхронизация с БД
@@ -1409,7 +1406,6 @@ class Repository(metaclass=RepositoryMeta):
         item: Type[ModelType] = get_model_by_name("Item")
         tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
         # return select(item.id, tbl).where(*where_ids)
-        logger.critical(f"GET_ITEM_IDS {tbl}")
         return select(
             item.id.label("id"), literal_column(f"'{tbl}'").label("tbl")
         ).where(*where_ids)
@@ -1422,11 +1418,8 @@ class Repository(metaclass=RepositoryMeta):
         core_query = cls.get_items_ids(id)
         if core_query is None:
             return None
-        logger.critical(212121)
         base_query = core_query.subquery()
-        logger.critical("dddddddd")
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
-        logger.critical("3333============================")
         query = (
             select(base_query).outerjoin(
                 vector,
@@ -1435,7 +1428,6 @@ class Repository(metaclass=RepositoryMeta):
             # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
             .where(vector.id.is_(None))
         )
-        logger.critical("4444============================")
         return query
 
     @classmethod
@@ -1448,7 +1440,6 @@ class Repository(metaclass=RepositoryMeta):
         vector: Type[ModelType] = Vector_tmp
 
         # 1. Получаем наш SELECT запрос (используем второй вариант без subquery, так как он чище)
-        logger.critical("111111=======")
         select_query = cls.get_missing_vectors(id, vector)
         if select_query is None:
             return None
@@ -1456,8 +1447,8 @@ class Repository(metaclass=RepositoryMeta):
         # Важно: порядок колонок в списке должен строго соответствовать порядку колонок в SELECT (сначала id, затем tbl)
         insert_stmt = pg_insert(Vector_tmp).from_select(["id", "tbl"], select_query)
         safe_insert_query = insert_stmt.on_conflict_do_nothing()
-        x = safe_insert_query.compile(dialect=postgresql.dialect())
-        logger.warning(str(x))
+        # x = safe_insert_query.compile(dialect=postgresql.dialect())
+        # logger.warning(str(x))
         return safe_insert_query
 
     @classmethod
@@ -1482,8 +1473,6 @@ class Repository(metaclass=RepositoryMeta):
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             )
             raw_insert_sql = str(compiled_engine)
-            logger.warning("2============================")
-            print(raw_insert_sql)
             # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
             # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
             trigger_insert_sql = raw_insert_sql.replace(
