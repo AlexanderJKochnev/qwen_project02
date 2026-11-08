@@ -1405,6 +1405,7 @@ class Repository(metaclass=RepositoryMeta):
         # имя таблицы + проекта
         if where_ids := cls.where_item_ids(id):
             item: Type[ModelType] = get_model_by_name("Item")
+            logger(f'{item.id=} =====================')
             tbl = f"{item.__name__}_{settings.COMPOSE_PROJECT_NAME}"
             # return select(item.id, tbl).where(*where_ids)
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
@@ -1468,13 +1469,13 @@ class Repository(metaclass=RepositoryMeta):
             return None
         placeholder_val = 999999999
         if orm_query := cls.bulk_insert_missing_vectors(id=placeholder_val):
-            logger.warning('1==========================')
+            logger.warning("1==========================")
             # 2. Компилируем ORM-запрос в RAW SQL для PostgreSQL
             compiled_engine = orm_query.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             )
             raw_insert_sql = str(compiled_engine)
-            logger.warning('2============================')
+            logger.warning("2============================")
             print(raw_insert_sql)
             # 3. Заменяем наш маркер на конструкцию NEW.имя_колонки для триггера
             # Добавляем приведение типов ::INT, чтобы у Postgres не было сомнений
