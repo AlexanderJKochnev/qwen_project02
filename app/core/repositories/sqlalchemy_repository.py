@@ -1409,7 +1409,7 @@ class Repository(metaclass=RepositoryMeta):
             # return select(item.id, tbl).where(*where_ids)
             logger.critical(f"GET_ITEM_IDS {tbl}")
             return select(item.id.label.id, literal_column(tbl).label("tbl")).where(
-                *where_ids
+                *where_ids()
             )
         return None
 
