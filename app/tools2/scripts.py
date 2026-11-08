@@ -50,10 +50,14 @@ async def sync_and_register_triggers(session: AsyncSession, get_all_repo_func) -
     if TRIGGERS_FILE.exists():
         try:
             old_sql_content = TRIGGERS_FILE.read_text(encoding="utf-8")
+            logger.critical('-------------OLD_SQL_CONTENT---------------')
+            print(old_sql_content)
             if old_sql_content.strip():
                 logger.info(f"Пересоздаю триггеры векторов из {TRIGGERS_FILE}")
 
                 # Очищаем все старые объекты с суффиксом _vtmp_
+                logger.critical('-----------get_clean_up---------------')
+                print(get_cleanup_sql())
                 await session.execute(text(get_cleanup_sql()))
 
                 # Выполняем сохраненный SQL-скрипт триггеров
