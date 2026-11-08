@@ -1422,7 +1422,7 @@ class Repository(metaclass=RepositoryMeta):
         else:
             return None
         # 2. Строим итоговый запрос с LEFT OUTER JOIN
-        logger.critical('3333============================')
+        logger.critical("3333============================")
         query = (
             select(base_query).outerjoin(
                 vector,
@@ -1431,7 +1431,7 @@ class Repository(metaclass=RepositoryMeta):
             # 3. Фильтруем: оставляем только те, которых НЕТ в Vector_tmp
             .where(vector.id.is_(None))
         )
-        logger.critical('4444============================')
+        logger.critical("4444============================")
         return query
 
     @classmethod
