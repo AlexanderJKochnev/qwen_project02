@@ -382,22 +382,3 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         items_list = result.mappings().all()
         # id, fid
         return items_list
-
-    @classmethod
-    async def get_by_ids(
-        cls, ids_sorted: Tuple[int, ...], session: AsyncSession
-    ) -> Optional[List[ModelType]]:
-        """
-        get records by ids tuple
-        получение с сортировкой по списку ids_sorted (должен содержать только уникальные элементы)
-        СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
-        получение списка элементов с плоскими полями для ListView
-        """
-        model = cls.model
-        stmt = (
-            cls.get_query_for_list_view()
-            .where(model.id.in_(ids_sorted))
-            .order_by(func.array_position(ids_sorted, model.id))
-        )
-        result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
-        return result
