@@ -22,11 +22,16 @@ from sqlalchemy import (
     func,
     literal,
     select,
+    Select,
     update,
 )
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import RelationshipProperty, aliased
+
+from app.core.models.vector_tmp import Vector_tmp
+from app.core.utils.common_utils import jprint
+
 
 # Импортируйте ваши модели и схему:
 # from models import Item, Drink, Food, DrinkFood, Vector_tmp, ...
@@ -360,6 +365,15 @@ async def fill_search_content(
 
     Возвращает общее количество обновлённых строк.
     """
+    model = Vector_tmp
+    query: Select = select(model.id).where(
+        model.vector_status == "p", model.search_source.is_(None)
+    )
+    response = session.execute(query)
+    result = response.scalars().all()
+    jprint(result)
+    return 1
+    
     text_map = collect_text_fields(schema_cls)
     plan = build_join_plan(root_cls)
     scalar_paths, aggregate_paths = split_plan(plan, text_map)
