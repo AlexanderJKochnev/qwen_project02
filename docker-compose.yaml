@@ -314,6 +314,7 @@ services:
     networks:
       - redis_network
       - pgbouncer_network
+      - postgres_network
 
 volumes:
   migration_volume: # alembic migrations
