@@ -101,7 +101,6 @@ class DatabaseManager:
             return
 
         self.connection_string = settings_db.database_url
-        logger.info(f"{self.connection_string=}")
         # Создаем Engine (Singleton)
         self.engine = create_async_engine(
             settings_db.database_url,

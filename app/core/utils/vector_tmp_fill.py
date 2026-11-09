@@ -391,7 +391,14 @@ async def fill_search_content(
             last_id=last_id,
             batch_size=batch_size,
         )
+        from sqlalchemy.dialects import postgresql
 
+        print(
+            stmt.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        )
+        return 1
         result = await session.execute(stmt)
         ids: list[int] = list(result.scalars().all())
         await session.commit()
