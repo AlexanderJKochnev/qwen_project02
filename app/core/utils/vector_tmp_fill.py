@@ -1,5 +1,6 @@
 # app.core.utils.vector_tmp_fill.py
 """
+заполнение поля search_content
 n = await fill_search_content(
             session,
             root_cls=Item,
@@ -370,8 +371,8 @@ async def fill_search_content(
     )
     response = await session.execute(query)
     result = response.scalars().all()
-    jprint(result)
-    return 1
+    # jprint(result)
+    # return 1
 
     text_map = collect_text_fields(schema_cls)
     plan = build_join_plan(root_cls)
