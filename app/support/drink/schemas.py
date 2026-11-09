@@ -178,8 +178,8 @@ class NewReadSchema:
     last_vintage: Optional[str] = Field(default=None)
     glassware: Optional[GlasswareRead] = None
     scale: Optional[ScaleRead] = None
-    body_id: Optional[BodyRead] = None
-
+    # body_id: Optional[BodyRead] = None
+    body: Optional[BodyRead] = None
 
 class NewCreateRelationsSchema:
     producer: Optional[ProducerCreateRelation] = None
