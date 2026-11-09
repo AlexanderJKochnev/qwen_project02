@@ -19,7 +19,7 @@ async def vector_pending_task(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_pending_task")
-
+    """
     from sqlalchemy.dialects import postgresql
 
     tp = collect_text_paths(ItemReadRelation)
@@ -40,7 +40,7 @@ async def vector_pending_task(*args, **kwargs):
         )
     )
     return
-
+    """
     async with db_manager.session_maker() as session:
         n = await fill_search_content(
             session,

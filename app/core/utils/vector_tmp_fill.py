@@ -24,6 +24,9 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.utils.common_utils import jprint
+from app.support.item.repository import ItemRepository
+
 # ---------------------------------------------------------------------------
 # 1. Плоский список текстовых путей из Pydantic-схемы
 # ---------------------------------------------------------------------------
@@ -295,6 +298,13 @@ async def fill_search_content(
             "drink.varietal_associations": "drink_id",
         }
     """
+    query = ItemRepository.get_query1()
+    response = await session.execute(query)
+    result = response.scalars().all()
+    jprint(result)
+    return 1
+    
+    
     text_paths = collect_text_paths(schema_cls)
     total = 0
     last_id = 0

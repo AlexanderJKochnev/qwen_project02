@@ -13,6 +13,7 @@ from app.core.repositories.search_repository import SearchCHRepository, SearchRe
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import exclude_field_list
+from app.support import Country, Varietal
 from app.support.drink.model import Drink
 from app.support.drink.repository import DrinkRepository
 from app.support.item.model import Item
@@ -32,6 +33,16 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
         subquery = DrinkRepository.get_selectin()
         query = select(Item).options(
+            load_only(*excl), selectinload(Item.drink).options(*subquery)
+        )
+        return query
+
+    @classmethod
+    def get_query1(cls):
+        """создание запроса со связанными полями"""
+        excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
+        subquery = DrinkRepository.get_selectin()
+        query = select(Item.id, Varietal.name, Country.namr).options(
             load_only(*excl), selectinload(Item.drink).options(*subquery)
         )
         return query

@@ -239,8 +239,6 @@ class CustomCreateDrinkItem(LangMixin, NewCreateSchema):
     alc: Optional[float] = Field(exclude=True)
     sugar: Optional[float] = Field(exclude=True)
     age: Optional[str] = Field(exclude=True)
-    # foods: Optional[List[FoodId]] = None
-    # varietals: Optional[List[DrinkVarietalId]] = None
 
 
 class CustomCreateRelation(LangMixin, NewCreateRelationsSchema):
@@ -251,8 +249,6 @@ class CustomCreateRelation(LangMixin, NewCreateRelationsSchema):
     alc: Optional[float] = None
     sugar: Optional[float] = None
     age: Optional[str] = None
-    # foods: Optional[List[FoodCreateRelation]] = None
-    # varietals: Optional[List[DrinkVarietalRelation]] = None
 
 
 class CustomReadRelation(LangMixin, NewReadSchema):
