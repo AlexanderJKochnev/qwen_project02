@@ -592,6 +592,7 @@ class Service(
             создание item
             обновление item.drink_id
         """
+        return True
         await cls.indexation_sync_background(
             cls.model.__name__, id, cls.skip_keys, type_action
         )
