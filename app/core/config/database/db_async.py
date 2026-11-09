@@ -233,7 +233,8 @@ EXECUTE FUNCTION notify_search_content_ready();
     CREATE OR REPLACE FUNCTION notify_search_content_ready()
     RETURNS TRIGGER AS $$
     BEGIN
-        PERFORM pg_notify('search_content_ready', NEW.id::text);
+        -- Просто пингуем канал, без NEW.id::text, чтобы исключить ошибки типов
+        PERFORM pg_notify('search_content_ready', '');
         RETURN NEW;
     END;
     $$ LANGUAGE plpgsql;
@@ -243,10 +244,15 @@ EXECUTE FUNCTION notify_search_content_ready();
     """
     # Скрипт 2: Только создание триггера
     vector_tmp_after_insert_trigger = """
-    CREATE TRIGGER trigger_vector_tmp_after_insert
-    AFTER INSERT ON vector_tmp
-    FOR EACH ROW
-    EXECUTE FUNCTION notify_search_content_ready();
+    DO $$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trigger_vector_tmp_after_insert') THEN
+            CREATE TRIGGER trigger_vector_tmp_after_insert
+            AFTER INSERT ON vector_tmp
+            FOR EACH ROW
+            EXECUTE FUNCTION notify_search_content_ready();
+        END IF;
+    END $$;
     """
     if db_manager.session_maker is None:
         raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
