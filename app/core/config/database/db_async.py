@@ -228,6 +228,24 @@ AFTER INSERT ON vector_tmp
 FOR EACH ROW
 EXECUTE FUNCTION notify_search_content_ready();
  """
+    # Скрипт 1: Только создание функции
+    vector_tmp_after_insert_function = """
+    CREATE OR REPLACE FUNCTION notify_search_content_ready()
+    RETURNS TRIGGER AS $$
+    BEGIN
+        PERFORM pg_notify('search_content_ready', NEW.id::text);
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+    """
+
+    # Скрипт 2: Только создание триггера
+    vector_tmp_after_insert_trigger = """
+    CREATE TRIGGER trigger_vector_tmp_after_insert
+    AFTER INSERT ON vector_tmp
+    FOR EACH ROW
+    EXECUTE FUNCTION notify_search_content_ready();
+    """
     if db_manager.session_maker is None:
         raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
 
@@ -244,11 +262,12 @@ EXECUTE FUNCTION notify_search_content_ready();
                 """))
         # активируем pgvector
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-        await session.commit()
         # --- триггеры для search_content ---
-        await session.execute(text(vector_tmp_after_insert))
+        await session.execute(text(vector_tmp_after_insert_function))
+        await session.execute(text(vector_tmp_after_insert_trigger))
+        await session.commit()
         await sync_and_register_triggers(session, get_all_repo)
-
+        await session.commit()
         """
         if TRIGGERS_FILE.exists():
             logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
