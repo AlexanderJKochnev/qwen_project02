@@ -248,7 +248,7 @@ EXECUTE FUNCTION notify_search_content_ready();
         # --- триггеры для search_content ---
         await session.execute(text(vector_tmp_after_insert))
         await sync_and_register_triggers(session, get_all_repo)
-        
+
         """
         if TRIGGERS_FILE.exists():
             logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
