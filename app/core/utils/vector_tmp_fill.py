@@ -32,7 +32,6 @@ from sqlalchemy.orm import RelationshipProperty, aliased
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.utils.common_utils import jprint
 
-
 # Импортируйте ваши модели и схему:
 # from models import Item, Drink, Food, DrinkFood, Vector_tmp, ...
 # from schemas import ItemReadRelation
@@ -373,7 +372,7 @@ async def fill_search_content(
     result = response.scalars().all()
     jprint(result)
     return 1
-    
+
     text_map = collect_text_fields(schema_cls)
     plan = build_join_plan(root_cls)
     scalar_paths, aggregate_paths = split_plan(plan, text_map)
