@@ -36,7 +36,7 @@ class ConfigDataBase(BaseSettings):
     OLLAMA_TIMEOUT: float = 60.0
 
     @property
-    def database_url(self) -> Optional[PostgresDsn]:
+    def database_url(self) -> str:  # Optional[PostgresDsn]:
         """
         выводит строку подключения
         :return:
@@ -56,9 +56,9 @@ class ConfigDataBase(BaseSettings):
         """
 
     @property
-    def django_database_url(self) -> Optional[PostgresDsn]:
+    def django_database_url(self) -> str:  # Optional[PostgresDsn]:
         """
-        выводит строку подключения
+        выводит синхронную строку подключения
         :return:
         :rtype:
         """
@@ -66,6 +66,19 @@ class ConfigDataBase(BaseSettings):
             f"postgresql://{self.POSTGRES_USER}:"
             f"{self.POSTGRES_PASSWORD}@{self.PGBOUNCER_CONTAINER_NAME}:"
             f"{self.PGBOUNCER_PORT}/{self.POSTGRES_DB}"
+        )
+
+    @property
+    def listener_database_url(self) -> str:  # Optional[PostgresDsn]:
+        """
+        выводит синхронную строку подключения
+        :return:
+        :rtype:
+        """
+        return (
+            f"postgresql://{self.POSTGRES_USER}:"
+            f"{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:"
+            f"{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 
 

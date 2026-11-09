@@ -17,9 +17,9 @@ import asyncpg
 from app.core.config.database.db_config import settings_db
 from app.tools.vector_pending_tasksk import vector_pending_task
 
-PG_DSN = (
-    "postgresql://wine:wine1@wine_host:5432/wine_db"  # settings_db.django_database_url
-)
+PG_DSN = settings_db.listener_database_url
+# "postgresql://wine:wine1@wine_host:5432/wine_db"
+# settings_db.django_database_url
 CHANNEL = "search_content_ready"
 
 
@@ -78,7 +78,8 @@ if __name__ == "__main__":
         format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | "
         "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
         level="DEBUG",
-        enqueue=True,
+        # enqueue=True,
+        enqueue=False,
     )
 
     try:
