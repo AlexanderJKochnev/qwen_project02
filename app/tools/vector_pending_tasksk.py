@@ -19,18 +19,20 @@ async def vector_pending_task(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_pending_task")
+
     from sqlalchemy.dialects import postgresql
 
+    tp = collect_text_paths(ItemReadRelation)
     stmt = build_batch_stmt(
         root_cls=Item,
         vector_table=Vector_tmp,
-        text_paths=collect_text_paths(ItemReadRelation),
+        text_paths=tp,
         fk_map={
             "drink.food_associations": "drink_id",
             "drink.varietal_associations": "drink_id",
         },
         last_id=0,
-        batch_size=10,
+        batch_size=5,
     )
     print(
         stmt.compile(

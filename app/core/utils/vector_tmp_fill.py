@@ -142,11 +142,8 @@ def _resolve_model_paths(
     return aliases
 
 
-def _build_join_chain(aliases: dict[str, Any]) -> Any:
-    """
-    Строит outerjoin-цепочку по алиасам в порядке вложенности.
-    """
-    chain = aliases[""]
+def _build_join_chain(aliases: dict[str, Any]):
+    stmt = select(aliases[""])
     ordered = sorted(
         (p for p in aliases if p),
         key=lambda p: (p.count("."), p),
@@ -154,13 +151,8 @@ def _build_join_chain(aliases: dict[str, Any]) -> Any:
     for path in ordered:
         parent_path, _, rel_name = path.rpartition(".")
         rel_attr = getattr(aliases[parent_path], rel_name)
-        chain = chain.outerjoin(aliases[path], rel_attr)
-    return chain
-
-
-# ---------------------------------------------------------------------------
-# 4. Коррелированный string_agg для коллекции
-# ---------------------------------------------------------------------------
+        stmt = stmt.outerjoin(aliases[path], rel_attr)
+    return stmt
 
 
 def _build_collection_agg(
@@ -170,24 +162,16 @@ def _build_collection_agg(
     aliases: dict[str, Any],
     fk_map: dict[str, str],
 ) -> Any | None:
-    """
-    Строит string_agg(...) как скалярный подзапрос.
-
-    coll_path:   "drink.food_associations"
-    fk_map:      {"drink.food_associations": "drink_id"} — имя FK-колонки
-                 в дочерней модели, ссылающейся на PK родителя.
-    """
     parent_path, _, rel_name = coll_path.rpartition(".")
-    parent_alias = aliases[parent_path]  # должен уже быть в aliases
+    parent_alias = aliases[parent_path]
     parent_cls = sa_inspect(parent_alias).mapper.class_
     rel = sa_inspect(parent_cls).relationships[rel_name]
     child_cls = rel.mapper.class_
 
     child_alias = aliased(child_cls, name="agg_" + coll_path.replace(".", "_"))
 
-    # Алиасы вложенных моделей внутри элемента коллекции
+    chain = select(child_alias)
     nested_aliases: dict[str, Any] = {}
-    chain = child_alias
     for rel_name_nested, _field in nested_fields:
         if rel_name_nested in nested_aliases:
             continue
@@ -211,14 +195,13 @@ def _build_collection_agg(
     fk_name = fk_map[coll_path]
     parent_pk = sa_inspect(parent_cls).mapper.primary_key[0]
 
-    subq = (
-        select(func.string_agg(func.concat_ws(" ", *exprs), " "))
-        .select_from(chain)
+    return (
+        chain.with_only_columns(func.string_agg(func.concat_ws(" ", *exprs), " "))
         .where(getattr(child_alias, fk_name) == getattr(parent_alias, parent_pk.key))
         .correlate(parent_alias)
         .scalar_subquery()
+        .label("agg_" + coll_path.replace(".", "_"))
     )
-    return subq.label("agg_" + coll_path.replace(".", "_"))
 
 
 # ---------------------------------------------------------------------------
@@ -238,15 +221,12 @@ def build_batch_stmt(
 ):
     scalar, coll_direct, coll_nested = split_paths(text_paths)
 
-    # Все model_path, встречающиеся в коллекциях, должны быть
-    # доступны как алиасы для корреляции.
-    # Добавляем их в scalar, чтобы _resolve_model_paths их создал.
     for coll_path in set(coll_direct) | set(coll_nested):
         parent_path = coll_path.rpartition(".")[0]
         scalar.setdefault(parent_path, [])
 
     aliases = _resolve_model_paths(root_cls, scalar)
-    join_chain = _build_join_chain(aliases)
+    join_select = _build_join_chain(aliases)
 
     exprs: list[Any] = []
     for path, fields in scalar.items():
@@ -268,8 +248,7 @@ def build_batch_stmt(
     full_text = func.concat_ws(" ", *exprs).label("full_text")
 
     src = (
-        select(aliases[""].id, full_text)
-        .select_from(join_chain)
+        join_select.with_only_columns(aliases[""].id, full_text)
         .where(aliases[""].id > last_id)
         .order_by(aliases[""].id)
         .limit(batch_size)

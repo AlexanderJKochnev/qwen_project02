@@ -181,6 +181,7 @@ class NewReadSchema:
     # body_id: Optional[BodyRead] = None
     body: Optional[BodyRead] = None
 
+
 class NewCreateRelationsSchema:
     producer: Optional[ProducerCreateRelation] = None
     source: SourceCreateRelation
