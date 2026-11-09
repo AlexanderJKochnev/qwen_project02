@@ -7,6 +7,7 @@
 #   docker compose exec -w /app -i app python -m app.workers.search_content_listener
 #
 # Или как фоновая таска в FastAPI lifespan (см. ниже).
+# проверка NOTIFY search_content_ready, 'test'; (из pg)
 
 import asyncio
 import sys
@@ -42,6 +43,7 @@ async def run_listener():
 
     # 2. Подключение к PostgreSQL
     logger.info("Установка соединения с PostgreSQL...")
+    logger.info(f"Листенер пытается подключиться к: {PG_DSN}")
     conn = await asyncpg.connect(PG_DSN)
 
     try:
