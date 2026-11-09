@@ -10,9 +10,7 @@
 
 import asyncio
 import sys
-
 from loguru import logger
-
 import asyncpg
 
 from app.core.config.database.db_config import settings_db
@@ -20,9 +18,6 @@ from app.tools.vector_pending_tasksk import vector_pending_task
 
 PG_DSN = settings_db.django_database_url
 CHANNEL = "search_content_ready"
-
-# safety net: раз в N секунд будим воркер, даже если NOTIFY потерялся
-FALLBACK_INTERVAL = 60
 
 
 async def _handle_notify(conn, pid, channel, payload):
@@ -34,39 +29,59 @@ async def _handle_notify(conn, pid, channel, payload):
         logger.exception("Ошибка постановки задачи в ARQ")
 
 
-async def _fallback_loop():
-    """Периодический пинг — на случай потерянных NOTIFY (рестарт listener и т.п.)."""
-    while True:
-        await asyncio.sleep(FALLBACK_INTERVAL)
-        try:
-            await vector_pending_task(_run_now=False)
-        except Exception:
-            logger.exception("Ошибка fallback-постановки задачи в ARQ")
-
-
 async def run_listener():
-    conn = await asyncpg.connect(PG_DSN)
-    await conn.add_listener(CHANNEL, _handle_notify)
-    logger.info(f"Listening on '{CHANNEL}'")
-
-    fallback = asyncio.create_task(_fallback_loop())
+    # 1. Первичная проверка при старте/рестарте контейнера
+    logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
-        # держим соединение живым
+        await vector_pending_task(_run_now=False)
+        logger.info("Первичная проверка успешно выполнена.")
+    except Exception:
+        logger.exception(
+            "Предупреждение: не удалось выполнить первичный запуск vector_pending_task"
+        )
+
+    # 2. Подключение к PostgreSQL
+    logger.info("Установка соединения с PostgreSQL...")
+    conn = await asyncpg.connect(PG_DSN)
+
+    try:
+        await conn.add_listener(CHANNEL, _handle_notify)
+        logger.info(f"Успешно подписались на канал '{CHANNEL}'")
+
+        # 3. Мониторинг живого соединения (Защита от "тихого" обрыва сети)
         while True:
-            await asyncio.sleep(3600)
+            await asyncio.sleep(30)
+            # Делаем легковесный запрос-пинг. Если сеть упала, тут вылетит ConnectionError
+            await conn.execute("SELECT 1;")
+
+    except (asyncpg.PostgresError, OSError) as e:
+        logger.error(f"Критическая ошибка соединения или базы данных: {e}")
+        # Выбрасываем ошибку наружу, чтобы python завершился с ненулевым кодом
+        raise
     finally:
-        fallback.cancel()
-        await conn.close()
+        logger.warning("Закрытие соединения с PostgreSQL...")
+        try:
+            await conn.close()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
-    # logging.basicConfig(level=logging.INFO)
-    std_id = logger.add(
+    logger.remove()  # Избегаем дублирования логов в loguru
+    logger.add(
         sys.stdout,
         colorize=True,
         format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | "
         "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
         level="DEBUG",
-        enqueue=True,  # ВАЖНО: делает логирование неблокирующим (использует очередь)
+        enqueue=True,
     )
-    asyncio.run(run_listener())
+
+    try:
+        asyncio.run(run_listener())
+    except KeyboardInterrupt:
+        logger.info("Листенер корректно остановлен пользователем (SIGINT)")
+        sys.exit(0)
+    except Exception as e:
+        logger.critical(f"Процесс завершился с ошибкой: {e}")
+        sys.exit(1)  # Docker увидит код 1 и перезапустит контейнер

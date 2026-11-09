@@ -269,6 +269,11 @@ services:
   worker:
     build: .
     # container_name: redis-worker
+    logging:
+      driver: ${LOGGER_DRIVER}
+      options:
+        max-size: ${MAX_SIZE}
+        max-file: ${MAX_FILE}
     command: arq app.worker.WorkerSettings
     # working_dir: /app
     environment:
@@ -293,8 +298,17 @@ services:
   
   listener:
     build: .
+    logging:
+      driver: ${LOGGER_DRIVER}
+      options:
+        max-size: ${MAX_SIZE}
+        max-file: ${MAX_FILE}
     command: python -m app.tools.search_content_listener
-    depends_on: [ wine_host, redis ]
+    depends_on:
+      wine_host:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
     
     networks:

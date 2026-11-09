@@ -1,24 +1,16 @@
 # app/core/config/database/db_async.py
 # асинхронный драйвер
-import asyncio
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends
-from sqlalchemy.ext.asyncio import (
-    create_async_engine,
-    async_sessionmaker,
-    AsyncSession,
-)
-from sqlalchemy.pool import NullPool
-from sqlalchemy import text
 from loguru import logger
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
-from app.core.config.project_config import settings
-from app.core.utils.converters import split_sql_statements
 from app.service_registry import get_all_repo
-from app.tools.drop_search_triggers import DROP_SEARCH_OBJECTS
 from app.tools2.scripts import sync_and_register_triggers
 
 
@@ -216,6 +208,26 @@ async def get_dbi():
 async def init_db_extensions():
     """Инициализация расширений PostgreSQL"""
     TRIGGERS_FILE = Path("/app/tmp/triggers.sql")
+    vector_tmp_after_insert = """ -- 1. Создаем триггерную функцию
+CREATE OR REPLACE FUNCTION notify_search_content_ready()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Отправляем NOTIFY в канал 'search_content_ready'.
+    -- В качестве полезной нагрузки (payload) передаем ID созданной записи,
+    -- приведенный к текстовому типу.
+    PERFORM pg_notify('search_content_ready', NEW.id::text);
+    
+    -- Для AFTER-триггеров возвращаемое значение не имеет значения, но принято возвращать NEW
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 2. Привязываем функцию к таблице vector_tmp на событие AFTER INSERT
+CREATE TRIGGER trigger_vector_tmp_after_insert
+AFTER INSERT ON vector_tmp
+FOR EACH ROW
+EXECUTE FUNCTION notify_search_content_ready();
+ """
     if db_manager.session_maker is None:
         raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
 
@@ -234,9 +246,9 @@ async def init_db_extensions():
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         await session.commit()
         # --- триггеры для search_content ---
-        # await sync_and_register_triggers(session, get_all_repo)
+        await session.execute(text(vector_tmp_after_insert))
         await sync_and_register_triggers(session, get_all_repo)
-
+        
         """
         if TRIGGERS_FILE.exists():
             logger.info(f"Пересоздаю триггеры search_content из {TRIGGERS_FILE}")
