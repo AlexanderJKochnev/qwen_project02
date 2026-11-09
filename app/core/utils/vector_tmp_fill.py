@@ -368,7 +368,7 @@ async def fill_search_content(
     query: Select = select(model.id).where(
         model.vector_status == "p", model.search_source.is_(None)
     )
-    response = session.execute(query)
+    response = await session.execute(query)
     result = response.scalars().all()
     jprint(result)
     return 1
