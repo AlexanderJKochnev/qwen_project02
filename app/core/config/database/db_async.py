@@ -238,7 +238,9 @@ EXECUTE FUNCTION notify_search_content_ready();
     END;
     $$ LANGUAGE plpgsql;
     """
-
+    vector_tmp_after_insert_drop_trigger = """
+    DROP TRIGGER IF EXISTS "trigger_vector_tmp_after_insert" ON "public"."vector_tmp";
+    """
     # Скрипт 2: Только создание триггера
     vector_tmp_after_insert_trigger = """
     CREATE TRIGGER trigger_vector_tmp_after_insert
@@ -264,6 +266,7 @@ EXECUTE FUNCTION notify_search_content_ready();
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         # --- триггеры для search_content ---
         await session.execute(text(vector_tmp_after_insert_function))
+        await session.execute(text(vector_tmp_after_insert_drop_trigger))
         await session.execute(text(vector_tmp_after_insert_trigger))
         await session.commit()
         await sync_and_register_triggers(session, get_all_repo)
