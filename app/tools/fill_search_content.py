@@ -1,4 +1,7 @@
 # app/tools/fill_search_content.py
+"""
+deprecated
+"""
 from sqlalchemy import create_engine, text
 from app.core.config.database.db_config import settings_db
 
