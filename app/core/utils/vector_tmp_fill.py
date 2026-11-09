@@ -303,8 +303,7 @@ async def fill_search_content(
     result = response.scalars().all()
     jprint(result)
     return 1
-    
-    
+
     text_paths = collect_text_paths(schema_cls)
     total = 0
     last_id = 0
