@@ -12,318 +12,265 @@ n = await fill_search_content(
         print("updated:", n)
 """
 
+# vector_fill.py
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Iterable, Union, get_args, get_origin
+from typing import Any, Union, get_args, get_origin
 
 from pydantic import BaseModel
-from sqlalchemy import (
-    and_,
-    func,
-    literal,
-    select,
-    Select,
-    update,
-)
+from sqlalchemy import and_, func, select, update
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import RelationshipProperty, aliased
-
-from app.core.models.vector_tmp import Vector_tmp
-from app.core.utils.common_utils import jprint
-
-# Импортируйте ваши модели и схему:
-# from models import Item, Drink, Food, DrinkFood, Vector_tmp, ...
-# from schemas import ItemReadRelation
-
+from sqlalchemy.orm import aliased
 
 # ---------------------------------------------------------------------------
-# 1. Извлечение текстовых полей из Pydantic-схемы
+# 1. Плоский список текстовых путей из Pydantic-схемы
 # ---------------------------------------------------------------------------
 
 
-def collect_text_fields(
+def collect_text_paths(
     model: type[BaseModel],
     prefix: str = "",
-) -> dict[str, list[str]]:
+) -> list[tuple[str, str]]:
     """
-    Возвращает {dotted_path_до_модели: [имена_str_полей]}.
+    Возвращает список (model_path, field_name).
 
-    - ""            -> поля корневой модели (Item)
-    - "drink"       -> поля Drink
-    - "drink.source"-> поля Source
-    - "drink.food_associations[]" -> поля DrinkFood (элементы коллекции)
+    model_path:
+      ""                       -> корневая модель
+      "drink"                  -> Drink
+      "drink.source"           -> Source
+      "drink.food_associations[]" -> DrinkFood (элемент коллекции)
     """
-    result: dict[str, list[str]] = {}
-    text_fields: list[str] = []
+    out: list[tuple[str, str]] = []
 
     for name, field in model.model_fields.items():
         ann = field.annotation
 
-        # Optional[X] -> X
         if get_origin(ann) is Union:
-            non_none = [a for a in get_args(ann) if a is not type(None)]
-            if len(non_none) == 1:
-                ann = non_none[0]
+            args = [a for a in get_args(ann) if a is not type(None)]
+            if len(args) == 1:
+                ann = args[0]
 
-        # str
         if ann is str:
-            text_fields.append(name)
+            out.append((prefix.rstrip("."), name))
             continue
 
-        # Вложенная модель
         if isinstance(ann, type) and issubclass(ann, BaseModel):
-            result.update(collect_text_fields(ann, prefix=f"{prefix}{name}."))
+            out.extend(collect_text_paths(ann, prefix=f"{prefix}{name}."))
             continue
 
-        # list[Model]
         if get_origin(ann) is list:
             args = get_args(ann)
             if args and isinstance(args[0], type) and issubclass(args[0], BaseModel):
-                result.update(collect_text_fields(args[0], prefix=f"{prefix}{name}[]."))
+                out.extend(collect_text_paths(args[0], prefix=f"{prefix}{name}[]."))
 
-    if text_fields:
-        key = prefix.rstrip(".")
-        result.setdefault(key, []).extend(text_fields)
-
-    return result
+    return out
 
 
 # ---------------------------------------------------------------------------
-# 2. Построение плана JOIN по ORM-связям
+# 2. Разбор путей: скалярные связи и коллекции
 # ---------------------------------------------------------------------------
 
 
-def build_join_plan(root_cls: type) -> list[tuple[str, type, bool]]:
-    """
-    Обходит все relationship от root_cls.
-
-    Возвращает список (dotted_path, target_class, uselist).
-    """
-    plan: list[tuple[str, type, bool]] = []
-    seen: set[str] = set()
-
-    def walk(model_cls: type, prefix: str) -> None:
-        mapper = sa_inspect(model_cls)
-        for rel in mapper.relationships:
-            if not isinstance(rel, RelationshipProperty):
-                continue
-            path = f"{prefix}{rel.key}" if not prefix else f"{prefix}.{rel.key}"
-            if path not in seen:
-                seen.add(path)
-                plan.append((path, rel.mapper.class_, bool(rel.uselist)))
-            walk(rel.mapper.class_, f"{path}.")
-
-    walk(root_cls, "")
-    return plan
-
-
-def split_plan(
-    plan: list[tuple[str, type, bool]],
-    text_map: dict[str, list[str]],
+def split_paths(
+    text_paths: list[tuple[str, str]],
 ) -> tuple[
-    list[tuple[str, type]],  # scalar paths (JOIN)
-    list[tuple[str, type, str]],  # aggregate paths (path, cls, parent_path)
+    dict[str, list[str]],  # scalar: {model_path: [fields]}
+    dict[str, list[str]],  # collection: {collection_path: [fields на этом уровне]}
+    dict[
+        str, list[tuple[str, str]]
+    ],  # nested inside collection: {collection_path: [(rel, field)]}
 ]:
     """
-    Разделяет план на:
-    - скалярные связи (нужны LEFT JOIN), у которых в text_map есть поля;
-    - коллекции (нужны string_agg-подзапросы), у которых в text_map есть
-      поля хотя бы на этом или более глубоком уровне.
-
-    Для коллекций также возвращает родительский путь (без последнего сегмента),
-    чтобы понять, по какому алиасу коррелировать.
+    scalar: {"": [...], "drink": [...], "drink.source": [...]}
+    collection_direct: {"drink.food_associations": ["drink_id", ...]}  (поля DrinkFood)
+    collection_nested: {"drink.food_associations": [("food", "name"), ...]}
     """
-    scalar_paths: list[tuple[str, type]] = []
-    aggregate_paths: list[tuple[str, type, str]] = []
+    scalar: dict[str, list[str]] = {}
+    coll_direct: dict[str, list[str]] = {}
+    coll_nested: dict[str, list[tuple[str, str]]] = {}
 
-    # какие ORM-пути нужны хотя бы одной текстовой колонке
-    needed: set[str] = set()
-    for schema_path in text_map:
-        # срезаем хвост [] и разбиваем
-        clean = schema_path.replace("[]", "")
-        if not clean:
+    for model_path, field_name in text_paths:
+        if "[]" not in model_path:
+            scalar.setdefault(model_path, []).append(field_name)
             continue
-        parts = clean.split(".")
-        for i in range(1, len(parts) + 1):
-            needed.add(".".join(parts[:i]))
 
-    for path, cls, uselist in plan:
-        if path not in needed:
-            continue
-        if uselist:
-            parent = path.rsplit(".", 1)[0] if "." in path else ""
-            aggregate_paths.append((path, cls, parent))
+        # model_path = "drink.food_associations[]" или "drink.food_associations[].food"
+        head, _, tail = model_path.partition("[].")
+        coll_path = head  # "drink.food_associations"
+
+        if tail:
+            # вложенная модель внутри элемента коллекции: tail = "food" | "food.x"
+            rel_name, _, _rest = tail.partition(".")
+            coll_nested.setdefault(coll_path, []).append((rel_name, field_name))
         else:
-            scalar_paths.append((path, cls))
+            coll_direct.setdefault(coll_path, []).append(field_name)
 
-    return scalar_paths, aggregate_paths
+    return scalar, coll_direct, coll_nested
 
 
 # ---------------------------------------------------------------------------
-# 3. Построение батчевого UPDATE ... FROM
+# 3. Построение алиасов и джойнов строго по путям схемы
 # ---------------------------------------------------------------------------
 
 
-def _make_aliases(
+def _resolve_model_paths(
     root_cls: type,
-    scalar_paths: list[tuple[str, type]],
+    scalar_paths: dict[str, list[str]],
 ) -> dict[str, Any]:
+    """
+    Для каждого model_path вида "drink.source" создаёт алиас,
+    проходя по ORM-relationship по одному сегменту за раз.
+    Возвращает {model_path: alias}.
+    """
     aliases: dict[str, Any] = {"": aliased(root_cls, name="i")}
-    for path, cls in scalar_paths:
-        aliases[path] = aliased(cls, name="t_" + path.replace(".", "_"))
+    root_mapper = sa_inspect(root_cls)
+
+    # Сортируем пути, чтобы родитель всегда обрабатывался до ребёнка
+    ordered = sorted(scalar_paths.keys(), key=lambda p: (p.count("."), p))
+    for path in ordered:
+        if path == "":
+            continue
+        parent_path, _, rel_name = path.rpartition(".")
+        parent_alias = aliases[parent_path]
+        parent_cls = sa_inspect(parent_alias).mapper.class_
+        rel = sa_inspect(parent_cls).relationships[rel_name]
+        child_cls = rel.mapper.class_
+        aliases[path] = aliased(child_cls, name="t_" + path.replace(".", "_"))
+
     return aliases
 
 
-def _build_join_chain(
-    aliases: dict[str, Any],
-    scalar_paths: list[tuple[str, type]],
-) -> Any:
+def _build_join_chain(aliases: dict[str, Any]) -> Any:
+    """
+    Строит outerjoin-цепочку по алиасам в порядке вложенности.
+    """
     chain = aliases[""]
-    for path, _cls in scalar_paths:
-        parent_path = path.rsplit(".", 1)[0] if "." in path else ""
-        rel_attr = getattr(aliases[parent_path], path.rsplit(".", 1)[-1])
+    ordered = sorted(
+        (p for p in aliases if p),
+        key=lambda p: (p.count("."), p),
+    )
+    for path in ordered:
+        parent_path, _, rel_name = path.rpartition(".")
+        rel_attr = getattr(aliases[parent_path], rel_name)
         chain = chain.outerjoin(aliases[path], rel_attr)
     return chain
 
 
-def _build_aggregate_subquery(
-    aggregate_path: tuple[str, type, str],
+# ---------------------------------------------------------------------------
+# 4. Коррелированный string_agg для коллекции
+# ---------------------------------------------------------------------------
+
+
+def _build_collection_agg(
+    coll_path: str,
+    direct_fields: list[str],
+    nested_fields: list[tuple[str, str]],
     aliases: dict[str, Any],
-    text_map: dict[str, list[str]],
-) -> Any:
+    fk_map: dict[str, str],
+) -> Any | None:
     """
-    Строит коррелированный string_agg-подзапрос для коллекции.
+    Строит string_agg(...) как скалярный подзапрос.
 
-    Предполагается, что у родительского алиаса есть relationship
-    с именем коллекции, и у элементов коллекции есть текстовые поля
-    (или путь глубже: food_associations[].food).
+    coll_path:   "drink.food_associations"
+    fk_map:      {"drink.food_associations": "drink_id"} — имя FK-колонки
+                 в дочерней модели, ссылающейся на PK родителя.
     """
-    path, child_cls, parent_path = aggregate_path
-    parent_alias = aliases[parent_path]
-    rel_name = path.rsplit(".", 1)[-1]
-    rel_attr = getattr(parent_alias, rel_name)
+    parent_path, _, rel_name = coll_path.rpartition(".")
+    parent_alias = aliases[parent_path]  # должен уже быть в aliases
+    parent_cls = sa_inspect(parent_alias).mapper.class_
+    rel = sa_inspect(parent_cls).relationships[rel_name]
+    child_cls = rel.mapper.class_
 
-    child_alias = aliased(child_cls, name="agg_" + path.replace(".", "_"))
+    child_alias = aliased(child_cls, name="agg_" + coll_path.replace(".", "_"))
 
-    # поля самой дочерней модели (элементов коллекции)
-    direct_fields = text_map.get(f"{path}[]", [])
-
-    # поля вложенных моделей внутри элементов: food_associations[].food
-    nested_text_maps: dict[str, list[str]] = {}
-    for schema_path, fields in text_map.items():
-        marker = f"{path}[]."
-        if schema_path.startswith(marker):
-            nested_rel = schema_path[len(marker) :].split(".")[0]
-            nested_text_maps.setdefault(nested_rel, []).extend(fields)
-
-    # алиасы и джойны для вложенных моделей элементов коллекции
-    nested_aliases: dict[str, Any] = {"": child_alias}
-    nested_chain = child_alias
-    for nested_rel, _ in nested_text_maps.items():
-        nested_cls = sa_inspect(child_cls).relationships[nested_rel].mapper.class_
+    # Алиасы вложенных моделей внутри элемента коллекции
+    nested_aliases: dict[str, Any] = {}
+    chain = child_alias
+    for rel_name_nested, _field in nested_fields:
+        if rel_name_nested in nested_aliases:
+            continue
+        nested_cls = sa_inspect(child_cls).relationships[rel_name_nested].mapper.class_
         na = aliased(
             nested_cls,
-            name="agg_" + path.replace(".", "_") + "_" + nested_rel,
+            name="agg_" + coll_path.replace(".", "_") + "_" + rel_name_nested,
         )
-        nested_aliases[nested_rel] = na
-        nested_chain = nested_chain.outerjoin(na, getattr(child_alias, nested_rel))
+        nested_aliases[rel_name_nested] = na
+        chain = chain.outerjoin(na, getattr(child_alias, rel_name_nested))
 
     exprs: list[Any] = []
     for f in direct_fields:
         exprs.append(getattr(child_alias, f))
-    for nested_rel, fields in nested_text_maps.items():
-        for f in fields:
-            exprs.append(getattr(nested_aliases[nested_rel], f))
+    for rel_name_nested, f in nested_fields:
+        exprs.append(getattr(nested_aliases[rel_name_nested], f))
 
     if not exprs:
         return None
 
+    fk_name = fk_map[coll_path]
+    parent_pk = sa_inspect(parent_cls).mapper.primary_key[0]
+
     subq = (
-        select(
-            func.string_agg(
-                func.concat_ws(" ", *exprs),
-                " ",
-            )
-        )
-        .select_from(nested_chain)
-        .where(child_alias.id.isnot(None))  # placeholder, заменим ниже
+        select(func.string_agg(func.concat_ws(" ", *exprs), " "))
+        .select_from(chain)
+        .where(getattr(child_alias, fk_name) == getattr(parent_alias, parent_pk.key))
         .correlate(parent_alias)
+        .scalar_subquery()
     )
+    return subq.label("agg_" + coll_path.replace(".", "_"))
 
-    # Корреляция: фильтруем по родительскому id.
-    # Атрибут коллекции связывается через relationship — используем
-    # первичный ключ родителя и FK дочерней модели.
-    child_pk = sa_inspect(child_cls).primary_key[0]
-    parent_pk = sa_inspect(parent_alias).primary_key[0]
-    fk_cols = (
-        [
-            fk.parent
-            for fk in sa_inspect(child_cls).mapper.columns[child_pk.key].foreign_keys
-            if fk.column.table is sa_inspect(parent_alias).mapper.tables[0]
-        ]
-        if child_pk.foreign_keys
-        else []
-    )
 
-    if fk_cols:
-        subq = subq.where(fk_cols[0] == parent_pk)
-    else:
-        # fallback: через relationship-атрибут (SQLAlchemy сделает это сам
-        # в коррелированном контексте, если указать .where(rel_attr.any(...)))
-        raise RuntimeError(
-            f"Не удалось определить FK для корреляции {path}. "
-            "Добавьте явную корреляцию в _build_aggregate_subquery."
-        )
-
-    subq = subq.correlate(parent_alias).scalar_subquery()
-    return subq.label(f"agg_{path.replace('.', '_')}")
+# ---------------------------------------------------------------------------
+# 5. Батчевый UPDATE ... FROM (SELECT ...)
+# ---------------------------------------------------------------------------
 
 
 def build_batch_stmt(
     *,
     root_cls: type,
     vector_table: type,
-    text_map: dict[str, list[str]],
-    scalar_paths: list[tuple[str, type]],
-    aggregate_paths: list[tuple[str, type, str]],
+    text_paths: list[tuple[str, str]],
+    fk_map: dict[str, str],
     last_id: int,
     batch_size: int,
     tbl_name: str = "items",
 ):
-    """
-    Возвращает (stmt, src):
-      stmt — UPDATE ... FROM (src) WHERE ...
-      src  — SELECT id, full_text ... LIMIT :batch_size
-    stmt.returning(vector_table.id) даст список обработанных id.
-    """
-    aliases = _make_aliases(root_cls, scalar_paths)
-    join_chain = _build_join_chain(aliases, scalar_paths)
+    scalar, coll_direct, coll_nested = split_paths(text_paths)
 
-    text_exprs: list[Any] = []
-    for path, fields in text_map.items():
-        if "[]" in path:
-            continue  # коллекции обрабатываем отдельно
-        alias = aliases.get(path)
-        if alias is None:
-            # путь не входит в scalar_paths (например, корень ""),
-            # но alias[""] всегда есть
-            continue
+    # Все model_path, встречающиеся в коллекциях, должны быть
+    # доступны как алиасы для корреляции.
+    # Добавляем их в scalar, чтобы _resolve_model_paths их создал.
+    for coll_path in set(coll_direct) | set(coll_nested):
+        parent_path = coll_path.rpartition(".")[0]
+        scalar.setdefault(parent_path, [])
+
+    aliases = _resolve_model_paths(root_cls, scalar)
+    join_chain = _build_join_chain(aliases)
+
+    exprs: list[Any] = []
+    for path, fields in scalar.items():
+        alias = aliases[path]
         for f in fields:
-            text_exprs.append(getattr(alias, f))
+            exprs.append(getattr(alias, f))
 
-    for agg in aggregate_paths:
-        sub = _build_aggregate_subquery(agg, aliases, text_map)
-        if sub is not None:
-            text_exprs.append(sub)
+    for coll_path in set(coll_direct) | set(coll_nested):
+        agg = _build_collection_agg(
+            coll_path,
+            coll_direct.get(coll_path, []),
+            coll_nested.get(coll_path, []),
+            aliases,
+            fk_map,
+        )
+        if agg is not None:
+            exprs.append(agg)
 
-    full_text = func.concat_ws(" ", *text_exprs).label("full_text")
+    full_text = func.concat_ws(" ", *exprs).label("full_text")
 
     src = (
         select(aliases[""].id, full_text)
         .select_from(join_chain)
-        .where(aliases[""].id > literal(last_id))
+        .where(aliases[""].id > last_id)
         .order_by(aliases[""].id)
         .limit(batch_size)
     )
@@ -340,12 +287,11 @@ def build_batch_stmt(
         .values(search_content=src.c.full_text)
         .returning(vector_table.id)
     )
-
-    return stmt, src
+    return stmt
 
 
 # ---------------------------------------------------------------------------
-# 4. Основной цикл
+# 6. Основной цикл
 # ---------------------------------------------------------------------------
 
 
@@ -355,52 +301,36 @@ async def fill_search_content(
     root_cls: type,
     vector_table: type,
     schema_cls: type[BaseModel],
+    fk_map: dict[str, str],
     batch_size: int = 3000,
     pause: float = 0.05,
 ) -> int:
     """
-    Пакетно заполняет vector_tmp.search_content текстом из items и связей.
+    fk_map — единственная ручная настройка: для каждой коллекции
+    (в схеме она выглядит как list[...]) укажите FK-колонку дочерней
+    таблицы, ссылающуюся на PK родителя.
 
-    Критерий отбора: vector_tmp.search_content IS NULL.
-
-    Возвращает общее количество обновлённых строк.
+    Пример:
+        fk_map = {
+            "drink.food_associations": "drink_id",
+            "drink.varietal_associations": "drink_id",
+        }
     """
-    model = Vector_tmp
-    query: Select = select(model.id).where(
-        model.vector_status == "p", model.search_source.is_(None)
-    )
-    response = await session.execute(query)
-    result = response.scalars().all()
-    # jprint(result)
-    # return 1
-
-    text_map = collect_text_fields(schema_cls)
-    plan = build_join_plan(root_cls)
-    scalar_paths, aggregate_paths = split_plan(plan, text_map)
-
+    text_paths = collect_text_paths(schema_cls)
     total = 0
     last_id = 0
 
     while True:
-        stmt, _src = build_batch_stmt(
+        stmt = build_batch_stmt(
             root_cls=root_cls,
             vector_table=vector_table,
-            text_map=text_map,
-            scalar_paths=scalar_paths,
-            aggregate_paths=aggregate_paths,
+            text_paths=text_paths,
+            fk_map=fk_map,
             last_id=last_id,
             batch_size=batch_size,
         )
-        from sqlalchemy.dialects import postgresql
-
-        print(
-            stmt.compile(
-                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-            )
-        )
-        return 1
         result = await session.execute(stmt)
-        ids: list[int] = list(result.scalars().all())
+        ids = list(result.scalars().all())
         await session.commit()
 
         if not ids:
@@ -408,9 +338,6 @@ async def fill_search_content(
 
         total += len(ids)
         last_id = max(ids)
-
-        # если батч короче — возможно, дальше пусто (но не гарантированно
-        # из-за пропусков в id); продолжаем, пока не получим пустой ответ.
         await asyncio.sleep(pause)
 
     return total
