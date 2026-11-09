@@ -47,6 +47,10 @@ async def vector_pending_task(*args, **kwargs):
             root_cls=Item,
             vector_table=Vector_tmp,
             schema_cls=ItemReadRelation,
+            fk_map={
+                "drink.varietal_associations": "drink_id",
+                "drink.food_associations": "drink_id",
+            },
             batch_size=3000,
             pause=0.05,
         )
