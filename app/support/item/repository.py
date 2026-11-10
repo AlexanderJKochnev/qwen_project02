@@ -103,11 +103,11 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         varietal = DrinkRepository.varietal_agg(id)
         food = DrinkRepository.food_agg(id)
-        full_text = func.concat_ws(
+        result = func.concat_ws(
             " ", concat_row_columns(cls.model, " | "), varietal, food
         ).label("full_text")
 
-        return full_text
+        return result
 
     @classmethod
     def get_query(cls):
