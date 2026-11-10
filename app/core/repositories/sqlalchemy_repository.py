@@ -1582,7 +1582,7 @@ class Repository(metaclass=RepositoryMeta):
                 last_id=last_id,
                 batch_size=batch_size,
             )
-            sss = (await session.execute(src)).scalars().all()
+            sss = (await session.execute(src.limit(10))).all()
             logger.info(f"{sss=}")
 
             """
