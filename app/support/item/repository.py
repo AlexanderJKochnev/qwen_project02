@@ -123,7 +123,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         полная агрегация
         """
-        logger.critical(f'{cls.field_separator=}, {len(cls.field_separator)=}')
+        logger.critical(f"{cls.field_separator=}, {len(cls.field_separator)=}")
         exclude_fields = settings.exclude_txt_fields
         varietal = DrinkRepository.varietal_agg(drink_id_col)
         food = DrinkRepository.food_agg(drink_id_col)
