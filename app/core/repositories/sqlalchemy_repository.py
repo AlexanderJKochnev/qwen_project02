@@ -1576,9 +1576,8 @@ class Repository(metaclass=RepositoryMeta):
         total = 0
         last_id = 0
         pause = 0.05
-        logger.critical(f"{tbl=}")
         while True:
-            logger.critical("==============")
+            logger.critical(f"==={tbl=}======")
             src, aliases, i, d = cls.from_clause(
                 last_id=last_id,
                 batch_size=batch_size,
