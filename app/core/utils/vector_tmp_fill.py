@@ -298,7 +298,15 @@ async def fill_search_content(
             "drink.varietal_associations": "drink_id",
         }
     """
-    query = ItemRepository.get_query()
+    query = ItemRepository.get_query1()
+    from sqlalchemy.dialects import postgresql
+
+    print(
+        query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    )
+
     response = await session.execute(query)
     result = response.scalars().all()
     jprint(result)
