@@ -24,7 +24,9 @@ async def vector_pending_task(*args, **kwargs):
     logger.warning("vector_pending_task")
     query = ItemRepository.get_query1()
     from sqlalchemy.dialects import postgresql
-
+    
+    print(ItemRepository.from_clause())
+    return
     print(
         query.compile(
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}

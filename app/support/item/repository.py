@@ -1,7 +1,7 @@
 # app/support/Item/repository.py
 from decimal import Decimal
 from typing import List, Optional, Tuple, Union
-
+from sqlalchemy.orm import aliased
 from loguru import logger  # NOQA: F401
 from sqlalchemy import column, Float, func, Integer, select, text, values
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,12 +13,19 @@ from app.core.repositories.search_repository import SearchCHRepository, SearchRe
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import exclude_field_list
-from app.support import Country, Varietal
+from app.support import (
+    Category, Classification, Country,
+    Designation,
+    Source,
+    Sweetness,
+    Varietal,
+    VintageConfig,
+)
 from app.support.drink.model import Drink
 from app.support.drink.repository import DrinkRepository
 from app.support.item.model import Item
 from app.support.parcel.model import Site
-from app.support.producer.model import Producer
+from app.support.producer.model import Producer, ProducerTitle
 from app.support.region.model import Region
 from app.support.subcategory.model import Subcategory
 from app.support.subregion.model import Subregion
@@ -26,6 +33,44 @@ from app.support.subregion.model import Subregion
 
 class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
+
+    @classmethod
+    def from_clause(cls):
+        """
+        outejoin-s for orm to raw query
+        """
+        i = aliased(Item, name="i")
+        d = aliased(Drink, name="d")
+        src = aliased(Source, name="src")
+        prod = aliased(Producer, name="prod")
+        ptitle = aliased(ProducerTitle, name="ptitle")
+        site = aliased(Site, name="site")
+        subreg = aliased(Subregion, name="subreg")
+        reg = aliased(Region, name="reg")
+        country = aliased(Country, name="country")
+        subcat = aliased(Subcategory, name="subcat")
+        cat = aliased(Category, name="cat")
+        sweet = aliased(Sweetness, name="sweet")
+        desig = aliased(Designation, name="desig")
+        vcfg = aliased(VintageConfig, name="vcfg")
+        classif = aliased(Classification, name="classif")
+
+        return (
+            i.outerjoin(d, i.drink)
+            .outerjoin(src, d.source)
+            .outerjoin(prod, d.producer)
+            .outerjoin(ptitle, prod.producertitle)
+            .outerjoin(site, d.site)
+            .outerjoin(subreg, site.subregion)
+            .outerjoin(reg, subreg.region)
+            .outerjoin(country, reg.country)
+            .outerjoin(subcat, d.subcategory)
+            .outerjoin(cat, subcat.category)
+            .outerjoin(sweet, d.sweetness)
+            .outerjoin(desig, d.designation)
+            .outerjoin(vcfg, d.vintageconfig)
+            .outerjoin(classif, d.classification)
+        )
 
     @classmethod
     def get_query(cls):
