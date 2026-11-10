@@ -44,7 +44,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         i = aliased(Item, name="i")
         d = aliased(Drink, name="d")
-        src = aliased(Source, name="src")
+        # src = aliased(Source, name="src")
         prod = aliased(Producer, name="prod")
         ptitle = aliased(ProducerTitle, name="ptitle")
         site = aliased(Site, name="site")
@@ -61,7 +61,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         _from_clause = (
             select(i)
             .outerjoin(d, i.drink)
-            .outerjoin(src, d.source)
+            # .outerjoin(src, d.source)
             .outerjoin(prod, d.producer)
             .outerjoin(ptitle, prod.producertitle)
             .outerjoin(site, d.site)
