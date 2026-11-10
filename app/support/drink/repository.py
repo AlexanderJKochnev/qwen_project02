@@ -36,7 +36,7 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
     @classmethod
     def varietal_agg(cls):
         return (
-            select(aggregate_rows_to_string(Varietal))
+            select(aggregate_rows_to_string(Varietal, row_sep = ' | ', group_sep = ' | '))
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
             .join(Drink, DrinkVarietal.drink_id == Drink.id)
