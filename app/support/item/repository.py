@@ -77,6 +77,24 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         vcfg = aliased(VintageConfig, name="vcfg")
         classif = aliased(Classification, name="classif")
 
+        aliases = {
+            "": i,
+            "drink": d,
+            # "drink.source": src,
+            "drink.producer": prod,
+            "drink.producer.producertitle": ptitle,
+            "drink.site": site,
+            "drink.site.subregion": subreg,
+            "drink.site.subregion.region": reg,
+            "drink.site.subregion.region.country": country,
+            "drink.subcategory": subcat,
+            "drink.subcategory.category": cat,
+            "drink.sweetness": sweet,
+            "drink.designation": desig,
+            "drink.vintageconfig": vcfg,
+            "drink.classification": classif,
+        }
+
         _from_clause = (
             select(i)
             .outerjoin(d, i.drink)
@@ -96,7 +114,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
         src = (
-            _from_clause.with_only_columns(i.id, cls.full_text(d, MODELS_IN_FROM))
+            _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
             .where(i.id > 0)
             .order_by(i.id)
             .limit(10)
@@ -116,7 +134,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
     @classmethod
-    def full_text(cls, drink_id_col, models: List):
+    def full_text(cls, drink_id_col, aliases: dict):
         """
         полная агрегация
         """
@@ -130,7 +148,10 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
 
         return result
         """
-        parts = [concat_row_columns(m, " | ", exclude_fields) for m in models]
+        parts = [
+            concat_row_columns(alias, " | ", exclude_fields)
+            for alias in aliases.values()
+        ]
         return func.concat_ws(" ", *parts, varietal, food).label("full_text")
 
     @classmethod
