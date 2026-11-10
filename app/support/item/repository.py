@@ -37,7 +37,7 @@ from app.support.subregion.model import Subregion
 
 class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
-    field_separator = settings.FIELDS_SEPARATOR
+    field_separator = settings.field_separator
 
     @classmethod
     def from_clause(cls):
@@ -126,13 +126,6 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         exclude_fields = settings.exclude_txt_fields
         varietal = DrinkRepository.varietal_agg(drink_id_col)
         food = DrinkRepository.food_agg(drink_id_col)
-        """
-        result = func.concat_ws(
-            " ", concat_row_columns(cls.model, " | ", exclude_fields), varietal, food
-        ).label("full_text")
-
-        return result
-        """
         parts = [
             concat_row_columns(alias, cls.field_separator, exclude_fields)
             for alias in aliases.values()

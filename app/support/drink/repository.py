@@ -7,6 +7,7 @@ from sqlalchemy.dialects import postgresql  # NOQA: F401
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
+from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
@@ -32,11 +33,16 @@ from app.support import (
 
 class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repository):
     model = Drink
+    field_separator = settings.field_separator
 
     @classmethod
     def varietal_agg(cls, outer_drink):
         return (
-            select(aggregate_rows_to_string(Varietal, row_sep=" | ", group_sep=" | "))
+            select(
+                aggregate_rows_to_string(
+                    Varietal, row_sep=cls.field_separator, group_sep=cls.field_separator
+                )
+            )
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
             .where(DrinkVarietal.drink_id == outer_drink.id)
@@ -49,7 +55,11 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
     @classmethod
     def food_agg(cls, outer_drink):
         return (
-            select(aggregate_rows_to_string(Food, row_sep=" | ", group_sep=" | "))
+            select(
+                aggregate_rows_to_string(
+                    Food, row_sep=cls.field_separator, group_sep=cls.field_separator
+                )
+            )
             .select_from(DrinkFood)
             .join(Food, DrinkFood.food_id == Food.id)
             .outerjoin(Superfood, Food.superfood_id == Superfood.id)
