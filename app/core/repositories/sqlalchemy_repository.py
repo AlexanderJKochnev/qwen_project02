@@ -1572,7 +1572,7 @@ class Repository(metaclass=RepositoryMeta):
         vector_table = Vector_tmp
         # имя таблицы для индекса
         tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
-        base, aliases = cls.from_clause()
+        # base, aliases = cls.from_clause()
         total = 0
         last_id = 0
         logger.critical(f"{tbl=}")
