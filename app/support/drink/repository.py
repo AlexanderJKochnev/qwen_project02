@@ -25,11 +25,53 @@ from app.support import (
     Site,
     Subcategory,
     Subregion,
+    Superfood,
+    Varietal,
 )
 
 
 class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repository):
     model = Drink
+
+    @classmethod
+    def varietal_agg(cls):
+        return (
+            select(
+                func.string_agg(
+                    func.concat_ws(" ", Varietal.name, Varietal.name_ru), " "
+                )
+            )
+            .select_from(DrinkVarietal)
+            .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
+            .where(DrinkVarietal.drink_id == Drink.id)
+            .correlate(Drink)
+            .scalar_subquery()
+            .label("varietal_text")
+        )
+
+    @classmethod
+    def food_agg(cls):
+        return (
+            select(
+                func.string_agg(
+                    func.concat_ws(
+                        " ",
+                        Food.name,
+                        Food.name_ru,
+                        Superfood.name,
+                        Superfood.name_ru,
+                    ),
+                    " ",
+                )
+            )
+            .select_from(DrinkFood)
+            .join(Food, DrinkFood.food_id == Food.id)
+            .outerjoin(Superfood, Food.superfood_id == Superfood.id)
+            .where(DrinkFood.drink_id == Drink.id)
+            .correlate(Drink)
+            .scalar_subquery()
+            .label("food_text")
+        )
 
     # ------ OVERRIDED METHODS ---------
     @classmethod

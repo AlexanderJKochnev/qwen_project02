@@ -13,6 +13,7 @@ from app.core.utils.vector_tmp_fill import (
 from app.support import Item, ItemReadRelation
 from loguru import logger
 
+from app.support.drink.repository import DrinkRepository
 from app.support.item.repository import ItemRepository
 
 
@@ -22,15 +23,20 @@ async def vector_pending_task(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_pending_task")
-    query = ItemRepository.get_query1()
     from sqlalchemy.dialects import postgresql
 
-    from_clause = ItemRepository.from_clause()
-    print(
-        from_clause.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
+    queries = (
+        ItemRepository.from_clause,
+        DrinkRepository.varietal_agg,
+        DrinkRepository.food_agg,
     )
+    for n, query in enumerate(queries):
+        print(f"==========={n}=========")
+        print(
+            query().compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        )
     return
     print(
         query.compile(
