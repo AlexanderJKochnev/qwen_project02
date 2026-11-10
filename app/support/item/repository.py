@@ -42,7 +42,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """создание запроса со связанными полями"""
         excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
         subquery = DrinkRepository.get_selectin()
-        query = select(Item.id, Item.title, Country.name).options(
+        query = select(Item.id, Country.name).options(
             load_only(*excl), selectinload(Item.drink).options(*subquery)
         )
         return query
