@@ -49,7 +49,7 @@ from app.core.utils.common_utils import camel_to_enum, clean_string, enum_to_cam
 function = {1: or_, 2: and_}
 
 
-def text_columns(model, exclude=()):
+def text_columns1(model, exclude=()):
     """
     Безопасно возвращает список Column-объектов модели,
     которые относятся к текстовым типам данных.
@@ -62,6 +62,19 @@ def text_columns(model, exclude=()):
     ]
     return result
 
+def text_columns(model, exclude=()):
+    insp = sa_inspect(model)
+    if hasattr(insp, "selectable"):
+        # AliasedClass: колонки алиасированной таблицы (i.image_path, i.image_id, ...)
+        cols = list(insp.selectable.c)
+    else:
+        # обычный класс: колонки маппера
+        cols = list(insp.columns)
+    return [
+        c for c in cols
+        if (isinstance(c.type, String) or isinstance(c.type, Enum))
+        and c.key not in exclude
+    ]
 
 def concat_row_columns(model, sep=" ", exclude=()):
     """
