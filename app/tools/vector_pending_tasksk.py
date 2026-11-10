@@ -37,7 +37,7 @@ async def vector_pending_task(*args, **kwargs):
     async with db_manager.session_maker() as session:
         response = await repository.fillup_search_source(session)
     logger.warning("vector_pending_task stop")
-    return
+    return response
 
     async with db_manager.session_maker() as session:
         n = await fill_search_content(

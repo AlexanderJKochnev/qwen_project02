@@ -1582,12 +1582,14 @@ class Repository(metaclass=RepositoryMeta):
                 last_id=last_id,
                 batch_size=batch_size,
             )
+            """
             src = (
-                base.where(aliases[""].id > last_id)
+                src.where(aliases[""].id > last_id)
                 .order_by(aliases[""].id)
                 .limit(batch_size)
             )
-            logger.info(src)
+            """
+            # logger.info(src)
             stmt = (
                 update(vector_table)
                 .where(
@@ -1611,7 +1613,7 @@ class Repository(metaclass=RepositoryMeta):
             total += len(ids)
             last_id = max(ids)
             await asyncio.sleep(2)
-        return
+        return total
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

@@ -109,8 +109,14 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .outerjoin(vcfg, d.vintageconfig)
             .outerjoin(classif, d.classification)
         )
-        base = _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
-        return base, aliases, i, d
+        # base = _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
+        src = (
+            _from_clause.with_only_columns(i.id, cls.full_text(aliases, i.drink_id))
+            .where(i.id > last_id)
+            .order_by(i.id)
+            .limit(batch_size)
+        )
+        return src, aliases, i, d
 
     @classmethod
     def full_text(cls, drink_id_col, aliases: dict):
