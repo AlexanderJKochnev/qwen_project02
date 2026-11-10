@@ -83,8 +83,6 @@ class Repository(metaclass=RepositoryMeta):
     __abstract__ = True
     model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
-    # имя таблицы для индекса
-    tbl = f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
     # колонки исключенный из текстового индекса
     DENY_COLS = {
         "id",
@@ -1572,7 +1570,8 @@ class Repository(metaclass=RepositoryMeta):
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
         batch_size = 3000
         vector_table = Vector_tmp
-        tbl = cls.tbl
+        # имя таблицы для индекса
+        tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         base, aliases = cls.from_clause()
         last_id = 0
 
