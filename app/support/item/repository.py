@@ -111,7 +111,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
         # base = _from_clause.with_only_columns(i.id, cls.full_text(aliases, d))
         src = (
-            _from_clause.with_only_columns(i.id, cls.full_text(aliases, i.drink_id))
+            _from_clause.with_only_columns(i.id, cls.full_text(aliases, d))
             .where(i.id > last_id)
             .order_by(i.id)
             .limit(batch_size)
@@ -119,13 +119,13 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return src, aliases, i, d
 
     @classmethod
-    def full_text(cls, aliases: dict, drink_id_col):
+    def full_text(cls, aliases: dict, outer_drink):
         """
         полная агрегация
         """
         exclude_fields = settings.exclude_txt_fields
-        varietal = DrinkRepository.varietal_agg(drink_id_col)
-        food = DrinkRepository.food_agg(drink_id_col)
+        varietal = DrinkRepository.varietal_agg(outer_drink)
+        food = DrinkRepository.food_agg(outer_drink)
         parts = [
             concat_row_columns(alias, cls.field_separator, exclude_fields)
             for alias in aliases.values()

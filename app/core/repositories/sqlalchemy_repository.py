@@ -1563,7 +1563,7 @@ class Repository(metaclass=RepositoryMeta):
         pass
 
     @classmethod
-    async def fillup_search_source(cls, session: AsyncSession):
+    async def fill_search_source(cls, session: AsyncSession):
         """
         заполнение поля search_source таблицы Vector_tmp в цикле
         """
@@ -1575,6 +1575,7 @@ class Repository(metaclass=RepositoryMeta):
         # base, aliases = cls.from_clause()
         total = 0
         last_id = 0
+        pause = 0.05
         logger.critical(f"{tbl=}")
         while True:
             logger.critical("==============")
@@ -1612,7 +1613,7 @@ class Repository(metaclass=RepositoryMeta):
                 continue
             total += len(ids)
             last_id = max(ids)
-            await asyncio.sleep(2)
+            await asyncio.sleep(pause)
         return total
 
 
