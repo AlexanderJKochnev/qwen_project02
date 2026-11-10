@@ -1574,7 +1574,7 @@ class Repository(metaclass=RepositoryMeta):
         tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         base, aliases = cls.from_clause()
         last_id = 0
-        logger.critical(f'{tbl=}')
+        logger.critical(f"{tbl=}")
         while True:
             logger.critical()
             src = (
