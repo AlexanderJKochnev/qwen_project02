@@ -25,8 +25,7 @@ from sqlalchemy import (
     func,
     inspect,
     inspect as sa_inspect,
-    literal_column,
-    or_,
+    literal_column, null, or_,
     Select,
     select,
     Text,
@@ -73,7 +72,9 @@ def concat_row_columns(model, sep=" ", exclude=()):
     columns = text_columns(model, exclude=exclude)
     if not columns:
         # raise ValueError(f"У модели {model.__name__} не найдено текстовых колонок.")
-        return literal_column("''")
+        # Если вам нужен NULL, замените на: return null()
+        return null()
+        # return literal_column("''")
     return func.concat_ws(sep, *columns)
 
 
