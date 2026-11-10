@@ -298,7 +298,7 @@ async def fill_search_content(
             "drink.varietal_associations": "drink_id",
         }
     """
-    query = ItemRepository.get_query1()
+    query = ItemRepository.get_query()
     response = await session.execute(query)
     result = response.scalars().all()
     jprint(result)
