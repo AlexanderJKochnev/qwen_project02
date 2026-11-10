@@ -54,8 +54,6 @@ def text_columns(model, exclude=()):
     Безопасно возвращает список Column-объектов модели,
     которые относятся к текстовым типам данных.
     """
-    logger.critical(f"{model.__name__}, {exclude=}")
-
     result = [
         c
         for c in sa_inspect(model).columns
