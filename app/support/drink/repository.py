@@ -44,7 +44,7 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
             .where(DrinkVarietal.drink_id == Drink.id)
-            .correlate_except(DrinkVarietal, Varietal)
+            # .correlate_except(DrinkVarietal, Varietal)
             # .correlate(Drink)
             .scalar_subquery()
             .label("varietal_text")
