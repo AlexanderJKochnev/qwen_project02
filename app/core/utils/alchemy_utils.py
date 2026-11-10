@@ -52,7 +52,7 @@ def text_columns(model, exclude=()):
     Безопасно возвращает список Column-объектов модели,
     которые относятся к текстовым типам данных.
     """
-    logger.critical(f"{exclude=}")
+    logger.critical(f"{model.__name__}, {exclude=}")
 
     result = [
         c
@@ -71,8 +71,8 @@ def concat_row_columns(model, sep=" ", exclude=()):
     """
     columns = text_columns(model, exclude=exclude)
     if not columns:
-        raise ValueError(f"У модели {model.__name__} не найдено текстовых колонок.")
-
+        # raise ValueError(f"У модели {model.__name__} не найдено текстовых колонок.")
+        return ''
     # func.concat_ws(разделитель, колонка1, колонка2, ...)
     return func.concat_ws(sep, *columns)
 
