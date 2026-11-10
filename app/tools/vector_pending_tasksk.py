@@ -25,11 +25,12 @@ async def vector_pending_task(*args, **kwargs):
     logger.warning("vector_pending_task")
     from sqlalchemy.dialects import postgresql
 
-    queries = (
-        ItemRepository.from_clause,
+    # queries = (
+    query = ItemRepository.from_clause,
         # DrinkRepository.varietal_agg,
         # DrinkRepository.food_agg,
-    )
+    # )
+    """
     for n, query in enumerate(queries):
         print(f"==========={n}=========")
         print(
@@ -37,12 +38,7 @@ async def vector_pending_task(*args, **kwargs):
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
             )
         )
-    return
-    print(
-        query.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-    )
+    """
     async with db_manager.session_maker() as session:
         response = await session.execute(query)
         result = response.scalars().all()
