@@ -1582,6 +1582,9 @@ class Repository(metaclass=RepositoryMeta):
                 last_id=last_id,
                 batch_size=batch_size,
             )
+            sss = (await session.execute(src)).scalars().all()
+            logger.info(f'{sss=}')
+            
             """
             src = (
                 src.where(aliases[""].id > last_id)
