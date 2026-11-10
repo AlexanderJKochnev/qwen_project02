@@ -52,12 +52,16 @@ def text_columns(model, exclude=()):
     Безопасно возвращает список Column-объектов модели,
     которые относятся к текстовым типам данных.
     """
-    return [
+    logger.critical(f'{exclude=}')
+    
+    result = [
         c
         for c in sa_inspect(model).columns
         if (isinstance(c.type, String) or isinstance(c.type, Enum))
         and c.key not in exclude
     ]
+    logger.critical(f'{result=}')
+    return result
 
 
 def concat_row_columns(model, sep=" ", exclude=()):
