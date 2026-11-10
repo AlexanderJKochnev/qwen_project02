@@ -7,6 +7,7 @@ from sqlalchemy import and_, column, Float, func, Integer, select, text, update,
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 
+from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.repositories.array_repository import ArrayRepository
@@ -101,10 +102,11 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         полная агрегация
         """
+        exclude_fields = settings.exclude_txt_fields
         varietal = DrinkRepository.varietal_agg(drink_id_col)
         food = DrinkRepository.food_agg(drink_id_col)
         result = func.concat_ws(
-            " ", concat_row_columns(cls.model, " | "), varietal, food
+            " ", concat_row_columns(cls.model, " | ", exclude_fields), varietal, food
         ).label("full_text")
 
         return result

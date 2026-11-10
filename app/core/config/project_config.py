@@ -310,6 +310,8 @@ class Settings(BaseSettings):
     TXT_ALIGNMENT: str = "center"
     TXT_FONT_DEFAULT: str = "OldStandard-Bold.ttf"
     VITE_API_URL: str
+    # ===текстовые поля исключенные из индексации
+    EXCLUDE_TXT_FIELDS: str = "search_content,vector_status,image_path,image_id"
 
     model_config = SettingsConfigDict(
         env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"
@@ -336,6 +338,10 @@ class Settings(BaseSettings):
     @property
     def redundant(self) -> list:
         return strtolist(self.REDUNDANT_FIELDS)
+
+    @property
+    def exclude_txt_fields(self) -> list:
+        return strtolist(self.EXCLUDE_TXT_FIELDS)
 
     @property
     def language_key(self) -> dict:
