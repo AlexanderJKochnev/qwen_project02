@@ -38,6 +38,8 @@ from app.support.subregion.model import Subregion
 class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
     field_separator = settings.field_separator
+    # имя таблицы для индекса
+    tbl = f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
     @classmethod
     def from_clause(cls):
@@ -110,7 +112,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .where(
                 and_(
                     Vector_tmp.id == src.c.id,
-                    Vector_tmp.tbl == "items",
+                    Vector_tmp.tbl == cls.tbl,
                     Vector_tmp.search_source.is_(None),
                 )
             )
