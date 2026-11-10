@@ -8,6 +8,7 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     String,
     Text,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +31,12 @@ class Vector_tmp(Base):
     __table_args__ = (
         PrimaryKeyConstraint("id", "tbl", name="vector_tmp_pkey"),
         Index("idx_vector_tmp_tbl", "tbl"),
+        Index(
+            "idx_vector_tmp_pending",
+            "tbl",
+            "id",
+            postgresql_where=text("search_source IS NULL"),
+        ),
     )
 
 
