@@ -34,7 +34,7 @@ async def vector_pending_task(*args, **kwargs):
 
     async with db_manager.session_maker() as session:
         response = await session.execute(query)
-        result = response.scalars().all()
+        result = response.all()
         jprint(result)
     return
     async with db_manager.session_maker() as session:
