@@ -1576,7 +1576,7 @@ class Repository(metaclass=RepositoryMeta):
         last_id = 0
         logger.critical(f"{tbl=}")
         while True:
-            logger.critical()
+            logger.critical('==============')
             src = (
                 base.where(aliases[""].id > last_id)
                 .order_by(aliases[""].id)
