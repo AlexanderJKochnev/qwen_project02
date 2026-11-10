@@ -26,15 +26,12 @@ async def vector_pending_task(*args, **kwargs):
     from sqlalchemy.dialects import postgresql
 
     query = ItemRepository.from_clause()
-    """
-    for n, query in enumerate(queries):
-        print(f"==========={n}=========")
-        print(
-            query().compile(
-                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-            )
+    print(
+        query.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
-    """
+    )
+
     async with db_manager.session_maker() as session:
         response = await session.execute(query)
         result = response.scalars().all()
