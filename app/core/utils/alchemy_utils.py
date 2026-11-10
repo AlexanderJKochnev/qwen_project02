@@ -77,7 +77,9 @@ def concat_row_columns(model, sep=" ", exclude=()):
         # Если вам нужен NULL, замените на: return null()
         return null()
         # return literal_column("''")
-    return func.concat_ws(sep, *columns)
+    sanitized_columns = [func.nullif(c, "") for c in columns]
+    return func.concat_ws(sep, *sanitized_columns)
+    # return func.concat_ws(sep, *columns)
 
 
 def aggregate_rows_to_string(
@@ -97,6 +99,11 @@ def aggregate_rows_to_string(
     # Шаг 3: Добавляем сортировку внутри string_agg, если она передана
     if order_by is not None:
         agg_expr = agg_expr.within_group(order_by)
+    
+    agg_expr = agg_expr.filter(
+            row_concat_expr.is_not(None),
+            row_concat_expr != ""
+            )
 
     return agg_expr
 
