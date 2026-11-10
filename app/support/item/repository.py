@@ -14,7 +14,9 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import exclude_field_list
 from app.support import (
-    Category, Classification, Country,
+    Category,
+    Classification,
+    Country,
     Designation,
     Source,
     Sweetness,
@@ -56,7 +58,8 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         classif = aliased(Classification, name="classif")
 
         return (
-            i.outerjoin(d, i.drink)
+            select(i)
+            .outerjoin(d, i.drink)
             .outerjoin(src, d.source)
             .outerjoin(prod, d.producer)
             .outerjoin(ptitle, prod.producertitle)
