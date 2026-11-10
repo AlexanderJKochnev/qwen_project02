@@ -60,7 +60,6 @@ def text_columns(model, exclude=()):
         if (isinstance(c.type, String) or isinstance(c.type, Enum))
         and c.key not in exclude
     ]
-    logger.critical(f"{result=}")
     return result
 
 
