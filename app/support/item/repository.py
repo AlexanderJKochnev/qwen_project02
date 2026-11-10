@@ -51,7 +51,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     field_separator = settings.field_separator
 
     @classmethod
-    def from_clause(cls) -> Select:
+    def from_clause(cls, last_id: int = 0, batch_size: int = 10) -> Tuple:
         """
         outejoin-s for orm to raw query
         статичская часть запроса - перед циклом
@@ -110,7 +110,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .outerjoin(classif, d.classification)
         )
         base = _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
-        return base, aliases
+        return base, aliases, i, d
 
     @classmethod
     def full_text(cls, drink_id_col, aliases: dict):

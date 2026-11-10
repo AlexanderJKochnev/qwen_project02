@@ -1554,7 +1554,7 @@ class Repository(metaclass=RepositoryMeta):
         return trigger_script.strip()
 
     @classmethod
-    def from_clause(cls) -> Select:
+    def from_clause(cls, last_id: int = 0, batch_size: int = 10) -> Tuple:
         """
         outejoin-s for orm to raw query
         статичская часть запроса - для заполнения поля search_source таболицы Vector_tmp
@@ -1573,10 +1573,15 @@ class Repository(metaclass=RepositoryMeta):
         # имя таблицы для индекса
         tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         base, aliases = cls.from_clause()
+        total = 0
         last_id = 0
         logger.critical(f"{tbl=}")
         while True:
-            logger.critical('==============')
+            logger.critical("==============")
+            src, aliases, i, d = cls.from_clause(
+                last_id=last_id,
+                batch_size=batch_size,
+            )
             src = (
                 base.where(aliases[""].id > last_id)
                 .order_by(aliases[""].id)
@@ -1603,8 +1608,10 @@ class Repository(metaclass=RepositoryMeta):
                     break
                 last_id = 0
                 continue
+            total += len(ids)
             last_id = max(ids)
             await asyncio.sleep(2)
+        return
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
