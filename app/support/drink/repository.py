@@ -13,7 +13,7 @@ from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.repositories.vllm_repository import VllmRepository
 from app.core.repositories.watermark_repository import WatermarkRepository
 from app.core.types import ModelType
-from app.core.utils.alchemy_utils import get_field_list
+from app.core.utils.alchemy_utils import aggregate_rows_to_string, get_field_list
 from app.support import (
     Drink,
     DrinkFood,
@@ -37,9 +37,7 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
     def varietal_agg(cls):
         return (
             select(
-                func.string_agg(
-                    func.concat_ws(" ", Varietal.name, Varietal.name_ru), " "
-                )
+                aggregate_rows_to_string(Varietal)
             )
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)

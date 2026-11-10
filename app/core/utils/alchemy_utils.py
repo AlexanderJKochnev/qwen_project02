@@ -24,10 +24,10 @@ from sqlalchemy import (
     ColumnElement,
     func,
     inspect,
+    inspect as sa_inspect,
     or_,
     Select,
     select,
-    String,
     Text,
     text,
     Unicode,
@@ -37,6 +37,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase, MapperProperty
 from sqlalchemy.orm.attributes import InstrumentedAttribute, QueryableAttribute
+from sqlalchemy.types import Enum, String
 
 from app.core.config.project_config import get_path_to_root
 from app.core.models.base_model import Base
@@ -44,6 +45,53 @@ from app.core.types import ModelType
 from app.core.utils.common_utils import camel_to_enum, clean_string, enum_to_camel
 
 function = {1: or_, 2: and_}
+
+
+def text_columns(model, exclude=()):
+    """
+    Безопасно возвращает список Column-объектов модели,
+    которые относятся к текстовым типам данных.
+    """
+    return [
+        c
+        for c in sa_inspect(model).columns
+        if (isinstance(c.type, String) or isinstance(c.type, Enum))
+        and c.key not in exclude
+    ]
+
+
+def concat_row_columns(model, sep=" ", exclude=()):
+    """
+    1. Слияние колонок в ОДНОЙ строке (горизонтальное).
+    Использует CONCAT_WS для объединения всех текстовых полей текущей записи.
+    """
+    columns = text_columns(model, exclude=exclude)
+    if not columns:
+        raise ValueError(f"У модели {model.__name__} не найдено текстовых колонок.")
+
+    # func.concat_ws(разделитель, колонка1, колонка2, ...)
+    return func.concat_ws(sep, *columns)
+
+
+def aggregate_rows_to_string(
+    model, row_sep=" ", group_sep="\n", order_by=None, exclude=()
+):
+    """
+    2. Слияние строк с агрегацией (вертикальное).
+    Сначала склеивает колонки каждой строки через CONCAT_WS,
+    а затем объединяет получившиеся строки разных записей через STRING_AGG.
+    """
+    # Шаг 1: Получаем выражение для склейки полей одной строки
+    row_concat_expr = concat_row_columns(model, sep=row_sep, exclude=exclude)
+
+    # Шаг 2: Оборачиваем в string_agg для агрегации полей между несколькими строками
+    agg_expr = func.string_agg(row_concat_expr, group_sep)
+
+    # Шаг 3: Добавляем сортировку внутри string_agg, если она передана
+    if order_by is not None:
+        agg_expr = agg_expr.within_group(order_by)
+
+    return agg_expr
 
 
 def get_sql_search(query, search_str: str, limit: int = 100, offset: int = 0) -> Tuple:
