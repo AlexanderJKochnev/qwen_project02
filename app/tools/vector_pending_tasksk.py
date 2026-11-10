@@ -26,9 +26,9 @@ async def vector_pending_task(*args, **kwargs):
     from sqlalchemy.dialects import postgresql
 
     # queries = (
-    query = ItemRepository.from_clause,
-        # DrinkRepository.varietal_agg,
-        # DrinkRepository.food_agg,
+    query = (ItemRepository.from_clause,)
+    # DrinkRepository.varietal_agg,
+    # DrinkRepository.food_agg,
     # )
     """
     for n, query in enumerate(queries):
