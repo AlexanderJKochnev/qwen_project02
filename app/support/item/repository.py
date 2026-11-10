@@ -43,6 +43,24 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         outejoin-s for orm to raw query
         """
+        MODELS_IN_FROM = [
+            Item,
+            Drink,
+            # Source,
+            Producer,
+            ProducerTitle,
+            Site,
+            Subregion,
+            Region,
+            Country,
+            Subcategory,
+            Category,
+            Sweetness,
+            Designation,
+            VintageConfig,
+            Classification,
+        ]
+
         i = aliased(Item, name="i")
         d = aliased(Drink, name="d")
         # src = aliased(Source, name="src")
@@ -78,7 +96,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
         src = (
-            _from_clause.with_only_columns(i.id, cls.full_text(d))
+            _from_clause.with_only_columns(i.id, cls.full_text(d, MODELS_IN_FROM))
             .where(i.id > 0)
             .order_by(i.id)
             .limit(10)
@@ -98,18 +116,22 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
     @classmethod
-    def full_text(cls, drink_id_col):
+    def full_text(cls, drink_id_col, models: List):
         """
         полная агрегация
         """
         exclude_fields = settings.exclude_txt_fields
         varietal = DrinkRepository.varietal_agg(drink_id_col)
         food = DrinkRepository.food_agg(drink_id_col)
+        """
         result = func.concat_ws(
             " ", concat_row_columns(cls.model, " | ", exclude_fields), varietal, food
         ).label("full_text")
 
         return result
+        """
+        parts = [concat_row_columns(m, " | ", exclude_fields) for m in models]
+        return func.concat_ws(" ", *parts, varietal, food).label("full_text")
 
     @classmethod
     def get_query(cls):
