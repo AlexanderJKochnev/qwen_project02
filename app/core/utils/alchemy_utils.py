@@ -49,7 +49,7 @@ from app.core.utils.common_utils import camel_to_enum, clean_string, enum_to_cam
 function = {1: or_, 2: and_}
 
 
-def text_columns1(model, exclude=()):
+def text_columns1(model, exclude=()) -> List[Column]:
     """
     Безопасно возвращает список Column-объектов модели,
     которые относятся к текстовым типам данных.
@@ -63,7 +63,7 @@ def text_columns1(model, exclude=()):
     return result
 
 
-def text_columns(model, exclude=()):
+def text_columns(model, exclude=()) -> List[Column]:
     insp = sa_inspect(model)
     if hasattr(insp, "selectable"):
         # AliasedClass: колонки алиасированной таблицы (i.image_path, i.image_id, ...)
@@ -79,7 +79,7 @@ def text_columns(model, exclude=()):
     ]
 
 
-def concat_row_columns(model, sep=" ", exclude=()):
+def concat_row_columns(model, sep=" ", exclude=()) -> Column | None:
     """
     1. Слияние колонок в ОДНОЙ строке (горизонтальное).
     Использует CONCAT_WS для объединения всех текстовых полей текущей записи.

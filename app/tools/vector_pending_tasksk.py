@@ -23,8 +23,8 @@ async def vector_pending_task(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_pending_task")
+    """
     from sqlalchemy.dialects import postgresql
-
     query = ItemRepository.from_clause()
     print(
         query.compile(
@@ -32,11 +32,12 @@ async def vector_pending_task(*args, **kwargs):
         )
     )
     return
+    """
+    repository = ItemRepository
     async with db_manager.session_maker() as session:
-        response = await session.execute(query)
-        result = response.all()
-        jprint(result)
+        response = await repository.fillup_search_source(session)
     return
+
     async with db_manager.session_maker() as session:
         n = await fill_search_content(
             session,

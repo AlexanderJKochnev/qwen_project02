@@ -7,6 +7,7 @@ sqlalchemy repository
 get_related_model_instances
 """
 
+import asyncio
 import re
 from abc import ABCMeta
 from datetime import datetime, timezone
@@ -52,6 +53,7 @@ from app.core.models.mixins import (
     DynamicCompositeUniqueMixin,
     UniqueNormalizedNameMixin,
 )
+from app.core.models.vector_tmp import Vector_tmp
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
 
@@ -81,6 +83,8 @@ class Repository(metaclass=RepositoryMeta):
     __abstract__ = True
     model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
+    # имя таблицы для индекса
+    tbl = f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
     # колонки исключенный из текстового индекса
     DENY_COLS = {
         "id",
@@ -1550,6 +1554,55 @@ class Repository(metaclass=RepositoryMeta):
     EXECUTE FUNCTION tg_func_vtmp_delete_{table_name}();
     """
         return trigger_script.strip()
+
+    @classmethod
+    def from_clause(cls) -> Select:
+        """
+        outejoin-s for orm to raw query
+        статичская часть запроса - для заполнения поля search_source таболицы Vector_tmp
+        пример см ItemRepository
+        """
+        pass
+
+    @classmethod
+    async def fillup_search_source(cls, session: AsyncSession):
+        """
+        заполнение поля search_source таблицы Vector_tmp в цикле
+        """
+        # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
+        batch_size = 3000
+        vector_table = Vector_tmp
+        tbl = cls.tbl
+        base, aliases = cls.from_clause()
+        last_id = 0
+
+        while True:
+            src = (
+                base.where(aliases[""].id > last_id)
+                .order_by(aliases[""].id)
+                .limit(batch_size)
+            )
+            stmt = (
+                update(vector_table)
+                .where(
+                    and_(
+                        vector_table.id == src.c.id,
+                        vector_table.tbl == tbl,
+                        vector_table.search_source.is_(None),
+                    )
+                )
+                .values(search_source=src.c.full_text)
+                .returning(vector_table.id)
+            )
+            ids = (await session.execute(stmt)).scalars().all()
+            await session.commit()
+            if not ids:
+                if last_id == 0:
+                    break
+                last_id = 0
+                continue
+            last_id = max(ids)
+            await asyncio.sleep(2)
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

@@ -3,7 +3,18 @@ from decimal import Decimal
 from typing import List, Optional, Tuple, Union
 from sqlalchemy.orm import aliased
 from loguru import logger  # NOQA: F401
-from sqlalchemy import and_, column, Float, func, Integer, select, text, update, values
+from sqlalchemy import (
+    and_,
+    column,
+    Float,
+    func,
+    Integer,
+    select,
+    Select,
+    text,
+    update,
+    values,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 
@@ -38,13 +49,12 @@ from app.support.subregion.model import Subregion
 class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
     field_separator = settings.field_separator
-    # имя таблицы для индекса
-    tbl = f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
     @classmethod
-    def from_clause(cls):
+    def from_clause(cls) -> Select:
         """
         outejoin-s for orm to raw query
+        статичская часть запроса - перед циклом
         """
         # ниже три переменные в которые нужно внести изменения что бы поддержать
         # в актуальном состоянии выборку select для индексирования текстовых полей
@@ -99,27 +109,8 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .outerjoin(vcfg, d.vintageconfig)
             .outerjoin(classif, d.classification)
         )
-
-        src = (
-            _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
-            .where(i.id > 0)
-            .order_by(i.id)
-            .limit(10)
-        )
-
-        stmt = (
-            update(Vector_tmp)
-            .where(
-                and_(
-                    Vector_tmp.id == src.c.id,
-                    Vector_tmp.tbl == cls.tbl,
-                    Vector_tmp.search_source.is_(None),
-                )
-            )
-            .values(search_source=src.c.full_text)
-            .returning(Vector_tmp.id)
-        )
-        return stmt
+        base = _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
+        return base, aliases
 
     @classmethod
     def full_text(cls, drink_id_col, aliases: dict):
