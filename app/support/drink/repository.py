@@ -34,39 +34,26 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
     model = Drink
 
     @classmethod
-    def varietal_agg(cls):
+    def varietal_agg(cls, drink_id: int):
         return (
             select(aggregate_rows_to_string(Varietal, row_sep=" | ", group_sep=" | "))
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
             .join(Drink, DrinkVarietal.drink_id == Drink.id)
-            # .where(DrinkVarietal.drink_id == Drink.id)
-            # .correlate_except(DrinkVarietal, Varietal)
-            # .correlate(Drink)
+            .where(Drink.id == drink_id)
             .scalar_subquery()
             .label("varietal_text")
         )
 
     @classmethod
-    def food_agg(cls):
+    def food_agg(cls, drink_id: int):
         return (
-            select(
-                func.string_agg(
-                    func.concat_ws(
-                        " ",
-                        Food.name,
-                        Food.name_ru,
-                        Superfood.name,
-                        Superfood.name_ru,
-                    ),
-                    " ",
-                )
-            )
+            select(aggregate_rows_to_string(Food, row_sep=" | ", group_sep=" | "))
             .select_from(DrinkFood)
             .join(Food, DrinkFood.food_id == Food.id)
             .outerjoin(Superfood, Food.superfood_id == Superfood.id)
-            .where(DrinkFood.drink_id == Drink.id)
-            # .correlate(Drink)
+            .join(Drink, DrinkFood.drink_id == Drink.id)
+            .where(Drink.id == drink_id)
             .scalar_subquery()
             .label("food_text")
         )

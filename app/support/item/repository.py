@@ -3,16 +3,17 @@ from decimal import Decimal
 from typing import List, Optional, Tuple, Union
 from sqlalchemy.orm import aliased
 from loguru import logger  # NOQA: F401
-from sqlalchemy import column, Float, func, Integer, select, text, values
+from sqlalchemy import and_, column, Float, func, Integer, select, text, update, values
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 
 from app.core.exceptions import AppBaseException
+from app.core.models.vector_tmp import Vector_tmp
 from app.core.repositories.array_repository import ArrayRepository
 from app.core.repositories.search_repository import SearchCHRepository, SearchRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.types import ModelType
-from app.core.utils.alchemy_utils import exclude_field_list
+from app.core.utils.alchemy_utils import concat_row_columns, exclude_field_list
 from app.support import (
     Category,
     Classification,
@@ -57,7 +58,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         vcfg = aliased(VintageConfig, name="vcfg")
         classif = aliased(Classification, name="classif")
 
-        return (
+        _from_clause = (
             select(i)
             .outerjoin(d, i.drink)
             .outerjoin(src, d.source)
@@ -74,6 +75,39 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .outerjoin(vcfg, d.vintageconfig)
             .outerjoin(classif, d.classification)
         )
+
+        src = (
+            cls.from_clause.with_only_columns(i.id, cls.full_text(i.id))
+            .where(i.id > 0)
+            .order_by(i.id)
+            .limit(10)
+        )
+        return src
+        stmt = (
+            update(Vector_tmp)
+            .where(
+                and_(
+                    Vector_tmp.id == src.c.id,
+                    Vector_tmp.tbl == "items",
+                    Vector_tmp.search_source.is_(None),
+                )
+            )
+            .values(search_content=src.c.full_text(i.id))
+            .returning(Vector_tmp.id)
+        )
+
+    @classmethod
+    def full_text(cls, id: int):
+        """
+        полная агрегация
+        """
+        varietal = DrinkRepository.varietal_agg(id)
+        food = DrinkRepository.food_agg(id)
+        full_text = func.concat_ws(
+            " ", concat_row_columns(cls.model, " | "), varietal, food
+        ).label("full_text")
+
+        return full_text
 
     @classmethod
     def get_query(cls):
