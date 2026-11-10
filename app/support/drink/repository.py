@@ -34,12 +34,12 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
     model = Drink
 
     @classmethod
-    def varietal_agg(cls, drink_id_col):
+    def varietal_agg(cls, outer_drink):
         return (
             select(aggregate_rows_to_string(Varietal, row_sep=" | ", group_sep=" | "))
             .select_from(DrinkVarietal)
             .join(Varietal, DrinkVarietal.varietal_id == Varietal.id)
-            .where(DrinkVarietal.drink_id == drink_id_col)
+            .where(DrinkVarietal.drink_id == outer_drink.id)
             # .join(Drink, DrinkVarietal.drink_id == Drink.id)
             # .where(Drink.id == drink_id)
             .scalar_subquery()
@@ -47,13 +47,13 @@ class DrinkRepository(VllmRepository, ChunkRepository, WatermarkRepository, Repo
         )
 
     @classmethod
-    def food_agg(cls, drink_id_col):
+    def food_agg(cls, outer_drink):
         return (
             select(aggregate_rows_to_string(Food, row_sep=" | ", group_sep=" | "))
             .select_from(DrinkFood)
             .join(Food, DrinkFood.food_id == Food.id)
             .outerjoin(Superfood, Food.superfood_id == Superfood.id)
-            .where(DrinkFood.drink_id == drink_id_col)
+            .where(DrinkFood.drink_id == outer_drink.id)
             # .join(Drink, DrinkFood.drink_id == Drink.id)
             # .where(Drink.id == drink_id)
             .scalar_subquery()

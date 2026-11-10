@@ -77,7 +77,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
         src = (
-            _from_clause.with_only_columns(i.id, cls.full_text(i.drink_id))
+            _from_clause.with_only_columns(i.id, cls.full_text(d))
             .where(i.id > 0)
             .order_by(i.id)
             .limit(10)
