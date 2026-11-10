@@ -97,12 +97,12 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         )
 
     @classmethod
-    def full_text(cls, id):
+    def full_text(cls, drink_id_col):
         """
         полная агрегация
         """
-        varietal = DrinkRepository.varietal_agg(id)
-        food = DrinkRepository.food_agg(id)
+        varietal = DrinkRepository.varietal_agg(drink_id_col)
+        food = DrinkRepository.food_agg(drink_id_col)
         result = func.concat_ws(
             " ", concat_row_columns(cls.model, " | "), varietal, food
         ).label("full_text")
