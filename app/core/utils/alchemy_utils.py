@@ -60,7 +60,7 @@ def text_columns(model, exclude=()):
     ]
 
 
-def concat_row_columns(model, sep=" | ", exclude=()):
+def concat_row_columns(model, sep=" ", exclude=()):
     """
     1. Слияние колонок в ОДНОЙ строке (горизонтальное).
     Использует CONCAT_WS для объединения всех текстовых полей текущей записи.
@@ -74,7 +74,7 @@ def concat_row_columns(model, sep=" | ", exclude=()):
 
 
 def aggregate_rows_to_string(
-    model, row_sep=" | ", group_sep=" | ", order_by=None, exclude=()
+    model, row_sep=" ", group_sep="\n", order_by=None, exclude=()
 ):
     """
     2. Слияние строк с агрегацией (вертикальное).
