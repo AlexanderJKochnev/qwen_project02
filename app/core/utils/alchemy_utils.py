@@ -99,11 +99,8 @@ def aggregate_rows_to_string(
     # Шаг 3: Добавляем сортировку внутри string_agg, если она передана
     if order_by is not None:
         agg_expr = agg_expr.within_group(order_by)
-    
-    agg_expr = agg_expr.filter(
-            row_concat_expr.is_not(None),
-            row_concat_expr != ""
-            )
+
+    agg_expr = agg_expr.filter(row_concat_expr.is_not(None), row_concat_expr != "")
 
     return agg_expr
 
