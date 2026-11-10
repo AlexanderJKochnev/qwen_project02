@@ -114,7 +114,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                     Vector_tmp.search_source.is_(None),
                 )
             )
-            .values(search_content=src.c.full_text)
+            .values(search_source=src.c.full_text)
             .returning(Vector_tmp.id)
         )
         return stmt
@@ -137,7 +137,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     @classmethod
     def get_query(cls):
         """создание запроса со связанными полями"""
-        excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
+        excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
         subquery = DrinkRepository.get_selectin()
         query = select(Item).options(
             load_only(*excl), selectinload(Item.drink).options(*subquery)
@@ -147,7 +147,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     @classmethod
     def get_query1(cls):
         """создание запроса со связанными полями"""
-        excl = exclude_field_list(Item, ("search_vector", "drink", "search_content"))
+        excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
         subquery = DrinkRepository.get_selectin()
         query = select(Item.id, Item.drink).options(
             load_only(*excl), selectinload(Item.drink).options(*subquery)
