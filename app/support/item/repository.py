@@ -92,7 +92,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                     Vector_tmp.search_source.is_(None),
                 )
             )
-            .values(search_content=src.c.full_text(i.id))
+            .values(search_content=src.c.full_text(i.drink_id))
             .returning(Vector_tmp.id)
         )
 
