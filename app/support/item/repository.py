@@ -104,7 +104,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .order_by(i.id)
             .limit(10)
         )
-        return src
+
         stmt = (
             update(Vector_tmp)
             .where(
@@ -117,6 +117,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .values(search_content=src.c.full_text)
             .returning(Vector_tmp.id)
         )
+        return stmt
 
     @classmethod
     def full_text(cls, drink_id_col, aliases: dict):

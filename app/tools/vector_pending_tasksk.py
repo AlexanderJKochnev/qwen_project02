@@ -31,7 +31,7 @@ async def vector_pending_task(*args, **kwargs):
             dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
         )
     )
-
+    return
     async with db_manager.session_maker() as session:
         response = await session.execute(query)
         result = response.all()
