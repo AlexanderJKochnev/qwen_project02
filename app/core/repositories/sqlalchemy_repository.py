@@ -1574,13 +1574,15 @@ class Repository(metaclass=RepositoryMeta):
         tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         base, aliases = cls.from_clause()
         last_id = 0
-
+        logger.critical(f'{tbl=}')
         while True:
+            logger.critical()
             src = (
                 base.where(aliases[""].id > last_id)
                 .order_by(aliases[""].id)
                 .limit(batch_size)
             )
+            logger.info(src)
             stmt = (
                 update(vector_table)
                 .where(
@@ -1594,6 +1596,7 @@ class Repository(metaclass=RepositoryMeta):
                 .returning(vector_table.id)
             )
             ids = (await session.execute(stmt)).scalars().all()
+            logger.info(ids)
             await session.commit()
             if not ids:
                 if last_id == 0:
