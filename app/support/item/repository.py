@@ -119,7 +119,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return src, aliases, i, d
 
     @classmethod
-    def full_text(cls, drink_id_col, aliases: dict):
+    def full_text(cls, aliases: dict, drink_id_col):
         """
         полная агрегация
         """
