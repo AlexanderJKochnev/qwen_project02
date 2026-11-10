@@ -320,7 +320,7 @@ class Settings(BaseSettings):
 
     @property
     def field_separator(self) -> str:
-        return self.FIELDS_SEPARATOR if len(self.FIELDS_SEPARATOR) == 0 else ' '
+        return self.FIELDS_SEPARATOR if len(self.FIELDS_SEPARATOR) == 0 else " "
 
     @property
     def watermark(self):
