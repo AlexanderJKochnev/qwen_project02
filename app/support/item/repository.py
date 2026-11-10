@@ -37,30 +37,15 @@ from app.support.subregion.model import Subregion
 
 class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repository):
     model = Item
+    field_separator = settings.FIELDS_SEPARATOR
 
     @classmethod
     def from_clause(cls):
         """
         outejoin-s for orm to raw query
         """
-        MODELS_IN_FROM = [
-            Item,
-            Drink,
-            # Source,
-            Producer,
-            ProducerTitle,
-            Site,
-            Subregion,
-            Region,
-            Country,
-            Subcategory,
-            Category,
-            Sweetness,
-            Designation,
-            VintageConfig,
-            Classification,
-        ]
-
+        # ниже три переменные в которые нужно внести изменения что бы поддержать
+        # в актуальном состоянии выборку select для индексирования текстовых полей
         i = aliased(Item, name="i")
         d = aliased(Drink, name="d")
         # src = aliased(Source, name="src")
@@ -149,7 +134,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return result
         """
         parts = [
-            concat_row_columns(alias, " | ", exclude_fields)
+            concat_row_columns(alias, cls.field_separator, exclude_fields)
             for alias in aliases.values()
         ]
         return func.concat_ws(" ", *parts, varietal, food).label("full_text")
