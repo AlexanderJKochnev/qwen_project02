@@ -27,8 +27,8 @@ async def vector_pending_task(*args, **kwargs):
 
     queries = (
         ItemRepository.from_clause,
-        DrinkRepository.varietal_agg,
-        DrinkRepository.food_agg,
+        # DrinkRepository.varietal_agg,
+        # DrinkRepository.food_agg,
     )
     for n, query in enumerate(queries):
         print(f"==========={n}=========")
