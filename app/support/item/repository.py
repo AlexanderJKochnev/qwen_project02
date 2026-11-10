@@ -109,7 +109,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             .outerjoin(vcfg, d.vintageconfig)
             .outerjoin(classif, d.classification)
         )
-        # base = _from_clause.with_only_columns(i.id, cls.full_text(d, aliases))
+        # base = _from_clause.with_only_columns(i.id, cls.full_text(aliases, d))
         src = (
             _from_clause.with_only_columns(i.id, cls.full_text(aliases, i.drink_id))
             .where(i.id > last_id)
