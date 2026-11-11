@@ -1401,7 +1401,7 @@ def build_conditions(model, filters_dict: dict) -> list:
         }
     возвращает списков условйи для распаковки в where
     select(Item).where(build_conditions(Items, filters_dict))
-    
+
     """
     conditions = []
     for key, value in filters_dict.items():
