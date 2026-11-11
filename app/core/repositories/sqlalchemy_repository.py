@@ -1589,7 +1589,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             *build_conditions(vector_table, filter)
         )
         total = await get_count(query, session)
-        async for ids in cls.vector_tmp_batching(chunk_size, query, last_id, total=total):
+        async for ids in cls.vector_tmp_batching(
+            chunk_size, query, last_id, total=total
+        ):
             logger.critical(ids)
             last_id = max(ids)
             await asyncio.sleep(pause)
@@ -1643,7 +1645,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query: Select = select(vector_table.id).where(*build_conditions(vector_table, filter))
         total = await get_count(query, session)
 
-        и передать total последним аргументом для того что бы работал логгер
+        и передать total последним именованным аргументом для того что бы работал логгер
         пример
         filters = {
             "status": "active",          # status = 'active'
