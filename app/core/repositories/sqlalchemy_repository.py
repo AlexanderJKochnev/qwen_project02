@@ -1590,14 +1590,29 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             *build_conditions(vector_table, filter)
         )
         total = await get_count(query, session)
+        upd_total = 0
         async for ids in cls.vector_tmp_batching(
             session, chunk_size, query, last_id, total=total
         ):
-            last_id = max(ids)
-            logger.info(f"{last_id=} {len(ids)=}")
+            src, aliases, i, d = cls.from_clause()
+            src = src.where(i.id.in_(ids))
+            stmt = (
+                update(vector_table)
+                .where(
+                    and_(
+                        vector_table.id == src.c.id,
+                        vector_table.tbl == tbl,
+                        vector_table.search_source.is_(None),
+                    )
+                )
+                .values(search_source=src.c.full_text)
+                .returning(vector_table.id)
+            )
+            updated = (await session.execute(stmt)).scalars().all()
+            upd_total += len(updated)
             await session.commit()
             await asyncio.sleep(pause)
-        return
+        return total, upd_total
 
     """
         while True:

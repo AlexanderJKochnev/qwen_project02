@@ -112,9 +112,9 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         # base = _from_clause.with_only_columns(i.id, cls.full_text(aliases, d))
         src = (
             _from_clause.with_only_columns(i.id, cls.full_text(aliases, d))
-            .where(i.id > last_id)
-            .order_by(i.id)
-            .limit(batch_size)
+            # .where(i.id > last_id)
+            # .order_by(i.id)
+            # .limit(batch_size)
         )
         return src, aliases, i, d
 
