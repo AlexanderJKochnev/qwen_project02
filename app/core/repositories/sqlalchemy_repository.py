@@ -1658,10 +1658,10 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             }
         """
         model = Vector_tmp
-        query: Select = query.where(model.id > last_id).order_by(model.id)
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             # async with db_manager.session_maker() as session:
+            query: Select = query.where(model.id > last_id).order_by(model.id)
             rows: Result = await fetch_chunk(model, session, last_id, query, chunk_size)
             result = rows.scalars().all()
             if not result:
