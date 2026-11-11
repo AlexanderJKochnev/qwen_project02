@@ -210,6 +210,7 @@ async def init_db_extensions():
     """Инициализация расширений PostgreSQL"""
     # TRIGGERS_FILE = Path("/app/tmp/triggers.sql")
     TRIGGERS_FILE = Path(settings.TRIGGERS_FILE)
+    # два ниже НЕ ИСПОЛЬЗУЮТСЯ
     vector_tmp_after_insert = """ -- 1. Создаем триггерную функцию
 CREATE OR REPLACE FUNCTION notify_search_content_ready()
 RETURNS TRIGGER AS $$
@@ -230,6 +231,34 @@ AFTER INSERT ON vector_tmp
 FOR EACH ROW
 EXECUTE FUNCTION notify_search_content_ready();
  """
+    vector_tmp_after_update = """
+    DROP TRIGGER IF EXISTS trigger_vector_tmp_after_update ON "vector_tmp";
+CREATE OR REPLACE FUNCTION notify_search_content_filled()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Отправляем NOTIFY в канал 'search_content_ready'.
+    -- В качестве полезной нагрузки (payload) 'vector_tmp_embed',
+    -- приведенный к текстовому типу.
+    PERFORM pg_notify('search_content_ready', 'vector_tmp_embed');
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 2. Привязываем функцию к таблице vector_tmp на событие AFTER UPDATE
+CREATE TRIGGER trigger_vector_tmp_after_update
+AFTER UPDATE ON vector_tmp
+FOR EACH ROW
+EXECUTE FUNCTION notify_search_content_filled();
+    """
+
+    # Cкрипт 0: сБрос триггеров
+    vector_tmp_after_insert_drop_trigger = """
+    DROP TRIGGER IF EXISTS "trigger_vector_tmp_after_insert" ON "public"."vector_tmp";
+    """
+    vector_tmp_after_update_drop_trigger = """
+    DROP TRIGGER IF EXISTS trigger_vector_tmp_after_update ON "public"."vector_tmp";
+    """
+
     # Скрипт 1: Только создание функции
     vector_tmp_after_insert_function = """
     CREATE OR REPLACE FUNCTION notify_search_content_ready()
@@ -241,9 +270,19 @@ EXECUTE FUNCTION notify_search_content_ready();
     END;
     $$ LANGUAGE plpgsql;
     """
-    vector_tmp_after_insert_drop_trigger = """
-    DROP TRIGGER IF EXISTS "trigger_vector_tmp_after_insert" ON "public"."vector_tmp";
+    vector_tmp_after_update_function = """
+    CREATE OR REPLACE FUNCTION notify_search_content_filled()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Отправляем NOTIFY в канал 'search_content_ready'.
+    -- В качестве полезной нагрузки (payload) 'vector_tmp_embed',
+    -- приведенный к текстовому типу.
+    PERFORM pg_notify('search_content_ready', 'vector_tmp_embed');
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
     """
+
     # Скрипт 2: Только создание триггера
     vector_tmp_after_insert_trigger = """
     DO $$
@@ -256,6 +295,18 @@ EXECUTE FUNCTION notify_search_content_ready();
         END IF;
     END $$;
     """
+    vector_tmp_after_update_trigger = """
+    DO $$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trigger_vector_tmp_after_update') THEN
+            CREATE TRIGGER trigger_vector_tmp_after_update
+            AFTER UPDATE ON vector_tmp
+            FOR EACH ROW
+            EXECUTE FUNCTION notify_search_content_filled();
+        END IF;
+    END $$;
+    """
+
     if db_manager.session_maker is None:
         raise RuntimeError("DatabaseManager не инициализирован в FastAPI приложении!")
 
@@ -273,9 +324,14 @@ EXECUTE FUNCTION notify_search_content_ready();
         # активируем pgvector
         await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         # --- триггеры для search_content ---
-        await session.execute(text(vector_tmp_after_insert_function))
         await session.execute(text(vector_tmp_after_insert_drop_trigger))
+        await session.execute(text(vector_tmp_after_update_drop_trigger))
+        
+        await session.execute(text(vector_tmp_after_insert_function))
+        await session.execute(text(vector_tmp_after_update_function))
+        
         await session.execute(text(vector_tmp_after_insert_trigger))
+        await session.execute(text(vector_tmp_after_update_trigger))
         await session.commit()
 
         await sync_and_register_triggers(session, get_all_repo, "Item")

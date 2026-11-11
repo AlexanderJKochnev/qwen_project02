@@ -16,5 +16,8 @@
 ## 1.4. listener (app.tools.search_content_listener.py) поднимает задачу "vector_pending_task" в ARQ Redis
     задача app/tools/vector_pending_tasks/vector_pending_task собирает текстовые данные из всех связанных таблиц
     и заполняет столбец vector_tmp.search_source.
+### app.tools.search_content_listener._handle_notify 
+    Нужно ОБЯЗЯТЕЛЬНО указать в триггере сигнал после NOTIFY
+    и этот же сигнал добавить в match case _handle_notify и вызвать метод соотвествующий действию на это сигнал
 ## 1.5. Триггер на событие update
     

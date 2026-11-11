@@ -24,11 +24,14 @@ CHANNEL = "search_content_ready"
 
 
 async def _handle_notify(conn, pid, channel, payload):
-    """Вызывается asyncpg на каждое NOTIFY."""
+    """
+    Вызывается asyncpg на каждое NOTIFY.
+
+    """
     try:
         logger.info(f"NOTIFY {channel}: {payload}")
         match payload:
-            case "update_vector_tmp":
+            case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
             case _:
                 logger.warning("insert_vector_tmp")
