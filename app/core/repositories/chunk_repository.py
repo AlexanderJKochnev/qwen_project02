@@ -38,6 +38,4 @@ class ChunkRepository:
         )
         logger.critical(str(compiled_pg))
         """
-        # return (await session.execute(q)).all()  # список кортежей
-        # return (await session.execute(q)).mappings().all()  # список словарей
         return await session.execute(q)  # объект Result

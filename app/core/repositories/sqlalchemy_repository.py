@@ -30,6 +30,7 @@ from sqlalchemy import (
     inspect,
     literal_column,
     or_,
+    Result,
     Row,
     RowMapping,
     select,
@@ -46,6 +47,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, InstrumentedAttribute, load_only
 from sqlalchemy.sql.dml import ReturningInsert, Update
 
+from app.core.config.database.db_async import db_manager
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException, BulkUpdateError
 from app.core.models.base_model import get_model_by_name
@@ -54,11 +56,13 @@ from app.core.models.mixins import (
     UniqueNormalizedNameMixin,
 )
 from app.core.models.vector_tmp import Vector_tmp
+from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
 
 # from sqlalchemy.sql.elements import ColumnElement
-from app.core.utils.alchemy_utils import get_field_list, get_sql_search
+from app.core.utils.alchemy_utils import get_count, get_field_list, get_sql_search
+from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
@@ -79,7 +83,7 @@ class RepositoryMeta(ABCMeta):
         return new_class
 
 
-class Repository(metaclass=RepositoryMeta):
+class Repository(ChunkRepository, metaclass=RepositoryMeta):
     __abstract__ = True
     model: Union[ModelType, UniqueNormalizedNameMixin, DynamicCompositeUniqueMixin]
     chunk: int = settings.PG_CHUNK
@@ -1568,19 +1572,28 @@ class Repository(metaclass=RepositoryMeta):
         заполнение поля search_source таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        batch_size = 3000
+        chunk_size = 30
         vector_table = Vector_tmp
         # имя таблицы для индекса
         tbl = f"{cls.model.__tablename__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # base, aliases = cls.from_clause()
-        total = 0
         last_id = 0
         pause = 0.05
+        filter = {"search_content__isnull": True,
+                  "tbl": tbl}
+        total = await get_count(select(vector_table.id).filter_by(**filter), session)
+        async for ids in cls.vector_tmp_batching(chunk_size, filter, last_id, total):
+            logger.critical(ids)
+            last_id = max(ids)
+            await asyncio.sleep(pause)
+        return
+        
+        
+        
         while True:
-            logger.critical(f"==={tbl=}=={last_id=}==={batch_size=}")
             src, aliases, i, d = cls.from_clause(
                 last_id=last_id,
-                batch_size=batch_size,
+                batch_size=chunk_size,
             )
             sss = (await session.execute(src.limit(10))).all()
             logger.info(f"{sss=}")
@@ -1617,6 +1630,45 @@ class Repository(metaclass=RepositoryMeta):
             last_id = max(ids)
             await asyncio.sleep(pause)
         return total
+
+    @classmethod
+    @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
+    async def vector_tmp_batching(
+        cls, chunk_size: int, filter: dict, last_id: int = 0
+    ):
+        """
+        перебор записей в vector_tmp_batching
+        возвращает список ids размером с batch
+        перед вызовом ОБЯЗАТЕЛЬНО получить общее кол-во обрабатываемых записей
+        total = await get_count(select(Vector_tmp.id).filter_by(**filter), session)
+        и передать total последним аргументом для того что бы работал логгер
+        пример
+        filters = {
+            "status": "active",          # status = 'active'
+            "age__gt": 18,               # age > 18
+            "bonus__ge": 100,            # bonus >= 100
+            "deleted_at__isnull": True,  # deleted_at IS NULL
+            "email__isnull": False,      # email IS NOT NULL
+            "role__in": ["admin", "mod"] # role IN ('admin', 'mod')
+            }
+        """
+        model = Vector_tmp
+        query: Select = (
+            select(model.id)
+            .filter_by(**filter)
+            .where(model.id > last_id)
+            .order_by(model.id)
+        )
+        while True:
+            # запросы могут быть и долгие поэтому своя фабрика
+            async with db_manager.session_maker() as session:
+                rows: Result = await cls.repository.__fetch_chunk__(
+                    session, last_id, query, chunk_size
+                )
+                result = rows.scalars().all()
+                if not result:
+                    return
+                yield result
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

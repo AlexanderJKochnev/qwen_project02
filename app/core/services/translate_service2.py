@@ -35,7 +35,8 @@ from app.core.config.database.db_async import db_manager, TrackedAsyncSession
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException
-from app.core.repositories.chunk_repository import ChunkRepository
+
+# from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.sqlalchemy_repository import Repository
 from app.core.repositories.vllm_repository import VllmRepository
 from app.core.repositories.watermark_repository import WatermarkRepository
@@ -90,7 +91,7 @@ class TranslateService:
 
     # переменные
     model: ModelType  # модель PG
-    repository: Union[Repository, WatermarkRepository, ChunkRepository, VllmRepository]
+    repository: Union[Repository, WatermarkRepository, VllmRepository]
     SEP: str = "\x00"  # безопасный разделитель - используется для обработки строк
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
@@ -297,7 +298,7 @@ class TranslateService:
             updated_count = 0
             last_id, sem = None, asyncio.Semaphore(cls.max_concurrent)
             query: Select = get_query(request_params)
-            query = query.where(cls.model.id < 3500)  # удалить после тестирования
+            # query = query.where(cls.model.id < 3500)  # удалить после тестирования
             n = 0
             total = await get_count(query, session)
             async for last_id in cls.__pg_batching__(
