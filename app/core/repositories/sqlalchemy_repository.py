@@ -1595,6 +1595,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         ):
             last_id = max(ids)
             logger.info(f"{last_id=} {len(ids)=}")
+            await session.commit()
             await asyncio.sleep(pause)
         return
 
