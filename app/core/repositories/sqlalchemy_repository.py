@@ -1579,7 +1579,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # base, aliases = cls.from_clause()
         last_id = 0
         pause = 0.05
-        filter = {"search_content__isnull": True, "tbl": tbl}
+        filter = {"search_source__isnull": True, "tbl": tbl}
         total = await get_count(select(vector_table.id).filter_by(**filter), session)
         async for ids in cls.vector_tmp_batching(chunk_size, filter, last_id, total):
             logger.critical(ids)
