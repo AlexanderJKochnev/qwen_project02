@@ -18,8 +18,10 @@ from loguru import logger
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-TRIGGERS_FILE = Path("/app/tmp/vector_triggers.sql")
+from app.core.config.project_config import settings
 
+# TRIGGERS_FILE = Path("/app/tmp/vector_triggers.sql")
+TRIGGERS_FILE = Path(settings.TRIGGERS_FILE)
 
 # ---------------------------------------------------------------------------
 # Парсер SQL: режет по ';' вне $tag$ ... $tag$ и '...'

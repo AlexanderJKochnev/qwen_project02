@@ -313,6 +313,8 @@ class Settings(BaseSettings):
     # ===текстовые поля исключенные из индексации
     EXCLUDE_TXT_FIELDS: str = "search_content,vector_status,image_path,image_id"
     FIELDS_SEPARATOR: str = " | "
+    # ===Триггеры для отслежтивания изменний в справочниках
+    TRIGGERS_FILE: str = '/app/tmp/triggers.sql'
 
     model_config = SettingsConfigDict(
         env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"

@@ -10,6 +10,7 @@ from sqlalchemy.pool import NullPool
 from starlette.requests import Request
 
 from app.core.config.database.db_config import settings_db
+from app.core.config.project_config import settings
 from app.service_registry import get_all_repo
 from app.tools2.scripts import sync_and_register_triggers
 
@@ -207,7 +208,8 @@ async def get_dbi():
 
 async def init_db_extensions():
     """Инициализация расширений PostgreSQL"""
-    TRIGGERS_FILE = Path("/app/tmp/triggers.sql")
+    # TRIGGERS_FILE = Path("/app/tmp/triggers.sql")
+    TRIGGERS_FILE = Path(settings.TRIGGERS_FILE)
     vector_tmp_after_insert = """ -- 1. Создаем триггерную функцию
 CREATE OR REPLACE FUNCTION notify_search_content_ready()
 RETURNS TRIGGER AS $$
