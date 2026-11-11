@@ -1386,3 +1386,46 @@ async def get_count(stmt: Select, session: AsyncSession) -> int:
     count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
     response = await session.execute(count_stmt)
     return response.scalar_one()
+
+
+def build_conditions(model, filters_dict: dict) -> list:
+    """
+    получает на входе:
+    filters = {
+        "status": "active",          # status = 'active'
+        "age__gt": 18,               # age > 18
+        "bonus__ge": 100,            # bonus >= 100
+        "deleted_at__isnull": True,  # deleted_at IS NULL
+        "email__isnull": False,      # email IS NOT NULL
+        "role__in": ["admin", "mod"] # role IN ('admin', 'mod')
+        }
+    возвращает списков условйи для распаковки в where
+    select(Item).where(build_conditions(Items, filters_dict))
+    
+    """
+    conditions = []
+    for key, value in filters_dict.items():
+        if "__" in key:
+            field_name, op = key.rsplit("__", 1)
+        else:
+            field_name, op = key, "eq"
+
+        column = getattr(model, field_name)
+
+        if op == "eq":
+            conditions.append(column == value)
+        elif op == "gt":
+            conditions.append(column > value)
+        elif op == "ge":
+            conditions.append(column >= value)
+        elif op == "lt":
+            conditions.append(column < value)
+        elif op == "le":
+            conditions.append(column <= value)
+        elif op == "in":
+            conditions.append(column.in_(value))
+        elif op == "isnull":
+            # Если True -> IS NULL, если False -> IS NOT NULL
+            conditions.append(column.is_(None) if value else column.is_not(None))
+
+    return conditions

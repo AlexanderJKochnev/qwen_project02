@@ -61,7 +61,12 @@ from app.core.repositories.search_unaccent_repository import SearchRepositoryMix
 from app.core.types import ModelType
 
 # from sqlalchemy.sql.elements import ColumnElement
-from app.core.utils.alchemy_utils import get_count, get_field_list, get_sql_search
+from app.core.utils.alchemy_utils import (
+    build_conditions,
+    get_count,
+    get_field_list,
+    get_sql_search,
+)
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
@@ -1580,8 +1585,13 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         last_id = 0
         pause = 0.05
         filter = {"search_source__isnull": True, "tbl": tbl}
-        total = await get_count(select(vector_table.id).filter_by(**filter), session)
-        async for ids in cls.vector_tmp_batching(chunk_size, filter, last_id, total):
+        query: Select = select(vector_table.id).where(
+            *build_conditions(vector_table, filter)
+        )
+        total = await get_count(query, session)
+        async for ids in cls.vector_tmp_batching(
+            chunk_size, filter, query, last_id, total
+        ):
             logger.critical(ids)
             last_id = max(ids)
             await asyncio.sleep(pause)
@@ -1625,12 +1635,16 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
 
     @classmethod
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
-    async def vector_tmp_batching(cls, chunk_size: int, filter: dict, last_id: int = 0):
+    async def vector_tmp_batching(
+        cls, chunk_size: int, query: Select, last_id: int = 0
+    ):
         """
         перебор записей в vector_tmp_batching
         возвращает список ids размером с batch
         перед вызовом ОБЯЗАТЕЛЬНО получить общее кол-во обрабатываемых записей
-        total = await get_count(select(Vector_tmp.id).filter_by(**filter), session)
+        query: Select = select(vector_table.id).where(*build_conditions(vector_table, filter))
+        total = await get_count(query, session)
+
         и передать total последним аргументом для того что бы работал логгер
         пример
         filters = {
@@ -1643,12 +1657,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             }
         """
         model = Vector_tmp
-        query: Select = (
-            select(model.id)
-            .filter_by(**filter)
-            .where(model.id > last_id)
-            .order_by(model.id)
-        )
+        query: Select = query.where(model.id > last_id).order_by(model.id)
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
