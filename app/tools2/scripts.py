@@ -237,8 +237,7 @@ async def apply_triggers_file_via_session(
 
 
 async def sync_and_register_triggers(
-    session: AsyncSession,
-    get_all_repo_func: Callable,
+    session: AsyncSession, get_all_repo_func: Callable, model_name: str = "Item"
 ) -> None:
     """
     1. Читает TRIGGERS_FILE (если есть).
@@ -288,7 +287,7 @@ async def sync_and_register_triggers(
             if fn is None:
                 continue
             try:
-                if sql := fn():
+                if sql := fn(model_name):
                     new_triggers_list.append(sql)
             except Exception as e:
                 logger.error(f"Ошибка {method_name} в {repo_name}: {e}")

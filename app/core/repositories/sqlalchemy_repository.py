@@ -77,6 +77,13 @@ from app.service_registry import get_child, register_repo
 search_site = min(settings.PAGE_DEFAULT, 20)
 
 
+def tbl_name(model: Type[ModelType]) -> str:
+    """
+    имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
+    """
+    return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
+
+
 class RepositoryMeta(ABCMeta):
 
     def __new__(cls, name, bases, attrs):
@@ -1411,16 +1418,19 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         return None
 
     @classmethod
-    def get_items_ids(cls, id: int) -> Optional[Select]:
+    def get_items_ids(cls, id: int, model_name: str = "Item") -> Optional[Select]:
         """
         select для отбора item.ids
         """
         # имя таблицы + проекта
+        if model_name != "Item":
+            return None
         where_ids = cls.where_item_ids(id)
         if where_ids is None:
             return None
-        item: Type[ModelType] = get_model_by_name("Item")
-        tbl = f"{item.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
+        item: Type[ModelType] = get_model_by_name(model_name)
+        tbl = tbl_name(item)
+        # tbl = f"{item.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # return select(item.id, tbl).where(*where_ids)
         return select(
             item.id.label("id"),
@@ -1429,12 +1439,14 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         ).where(*where_ids)
 
     @classmethod
-    def get_missing_vectors(cls, id: int, vector: Type[ModelType]) -> Optional[Select]:
+    def get_missing_vectors(
+        cls, id: int, vector: Type[ModelType], model_name: str = "Item"
+    ) -> Optional[Select]:
         """
         SELECT items.id, tbl, 'p' AS vector_status
         только отсутствующие в vector_tmp
         """
-        core_query = cls.get_items_ids(id)
+        core_query = cls.get_items_ids(id, model_name)
         if core_query is None:
             return None
 
@@ -1456,12 +1468,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         return query
 
     @classmethod
-    def bulk_insert_missing_vectors(cls, id: int):
+    def bulk_insert_missing_vectors(cls, id: int, model_name: str = "Item"):
         from app.core.models.vector_tmp import Vector_tmp
 
         vector = Vector_tmp
 
-        select_query = cls.get_missing_vectors(id, vector)
+        select_query = cls.get_missing_vectors(id, vector, model_name)
         if select_query is None:
             return None
 
@@ -1473,19 +1485,24 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # защита от гонки триггеров
         insert_stmt = insert_stmt.on_conflict_do_nothing(index_elements=["id", "tbl"])
 
-        x = insert_stmt.compile(dialect=postgresql.dialect())
+        # x = insert_stmt.compile(dialect=postgresql.dialect())
         # print(str(x))
         return insert_stmt
 
     @classmethod
-    def generate_trigger_sql(cls) -> Optional[str]:
+    def generate_trigger_sql(cls, model_name: str = "Item") -> Optional[str]:
+        """
+        generator trigger
+        """
         try:
             table_name = cls.model.__tablename__
         except Exception:
             return None
 
         placeholder_val = 999999999
-        orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
+        orm_query = cls.bulk_insert_missing_vectors(
+            id=placeholder_val, model_name=model_name
+        )
         if orm_query is None:
             return None
 
@@ -1515,7 +1532,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         return trigger_script.strip()
 
     @classmethod
-    def generate_delete_trigger_sql(cls) -> Optional[str]:
+    def generate_delete_trigger_sql(cls, model_name: str = "Item") -> Optional[str]:
         """
         Генерирует RAW SQL триггера BEFORE DELETE.
         При удалении строки помещает связанные items.id в vector_tmp
@@ -1530,7 +1547,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         placeholder_val = 999999999
 
         # 2. ORM-запрос на вставку отсутствующих векторов
-        orm_query = cls.bulk_insert_missing_vectors(id=placeholder_val)
+        orm_query = cls.bulk_insert_missing_vectors(
+            id=placeholder_val, model_name=model_name
+        )
         if orm_query is None:
             return None
 
@@ -1581,7 +1600,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         chunk_size = 1000
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
-        tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
+        tbl = tbl_name(cls.model)
+        # tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # base, aliases = cls.from_clause()
         last_id = 0
         pause = 0.05

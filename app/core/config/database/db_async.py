@@ -277,7 +277,8 @@ EXECUTE FUNCTION notify_search_content_ready();
         await session.execute(text(vector_tmp_after_insert_drop_trigger))
         await session.execute(text(vector_tmp_after_insert_trigger))
         await session.commit()
-        await sync_and_register_triggers(session, get_all_repo)
+
+        await sync_and_register_triggers(session, get_all_repo, "Item")
         await session.commit()
         """
         if TRIGGERS_FILE.exists():
