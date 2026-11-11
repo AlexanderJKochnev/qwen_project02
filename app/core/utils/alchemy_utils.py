@@ -1433,7 +1433,7 @@ def build_conditions(model, filters_dict: dict) -> list:
 
 
 async def fetch_chunk(
-    cls, model, session, last_id: int, q: Select, chunk_size: int
+    model, session, last_id: int, q: Select, chunk_size: int
 ) -> Result:
     """
     запрос данных из PG чанками
