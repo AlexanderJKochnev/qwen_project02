@@ -1666,6 +1666,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             result = rows.scalars().all()
             if not result:
                 return
+            last_id = result[-1]
             yield result
 
 
