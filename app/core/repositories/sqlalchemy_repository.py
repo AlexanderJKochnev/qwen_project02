@@ -1586,6 +1586,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             last_id = max(ids)
             await asyncio.sleep(pause)
         return
+
     """
         while True:
             src, aliases, i, d = cls.from_clause(
