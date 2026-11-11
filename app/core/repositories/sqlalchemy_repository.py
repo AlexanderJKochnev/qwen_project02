@@ -1661,7 +1661,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
-                rows: Result = await cls.repository.__fetch_chunk__(
+                rows: Result = await cls.__fetch_chunk__(
                     session, last_id, query, chunk_size
                 )
                 result = rows.scalars().all()
