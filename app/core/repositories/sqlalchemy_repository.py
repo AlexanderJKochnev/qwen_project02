@@ -1579,17 +1579,14 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # base, aliases = cls.from_clause()
         last_id = 0
         pause = 0.05
-        filter = {"search_content__isnull": True,
-                  "tbl": tbl}
+        filter = {"search_content__isnull": True, "tbl": tbl}
         total = await get_count(select(vector_table.id).filter_by(**filter), session)
         async for ids in cls.vector_tmp_batching(chunk_size, filter, last_id, total):
             logger.critical(ids)
             last_id = max(ids)
             await asyncio.sleep(pause)
         return
-        
-        
-        
+    """
         while True:
             src, aliases, i, d = cls.from_clause(
                 last_id=last_id,
@@ -1598,13 +1595,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             sss = (await session.execute(src.limit(10))).all()
             logger.info(f"{sss=}")
 
-            """
-            src = (
-                src.where(aliases[""].id > last_id)
-                .order_by(aliases[""].id)
-                .limit(batch_size)
-            )
-            """
             # logger.info(src)
             stmt = (
                 update(vector_table)
@@ -1630,12 +1620,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             last_id = max(ids)
             await asyncio.sleep(pause)
         return total
+    """
 
     @classmethod
     @log_progress(every_percent=5, unit="зап", sleep_between=0.01)
-    async def vector_tmp_batching(
-        cls, chunk_size: int, filter: dict, last_id: int = 0
-    ):
+    async def vector_tmp_batching(cls, chunk_size: int, filter: dict, last_id: int = 0):
         """
         перебор записей в vector_tmp_batching
         возвращает список ids размером с batch
