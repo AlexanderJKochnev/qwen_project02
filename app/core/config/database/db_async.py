@@ -326,10 +326,10 @@ $$ LANGUAGE plpgsql;
         # --- триггеры для search_content ---
         await session.execute(text(vector_tmp_after_insert_drop_trigger))
         await session.execute(text(vector_tmp_after_update_drop_trigger))
-        
+
         await session.execute(text(vector_tmp_after_insert_function))
         await session.execute(text(vector_tmp_after_update_function))
-        
+
         await session.execute(text(vector_tmp_after_insert_trigger))
         await session.execute(text(vector_tmp_after_update_trigger))
         await session.commit()

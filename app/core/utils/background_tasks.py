@@ -37,7 +37,87 @@ async def get_pool():
     return _pool
 
 
-def redis_free_task(func):
+def redis_free_task(func=None, *, unique: bool = False, lock_timeout: int = 3600):
+    """
+    декоратор для отправки метода в задачу ARQ
+    применение
+    # запуск неуникальной задачи
+    @redis_free_task
+    async def ...
+
+    # запуск уникальной задачи
+    @redis_free_task(unique=True, lock_timeout=600)
+    async def ...
+    """
+
+    def decorator(fn):
+        module_path = fn.__module__
+        attr_path = fn.__name__
+        # Уникальное имя задачи на основе пути модуля и имени функции
+        task_uid = f"{module_path}.{attr_path}"
+
+        @wraps(fn)
+        async def wrapper(*args, **kwargs):
+            # 1. ВЕТКА ВОРКЕРА (непосредственное выполнение кода)
+            if kwargs.pop("_run_now", False):
+                if not unique:
+                    return await fn(*args, **kwargs)
+
+                # Если задача уникальная — захватываем распределенный лок в Redis
+                pool = await get_pool()
+                lock = pool.lock(
+                    f"lock:{task_uid}", timeout=lock_timeout, blocking=False
+                )
+
+                if not await lock.acquire():
+                    logger.info(
+                        f"Уникальная задача {task_uid} уже выполняется. Пропускаем дубль."
+                    )
+                    return None
+
+                try:
+                    return await fn(*args, **kwargs)
+                finally:
+                    try:
+                        if await lock.locked():
+                            await lock.release()
+                    except Exception as e:
+                        logger.warning(
+                            f"Ошибка при снятии блокировки для {task_uid}: {e}"
+                        )
+
+            # 2. ВЕТКА FASTAPI (постановка задачи в очередь ARQ)
+            clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
+            pool = await get_pool()
+
+            enqueue_kwargs = {}
+            if unique:
+                # Фиксированный _job_id не даст создать дубль в очереди, пока задача ждет или идет
+                enqueue_kwargs["_job_id"] = f"unique_job:{task_uid}"
+
+            job = await pool.enqueue_job(
+                "background_func",
+                module_path=module_path,
+                attr_path=attr_path,
+                args=list(args),
+                kwargs=clean_kwargs,
+                **enqueue_kwargs,
+            )
+
+            return {
+                "job_id": job.job_id if job else None,
+                "already_running": job is None and unique,
+            }
+
+        return wrapper
+
+    # Поддержка вызова как без скобок (@redis_free_task), так и со скобками (@redis_free_task(unique=True))
+    if func is not None:
+        return decorator(func)
+    return decorator
+
+
+def redis_free_task1(func):
     module_path = func.__module__
     attr_path = func.__name__
 

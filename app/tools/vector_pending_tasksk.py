@@ -12,7 +12,7 @@ from app.support import Item, ItemReadRelation
 from app.support.item.repository import ItemRepository
 
 
-@redis_free_task
+@redis_free_task(unique=True, lock_timeout=600)
 async def vector_pending_task(*args, **kwargs):
     """
     заполнение search_content vector_tmp
