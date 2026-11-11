@@ -1589,9 +1589,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             *build_conditions(vector_table, filter)
         )
         total = await get_count(query, session)
-        async for ids in cls.vector_tmp_batching(
-            chunk_size, query, last_id, total
-        ):
+        async for ids in cls.vector_tmp_batching(chunk_size, query, last_id, total=total):
             logger.critical(ids)
             last_id = max(ids)
             await asyncio.sleep(pause)
