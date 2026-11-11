@@ -1591,10 +1591,10 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         )
         total = await get_count(query, session)
         async for ids in cls.vector_tmp_batching(
-            chunk_size, query, last_id, total=total
+            session, chunk_size, query, last_id, total=total
         ):
-            logger.critical(ids)
             last_id = max(ids)
+            logger.info(f"{last_id=} {len(ids)=}")
             await asyncio.sleep(pause)
         return
 
@@ -1637,7 +1637,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
     @classmethod
     @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
     async def vector_tmp_batching(
-        cls, chunk_size: int, query: Select, last_id: int = 0
+        cls, session: AsyncSession, chunk_size: int, query: Select, last_id: int = 0
     ):
         """
         перебор записей в vector_tmp_batching
@@ -1661,14 +1661,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query: Select = query.where(model.id > last_id).order_by(model.id)
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
-            async with db_manager.session_maker() as session:
-                rows: Result = await fetch_chunk(
-                    model, session, last_id, query, chunk_size
-                )
-                result = rows.scalars().all()
-                if not result:
-                    return
-                yield result
+            # async with db_manager.session_maker() as session:
+            rows: Result = await fetch_chunk(model, session, last_id, query, chunk_size)
+            result = rows.scalars().all()
+            if not result:
+                return
+            yield result
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
