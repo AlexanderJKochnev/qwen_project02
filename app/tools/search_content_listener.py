@@ -27,7 +27,12 @@ async def _handle_notify(conn, pid, channel, payload):
     """Вызывается asyncpg на каждое NOTIFY."""
     try:
         logger.info(f"NOTIFY {channel}: {payload}")
-        await vector_pending_task(_run_now=False)
+        match payload:
+            case 'update_vector_tmp':
+                logger.warning('update_vector_tmp')
+            case _:
+                logger.warning('insert_vector_tmp')
+                await vector_pending_task(_run_now=False)
     except Exception:
         logger.exception("Ошибка постановки задачи в ARQ")
 
