@@ -27,7 +27,9 @@ from sqlalchemy import (
     inspect as sa_inspect,
     literal_column,
     null,
-    or_, Result, Select,
+    or_,
+    Result,
+    Select,
     select,
     Text,
     text,
@@ -1431,16 +1433,16 @@ def build_conditions(model, filters_dict: dict) -> list:
 
 
 async def fetch_chunk(
-        cls, model, session, last_id: int, q: Select, chunk_size: int
-    ) -> Result:
+    cls, model, session, last_id: int, q: Select, chunk_size: int
+) -> Result:
     """
-        запрос данных из PG чанками
-        q - select со всеми фильтрами
-        сдвиг не по offset а по last_id
-        возвращает Result
-        ЗАТЕМ в зависимости от содержанея select можно преобраовать в
-        преобразовать в список кортежей (если select содержит несколько полей) data.all()
-        преобразовать в список словарей data.mapping.all()
+    запрос данных из PG чанками
+    q - select со всеми фильтрами
+    сдвиг не по offset а по last_id
+    возвращает Result
+    ЗАТЕМ в зависимости от содержанея select можно преобраовать в
+    преобразовать в список кортежей (если select содержит несколько полей) data.all()
+    преобразовать в список словарей data.mapping.all()
     """
 
     if last_id is not None:
