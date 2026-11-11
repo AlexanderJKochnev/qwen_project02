@@ -1578,13 +1578,13 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля search_source таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 3000
+        chunk_size = 1000
         vector_table = Vector_tmp
         # имя таблицы для индекса
         tbl = f"{cls.model.__tablename__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # base, aliases = cls.from_clause()
         last_id = 0
-        pause = 0
+        pause = 0.05
         filter = {"search_source__isnull": True, "tbl": tbl}
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
