@@ -1580,8 +1580,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
         chunk_size = 1000
         vector_table = Vector_tmp
-        # имя таблицы для индекса
-        tbl = f"{cls.model.__tablename__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
+        # имя таблицы для индекса - имя модели_имя приложения (test, wine)
+        tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         # base, aliases = cls.from_clause()
         last_id = 0
         pause = 0.05

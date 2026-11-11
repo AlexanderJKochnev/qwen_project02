@@ -1,19 +1,14 @@
 # app/tools/vector_pending_tasks.py
-from sqlalchemy.ext.asyncio import session
+
+from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.utils.background_tasks import redis_free_task
-from app.core.utils.common_utils import jprint
 from app.core.utils.vector_tmp_fill import (
-    build_batch_stmt,
-    collect_text_paths,
     fill_search_content,
 )
 from app.support import Item, ItemReadRelation
-from loguru import logger
-
-from app.support.drink.repository import DrinkRepository
 from app.support.item.repository import ItemRepository
 
 
