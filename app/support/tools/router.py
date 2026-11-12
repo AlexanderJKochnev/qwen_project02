@@ -19,7 +19,7 @@ class ToolsRouter:
             tags=self.tags,
             dependencies=[Depends(get_current_api_user)],
             # dependencies = [Depends(get_active_user_or_internal)],
-            include_in_schema=False,
+            include_in_schema=True,
         )
         # auth_dependency: Callable = get_current_api_user,
         self.setup_routes()
