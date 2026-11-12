@@ -2,6 +2,8 @@
 import asyncio
 import math
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config.database.sparse_client import embed_documents
 
 
