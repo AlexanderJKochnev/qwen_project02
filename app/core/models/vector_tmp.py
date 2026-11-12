@@ -10,6 +10,7 @@ from sqlalchemy import (
     Text,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models.base_model import Base
@@ -24,7 +25,11 @@ class Vector_tmp(Base):
     # текстовые данные
     search_source: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
     # векторные данные
-    vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=True)
+    vector: Mapped[dict[str, float]] = mapped_column(
+        JSONB,
+        nullable=True,
+        postgresql_compression="lz4",
+    )
     # статус:
     vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
 
@@ -40,9 +45,13 @@ class Vector_tmp(Base):
     )
 
 
+"""
+ЭТУ НАСТРОЙКУ ЛУЧШЕ ВСЕГО ВКЛЮЧАТЬ ДЛЯ dense vector (LargeBinary) - для разреженного только повредит
+КРОМЕ ТОГО ВКЛЮЧАТЬ ЛУЧШЕ ЧЕРЕЗ МАКРОС В  lifespan (подключение расширений)
 @event.listens_for(Vector_tmp.__table__, "after_create")
 def set_storage_external(target, connection, **kw):
     # скорее всего не сработает - выполнить в psql вручную
     connection.execute(
         f"ALTER TABLE {target.name} ALTER COLUMN vector SET STORAGE EXTERNAL;"
     )
+"""

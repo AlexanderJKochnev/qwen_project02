@@ -7,9 +7,9 @@
     сравниваются с ранее сохраненными TRIGGERS_FILE = Path(settings.TRIGGERS_FILE)
     в случае если есть разница - перезаписываются и после перезагрузки app имплементируются взамен существующих
 ### Все настроено на создание индекса для Items. Если нужна другая таблица нужно:
-        В аргументе db_async.sync_and_register_triggers передать имя модели
-        В методе Repository.get_items_ids стоит защита от других таболиц, нужно написать методы аналогичные where_item_ids
-        для всех таболиц зависимых от этой.
+    В аргументе db_async.sync_and_register_triggers передать имя модели
+    В методе Repository.get_items_ids стоит защита от других таболиц, нужно написать методы аналогичные where_item_ids
+    для всех таболиц зависимых от этой.
 ## 1.2. Триггеры добавляют записи в таблицу vector_tmp (id, tbl)
 ## 1.3. Триггер на create vector_tmp (await session.execute(text(vector_tmp_after_insert_trigger))) 
     отправляют сигнал в канал "search_content_ready" listener
