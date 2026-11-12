@@ -47,6 +47,8 @@ class SparseService:
         shared = len(set(va) & set(vb))
 
         return {
+            "phrase1": text_a,
+            "phrase2": text_b,
             "dot": dot,
             "cosine": cosine,
             "norm_a": na,
