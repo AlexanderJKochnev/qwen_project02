@@ -68,6 +68,7 @@ from app.core.utils.alchemy_utils import (
     get_field_list,
     get_sql_search,
 )
+from app.core.utils.common_utils import jprint
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
@@ -1685,30 +1686,23 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
         )
+        query2: Select = select(vector_table.id, vector_table.search_source).where(
+            *build_conditions(vector_table, filter)
+        )
         total = await get_count(query, session)
         upd_total = 0
         async for ids in cls.vector_tmp_batching(
             session, chunk_size, query, last_id, total=total
         ):
-
-            """src, aliases, i, d = cls.from_clause()
-            src = src.where(i.id.in_(ids))
-            stmt = (
-                update(vector_table)
-                .where(
-                    and_(
-                        vector_table.id == src.c.id,
-                        vector_table.tbl == tbl,
-                        vector_table.search_source.is_(None),
-                    )
-                )
-                .values(search_source=src.c.full_text)
-                .returning(vector_table.id)
-            )"""
-
-            # updated = (await session.execute(stmt)).scalars().all()
+            # получение (id, search_source)
+            query3: Select = (
+                query2.where(vector_table.id > last_id)
+                .order_by(vector_table.id)
+                .limit(chunk_size)
+            )
+            response = (await session.execute(query3)).all()
+            jprint(response)
             upd_total += len(ids)
-
             await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total

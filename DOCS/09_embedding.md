@@ -2,6 +2,7 @@
 
 ## 0. Все справочники индексируются в postgresql стандартными индексами
 ## 1. Drink & Item индексируются в clickhouse:
+    sparse_indexЖ разреженный индекс
 ## 1.1. На всех зависимых справочниках висят триггеры на create & update, delete
     триггеры автоматически генерируются в app.core.config.database.db_async.sync_and_register_triggers
     сравниваются с ранее сохраненными TRIGGERS_FILE = Path(settings.TRIGGERS_FILE)
