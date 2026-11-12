@@ -27,8 +27,7 @@ class Vector_tmp(Base):
     # векторные данные
     vector: Mapped[dict[str, float]] = mapped_column(
         JSONB,
-        nullable=True,
-        postgresql_compression="lz4",
+        nullable=True
     )
     # статус:
     vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
