@@ -1,7 +1,7 @@
 # app.support.tools.router.py
 from fastapi import APIRouter, Depends, Form, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from loguru import logger
 from app.auth.dependencies import get_current_api_user
 from app.core.config.database.db_async import get_db
 from app.core.config.database.sparse_client import SparseEmbedderError
@@ -41,6 +41,8 @@ class ToolsRouter:
     ):
         """тестирование модели разреженного перевода"""
         try:
+            logger.warning(phrase)
+            logger.warning(word)
             service = SparseService
             return await service.compare_two(phrase, word)
         except SparseEmbedderError as e:
