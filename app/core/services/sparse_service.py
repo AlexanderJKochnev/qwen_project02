@@ -76,7 +76,7 @@ class SparseService:
         """
         # Кодируем обе фразы как документы (для симметричного сравнения)
         vq = await embed_query(query)  # type="query"
-        vd = await embed_documents([docum])[0]  # type="document"
+        vd = (await embed_documents([docum]))[0]  # type="document"
         dot = cls._dot(vq, vd)
 
         return {
