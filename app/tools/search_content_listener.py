@@ -33,6 +33,7 @@ async def _handle_notify(conn, pid, channel, payload):
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
+                await vector_tmp_embed(_run_now=False)
             case _:
                 logger.warning("insert_vector_tmp")
                 await vector_pending_task(_run_now=False)
