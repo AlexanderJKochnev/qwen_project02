@@ -425,6 +425,6 @@ class ItemRouter(
         """тестирование модели разреженного перевода"""
         try:
             service = SparseService
-            return await service.compare_two(phrase, word)
+            return await service.search_in_docs(word, phrase)
         except Exception as e:
             raise HTTPException(status_code=502, detail=str(e))
