@@ -43,7 +43,7 @@ class ToolsRouter:
         try:
             logger.warning(phrase)
             logger.warning(word)
-            service = SparseService
-            return await service.compare_two(phrase, word)
+            # service = SparseService
+            # return await service.compare_two(phrase, word)
         except Exception as e:
             raise HTTPException(status_code=502, detail=str(e))
