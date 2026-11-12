@@ -424,8 +424,6 @@ class ItemRouter(
     ):
         """тестирование модели разреженного перевода"""
         try:
-            logger.warning(phrase)
-            logger.warning(word)
             service = SparseService
             return await service.compare_two(phrase, word)
         except Exception as e:
