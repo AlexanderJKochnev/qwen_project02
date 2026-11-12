@@ -25,10 +25,7 @@ class Vector_tmp(Base):
     # текстовые данные
     search_source: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
     # векторные данные
-    vector: Mapped[dict[str, float]] = mapped_column(
-        JSONB,
-        nullable=True
-    )
+    sparse_vec: Mapped[dict[str, float]] = mapped_column(JSONB, nullable=True)
     # статус:
     vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
 
