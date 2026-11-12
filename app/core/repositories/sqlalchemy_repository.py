@@ -1682,7 +1682,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         tbl = tbl_name(cls.model)
         last_id = 0
         pause = 0.05
-        filter = {"vector__isnull": True, "tbl": tbl}
+        filter = {"sparse_vec__isnull": True, "tbl": tbl}
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
         )
