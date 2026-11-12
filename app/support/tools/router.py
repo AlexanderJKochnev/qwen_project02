@@ -45,5 +45,5 @@ class ToolsRouter:
             logger.warning(word)
             service = SparseService
             return await service.compare_two(phrase, word)
-        except SparseEmbedderError as e:
+        except Exception as e:
             raise HTTPException(status_code=502, detail=str(e))
