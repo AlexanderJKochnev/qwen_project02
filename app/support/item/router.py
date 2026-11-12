@@ -26,6 +26,7 @@ from app.core.routers.mixin_router import ArrayRouter, ChimeraRouter
 from app.core.routers.search_router import SearchCHRouter
 from app.core.services.array_service import ArrayService
 from app.core.services.seaweed_service import get_seaweeds_service, SeaweedsService
+from app.core.services.sparse_service import SparseService
 
 # from fastapi.responses import StreamingResponse
 from app.core.utils.io_utils import ResponseStreaming
@@ -118,6 +119,12 @@ class ItemRouter(
             "/image/{id}",
             self.get_image_by_id,
             methods=["GET"],
+            openapi_extra={"x-request-schema": None},
+        )
+        self.router.add_api_route(
+            "/sparse",
+            self.sparse_test_compare,
+            methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
 
@@ -408,3 +415,18 @@ class ItemRouter(
         )
 
         return ResponseStreaming(image_data)
+
+    async def sparse_test_compare(
+        self,
+        phrase: str = Form(..., description="слово или фраза"),
+        word: str = Form(..., description="слово или фраза"),
+        session: AsyncSession = Depends(get_db),
+    ):
+        """тестирование модели разреженного перевода"""
+        try:
+            logger.warning(phrase)
+            logger.warning(word)
+            service = SparseService
+            return await service.compare_two(phrase, word)
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=str(e))
