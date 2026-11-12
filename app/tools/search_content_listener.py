@@ -15,7 +15,7 @@ from loguru import logger
 import asyncpg
 
 from app.core.config.database.db_config import settings_db
-from app.tools.vector_pending_tasksk import vector_pending_task
+from app.tools.vector_pending_tasksk import vector_pending_task, vector_tmp_embed
 
 PG_DSN = settings_db.listener_database_url
 # "postgresql://wine:wine1@wine_host:5432/wine_db"
@@ -45,6 +45,7 @@ async def run_listener():
     logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
         await vector_pending_task(_run_now=False)
+        await vector_tmp_embed(_run_now=False)
         logger.info("Первичная проверка успешно выполнена.")
     except Exception:
         logger.exception(

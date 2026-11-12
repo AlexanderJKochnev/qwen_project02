@@ -17,7 +17,11 @@
     задача app/tools/vector_pending_tasks/vector_pending_task собирает текстовые данные из всех связанных таблиц
     и заполняет столбец vector_tmp.search_source.
 ### app.tools.search_content_listener._handle_notify 
-    Нужно ОБЯЗЯТЕЛЬНО указать в триггере сигнал после NOTIFY
+    Нужно ОБЯЗАТЕЛЬНО указать в триггере сигнал после NOTIFY
     и этот же сигнал добавить в match case _handle_notify и вызвать метод соотвествующий действию на это сигнал
+### app.tools.search_content_listener.run_listener
+    Нужно ОБЯЗАТЕЛЬНО указать задачу для проверки после простоя
 ## 1.5. Триггер на событие update
+    app/tools/vector_pending_tasks/vector_tmp_embed
+    app.core.repositories.sqlalchemy_repository.Repository.fill_vector
     

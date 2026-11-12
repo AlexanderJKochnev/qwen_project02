@@ -35,6 +35,7 @@ async def vector_pending_task(*args, **kwargs):
     logger.info(f"результат всего/заполнено {response}")
     return response
 
+    """
     async with db_manager.session_maker() as session:
         n = await fill_search_content(
             session,
@@ -49,3 +50,18 @@ async def vector_pending_task(*args, **kwargs):
             pause=0.05,
         )
         print("updated:", n)
+    """
+
+
+@redis_free_task(unique=True, lock_timeout=600)
+async def vector_tmp_embed(*args, **kwargs):
+    """
+    заполнение search_content vector_tmp
+    """
+    logger.warning("vector_tmp_embed start")
+    repository = ItemRepository
+    async with db_manager.session_maker() as session:
+        response = await repository.fill_vector(session)
+        logger.warning("vector_tmp_embed stop")
+    logger.info(f"результат всего/заполнено {response}")
+    return response

@@ -101,6 +101,7 @@ from app.support.tasting.router import (
     ScaleRouter,
     TastingNoteRouter,
 )
+from app.support.tools.router import ToolsRouter
 from app.support.varietal.router import VarietalRouter
 from app.support.vintage.router import (
     ClassificationRouter,
@@ -335,6 +336,7 @@ app.include_router(ScaleRouter().router)
 app.include_router(TastingNoteRouter().router)
 app.include_router(TranslateRawDataRouter().router)
 app.include_router(TranslateHelperRouter().router)
+app.include_router(ToolsRouter().router)
 # app.include_router(CustomerRouter().router)
 # app.include_router(WarehouseRouter().router)
 

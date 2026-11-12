@@ -315,10 +315,21 @@ class Settings(BaseSettings):
     FIELDS_SEPARATOR: str = " | "
     # ===Триггеры для отслежтивания изменний в справочниках
     TRIGGERS_FILE: str = "/app/tmp/triggers.sql"
+    # подключение SPARSE_EMBEDDER_URL
+    SPARSE_EMBEDDER_URL: str = "http://sparse-embedder:8002"
+    SPARSE_EMBEDDER_TIMEOUT: int = 60
 
     model_config = SettingsConfigDict(
         env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"
     )
+
+    @property
+    def sparse_embedder_url(self) -> str:
+        return self.SPARSE_EMBEDDER_URL
+
+    @property
+    def sparse_embedder_timeout(self) -> float:
+        return self.SPARSE_EMBEDDER_TIMEOUT
 
     @property
     def field_separator(self) -> str:

@@ -1634,42 +1634,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             await asyncio.sleep(pause)
         return total, upd_total
 
-    """
-        while True:
-            src, aliases, i, d = cls.from_clause(
-                last_id=last_id,
-                batch_size=chunk_size,
-            )
-            sss = (await session.execute(src.limit(10))).all()
-            logger.info(f"{sss=}")
-
-            # logger.info(src)
-            stmt = (
-                update(vector_table)
-                .where(
-                    and_(
-                        vector_table.id == src.c.id,
-                        vector_table.tbl == tbl,
-                        vector_table.search_source.is_(None),
-                    )
-                )
-                .values(search_source=src.c.full_text)
-                .returning(vector_table.id)
-            )
-            ids = (await session.execute(stmt)).scalars().all()
-            logger.info(ids)
-            await session.commit()
-            if not ids:
-                if last_id == 0:
-                    break
-                last_id = 0
-                continue
-            total += len(ids)
-            last_id = max(ids)
-            await asyncio.sleep(pause)
-        return total
-    """
-
     @classmethod
     @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
     async def vector_tmp_batching(
@@ -1704,6 +1668,50 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 return
             last_id = result[-1]
             yield result
+
+    @classmethod
+    async def fill_vector(cls, session: AsyncSession):
+        """
+        заполнение поля vector таблицы Vector_tmp в цикле
+        """
+        # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
+        chunk_size = 1000
+        vector_table = Vector_tmp
+        # имя таблицы для индекса - имя модели_имя приложения (test, wine)
+        tbl = tbl_name(cls.model)
+        last_id = 0
+        pause = 0.05
+        filter = {"vector__isnull": True, "tbl": tbl}
+        query: Select = select(vector_table.id).where(
+            *build_conditions(vector_table, filter)
+        )
+        total = await get_count(query, session)
+        upd_total = 0
+        async for ids in cls.vector_tmp_batching(
+            session, chunk_size, query, last_id, total=total
+        ):
+
+            """src, aliases, i, d = cls.from_clause()
+            src = src.where(i.id.in_(ids))
+            stmt = (
+                update(vector_table)
+                .where(
+                    and_(
+                        vector_table.id == src.c.id,
+                        vector_table.tbl == tbl,
+                        vector_table.search_source.is_(None),
+                    )
+                )
+                .values(search_source=src.c.full_text)
+                .returning(vector_table.id)
+            )"""
+
+            # updated = (await session.execute(stmt)).scalars().all()
+            upd_total += len(ids)
+
+            await session.commit()
+            await asyncio.sleep(pause)
+        return total, upd_total
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

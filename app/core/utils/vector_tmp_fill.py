@@ -1,5 +1,6 @@
 # app.core.utils.vector_tmp_fill.py
 """
+НИГДЕ НЕ ИСПОЬЕТСЯ - ПРОВЕРИТЬИ УДАЛИТЬ
 заполнение поля search_content
 n = await fill_search_content(
             session,
