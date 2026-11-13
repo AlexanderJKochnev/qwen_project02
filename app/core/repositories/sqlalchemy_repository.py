@@ -1699,7 +1699,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query2: Select = select(
             vector_table.id, vector_table.tbl, vector_table.search_source
         ).where(*build_conditions(vector_table, filter))
-        total = await get_count(query, session)
+        async with db_manager.session_maker() as session:
+            total = await get_count(query, session)
         upd_total = 0
         async for ids in cls.vector_tmp_batching(
             # session,
