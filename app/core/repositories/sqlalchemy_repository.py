@@ -533,12 +533,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         set_updated_at: bool = True,
     ) -> int:
         """
-        Массовое обновление одного поля модели одним запросом на батч
+        Массовое обновление одного поля модели Vector_tmp одним запросом на батч
         через PostgreSQL UPDATE ... FROM (VALUES ...).
 
         Генерирует SQL вида:
             UPDATE table SET field = v.value
-            FROM (VALUES (1, 'a'), (2, 'b'), ...) AS v(id, value)
+            FROM (VALUES ((1, tbl), 'a'), (2, 'b'), ...) AS v((id, tbl), value)
             WHERE table.id = v.id
 
         Args:
@@ -1681,7 +1681,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             yield result
 
     @classmethod
-    async def fill_vector(cls, session: AsyncSession):
+    async def fill_vector(cls):
         """
         заполнение поля vector таблицы Vector_tmp в цикле
         """
@@ -1714,7 +1714,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 .order_by(vector_table.id)
                 .limit(chunk_size)
             )
-            response = (await session.execute(query3)).all()
+            async with db_manager.session_maker() as session:
+                response = (await session.execute(query3)).all()
             response = [(tuple(a), c) for *a, c in response]
             embedding_pairs = await sparse_client.embed_pairs(
                 response, embed_chunk_size=chunk_size

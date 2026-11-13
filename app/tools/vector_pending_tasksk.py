@@ -61,7 +61,7 @@ async def vector_tmp_embed(*args, **kwargs):
     logger.warning("vector_tmp_embed start")
     repository = ItemRepository
     async with db_manager.session_maker() as session:
-        response = await repository.fill_vector(session)
+        response = await repository.fill_vector()
         logger.warning("vector_tmp_embed stop")
     logger.info(f"результат всего/заполнено {response}")
     return response
