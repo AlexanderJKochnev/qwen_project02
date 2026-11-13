@@ -134,5 +134,6 @@ class WorkerSettings:
     keep_result = 0
     on_startup = on_startup
     on_shutdown = on_shutdown
+    job_timeout = 3600
     # Дополнительно отключаем retry на уровне Worker
     retry_jobs = False
