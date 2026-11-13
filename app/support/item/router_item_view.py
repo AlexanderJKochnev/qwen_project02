@@ -226,7 +226,9 @@ class ItemViewRouter:
         try:
             # logger.info("===fill_index===")
             await self.service.reindexation(session)
-            return {"result": "Reindexation started in backgound tasks. see results in worker logs"}
+            return {
+                "result": "Reindexation started in backgound tasks. see results in worker logs"
+            }
         except Exception as e:
             logger.error(f"fill_index.error: {e}")
 

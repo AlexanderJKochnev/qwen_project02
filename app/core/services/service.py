@@ -547,8 +547,8 @@ class Service(
         полная переиндексация
         проверить как это работает в рамках исправдения Background repo
         """
-        return cls.repository.full_reindexation(session)
-        
+        return await cls.repository.full_reindexation(session)
+
         logger.warning("full reindexation")
         """
         await cls.item_search_content_sync_background(
