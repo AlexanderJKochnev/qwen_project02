@@ -17,6 +17,7 @@ class SpladeCHService:
     сервис для поиска по splade индексу
     0. проверка наличия таблицы
     """
+
     vector_tmp = Vector_tmp
 
     @staticmethod
@@ -73,11 +74,13 @@ GRANULARITY 2;
             stmt = (
                 select(model.tbl)
                 .distinct()
-                .where(Vector_tmp.sparse_vec.is_not(None), Vector_tmp.vector_status == "p")
+                .where(
+                    Vector_tmp.sparse_vec.is_not(None), Vector_tmp.vector_status == "p"
+                )
             )
             tbls: List[str] = (await session.scalars(stmt)).all()
         if not tbls:
-            logger.info('There is no data for synchronization')
+            logger.info("There is no data for synchronization")
             return
         # проверка и создание таблиц и индексов если отсутствуют
         for tbl in tbls:

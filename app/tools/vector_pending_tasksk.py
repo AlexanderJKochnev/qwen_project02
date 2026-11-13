@@ -95,6 +95,5 @@ async def sync_with_clickhouse(*args, **kwargs):
     logger.info("sync_with_clickhouse started")
     service = SpladeCHService
     await service.async_with_clickhouse()
-    
-    
+
     return
