@@ -29,6 +29,7 @@ async def _handle_notify(conn, pid, channel, payload):
     """
     try:
         logger.info(f"NOTIFY {channel}: {payload}")
+        logger.critical(f"{payload=}")
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
