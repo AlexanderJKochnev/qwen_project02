@@ -1687,12 +1687,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля vector таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 50
+        chunk_size = 100
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
         last_id = 0
-        pause = 0.05
+        pause = 0.01
         filter = {"sparse_vec__isnull": True, "tbl": tbl, "vector_status": "p"}
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
