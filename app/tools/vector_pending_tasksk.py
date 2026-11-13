@@ -66,22 +66,24 @@ async def vector_tmp_embed(*args, **kwargs):
 
     try:
         pool = await get_pool()
-        job = await pool.enqueue_job("background_func",
-            module_path="app.tools.vector_pending_tasks",   # путь к модулю с sync_with_clickhouse
+        job = await pool.enqueue_job(
+            "background_func",
+            module_path="app.tools.vector_pending_tasks",  # путь к модулю с sync_with_clickhouse
             attr_path="sync_with_clickhouse",
             args=[],
             kwargs={},
         )
-        logger.info(f"sync_with_clickhouse поставлена: {job.job_id if job else 'дубликат'}")
+        logger.info(
+            f"sync_with_clickhouse поставлена: {job.job_id if job else 'дубликат'}"
+        )
     except Exception as e:
         logger.exception(f"Не удалось поставить sync_with_clickhouse: {e}")
-    
+
     logger.info(f"результат всего/заполнено {response}")
     return response
 
+
 async def sync_with_clickhouse(*args, **kwargs):
-    """
-    
-    """
-    logger.critical('sync_with_clickhouse TEST')
+    """ """
+    logger.critical("sync_with_clickhouse TEST")
     return
