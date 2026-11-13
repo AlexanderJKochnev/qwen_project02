@@ -1753,7 +1753,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # Вариант 1: Стандартный ORM bulk update по полному первичному ключу (id, tbl)
         # SQLAlchemy автоматически сопоставит ключи словарей с колонками PK
         mappings = [
-            {"id": row_id[0], "tbl": tbl_name[1], "sparse_vec": vec_data}
+            {"id": row_id[0], "tbl": row_id[1], "sparse_vec": vec_data}
             for row_id, vec_data in updates_data
         ]
         await session.execute(update(model), mappings)
