@@ -219,14 +219,14 @@ class ItemViewRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """
-        ПОЛНАЯ переиндексацимя заполнения индекса! (подумай! можжет быть ну его?) результат см в логах
+        ПОЛНАЯ переиндексацимя заполнения индекса в background! (подумай! можжет быть ну его?) результат см в логах
         """
         # await self.service.run_reindex_worker(DatabaseManager.session_maker, force_all,
         # background_tasks=background_tasks)
         try:
-            logger.info("===fill_index===")
+            # logger.info("===fill_index===")
             await self.service.reindexation(session)
-            return {"result": "Reindexation started in backgound taska"}
+            return {"result": "Reindexation started in backgound tasks. see results in worker logs"}
         except Exception as e:
             logger.error(f"fill_index.error: {e}")
 

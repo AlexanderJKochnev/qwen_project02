@@ -547,6 +547,8 @@ class Service(
         полная переиндексация
         проверить как это работает в рамках исправдения Background repo
         """
+        return cls.repository.full_reindexation(session)
+        
         logger.warning("full reindexation")
         """
         await cls.item_search_content_sync_background(
@@ -592,7 +594,7 @@ class Service(
             создание item
             обновление item.drink_id
         """
-        return True
+        return True  # отключена инжексация старая
         await cls.indexation_sync_background(
             cls.model.__name__, id, cls.skip_keys, type_action
         )

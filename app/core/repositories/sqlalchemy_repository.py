@@ -28,6 +28,7 @@ from sqlalchemy import (
     Index,
     insert,
     inspect,
+    literal,
     literal_column,
     or_,
     Result,
@@ -1758,6 +1759,28 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         ]
         await session.execute(update(model), mappings)
         await session.commit()
+
+    @classmethod
+    async def full_reindexation(cls, session: AsyncSession):
+        """
+        запуск полной переиндексации таблицы по splade индексу
+        """
+        vector_model = Vector_tmp
+        tbl = tbl_name(cls.model)
+        select_stmt = select(
+            cls.model.id,
+            literal(tbl).label("tbl"),
+            # literal_column(f"'{tbl}'").label("tbl")   # если просто literal не сработает
+        )
+        insert_stmt = (
+            pg_insert(vector_model)
+            .from_select(["id", "tbl"], select_stmt)
+            .on_conflict_do_nothing(index_elements=["id", "tbl"])
+        )
+
+        result = await session.execute(insert_stmt)
+        await session.commit()
+        return result.rowcount
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

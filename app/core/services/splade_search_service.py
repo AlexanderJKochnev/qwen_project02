@@ -33,7 +33,7 @@ class SpladeCHService:
         POSTGRES_DB = settings.POSTGRES_DB
         POSTGRES_PASSWORD = settings.POSTGRES_PASSWORD
         POSTGRES_USER = settings.POSTGRES_USER
-        VECTOR_STATUS = 'c'
+        VECTOR_STATUS = "c"
         return f"""
         INSERT INTO default.{table_name} (id, vec, updated_at)
 SELECT
