@@ -94,6 +94,6 @@ async def sync_with_clickhouse(*args, **kwargs):
     logger.info("sync_with_clickhouse started")
     repository = ItemRepository
     async with db_manager.session_maker() as session:
-        tbls: List[str] = await repository.async_with_clickhouse()
+        tbls: List[str] = await repository.async_with_clickhouse(session)
     jprint(tbls)
     return
