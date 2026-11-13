@@ -48,6 +48,7 @@ from sqlalchemy.orm import aliased, InstrumentedAttribute, load_only
 from sqlalchemy.sql.dml import ReturningInsert, Update
 
 from app.core.config.database.db_async import db_manager
+from app.core.config.database.sparse_client import sparse_client
 from app.core.config.project_config import settings
 from app.core.exceptions import AppBaseException, BulkUpdateError
 from app.core.models.base_model import get_model_by_name
@@ -1676,13 +1677,13 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля vector таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 1000
+        chunk_size = 16
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
         last_id = 0
         pause = 0.05
-        filter = {"sparse_vec__isnull": True, "tbl": tbl}
+        filter = {"sparse_vec__isnull": True, "tbl": tbl, "vector_status": "p"}
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
         )
@@ -1701,7 +1702,10 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 .limit(chunk_size)
             )
             response = (await session.execute(query3)).all()
-            jprint(response)
+            embedding_pairs = await sparse_client.embed_pairs(
+                response, embed_chunk_size=chunk_size
+            )
+            jprint(embedding_pairs)
             upd_total += len(ids)
             await session.commit()
             await asyncio.sleep(pause)
