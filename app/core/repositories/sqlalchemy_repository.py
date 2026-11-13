@@ -1715,13 +1715,17 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 .order_by(vector_table.id)
                 .limit(chunk_size)
             )
+            # получение данных для обработки
             async with db_manager.session_maker() as session:
                 response = (await session.execute(query3)).all()
             response = [(tuple(a), c) for *a, c in response]
+            # embedding
             embedding_pairs = await sparse_client.embed_pairs(
                 response, embed_chunk_size=chunk_size
             )
-            jprint(embedding_pairs)
+            # save embeddings
+            async with db_manager.session_maker() as session:
+                await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
             upd_total += len(ids)
             # await session.commit()
             await asyncio.sleep(pause)
@@ -1733,7 +1737,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         session: AsyncSession,
         model: type[Vector_tmp],
         updates_data: list[tuple[tuple[int, str], dict[str, float]]],
-        tbl_name: str | None = None,
     ) -> None:
         """
         Массово обновляет поле sparse_vec в таблице Vector_tmp.
@@ -1747,28 +1750,13 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         if not updates_data:
             return
 
-        if tbl_name is not None:
-            # Вариант 1: Стандартный ORM bulk update по полному первичному ключу (id, tbl)
-            # SQLAlchemy автоматически сопоставит ключи словарей с колонками PK
-            mappings = [
-                {"id": row_id, "tbl": tbl_name, "sparse_vec": vec_data}
-                for row_id, vec_data in updates_data
-            ]
-            await session.execute(update(model), mappings)
-        else:
-            # Вариант 2: Обновление только по id (через явный bindparam и where)
-            # Используйте этот вариант, если id уникален сам по себе или нужно обновить во всех tbl
-            mappings = [
-                {"b_id": row_id, "b_sparse_vec": vec_data}
-                for row_id, vec_data in updates_data
-            ]
-            stmt = (
-                update(model)
-                .where(model.id == bindparam("b_id"))
-                .values(sparse_vec=bindparam("b_sparse_vec"))
-            )
-            await session.execute(stmt, mappings)
-
+        # Вариант 1: Стандартный ORM bulk update по полному первичному ключу (id, tbl)
+        # SQLAlchemy автоматически сопоставит ключи словарей с колонками PK
+        mappings = [
+            {"id": row_id[0], "tbl": tbl_name[1], "sparse_vec": vec_data}
+            for row_id, vec_data in updates_data
+        ]
+        await session.execute(update(model), mappings)
         await session.commit()
 
 
