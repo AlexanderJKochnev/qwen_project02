@@ -26,7 +26,6 @@ CHANNEL = "search_content_ready"
 async def _handle_notify(conn, pid, channel, payload):
     """
     Вызывается asyncpg на каждое NOTIFY.
-
     """
     try:
         logger.info(f"NOTIFY {channel}: {payload}")
@@ -34,6 +33,8 @@ async def _handle_notify(conn, pid, channel, payload):
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
                 await vector_tmp_embed(_run_now=False)
+            case "embedding_finished":
+                logger.warning("embedding_finished. let's go to clickhouse")
             case _:
                 logger.warning("insert_vector_tmp")
                 await vector_pending_task(_run_now=False)

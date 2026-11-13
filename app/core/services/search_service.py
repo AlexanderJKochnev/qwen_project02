@@ -3,11 +3,12 @@
 базовый класс для полнотекстового поиска
 """
 
-from typing import NamedTuple, Optional
+from typing import NamedTuple, Optional, Type
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.click_async import ch_manager
+from app.core.config.project_config import settings
 
 # Корректные импорты репозиториев и утилит
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory

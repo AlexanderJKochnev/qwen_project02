@@ -4,7 +4,7 @@ from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
-from app.core.utils.background_tasks import redis_free_task
+from app.core.utils.background_tasks import get_pool, redis_free_task
 from app.core.utils.vector_tmp_fill import (
     fill_search_content,
 )
@@ -63,5 +63,15 @@ async def vector_tmp_embed(*args, **kwargs):
     async with db_manager.session_maker() as session:
         response = await repository.fill_vector()
         logger.warning("vector_tmp_embed stop")
+
+    try:
+        pool = await get_pool()
+        await pool.publish(
+            "channel:search_content_ready",
+            "embedding_finished",
+        )
+        logger.info("Уведомление о завершении vector_tmp_embed отправлено")
+    except Exception as e:
+        logger.exception(f"Не удалось отправить уведомление: {e}")
     logger.info(f"результат всего/заполнено {response}")
     return response
