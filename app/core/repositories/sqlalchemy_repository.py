@@ -1721,9 +1721,53 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             )
             jprint(embedding_pairs)
             upd_total += len(ids)
-            await session.commit()
+            # await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total
+
+    @classmethod
+    async def bulk_update_sparse_vec(
+        cls,
+        session: AsyncSession,
+        model: type[Vector_tmp],
+        updates_data: list[tuple[tuple[int, str], dict[str, float]]],
+        tbl_name: str | None = None,
+    ) -> None:
+        """
+        Массово обновляет поле sparse_vec в таблице Vector_tmp.
+
+        :param session: Асинхронная сессия SQLAlchemy (AsyncSession)
+        :param model: Класс модели (Vector_tmp)
+        :param updates_data: Список кортежей [((id, tbl), sparse_vec_dict), ...]
+        :param tbl_name: Значение поля tbl (нужно, так как PK составной: id + tbl).
+                         Если None — обновление пройдет только по совпадению id.
+        """
+        if not updates_data:
+            return
+
+        if tbl_name is not None:
+            # Вариант 1: Стандартный ORM bulk update по полному первичному ключу (id, tbl)
+            # SQLAlchemy автоматически сопоставит ключи словарей с колонками PK
+            mappings = [
+                {"id": row_id, "tbl": tbl_name, "sparse_vec": vec_data}
+                for row_id, vec_data in updates_data
+            ]
+            await session.execute(update(model), mappings)
+        else:
+            # Вариант 2: Обновление только по id (через явный bindparam и where)
+            # Используйте этот вариант, если id уникален сам по себе или нужно обновить во всех tbl
+            mappings = [
+                {"b_id": row_id, "b_sparse_vec": vec_data}
+                for row_id, vec_data in updates_data
+            ]
+            stmt = (
+                update(model)
+                .where(model.id == bindparam("b_id"))
+                .values(sparse_vec=bindparam("b_sparse_vec"))
+            )
+            await session.execute(stmt, mappings)
+
+        await session.commit()
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
