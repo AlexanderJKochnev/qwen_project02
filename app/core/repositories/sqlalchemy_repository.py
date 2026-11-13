@@ -1729,7 +1729,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
             upd_total += len(ids)
             logger.info(
-                f"обработано {upd_total} записей из {total}. {upd_total/total:}"
+                f"обработано {upd_total} записей из {total}. {upd_total/total:.2%}"
             )
             # await session.commit()
             await asyncio.sleep(pause)
