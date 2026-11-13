@@ -96,6 +96,7 @@ async def vector_tmp_embed(*args, **kwargs):
     return response
 
 
+@redis_free_task(unique=True, lock_timeout=600)
 async def sync_with_clickhouse(*args, **kwargs):
     """
     перенос данных из Vector_tmp -> clickhouse.<model_name>_<settings.COMPOSE_PROJECT_NAME>
