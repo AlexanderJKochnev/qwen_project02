@@ -118,9 +118,7 @@ GRANULARITY 2;
         for tbl in tbls:
             ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
             sql_raw = cls.sync_string(tbl)
-            logger.info(sql_raw)
-            result = True
-            # result = await ch_repo.run_ch_sql(sql_raw)
+            result = await ch_repo.run_ch_sql(sql_raw)
             if result:
                 logger.info(f"data for {tbl} is added to index successefull")
             else:
