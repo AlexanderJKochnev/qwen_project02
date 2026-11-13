@@ -130,6 +130,7 @@ GRANULARITY 2;
                 )
                 .values(vector_status="c")
             )
+            await session.execute(stmt)
             await session.commit()
 
         # проверка и создание таблиц и индексов если отсутствуют
