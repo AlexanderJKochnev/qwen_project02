@@ -92,7 +92,7 @@ async def sync_with_clickhouse(*args, **kwargs):
     перенос данных из Vector_tmp -> clickhouse.<model_name>_<settings.COMPOSE_PROJECT_NAME>
     """
     logger.info("sync_with_clickhouse started")
-    repository =  ItemRepository
+    repository = ItemRepository
     async with db_manager.session_maker() as session:
         tbls: List[str] = await repository.async_with_clickhouse()
     jprint(tbls)
