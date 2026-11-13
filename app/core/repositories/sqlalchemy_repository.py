@@ -1687,9 +1687,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query: Select = select(vector_table.id).where(
             *build_conditions(vector_table, filter)
         )
-        query2: Select = select(vector_table.id, vector_table.search_source).where(
-            *build_conditions(vector_table, filter)
-        )
+        query2: Select = select(
+            vector_table.id, vector_table.tbl, vector_table.search_source
+        ).where(*build_conditions(vector_table, filter))
         total = await get_count(query, session)
         upd_total = 0
         async for ids in cls.vector_tmp_batching(
@@ -1702,6 +1702,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 .limit(chunk_size)
             )
             response = (await session.execute(query3)).all()
+            response = [(tuple(a), c) for *a, c in response]
             embedding_pairs = await sparse_client.embed_pairs(
                 response, embed_chunk_size=chunk_size
             )
