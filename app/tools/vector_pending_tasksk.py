@@ -1,10 +1,12 @@
 # app/tools/vector_pending_tasks.py
+from typing import List
 
 from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.utils.background_tasks import get_pool, redis_free_task
+from app.core.utils.common_utils import jprint
 from app.core.utils.vector_tmp_fill import (
     fill_search_content,
 )
@@ -59,6 +61,7 @@ async def vector_tmp_embed(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_tmp_embed start")
+    #  во тут дополнить выбор таблицы/репозитория
     repository = ItemRepository
     async with db_manager.session_maker() as session:
         response = await repository.fill_vector()
@@ -85,6 +88,12 @@ async def vector_tmp_embed(*args, **kwargs):
 
 
 async def sync_with_clickhouse(*args, **kwargs):
-    """ """
-    logger.critical("sync_with_clickhouse TEST")
+    """
+    перенос данных из Vector_tmp -> clickhouse.<model_name>_<settings.COMPOSE_PROJECT_NAME>
+    """
+    logger.info("sync_with_clickhouse started")
+    repository =  ItemRepository
+    async with db_manager.session_maker() as session:
+        tbls: List[str] = await repository.async_with_clickhouse()
+    jprint(tbls)
     return

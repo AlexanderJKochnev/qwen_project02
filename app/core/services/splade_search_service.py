@@ -14,15 +14,17 @@ class SpladeCHService:
     """
 
     @staticmethod
-    def tbl_name(model: Type[ModelType]) -> str:
+    def tbl_name(model: Type[ModelType] | str) -> str:
         """
         имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
         как-то объединить с этой же функцией в sqlalchemy_repository.py
         """
+        if isinstance(model, str):
+            return f"{model.lower()}_{settings.COMPOSE_PROJECT_NAME}"
         return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
     @classmethod
-    async def prepare_ch_repo(cls, model: ModelType, **kwargs):
+    async def prepare_ch_repo(cls, model: ModelType | str, **kwargs):
         """
         Универсальный метод подготовки репозитория ClickHouse.
         не требует FastAPI Request и извлекает фабрику из синглтона.
