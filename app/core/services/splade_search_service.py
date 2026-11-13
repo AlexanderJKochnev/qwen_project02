@@ -26,7 +26,7 @@ class SpladeCHService:
     @staticmethod
     def sync_string(table_name: str):
         """
-        скрипт прямого копирования и postgresql в clickhouse
+        скрипт прямого копирования из postgresql в clickhouse
         """
         PG_ALIAS = settings.PG_ALIAS
         POSTGRES_PORT = settings.POSTGRES_PORT
@@ -53,16 +53,6 @@ FROM postgresql(
 WHERE sparse_vec IS NOT NULL AND
 tbl = '{table_name}' AND vector_status = '{VECTOR_STATUS}';
         """
-
-    @staticmethod
-    def tbl_name(model: Type[ModelType] | str) -> str:
-        """
-        имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
-        как-то объединить с этой же функцией в sqlalchemy_repository.py
-        """
-        if isinstance(model, str):
-            return f"{model.lower()}_{settings.COMPOSE_PROJECT_NAME}"
-        return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
     @classmethod
     async def init_ch_repo(cls, table_name: str, **kwargs):
