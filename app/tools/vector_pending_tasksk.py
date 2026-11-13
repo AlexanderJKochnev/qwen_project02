@@ -65,11 +65,12 @@ async def vector_tmp_embed(*args, **kwargs):
         logger.warning("vector_tmp_embed stop")
 
     try:
+        fn = sync_with_clickhouse
         pool = await get_pool()
         job = await pool.enqueue_job(
             "background_func",
-            module_path="app.tools.vector_pending_tasks",  # путь к модулю с sync_with_clickhouse
-            attr_path="sync_with_clickhouse",
+            module_path=fn.__module__,  # путь к модулю с sync_with_clickhouse
+            attr_path=fn.__name__,
             args=[],
             kwargs={},
         )
