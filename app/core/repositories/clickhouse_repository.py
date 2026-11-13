@@ -90,6 +90,17 @@ class ClickHouseRepository:
         finally:
             return result
 
+    async def run_ch_sql(self, sql_raw: str, **kwargs):
+        """
+        запуск сырых sql запросов
+        """
+        try:
+            await self.client.query(sql_raw)
+            return True
+        except Exception as e:
+            logger.error(f"run_ch_sql. {e}")
+            return False
+
     async def bulk_insert(self, datas: List[Dict[str, Any]]):
         """
         Массовая вставка записей.

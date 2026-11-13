@@ -318,6 +318,7 @@ class Settings(BaseSettings):
     # подключение SPARSE_EMBEDDER_URL
     SPARSE_EMBEDDER_URL: str = "http://sparse-embedder:8002"
     SPARSE_EMBEDDER_TIMEOUT: int = 60
+    PG_ALIAS: str = "pg_dev"
 
     model_config = SettingsConfigDict(
         env_file=get_path_to_root(), env_file_encoding="utf-8", extra="ignore"

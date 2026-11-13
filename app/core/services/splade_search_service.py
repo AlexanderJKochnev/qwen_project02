@@ -8,7 +8,10 @@ from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
 from app.core.config.project_config import settings
 from app.core.models.vector_tmp import Vector_tmp
-from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.repositories.clickhouse_repository import (
+    ClickHouseRepository,
+    ClickHouseRepositoryFactory,
+)
 from app.core.types import ModelType
 
 
@@ -21,6 +24,37 @@ class SpladeCHService:
     vector_tmp = Vector_tmp
 
     @staticmethod
+    def sync_string(table_name: str):
+        """
+        скрипт прямого копирования и postgresql в clickhouse
+        """
+        PG_ALIAS = settings.PG_ALIAS
+        POSTGRES_PORT = settings.POSTGRES_PORT
+        POSTGRES_DB = settings.POSTGRES_DB
+        POSTGRES_PASSWORD = settings.POSTGRES_PASSWORD
+        POSTGRES_USER = settings.POSTGRES_USER
+
+        return f"""
+        INSERT INTO default.{table_name} (id, vec, updated_at)
+SELECT
+    id,
+    JSONExtract(
+    assumeNotNull(sparse_vec),
+    'Map(String, Float32)'
+    ) AS vec,
+    now() AS updated_at
+FROM postgresql(
+    '{PG_ALIAS}:{POSTGRES_PORT}',
+    '{POSTGRES_DB}',
+    'vector_tmp',
+    '{POSTGRES_USER}',
+    '{POSTGRES_PASSWORD}'
+)
+WHERE sparse_vec IS NOT NULL AND
+AND tbl = '{table_name}' AND vector_status = 'p';
+        """
+
+    @staticmethod
     def tbl_name(model: Type[ModelType] | str) -> str:
         """
         имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
@@ -31,13 +65,11 @@ class SpladeCHService:
         return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
     @classmethod
-    async def prepare_ch_repo(cls, table_name: str, **kwargs):
+    async def init_ch_repo(cls, table_name: str, **kwargs):
         """
-        Универсальный метод подготовки репозитория ClickHouse.
-        не требует FastAPI Request и извлекает фабрику из синглтона.
+        инициализация ch_repository под table_name
         """
         # Извлекаем фабрику, созданную в текущем процессе (FastAPI или ARQ)
-
         ch_repo_factory: ClickHouseRepositoryFactory = ch_manager.repo_factory
         if ch_repo_factory is None:
             raise RuntimeError(
@@ -84,5 +116,12 @@ GRANULARITY 2;
             return
         # проверка и создание таблиц и индексов если отсутствуют
         for tbl in tbls:
-            await cls.prepare_ch_repo(tbl)
+            ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(tbl)
+            sql_raw = cls.sync_string(tbl)
+            result = await ch_repo.run_ch_sql(sql_raw)
+            if result:
+                logger.info(f"data for {tbl} is added to index successefull")
+            else:
+                logger.error(f"data for {tbl} is not added to index")
+        # перекачка данных в clickhouse
         return
