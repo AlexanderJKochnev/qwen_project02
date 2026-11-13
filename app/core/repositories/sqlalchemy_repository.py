@@ -1687,7 +1687,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля vector таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 10
+        chunk_size = 50
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
@@ -1728,6 +1728,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             async with db_manager.session_maker() as session:
                 await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
             upd_total += len(ids)
+            logger.info(
+                f"обработано {upd_total} записей из {total}. {upd_total/total:}"
+            )
             # await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total
