@@ -33,7 +33,7 @@ class SpladeCHService:
         POSTGRES_DB = settings.POSTGRES_DB
         POSTGRES_PASSWORD = settings.POSTGRES_PASSWORD
         POSTGRES_USER = settings.POSTGRES_USER
-
+        VECTOR_STATUS = 'c'
         return f"""
         INSERT INTO default.{table_name} (id, vec, updated_at)
 SELECT
@@ -51,7 +51,7 @@ FROM postgresql(
     '{POSTGRES_PASSWORD}'
 )
 WHERE sparse_vec IS NOT NULL AND
-tbl = '{table_name}' AND vector_status = 'p';
+tbl = '{table_name}' AND vector_status = '{VECTOR_STATUS}';
         """
 
     @staticmethod
