@@ -2,7 +2,7 @@
 from typing import List, Type
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
@@ -96,13 +96,19 @@ GRANULARITY 2;
         return ch_repo
 
     @classmethod
-    async def async_with_clickhouse(cls):
+    async def async_with_clickhouse(cls) -> int:
         """
         синхронизация sparse индекса postgresql -> clickhouse
+        берет подготовденные данные из vector_tmp
+        копирует в clickhouse
+        удаляет данные из vector_tmp
+        (замена vector_status защищает от непреднамаренного удаления не скопированных данных)
+        возвращает кол-во синхронизированных записей
         """
         model: Type[ModelType] = Vector_tmp
         # получение списка таблиц для которых заполнены индексы
         async with db_manager.session_maker() as session:
+            # получение имен таблиц индексов в click
             stmt = (
                 select(model.tbl)
                 .distinct()
@@ -110,18 +116,43 @@ GRANULARITY 2;
                     Vector_tmp.sparse_vec.is_not(None), Vector_tmp.vector_status == "p"
                 )
             )
+            result = await session.execute(stmt)
             tbls: List[str] = (await session.scalars(stmt)).all()
-        if not tbls:
-            logger.info("There is no data for synchronization")
-            return
+            if not tbls:
+                logger.info("There is no data for synchronization")
+                return 0
+            # фиксируем набор записей для переноса
+            stmt = (
+                update(model)
+                .where(
+                    model.sparse_vec.is_not(None),
+                    model.vector_status == "p",
+                )
+                .values(vector_status="c")
+            )
+            await session.commit()
+
         # проверка и создание таблиц и индексов если отсутствуют
+        success_tbl: list = []
         for tbl in tbls:
+            # проверка наличия / создание таблицы
             ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
             sql_raw = cls.sync_string(tbl)
+            # перекачивание данных
             result = await ch_repo.run_ch_sql(sql_raw)
             if result:
+                success_tbl.append(tbl)
                 logger.info(f"data for {tbl} is added to index successefull")
             else:
                 logger.error(f"data for {tbl} is not added to index")
-        # перекачка данных в clickhouse
-        return
+        # очистка данных
+        if success_tbl:
+            async with db_manager.session_maker() as session:
+                stmt = delete(model).where(
+                    model.sparse_vec.is_not(None),
+                    model.vector_status == "c",
+                )
+                result = await session.execute(stmt)
+                await session.commit()
+                return result.rowcount
+        return 0
