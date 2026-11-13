@@ -1614,7 +1614,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         total = await get_count(query, session)
         upd_total = 0
         async for ids in cls.vector_tmp_batching(
-            session, chunk_size, query, last_id, total=total
+            # session,
+            chunk_size,
+            query,
+            last_id,
+            total=total,
         ):
             src, aliases, i, d = cls.from_clause()
             src = src.where(i.id.in_(ids))
@@ -1639,7 +1643,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
     @classmethod
     @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
     async def vector_tmp_batching(
-        cls, session: AsyncSession, chunk_size: int, query: Select, last_id: int = 0
+        cls,
+        # session: AsyncSession,
+        chunk_size: int,
+        query: Select,
+        last_id: int = 0,
     ):
         """
         перебор записей в vector_tmp_batching
@@ -1662,10 +1670,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         model = Vector_tmp
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
-            # async with db_manager.session_maker() as session:
-            # query: Select = query.where(model.id > last_id).order_by(model.id)
-            rows: Result = await fetch_chunk(model, session, last_id, query, chunk_size)
-            result = rows.scalars().all()
+            async with db_manager.session_maker() as session:
+                rows: Result = await fetch_chunk(
+                    model, session, last_id, query, chunk_size
+                )
+                result = rows.scalars().all()
             if not result:
                 return
             last_id = result[-1]
@@ -1693,7 +1702,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         total = await get_count(query, session)
         upd_total = 0
         async for ids in cls.vector_tmp_batching(
-            session, chunk_size, query, last_id, total=total
+            # session,
+            chunk_size,
+            query,
+            last_id,
+            total=total,
         ):
             # получение (id, search_source)
             query3: Select = (
