@@ -116,7 +116,7 @@ GRANULARITY 2;
             return
         # проверка и создание таблиц и индексов если отсутствуют
         for tbl in tbls:
-            ch_repo: ClickHouseRepository = await cls.prepare_ch_repo(tbl)
+            ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
             sql_raw = cls.sync_string(tbl)
             result = await ch_repo.run_ch_sql(sql_raw)
             if result:
