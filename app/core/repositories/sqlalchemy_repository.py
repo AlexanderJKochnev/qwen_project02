@@ -1686,7 +1686,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля vector таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 16
+        chunk_size = 10
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
