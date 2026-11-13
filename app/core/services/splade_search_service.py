@@ -51,7 +51,7 @@ FROM postgresql(
     '{POSTGRES_PASSWORD}'
 )
 WHERE sparse_vec IS NOT NULL AND
-AND tbl = '{table_name}' AND vector_status = 'p';
+tbl = '{table_name}' AND vector_status = 'p';
         """
 
     @staticmethod
