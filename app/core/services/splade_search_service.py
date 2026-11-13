@@ -1,5 +1,5 @@
 # app.core.service.splade_search_service.py
-from typing import Type
+from typing import List, Type
 
 from loguru import logger
 from sqlalchemy import select
