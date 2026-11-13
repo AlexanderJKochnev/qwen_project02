@@ -136,4 +136,5 @@ class WorkerSettings:
     on_shutdown = on_shutdown
     job_timeout = 3600
     # Дополнительно отключаем retry на уровне Worker
-    retry_jobs = False
+    retry_jobs = True
+    max_tries = 100
