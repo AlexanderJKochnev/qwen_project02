@@ -1759,21 +1759,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         await session.execute(update(model), mappings)
         await session.commit()
 
-    @classmethod
-    async def async_with_clickhouse(cls, session: AsyncSession):
-        """
-        синхронизация sparse индекса postgresql -> clickhouse
-        """
-        model: Type[ModelType] = Vector_tmp
-        # получение списка таблиц для которых заполнены индексы
-        stmt = (
-            select(model.tbl)
-            .distinct()
-            .where(Vector_tmp.sparse_vec.is_not(None), Vector_tmp.vector_status == "p")
-        )
-        result = await session.scalars(stmt)
-        return list(result.all())
-
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
     """

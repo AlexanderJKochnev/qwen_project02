@@ -5,6 +5,7 @@ from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
+from app.core.services.splade_search_service import SpladeCHService
 from app.core.utils.background_tasks import get_pool, redis_free_task
 from app.core.utils.common_utils import jprint
 from app.core.utils.vector_tmp_fill import (
@@ -92,8 +93,8 @@ async def sync_with_clickhouse(*args, **kwargs):
     перенос данных из Vector_tmp -> clickhouse.<model_name>_<settings.COMPOSE_PROJECT_NAME>
     """
     logger.info("sync_with_clickhouse started")
-    repository = ItemRepository
-    async with db_manager.session_maker() as session:
-        tbls: List[str] = await repository.async_with_clickhouse(session)
-    jprint(tbls)
+    service = SpladeCHService
+    await service.async_with_clickhouse()
+    
+    
     return
