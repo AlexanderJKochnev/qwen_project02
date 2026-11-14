@@ -156,7 +156,7 @@ async def process_vector_batch(
 
 @redis_free_task(unique=True, lock_timeout=600)
 async def dispatch_vector_batches(
-    tbl_name: str = "item_test", batch_size: int = 16, **kwargs
+    tbl_name: str = "item_test", batch_size: int = 32, **kwargs
 ):
     filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
 
