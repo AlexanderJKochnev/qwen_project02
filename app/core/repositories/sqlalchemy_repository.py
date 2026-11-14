@@ -41,7 +41,7 @@ from sqlalchemy import (
     values,
 )
 from sqlalchemy.dialects import postgresql  # NOQA: F401
-from sqlalchemy.dialects.postgresql import insert as pg_insert, Insert
+from sqlalchemy.dialects.postgresql import Insert, insert as pg_insert
 from sqlalchemy.engine import ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,7 +70,6 @@ from app.core.utils.alchemy_utils import (
     get_field_list,
     get_sql_search,
 )
-from app.core.utils.common_utils import jprint
 from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
@@ -1673,7 +1672,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
                 rows: Result = await fetch_chunk(
-                    model, session, last_id, query, chunk_size
+                    model, session, last_id, query, chunk_size, filter
                 )
                 result = rows.scalars().all()
             if not result:

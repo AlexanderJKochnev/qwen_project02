@@ -1,3 +1,4 @@
+# app.core.utils.alchemy_utils.py
 import copy
 import json
 import re
@@ -1433,7 +1434,7 @@ def build_conditions(model, filters_dict: dict) -> list:
 
 
 async def fetch_chunk(
-    model, session, last_id: int, q: Select, chunk_size: int
+    model, session, last_id: int, q: Select, chunk_size: int, filter: dict = None
 ) -> Result:
     """
     запрос данных из PG чанками
@@ -1447,6 +1448,9 @@ async def fetch_chunk(
 
     if last_id is not None:
         q: Select = q.where(model.id > last_id)
+    if filter is not None:
+        # применяем фильтр если он есть
+        q = q.where(*build_conditions(model, filter))
     q = q.order_by(model.id).limit(chunk_size)
     """
         compiled_pg = q.compile(
