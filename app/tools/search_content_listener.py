@@ -40,17 +40,7 @@ async def _handle_notify(conn, pid, channel, payload):
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
-                # await vector_tmp_embed(_run_now=False)
-                await vector_tmp_embed2(
-                    model=Vector_tmp,
-                    filters={
-                        "tbl": "item",
-                        "vector_status": "p",
-                        "sparse_vec": None,
-                    },
-                    batch_size=50,
-                    tbl_name="item_test",
-                )
+                await vector_tmp_embed(_run_now=False)
             case "embedding_finished":
                 logger.warning("embedding_finished. let's go to clickhouse")
             case _:
@@ -72,19 +62,8 @@ async def run_listener():
     logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
         await vector_pending_task(_run_now=False)
-        # await vector_tmp_embed(_run_now=False)
         await sync_with_clickhouse(_run_now=False)
-        await vector_tmp_embed2(
-            model=Vector_tmp,
-            filters={
-                "tbl": "item",
-                "vector_status": "p",
-                "sparse_vec": None,
-            },
-            batch_size=50,
-            tbl_name="item_test",
-        )
-
+        await vector_tmp_embed(_run_now=False)
         logger.info("Первичная проверка успешно выполнена.")
     except Exception:
         logger.exception(

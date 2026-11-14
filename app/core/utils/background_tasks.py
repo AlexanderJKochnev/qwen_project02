@@ -197,24 +197,39 @@ def redis_background_task(func):
     return wrapper
 
 
+# --------------------------------
+import asyncio
+from functools import wraps
+import importlib
+import logging
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+
+def _resolve_model(model_or_path: Any):
+    """Преобразует строку 'app.models.Vector_tmp' обратно в класс модели внутри воркера."""
+    if not isinstance(model_or_path, str):
+        return model_or_path
+    module_path, class_name = model_or_path.rsplit(".", 1)
+    mod = importlib.import_module(module_path)
+    return getattr(mod, class_name)
+
+
 def redis_db_batch_task(
     func=None,
     *,
-    db_manager,
     batch_arg: str = "item_ids",
-    default_chunk_size: int = 100,
+    default_batch_size: int = 100,
     pk_col: str = "id",
     redis_concurrency: int = 50,
     unique_batches: bool = True,
 ):
     """
-    Декоратор для разбивки обработки больших таблиц на задачи ARQ.
-
-    В FastAPI:
-        await my_task(model=Vector_tmp, filters={"tbl": "item", "vector_status": "p"}, chunk_size=100, tbl_name="item")
-
-    В воркере ARQ (_run_now=True):
-        выполняет функцию для одного конкретного батча.
+    Декоратор работает в 3 фазах, не требуя БД на стороне вызывающего клиента (listener):
+    1. Вызов из listener/FastAPI -> ставит 1 легкую задачу-диспетчер в ARQ.
+    2. Воркер (_dispatch_batches=True) -> читает ID из БД и нарезает батчи в ARQ.
+    3. Воркер (_run_now=True) -> выполняет целевую функцию для одного батча.
     """
 
     def decorator(fn):
@@ -223,72 +238,102 @@ def redis_db_batch_task(
 
         @wraps(fn)
         async def wrapper(*args, **kwargs):
-            # 1. ВЕТКА ВОРКЕРА ARQ
+            # =========================================================
+            # ФАЗА 3: ВОРКЕР ВЫПОЛНЯЕТ ОДИН КОНКРЕТНЫЙ БАТЧ
+            # =========================================================
             if kwargs.pop("_run_now", False):
-                # kwargs.pop("model", None)
+                kwargs.pop("model", None)
                 kwargs.pop("filters", None)
-                kwargs.pop("chunk_size", None)
+                kwargs.pop("batch_size", None)
                 return await fn(*args, **kwargs)
 
-            # 2. ВЕТКА ДИСПЕТЧЕРА (FastAPI / планировщик)
-            model = kwargs.pop("model", None)
-            filters = kwargs.pop("filters", None)
-            chunk_size = kwargs.pop("chunk_size", default_chunk_size)
+            # =========================================================
+            # ФАЗА 2: ВОРКЕР НАРЕЗАЕТ БАТЧИ ИЗ БД (здесь уже есть db_manager!)
+            # =========================================================
+            if kwargs.pop("_dispatch_batches", False):
+                model = _resolve_model(kwargs.pop("model"))
+                filters = kwargs.pop("filters", None)
+                batch_size = kwargs.pop("batch_size", default_batch_size)
+                shared_kwargs = {
+                    k: v for k, v in kwargs.items() if k not in WORKER_INJECTED
+                }
 
+                pool = await get_pool()
+                semaphore = asyncio.Semaphore(redis_concurrency)
+                in_flight: set[asyncio.Task] = set()
+                total_jobs = 0
+
+                async def _enqueue(batch: list[Any]):
+                    async with semaphore:
+                        opts = {}
+                        if unique_batches:
+                            opts["_job_id"] = (
+                                f"batch:{module_path}.{attr_path}:{batch}:{batch[-1]}"
+                            )
+                        await pool.enqueue_job(
+                            "background_func",
+                            module_path=module_path,
+                            attr_path=attr_path,
+                            args=[],
+                            kwargs={
+                                **shared_kwargs,
+                                batch_arg: batch,
+                                "_run_now": True,
+                            },
+                            **opts,
+                        )
+
+                async for batch in iter_id_batches(
+                    session_factory=db_manager.session_maker,
+                    model=model,
+                    filters=filters,
+                    pk_col=pk_col,
+                    batch_size=batch_size,
+                ):
+                    task = asyncio.create_task(_enqueue(batch))
+                    in_flight.add(task)
+                    task.add_done_callback(in_flight.discard)
+                    total_jobs += 1
+
+                    if len(in_flight) >= redis_concurrency * 2:
+                        done, _ = await asyncio.wait(
+                            in_flight, return_when=asyncio.FIRST_COMPLETED
+                        )
+                        for d in done:
+                            d.result()
+
+                if in_flight:
+                    await asyncio.gather(*in_flight)
+
+                logger.info(
+                    f"[{attr_path}] Воркер поставил батчей в очередь: {total_jobs}"
+                )
+                return {"jobs_count": total_jobs}
+
+            # =========================================================
+            # ФАЗА 1: ЛЕГКИЙ ВЫЗОВ ИЗ LISTENER / FASTAPI (без БД)
+            # =========================================================
+            model = kwargs.get("model")
             if model is None:
                 raise ValueError(f"Для вызова '{attr_path}' требуется передать model")
 
-            shared_kwargs = {
-                k: v for k, v in kwargs.items() if k not in WORKER_INJECTED
-            }
+            # Если передан класс модели — превращаем в строку 'module.Class' для сериализации в Redis
+            if not isinstance(model, str):
+                kwargs["model"] = f"{model.__module__}.{model.__name__}"
+
+            clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
+            clean_kwargs["_dispatch_batches"] = True
 
             pool = await get_pool()
-            semaphore = asyncio.Semaphore(redis_concurrency)
-            in_flight: set[asyncio.Task] = set()
-            total_jobs = 0
-
-            async def _enqueue(batch: list[Any]):
-                if db_manager.session_maker is None:
-                    await db_manager.init()
-                async with semaphore:
-                    enqueue_opts = {}
-                    if unique_batches:
-                        enqueue_opts["_job_id"] = (
-                            f"batch:{module_path}.{attr_path}:{batch[0]}:{batch[-1]}"
-                        )
-                    await pool.enqueue_job(
-                        "background_func",
-                        module_path=module_path,
-                        attr_path=attr_path,
-                        args=[],
-                        kwargs={**shared_kwargs, batch_arg: batch},
-                        **enqueue_opts,
-                    )
-
-            async for batch in fetch_chunk(
-                db_manager=db_manager,
-                model=model,
-                filters=filters,
-                pk_col=pk_col,
-                chunk_size=chunk_size,
-            ):
-                task = asyncio.create_task(_enqueue(batch))
-                in_flight.add(task)
-                task.add_done_callback(in_flight.discard)
-                total_jobs += 1
-
-                if len(in_flight) >= redis_concurrency * 2:
-                    done, _ = await asyncio.wait(
-                        in_flight, return_when=asyncio.FIRST_COMPLETED
-                    )
-                    for d in done:
-                        d.result()
-
-            if in_flight:
-                await asyncio.gather(*in_flight)
-
-            logger.info(f"[{attr_path}] Поставлено батчей: {total_jobs}")
-            return {"jobs_count": total_jobs}
+            job = await pool.enqueue_job(
+                "background_func",
+                module_path=module_path,
+                attr_path=attr_path,
+                args=list(args),
+                kwargs=clean_kwargs,
+                _job_id=f"dispatch:{module_path}.{attr_path}",  # Защита от дублей при частых NOTIFY
+            )
+            return {"dispatch_job_id": job.job_id if job else None}
 
         return wrapper
 
