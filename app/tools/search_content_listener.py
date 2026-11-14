@@ -56,30 +56,14 @@ async def run_listener():
     logger.info(f"Листенер пытается подключиться к: {PG_DSN}")
     conn = await asyncpg.connect(PG_DSN)
 
-    # 1. Первичная проверка при старте/рестарте контейнера
-    logger.info("Инициализация db_manager")
-    db_manager.init()
-    logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
-    try:
-        await vector_pending_task(_run_now=False)
-        await sync_with_clickhouse(_run_now=False)
-        await vector_tmp_embed(_run_now=False)
-        logger.info("Первичная проверка успешно выполнена.")
-    except Exception:
-        logger.exception(
-            "Предупреждение: не удалось выполнить первичный запуск vector_pending_task"
-        )
-
     try:
         await conn.add_listener(CHANNEL, _handle_notify)
         logger.info(f"Успешно подписались на канал '{CHANNEL}'")
-
         # 3. Мониторинг живого соединения (Защита от "тихого" обрыва сети)
         while True:
             await asyncio.sleep(30)
             # Делаем легковесный запрос-пинг. Если сеть упала, тут вылетит ConnectionError
             await conn.execute("SELECT 1;")
-
     except (asyncpg.PostgresError, OSError) as e:
         logger.error(f"Критическая ошибка соединения или базы данных: {e}")
         # Выбрасываем ошибку наружу, чтобы python завершился с ненулевым кодом

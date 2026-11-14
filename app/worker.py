@@ -2,6 +2,8 @@
 import importlib
 import sys
 import traceback
+
+from arq import cron
 from loguru import logger
 from arq.connections import RedisSettings
 from arq.worker import func as arq_func
@@ -11,6 +13,11 @@ from app.core.config.database.db_async import db_manager
 from app.core.config.database.openai_async import openai_provider
 from app.core.config.database.seaweed_async import sw_manager
 from app.core.config.project_config import settings
+from app.tools.vector_pending_tasksk import (
+    sync_with_clickhouse,
+    vector_pending_task,
+    vector_tmp_embed,
+)
 
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
@@ -112,6 +119,16 @@ async def on_startup(ctx):
     ctx["sw_manager"] = sw_manager
 
     logger.success("🚀 ARQ воркер полностью готов к обработке задач!")
+    # Проверяем и ставим в очередь всё, что накопилось в БД, при КАЖДОМ старте воркера
+    try:
+        await vector_pending_task(_run_now=False)
+        await sync_with_clickhouse(_run_now=False)
+        await vector_tmp_embed(_run_now=False)
+        logger.success(
+            "✅ ARQ: Проверка накопившихся задач при старте воркера выполнена."
+        )
+    except Exception as e:
+        logger.error(f"Ошибка первичной постановки задач при старте воркера: {e}")
 
 
 async def on_shutdown(ctx):
@@ -126,6 +143,13 @@ async def on_shutdown(ctx):
     logger.success("Все соединения процесса воркера успешно закрыты.")
 
 
+async def cron_check_pending_tasks(ctx):
+    """Страховочный подборщик: раз в 10 минут проверяет, не остались ли необработанные записи."""
+    await vector_pending_task(_run_now=False)
+    await sync_with_clickhouse(_run_now=False)
+    await vector_tmp_embed(_run_now=False)
+
+
 class WorkerSettings:
     redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
     # оборачиваем в arq_func с max_tries=1 (одна попытка что бы не молотил в случае ошибки
@@ -135,6 +159,9 @@ class WorkerSettings:
     on_startup = on_startup
     on_shutdown = on_shutdown
     job_timeout = 360000
-    # Дополнительно отключаем retry на уровне Worker
     retry_jobs = True
-    max_tries = 100
+    max_tries = 5
+    allow_abort_jobs = True
+    # 2. Даем воркеру 30 секунд на корректное завершение текущего батча при рестарте
+    job_completion_wait = 30
+    cron_jobs = [cron(cron_check_pending_tasks, minute={0, 10, 20, 30, 40, 50})]
