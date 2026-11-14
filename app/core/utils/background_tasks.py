@@ -8,6 +8,8 @@ import pickle
 import asyncio
 from functools import wraps
 from typing import Any, Callable
+
+from arq.jobs import Job, JobStatus
 from loguru import logger
 from arq import create_pool
 from arq.connections import RedisSettings
@@ -95,9 +97,22 @@ def redis_free_task(func=None, *, unique: bool = False, lock_timeout: int = 3600
 
             enqueue_kwargs = {}
             if unique:
+                """
                 # Фиксированный _job_id не даст создать дубль в очереди, пока задача ждет или идет
                 enqueue_kwargs["_job_id"] = f"unique_job:{task_uid}"
+                """
+                if unique:
+                    job_id = f"unique_job:{task_uid}"
+                    existing_job = Job(job_id, pool)
+                    status = await existing_job.status()
 
+                    # Если предыдущая задача уже завершилась (complete) или не найдена —
+                    # удаляем старый результат, чтобы освободить _job_id для нового запуска!
+                    if status in (JobStatus.complete, JobStatus.not_found):
+                        await pool.delete(f"arq:result:{job_id}")
+                        await pool.delete(f"arq:job:{job_id}")
+
+                    enqueue_kwargs["_job_id"] = job_id
             job = await pool.enqueue_job(
                 "background_func",
                 module_path=module_path,
