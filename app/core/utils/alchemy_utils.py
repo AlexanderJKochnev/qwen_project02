@@ -45,6 +45,7 @@ from sqlalchemy.orm import DeclarativeBase, MapperProperty
 from sqlalchemy.orm.attributes import InstrumentedAttribute, QueryableAttribute
 from sqlalchemy.types import Enum, String
 
+from app.core.config.database.db_async import db_manager
 from app.core.config.project_config import get_path_to_root
 from app.core.models.base_model import Base
 from app.core.types import ModelType
@@ -1439,7 +1440,6 @@ def build_conditions(model, filters_dict: dict) -> list:
 @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
 async def fetch_chunk(
     model,
-    db_manager,
     chunk_size: int,
     filter: dict = None,
     pk_col: str = "id",  # счетчик
