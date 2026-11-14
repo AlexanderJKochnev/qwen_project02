@@ -283,12 +283,8 @@ def redis_db_batch_task(
                             **opts,
                         )
 
-                async for batch in iter_id_batches(
-                    session_factory=db_manager.session_maker,
-                    model=model,
-                    filters=filters,
-                    pk_col=pk_col,
-                    batch_size=batch_size,
+                async for batch in fetch_chunk(
+                    model=model, batch_size=batch_size, filters=filters, pk_col=pk_col
                 ):
                     task = asyncio.create_task(_enqueue(batch))
                     in_flight.add(task)

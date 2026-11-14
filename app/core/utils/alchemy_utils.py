@@ -1440,7 +1440,7 @@ def build_conditions(model, filters_dict: dict) -> list:
 @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
 async def fetch_chunk(
     model,
-    chunk_size: int,
+    batch_size: int,
     filter: dict = None,
     pk_col: str = "id",  # счетчик
     *args,
@@ -1463,7 +1463,7 @@ async def fetch_chunk(
         if filter is not None:
             # применяем фильтр если он есть
             q = q.where(*build_conditions(model, filter))
-        q = q.order_by(column.asc()).limit(chunk_size)
+        q = q.order_by(column.asc()).limit(batch_size)
         """
             compiled_pg = q.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
@@ -1479,6 +1479,6 @@ async def fetch_chunk(
             yield batch
             last_id = batch[-1]
 
-            if len(batch) < chunk_size:
+            if len(batch) < batch_size:
                 break
             # return await session.execute(q)  # объект Result

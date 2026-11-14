@@ -1623,7 +1623,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         total = await get_count(query, session)
         upd_total = 0
         async for ids in fetch_chunk(
-            Vector_tmp, chunk_size, filter=filter, total=total
+            Vector_tmp, barch_size=chunk_size, filter=filter, total=total
         ):
             src, aliases, i, d = cls.from_clause()
             src = src.where(i.id.in_(ids))
@@ -1668,7 +1668,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             total = await get_count(query, session)
         upd_total = 0
         async for ids in fetch_chunk(
-            Vector_tmp, chunk_size, filter=filter, total=total
+            Vector_tmp, batch_size=chunk_size, filter=filter, total=total
         ):
             # получение (id, search_source)
             query3: Select = query2.where(vector_table.id.in_(ids)).order_by(

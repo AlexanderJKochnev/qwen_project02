@@ -275,6 +275,7 @@ services:
         max-size: ${MAX_SIZE}
         max-file: ${MAX_FILE}
     command: arq app.worker.WorkerSettings
+    stop_grace_period: 45s
     # working_dir: /app
     environment:
       - REDIS_HOST=redis
