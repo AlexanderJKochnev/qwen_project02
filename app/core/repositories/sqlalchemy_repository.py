@@ -1619,6 +1619,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             query,
             last_id,
             total=total,
+            filter=filter,
         ):
             src, aliases, i, d = cls.from_clause()
             src = src.where(i.id.in_(ids))
@@ -1648,6 +1649,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         chunk_size: int,
         query: Select,
         last_id: int = 0,
+        filter: dict = None,
     ):
         """
         перебор записей в vector_tmp_batching
@@ -1708,6 +1710,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             query,
             last_id,
             total=total,
+            filter=filter,
         ):
             # получение (id, search_source)
             query3: Select = (
