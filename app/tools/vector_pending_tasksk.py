@@ -11,6 +11,7 @@ from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.repositories.sqlalchemy_repository import tbl_name
 from app.core.services.splade_search_service import SpladeCHService
+from app.core.utils.alchemy_utils import fetch_chunk
 from app.core.utils.background_tasks import (
     get_pool,
     redis_db_batch_task,
@@ -140,3 +141,23 @@ async def vector_tmp_embed_batch(
         item_ids=item_ids,
         tbl_name=tbl_name,
     )
+
+
+@redis_free_task
+async def process_vector_batch(item_ids: list[int], tbl_name: str = "item_test"):
+    return await ItemRepository.fill_vector_single(
+        model=Vector_tmp,
+        item_ids=item_ids,
+        # tbl_name=tbl_name,
+    )
+
+
+@redis_free_task(unique=True, lock_timeout=600)
+async def dispatch_vector_batches(tbl_name: str = "item_test", batch_size: int = 16):
+    filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
+
+    async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
+        # Ставим задачу простым вызовом функции
+        await process_vector_batch(
+            item_ids=batch,  # tbl_name=tbl_name
+        )

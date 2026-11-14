@@ -1698,7 +1698,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         cls,
         model: Type[ModelType],  # Vector_tmp или другая
         item_ids: list[int],
-        tbl_name: str,
+        # tbl_name: str,
     ):
         """
         заполнение поля vector таблицы Vector_tmp одноразово

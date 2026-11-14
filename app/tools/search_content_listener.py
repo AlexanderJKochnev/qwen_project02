@@ -18,6 +18,7 @@ from app.core.config.database.db_async import db_manager
 from app.core.config.database.db_config import settings_db
 from app.core.models.vector_tmp import Vector_tmp
 from app.tools.vector_pending_tasksk import (
+    dispatch_vector_batches,
     sync_with_clickhouse,
     vector_pending_task,
     vector_tmp_embed,
@@ -40,7 +41,8 @@ async def _handle_notify(conn, pid, channel, payload):
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
-                await vector_tmp_embed_batch(_run_now=False)
+                await dispatch_vector_batches()
+                # await vector_tmp_embed_batch(_run_now=False)
             case "embedding_finished":
                 logger.warning("embedding_finished. let's go to clickhouse")
             case _:
