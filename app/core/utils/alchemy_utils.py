@@ -1470,7 +1470,7 @@ async def fetch_chunk(
             )
             logger.critical(str(compiled_pg))
         """
-        async with db_manager.session_factory() as session:
+        async with db_manager.session_maker() as session:
             result = await session.scalars(q)
             batch = list(result.all())
             if not batch:
