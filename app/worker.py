@@ -24,7 +24,7 @@ from app.tools.vector_pending_tasksk import (
 
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
-    logger.info(f"START {module_path}.{attr_path}")
+    # logger.info(f"START {module_path}.{attr_path}")
     try:
         module = importlib.import_module(module_path)
 
@@ -50,7 +50,7 @@ async def background_func(ctx, module_path, attr_path, args, kwargs):
 
             result = await func(*args, **kwargs)
 
-        logger.success(f"done: {result!r}")
+        # logger.success(f"done: {result!r}")
 
         # --- ПРИНУДИТЕЛЬНАЯ ОЧИСТКА ДЛЯ СЕРИАЛИЗАТОРА ---
         kwargs.clear()

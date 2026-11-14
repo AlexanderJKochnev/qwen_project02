@@ -1731,7 +1731,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         except Exception as e:
             logger.error(f"fill_vector_single.saving: {e}")
             raise Exception
-        logger.info(f"обработано {subtotal} записей.")
+        # logger.info(f"обработано {subtotal} записей.")
         return subtotal
 
     @classmethod

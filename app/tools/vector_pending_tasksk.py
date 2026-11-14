@@ -144,8 +144,9 @@ async def vector_tmp_embed_batch(
 
 
 @redis_free_task
-async def process_vector_batch(item_ids: list[int], tbl_name: str = "item_test", **kwargs):
-    logger.info(f"fill_vector_single.start")
+async def process_vector_batch(
+    item_ids: list[int], tbl_name: str = "item_test", **kwargs
+):
     return await ItemRepository.fill_vector_single(
         model=Vector_tmp,
         item_ids=item_ids,
@@ -154,7 +155,9 @@ async def process_vector_batch(item_ids: list[int], tbl_name: str = "item_test",
 
 
 @redis_free_task(unique=True, lock_timeout=600)
-async def dispatch_vector_batches(tbl_name: str = "item_test", batch_size: int = 16, **kwargs):
+async def dispatch_vector_batches(
+    tbl_name: str = "item_test", batch_size: int = 16, **kwargs
+):
     filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
 
     async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
