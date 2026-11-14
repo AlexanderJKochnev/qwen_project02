@@ -23,6 +23,7 @@ from typing import (
     Union,
 )
 
+import httpx
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
 from sqlalchemy import (
@@ -1691,6 +1692,41 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             # await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total
+
+    @classmethod
+    async def fill_vector_single(
+        cls,
+        model: Type[ModelType],  # Vector_tmp или другая
+        item_ids: list[int],
+        tbl_name: str,
+        session: AsyncSession,  # инъектируется воркером
+        httpx_client: httpx.AsyncClient,  # инъектируется воркером
+    ):
+        """
+        заполнение поля vector таблицы Vector_tmp одноразово
+        """
+        # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
+        # имя таблицы для индекса - имя модели_имя приложения (test, wine)
+        pause = 0.01
+        query: Select = select(model.id, model.tbl, model.search_source).where(
+            model.id.in_(item_ids)
+        )
+        async with db_manager.session_maker() as session:
+            response = (await session.execute(query)).all()
+        if response is None:
+            return 0
+        res = [(tuple(a), c) for *a, c in response]
+        subtotal = len(res)
+        embedding_pairs = await sparse_client.embed_pairs(
+            res, embed_chunk_size=subtotal
+        )
+        # save embeddings
+        async with db_manager.session_maker() as session:
+            await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
+        logger.info(f"обработано {subtotal} записей.")
+        # await session.commit()
+        await asyncio.sleep(pause)
+        return subtotal
 
     @classmethod
     async def bulk_update_sparse_vec(

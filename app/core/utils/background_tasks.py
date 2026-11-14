@@ -20,6 +20,7 @@ from app.core.config.database.db_async import (
     db_manager,
 )
 from app.core.config.project_config import settings
+from app.core.utils.alchemy_utils import fetch_chunk
 
 # Глобальный словарь блокировок
 _locks: dict[str, asyncio.Lock] = {}
@@ -196,49 +197,24 @@ def redis_background_task(func):
     return wrapper
 
 
-async def _universal_id_streamer(
-    session,
-    model: type[DeclarativeBase],
-    filters: dict[str, Any] | None = None,
-    pk_col: str = "id",
-    yield_per: int = 2000,
-):
-    """
-    Универсальный асинхронный генератор для потокового чтения первичных ключей
-    из любой модели SQLAlchemy по словарю фильтров без загрузки в RAM.
-    """
-    column = getattr(model, pk_col)
-    stmt = select(column)
-
-    if filters:
-        for field_name, value in filters.items():
-            col = getattr(model, field_name)
-            if value is None:
-                stmt = stmt.where(col.is_(None))
-            elif isinstance(value, (list, tuple, set)):
-                stmt = stmt.where(col.in_(value))
-            else:
-                stmt = stmt.where(col == value)
-
-    stmt = stmt.order_by(column).execution_options(yield_per=yield_per)
-
-    result = await session.stream_scalars(stmt)
-    async for item_id in result:
-        yield item_id
-
-
 def redis_db_batch_task(
     func=None,
     *,
+    session_factory,
     batch_arg: str = "item_ids",
-    default_batch_size: int = 100,
+    default_chunk_size: int = 100,
     pk_col: str = "id",
     redis_concurrency: int = 50,
+    unique_batches: bool = True,
 ):
     """
-    Декоратор, превращающий метод обработки батча в распределенный пайплайн:
-    - В FastAPI: принимает model и filters, потоково читает ID из БД и ставит батчи в ARQ.
-    - В воркере ARQ (_run_now=True): выполняет логику над одним конкретным батчем.
+    Декоратор для разбивки обработки больших таблиц на задачи ARQ.
+
+    В FastAPI:
+        await my_task(model=Vector_tmp, filters={"tbl": "item", "vector_status": "p"}, chunk_size=100, tbl_name="item")
+
+    В воркере ARQ (_run_now=True):
+        выполняет функцию для одного конкретного батча.
     """
 
     def decorator(fn):
@@ -247,82 +223,69 @@ def redis_db_batch_task(
 
         @wraps(fn)
         async def wrapper(*args, **kwargs):
-            # =========================================================
-            # 1. ВЕТКА ВОРКЕРА ARQ (обработка одного конкретного батча)
-            # =========================================================
+            # 1. ВЕТКА ВОРКЕРА ARQ
             if kwargs.pop("_run_now", False):
-                # Очищаем служебные параметры диспетчеризации, если они вдруг остались
-                kwargs.pop("model", None)
+                # kwargs.pop("model", None)
                 kwargs.pop("filters", None)
-                kwargs.pop("batch_size", None)
+                kwargs.pop("chunk_size", None)
                 return await fn(*args, **kwargs)
 
-            # =========================================================
-            # 2. ВЕТКА FASTAPI (потоковое чтение из БД -> нарезка -> ARQ)
-            # =========================================================
+            # 2. ВЕТКА ДИСПЕТЧЕРА (FastAPI / планировщик)
             model = kwargs.pop("model", None)
             filters = kwargs.pop("filters", None)
-            batch_size = kwargs.pop("batch_size", default_batch_size)
-            session = kwargs.pop("session", None)
+            chunk_size = kwargs.pop("chunk_size", default_chunk_size)
 
             if model is None:
-                raise ValueError(
-                    f"Для запуска батч-задачи '{attr_path}' необходимо передать аргумент model=..."
-                )
-            if session is None:
-                raise ValueError(
-                    f"Для запуска батч-задачи '{attr_path}' необходимо передать session=..."
-                )
+                raise ValueError(f"Для вызова '{attr_path}' требуется передать model")
 
-            # Остальные аргументы (например, tbl_name="item") прокинутся в каждый воркер
             shared_kwargs = {
                 k: v for k, v in kwargs.items() if k not in WORKER_INJECTED
             }
 
             pool = await get_pool()
             semaphore = asyncio.Semaphore(redis_concurrency)
-            pending_tasks: set[asyncio.Task] = set()
+            in_flight: set[asyncio.Task] = set()
             total_jobs = 0
 
-            async def _enqueue_chunk(chunk_list: list):
+            async def _enqueue(batch: list[Any]):
                 async with semaphore:
-                    call_kwargs = {**shared_kwargs, batch_arg: chunk_list}
+                    enqueue_opts = {}
+                    if unique_batches:
+                        enqueue_opts["_job_id"] = (
+                            f"batch:{module_path}.{attr_path}:{batch[0]}:{batch[-1]}"
+                        )
                     await pool.enqueue_job(
                         "background_func",
                         module_path=module_path,
                         attr_path=attr_path,
                         args=[],
-                        kwargs=call_kwargs,
+                        kwargs={**shared_kwargs, batch_arg: batch},
+                        **enqueue_opts,
                     )
 
-            buffer = []
-            async for item_id in _universal_id_streamer(
-                session, model, filters, pk_col=pk_col
+            async for batch in fetch_chunk(
+                session_factory=session_factory,
+                model=model,
+                filters=filters,
+                pk_col=pk_col,
+                chunk_size=chunk_size,
             ):
-                buffer.append(item_id)
-                if len(buffer) >= batch_size:
-                    chunk_to_send = buffer[:batch_size]
-                    buffer = buffer[batch_size:]
-
-                    task = asyncio.create_task(_enqueue_chunk(chunk_to_send))
-                    pending_tasks.add(task)
-                    task.add_done_callback(pending_tasks.discard)
-                    total_jobs += 1
-
-                    if len(pending_tasks) >= redis_concurrency * 2:
-                        await asyncio.wait(
-                            pending_tasks, return_when=asyncio.FIRST_COMPLETED
-                        )
-
-            if buffer:
-                task = asyncio.create_task(_enqueue_chunk(buffer))
-                pending_tasks.add(task)
+                task = asyncio.create_task(_enqueue(batch))
+                in_flight.add(task)
+                task.add_done_callback(in_flight.discard)
                 total_jobs += 1
 
-            if pending_tasks:
-                await asyncio.gather(*pending_tasks)
+                if len(in_flight) >= redis_concurrency * 2:
+                    done, _ = await asyncio.wait(
+                        in_flight, return_when=asyncio.FIRST_COMPLETED
+                    )
+                    for d in done:
+                        d.result()
 
-            logger.info(f"[{attr_path}] Поставлено батчей в очередь: {total_jobs}")
+            if in_flight:
+                await asyncio.gather(*in_flight)
+
+            logger.info(f"[{attr_path}] Поставлено батчей: {total_jobs}")
             return {"jobs_count": total_jobs}
 
         return wrapper

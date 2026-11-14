@@ -15,10 +15,12 @@ from loguru import logger
 import asyncpg
 
 from app.core.config.database.db_config import settings_db
+from app.core.models.vector_tmp import Vector_tmp
 from app.tools.vector_pending_tasksk import (
     sync_with_clickhouse,
     vector_pending_task,
     vector_tmp_embed,
+    vector_tmp_embed2,
 )
 
 PG_DSN = settings_db.listener_database_url
@@ -37,7 +39,17 @@ async def _handle_notify(conn, pid, channel, payload):
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
-                await vector_tmp_embed(_run_now=False)
+                # await vector_tmp_embed(_run_now=False)
+                await vector_tmp_embed2(
+                    model=Vector_tmp,
+                    filters={
+                        "tbl": "item",
+                        "vector_status": "p",
+                        "sparse_vec": None,
+                    },
+                    batch_size=50,
+                    tbl_name="item_test",
+                )
             case "embedding_finished":
                 logger.warning("embedding_finished. let's go to clickhouse")
             case _:
@@ -52,8 +64,19 @@ async def run_listener():
     logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
         await vector_pending_task(_run_now=False)
-        await vector_tmp_embed(_run_now=False)
+        # await vector_tmp_embed(_run_now=False)
         await sync_with_clickhouse(_run_now=False)
+        await vector_tmp_embed2(
+            model=Vector_tmp,
+            filters={
+                "tbl": "item",
+                "vector_status": "p",
+                "sparse_vec": None,
+            },
+            batch_size=50,
+            tbl_name="item_test",
+        )
+
         logger.info("Первичная проверка успешно выполнена.")
     except Exception:
         logger.exception(
