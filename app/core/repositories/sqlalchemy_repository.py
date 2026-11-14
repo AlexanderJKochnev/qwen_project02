@@ -65,8 +65,7 @@ from app.core.types import ModelType
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import (
     build_conditions,
-    fetch_chunk,
-    get_count,
+    fetch_chunk, fetch_chunk_stream, get_count,
     get_field_list,
     get_sql_search,
 )
@@ -1673,7 +1672,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
-                rows: Result = await fetch_chunk(
+                rows: Result = await fetch_chunk_stream(
                     model, session, last_id, query, chunk_size, filter
                 )
                 result = rows.scalars().all()

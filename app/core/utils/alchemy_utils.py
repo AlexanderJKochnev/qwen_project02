@@ -1459,3 +1459,35 @@ async def fetch_chunk(
         logger.critical(str(compiled_pg))
     """
     return await session.execute(q)  # объект Result
+
+
+async def fetch_chunk_stream(
+    model, session, last_id: int, q: Select, chunk_size: int = 100, filter: dict = None
+) -> Result:
+    """
+    ТОЖЕ САОМЕ ЧТО И fetch_chaunk но через stream
+    запрос данных из PG чанками
+    q - select со всеми фильтрами
+    сдвиг не по offset а по last_id
+    возвращает Result
+    ЗАТЕМ в зависимости от содержанея select можно преобраовать в
+    преобразовать в список кортежей (если select содержит несколько полей) data.all()
+    преобразовать в список словарей data.mapping.all()
+    """
+
+    if last_id is not None:
+        q: Select = q.where(model.id > last_id)
+    if filter is not None:
+        # применяем фильтр если он есть
+        q = q.where(*build_conditions(model, filter))
+    q = q.order_by(model.id).execution_options(yield_per=chunk_size)
+    """
+        compiled_pg = q.compile(
+            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+        logger.critical(str(compiled_pg))
+    """
+    # return await session.execute(q)  # объект Result
+    result = await session.stream_scalars(q)
+    async for item_id in result:
+        yield item_id
