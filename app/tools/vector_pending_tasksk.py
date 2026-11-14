@@ -104,7 +104,6 @@ async def vector_tmp_embed(*args, **kwargs):
     return response
 
 
-
 @redis_free_task(unique=True, lock_timeout=600)
 async def sync_with_clickhouse(*args, **kwargs):
     """
