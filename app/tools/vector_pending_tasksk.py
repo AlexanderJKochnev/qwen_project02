@@ -70,19 +70,12 @@ async def vector_tmp_embed(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_tmp_embed start")
+    
     #  во тут дополнить выбор таблицы/репозитория
     repository = ItemRepository
-    count = 0
-    while True:
-        try:
-            async with db_manager.session_maker() as session:
-                response = await repository.fill_vector()
-                logger.warning("vector_tmp_embed stop")
-        except Exception as e:
-            logger.error(f"vector_tmp_embed. {e}")
-            count += 1
-            if count > 10:
-                return
+    async with db_manager.session_maker() as session:
+        response = await repository.fill_vector()
+        logger.warning("vector_tmp_embed stop")
 
     try:
         fn = sync_with_clickhouse
