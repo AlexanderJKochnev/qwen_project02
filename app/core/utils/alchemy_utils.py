@@ -4,16 +4,18 @@ import json
 import re
 from enum import Enum
 from pathlib import Path
-from typing import (Any, AsyncGenerator,
-                    Dict,
-                    Iterator,
-                    List,
-                    Optional,
-                    Set,
-                    Tuple,
-                    Type,
-                    TypeVar,
-                    Union,
+from typing import (
+    Any,
+    AsyncGenerator,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
 )
 
 from fastapi import Query
@@ -47,6 +49,7 @@ from app.core.config.project_config import get_path_to_root
 from app.core.models.base_model import Base
 from app.core.types import ModelType
 from app.core.utils.common_utils import camel_to_enum, clean_string, enum_to_camel
+from app.core.utils.logger_decorators import log_progress
 
 function = {1: or_, 2: and_}
 
@@ -1433,67 +1436,49 @@ def build_conditions(model, filters_dict: dict) -> list:
     return conditions
 
 
+@log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
 async def fetch_chunk(
-    model, session, last_id: int, q: Select, chunk_size: int, filter: dict = None
-) -> Result:
-    """
-    запрос данных из PG чанками
-    q - select со всеми фильтрами
-    сдвиг не по offset а по last_id
-    возвращает Result
-    ЗАТЕМ в зависимости от содержанея select можно преобраовать в
-    преобразовать в список кортежей (если select содержит несколько полей) data.all()
-    преобразовать в список словарей data.mapping.all()
-    """
-
-    if last_id is not None:
-        q: Select = q.where(model.id > last_id)
-    if filter is not None:
-        # применяем фильтр если он есть
-        q = q.where(*build_conditions(model, filter))
-    q = q.order_by(model.id).limit(chunk_size)
-    """
-        compiled_pg = q.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        logger.critical(str(compiled_pg))
-    """
-    return await session.execute(q)  # объект Result
-
-
-async def fetch_chunk_stream(
-    model, session, last_id: int, q: Select, chunk_size: int = 100, filter: dict = None
+    model,
+    session_factory,
+    chunk_size: int,
+    filter: dict = None,
+    pk_col: str = "id",  # счетчик
+    *args,
+    **kwargs,
 ) -> AsyncGenerator[list[Any], None]:
     """
-    ТОЖЕ САОМЕ ЧТО И fetch_chaunk но через stream - меньше расход памяти
     запрос данных из PG чанками
-    q - select со всеми фильтрами
     сдвиг не по offset а по last_id
     возвращает Result
     ЗАТЕМ в зависимости от содержанея select можно преобраовать в
     преобразовать в список кортежей (если select содержит несколько полей) data.all()
     преобразовать в список словарей data.mapping.all()
     """
+    column = getattr(model, pk_col)
+    last_id = None
+    while True:
+        q = select(column)
+        if last_id is not None:
+            q: Select = q.where(column > last_id)
+        if filter is not None:
+            # применяем фильтр если он есть
+            q = q.where(*build_conditions(model, filter))
+        q = q.order_by(column.asc()).limit(chunk_size)
+        """
+            compiled_pg = q.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+            logger.critical(str(compiled_pg))
+        """
+        async with session_factory() as session:
+            result = await session.scalars(q)
+            batch = list(result.all())
+            if not batch:
+                break
 
-    if last_id is not None:
-        q: Select = q.where(model.id > last_id)
-    if filter is not None:
-        # применяем фильтр если он есть
-        q = q.where(*build_conditions(model, filter))
-    q = q.order_by(model.id).execution_options(yield_per=chunk_size)
-    """
-        compiled_pg = q.compile(
-            dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-        )
-        logger.critical(str(compiled_pg))
-    """
-    # return await session.execute(q)  # объект Result
-    result = await session.stream_scalars(q)
-    # возвращает нарезанные списки
-    async for chunk in result.partitions(chunk_size):
-        yield list(chunk)
-    """
-    # мелко шинкует и выдает по одному значению
-    async for item_id in result:
-        yield item_id
-    """
+            yield batch
+            last_id = batch[-1]
+
+            if len(batch) < chunk_size:
+                break
+            # return await session.execute(q)  # объект Result

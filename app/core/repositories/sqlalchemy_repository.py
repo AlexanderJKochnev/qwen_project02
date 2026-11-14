@@ -13,7 +13,6 @@ from abc import ABCMeta
 from datetime import datetime, timezone
 from typing import (
     Any,
-    AsyncGenerator,
     Dict,
     List,
     Optional,
@@ -42,7 +41,6 @@ from sqlalchemy import (
     literal,
     literal_column,
     or_,
-    Result,
     Row,
     RowMapping,
     select,
@@ -77,12 +75,10 @@ from app.core.types import ModelType
 from app.core.utils.alchemy_utils import (
     build_conditions,
     fetch_chunk,
-    fetch_chunk_stream,
     get_count,
     get_field_list,
     get_sql_search,
 )
-from app.core.utils.logger_decorators import log_progress
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
@@ -1625,13 +1621,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         )
         total = await get_count(query, session)
         upd_total = 0
-        async for ids in cls.vector_tmp_batching(
-            # session,
-            chunk_size,
-            query,
-            last_id,
-            total=total,
-            filter=filter,
+        async for ids in fetch_chunk(
+            Vector_tmp, db_manager.session_maker, chunk_size, filter=filter, total=total
         ):
             src, aliases, i, d = cls.from_clause()
             src = src.where(i.id.in_(ids))
@@ -1652,56 +1643,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total
-
-    @classmethod
-    @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
-    async def vector_tmp_batching(
-        cls,
-        # session: AsyncSession,
-        chunk_size: int,
-        query: Select,
-        last_id: int = 0,
-        filter: dict = None,
-    ):
-        """
-        перебор записей в vector_tmp_batching
-        возвращает список ids размером с batch
-        перед вызовом ОБЯЗАТЕЛЬНО получить общее кол-во обрабатываемых записей
-        query: Select = select(vector_table.id).where(*build_conditions(vector_table, filter))
-        total = await get_count(query, session)
-
-        и передать total последним именованным аргументом для того что бы работал логгер
-        пример
-        filters = {
-            "status": "active",          # status = 'active'
-            "age__gt": 18,               # age > 18
-            "bonus__ge": 100,            # bonus >= 100
-            "deleted_at__isnull": True,  # deleted_at IS NULL
-            "email__isnull": False,      # email IS NOT NULL
-            "role__in": ["admin", "mod"] # role IN ('admin', 'mod')
-            }
-        """
-        model = Vector_tmp
-        while True:
-            # запросы могут быть и долгие поэтому своя фабрика
-            async with db_manager.session_maker() as session:
-                async for rows in fetch_chunk_stream(
-                    model, session, last_id, query, chunk_size, filter
-                ):
-                    if not rows:
-                        return
-                    last_id = rows[-1]
-                    yield rows
-            """
-                rows: Result = await fetch_chunk(
-                    model, session, last_id, query, chunk_size, filter
-                )
-                result = rows.scalars().all()
-            if not result:
-                return
-            last_id = result[-1]
-            yield result
-            """
 
     @classmethod
     async def fill_vector(cls):
@@ -1725,19 +1666,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         async with db_manager.session_maker() as session:
             total = await get_count(query, session)
         upd_total = 0
-        async for ids in cls.vector_tmp_batching(
-            # session,
-            chunk_size,
-            query,
-            last_id,
-            total=total,
-            filter=filter,
+        async for ids in fetch_chunk(
+            Vector_tmp, db_manager.session_maker, chunk_size, filter=filter, total=total
         ):
             # получение (id, search_source)
-            query3: Select = (
-                query2.where(vector_table.id > last_id)
-                .order_by(vector_table.id)
-                .limit(chunk_size)
+            query3: Select = query2.where(vector_table.id.in_(ids)).order_by(
+                vector_table.id
             )
             # получение данных для обработки
             async with db_manager.session_maker() as session:
