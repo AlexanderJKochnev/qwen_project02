@@ -1685,7 +1685,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
-                async for rows in fetch_chunk_stream(model, session, last_id, query, chunk_size, filter):
+                async for rows in fetch_chunk_stream(
+                    model, session, last_id, query, chunk_size, filter
+                ):
                     if not rows:
                         return
                     last_id = rows[-1]
@@ -1700,6 +1702,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             last_id = result[-1]
             yield result
             """
+
     @classmethod
     async def fill_vector(cls):
         """
