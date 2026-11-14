@@ -207,7 +207,6 @@ def redis_background_task(func):
 
 # --------------------------------
 
-
 def _resolve_model(model_or_path: Any):
     """Преобразует строковый путь 'app.models.ModelName' в класс внутри воркера."""
     if not isinstance(model_or_path, str):
@@ -227,42 +226,32 @@ def redis_db_batch_task(
     unique_batches: bool = True,
 ):
     """
-    Универсальный декоратор для батчинга любых задач по БД.
-    Не хранит никакой бизнес-логики — берет параметры из вызова или дефолтов функции.
+    Универсальный декоратор для батч-задач.
+    Полностью совместим со стандартным background_func без его изменения.
     """
 
     def decorator(fn):
         module_path = fn.__module__
         attr_path = fn.__name__
-        import inspect
-
         sig = inspect.signature(fn)
 
         @wraps(fn)
         async def wrapper(*args, **kwargs):
-            # =========================================================
-            # ФАЗА 3: ВОРКЕР ВЫПОЛНЯЕТ ОДИН БАТЧ
-            # =========================================================
-            if kwargs.pop("_run_now", False):
-                for sys_arg in ("model", "filters", "batch_size"):
-                    if sys_arg not in sig.parameters:
-                        kwargs.pop(sys_arg, None)
-                return await fn(*args, **kwargs)
-
-            # Связываем переданные аргументы с дефолтами из сигнатуры самой функции fn
-            bound = sig.bind_partial(*args, **kwargs)
-            bound.apply_defaults()
-            call_args = dict(bound.arguments)
-            # Если у fn есть **kwargs, распаковываем их на верхний уровень
-            for param_name, param in sig.parameters.items():
-                if param.kind == inspect.Parameter.VAR_KEYWORD:
-                    extra = call_args.pop(param_name, {})
-                    call_args.update(extra)
+            # Извлекаем оба служебных флага сразу, чтобы они никогда не попали в fn
+            is_run_now = kwargs.pop("_run_now", False)
+            is_dispatch = kwargs.pop("_dispatch_batches", False)
 
             # =========================================================
-            # ФАЗА 2: ВОРКЕР НАРЕЗАЕТ БАТЧИ ИЗ БД ЧЕРЕЗ fetch_chunk
+            # ФАЗА 2: ВОРКЕР НАРЕЗАЕТ БАТЧИ ИЗ БД (приоритет выше _run_now!)
             # =========================================================
-            if call_args.pop("_dispatch_batches", False):
+            if is_dispatch:
+                bound = sig.bind_partial(*args, **kwargs)
+                bound.apply_defaults()
+                call_args = dict(bound.arguments)
+                for param_name, param in sig.parameters.items():
+                    if param.kind == inspect.Parameter.VAR_KEYWORD:
+                        call_args.update(call_args.pop(param_name, {}))
+
                 target_model = _resolve_model(call_args.pop("model"))
                 target_filters = call_args.pop("filters", None)
                 b_size = call_args.pop("batch_size", default_batch_size)
@@ -282,18 +271,14 @@ def redis_db_batch_task(
                         opts = {}
                         if unique_batches:
                             opts["_job_id"] = (
-                                f"batch:{module_path}.{attr_path}:{batch}:{batch[-1]}"
+                                f"batch:{module_path}.{attr_path}:{batch[0]}:{batch[-1]}"
                             )
                         await pool.enqueue_job(
                             "background_func",
                             module_path=module_path,
                             attr_path=attr_path,
                             args=[],
-                            kwargs={
-                                **shared_kwargs,
-                                batch_arg: batch,
-                                "_run_now": True,
-                            },
+                            kwargs={**shared_kwargs, batch_arg: batch},
                             **opts,
                         )
 
@@ -322,8 +307,24 @@ def redis_db_batch_task(
                 return {"jobs_count": total_jobs}
 
             # =========================================================
-            # ФАЗА 1: ЛЕГКИЙ ВЫЗОВ ИЗ LISTENER / ON_STARTUP (без БД)
+            # ФАЗА 3: ВОРКЕР ВЫПОЛНЯЕТ ОДИН БАТЧ
             # =========================================================
+            if is_run_now:
+                for sys_arg in ("model", "filters", "batch_size"):
+                    if sys_arg not in sig.parameters:
+                        kwargs.pop(sys_arg, None)
+                return await fn(*args, **kwargs)
+
+            # =========================================================
+            # ФАЗА 1: ВЫЗОВ ИЗ LISTENER / ON_STARTUP (ставит диспетчер в ARQ)
+            # =========================================================
+            bound = sig.bind_partial(*args, **kwargs)
+            bound.apply_defaults()
+            call_args = dict(bound.arguments)
+            for param_name, param in sig.parameters.items():
+                if param.kind == inspect.Parameter.VAR_KEYWORD:
+                    call_args.update(call_args.pop(param_name, {}))
+
             target_model = call_args.get("model")
             if target_model is None:
                 raise ValueError(
@@ -331,9 +332,7 @@ def redis_db_batch_task(
                 )
 
             if not isinstance(target_model, str):
-                call_args["model"] = (
-                    f"{target_model.__module__}.{target_model.__name__}"
-                )
+                call_args["model"] = f"{target_model.__module__}.{target_model.__name__}"
 
             call_args.pop(batch_arg, None)
             clean_kwargs = {
@@ -345,7 +344,6 @@ def redis_db_batch_task(
             pool = await get_pool()
             dispatch_id = f"dispatch:{module_path}.{attr_path}"
 
-            # Очищаем завершенный диспетчер, чтобы повторный NOTIFY не блокировался
             existing = Job(dispatch_id, pool)
             if await existing.status() in (JobStatus.complete, JobStatus.not_found):
                 await pool.delete(f"arq:result:{dispatch_id}")
