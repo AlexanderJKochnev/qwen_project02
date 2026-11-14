@@ -12,8 +12,7 @@ from app.core.models.vector_tmp import Vector_tmp
 from app.core.services.splade_search_service import SpladeCHService
 from app.core.utils.background_tasks import (
     get_pool,
-    redis_free_task,
-    redis_stream_batch_task,
+    redis_free_task
 )
 from app.core.utils.common_utils import jprint
 from app.core.utils.vector_tmp_fill import (
