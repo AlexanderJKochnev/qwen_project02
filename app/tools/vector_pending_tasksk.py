@@ -105,7 +105,7 @@ async def vector_tmp_embed(*args, **kwargs):
 
 
 @redis_db_batch_task(
-    session_factory=db_manager.session_maker,
+    db_manager=db_manager,
     batch_arg="item_ids",
     default_chunk_size=16,
 )
