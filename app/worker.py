@@ -122,8 +122,8 @@ async def on_startup(ctx):
     # Проверяем и ставим в очередь всё, что накопилось в БД, при КАЖДОМ старте воркера
     try:
         await vector_tmp_embed(_run_now=False)
-        await vector_pending_task(_run_now=False)
-        await sync_with_clickhouse(_run_now=False)
+        # await vector_pending_task(_run_now=False)
+        # await sync_with_clickhouse(_run_now=False)
         logger.success(
             "✅ ARQ: Проверка накопившихся задач при старте воркера выполнена."
         )
