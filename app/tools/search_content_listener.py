@@ -61,6 +61,11 @@ async def _handle_notify(conn, pid, channel, payload):
 
 
 async def run_listener():
+    # 2. Подключение к PostgreSQL
+    logger.info("Установка соединения с PostgreSQL...")
+    logger.info(f"Листенер пытается подключиться к: {PG_DSN}")
+    conn = await asyncpg.connect(PG_DSN)
+
     # 1. Первичная проверка при старте/рестарте контейнера
     logger.info("Инициализация db_manager")
     await db_manager.init()
@@ -85,11 +90,6 @@ async def run_listener():
         logger.exception(
             "Предупреждение: не удалось выполнить первичный запуск vector_pending_task"
         )
-
-    # 2. Подключение к PostgreSQL
-    logger.info("Установка соединения с PostgreSQL...")
-    logger.info(f"Листенер пытается подключиться к: {PG_DSN}")
-    conn = await asyncpg.connect(PG_DSN)
 
     try:
         await conn.add_listener(CHANNEL, _handle_notify)
