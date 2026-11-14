@@ -1465,7 +1465,7 @@ async def fetch_chunk_stream(
     model, session, last_id: int, q: Select, chunk_size: int = 100, filter: dict = None
 ) -> Result:
     """
-    ТОЖЕ САОМЕ ЧТО И fetch_chaunk но через stream
+    ТОЖЕ САОМЕ ЧТО И fetch_chaunk но через stream - меньше расход памяти
     запрос данных из PG чанками
     q - select со всеми фильтрами
     сдвиг не по offset а по last_id
@@ -1489,5 +1489,11 @@ async def fetch_chunk_stream(
     """
     # return await session.execute(q)  # объект Result
     result = await session.stream_scalars(q)
+    # возвращает нарезанные списки
+    async for chunk in result.partitions(chunk_size):
+        yield list(chunk)
+    """
+    # мелко шинкует и выдает по одному значению
     async for item_id in result:
         yield item_id
+    """
