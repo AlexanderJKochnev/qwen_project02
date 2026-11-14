@@ -65,7 +65,9 @@ from app.core.types import ModelType
 # from sqlalchemy.sql.elements import ColumnElement
 from app.core.utils.alchemy_utils import (
     build_conditions,
-    fetch_chunk, fetch_chunk_stream, get_count,
+    fetch_chunk,
+    fetch_chunk_stream,
+    get_count,
     get_field_list,
     get_sql_search,
 )
