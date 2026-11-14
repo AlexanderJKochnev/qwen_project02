@@ -1608,7 +1608,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля search_source таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 10000
+        batch_size = 10000
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
@@ -1623,7 +1623,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         total = await get_count(query, session)
         upd_total = 0
         async for ids in fetch_chunk(
-            Vector_tmp, barch_size=chunk_size, filter=filter, total=total
+            Vector_tmp, barch_size=batch_size, filter=filter, total=total
         ):
             src, aliases, i, d = cls.from_clause()
             src = src.where(i.id.in_(ids))
@@ -1651,7 +1651,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         заполнение поля vector таблицы Vector_tmp в цикле
         """
         # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        chunk_size = 16
+        batch_size = 16
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
@@ -1668,7 +1668,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             total = await get_count(query, session)
         upd_total = 0
         async for ids in fetch_chunk(
-            Vector_tmp, batch_size=chunk_size, filter=filter, total=total
+            Vector_tmp, batch_size=batch_size, filter=filter, total=total
         ):
             # получение (id, search_source)
             query3: Select = query2.where(vector_table.id.in_(ids)).order_by(

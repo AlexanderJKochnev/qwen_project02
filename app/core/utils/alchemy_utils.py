@@ -1440,10 +1440,10 @@ def build_conditions(model, filters_dict: dict) -> list:
 @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
 async def fetch_chunk(
     model,
+    *,
     batch_size: int,
     filter: dict = None,
     pk_col: str = "id",  # счетчик
-    *args,
     **kwargs,
 ) -> AsyncGenerator[list[Any], None]:
     """
