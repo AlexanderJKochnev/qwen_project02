@@ -5,6 +5,7 @@ import re
 from enum import Enum
 from pathlib import Path
 from typing import (
+    AsyncGenerator,
     Dict,
     Iterator,
     List,
@@ -1463,7 +1464,7 @@ async def fetch_chunk(
 
 async def fetch_chunk_stream(
     model, session, last_id: int, q: Select, chunk_size: int = 100, filter: dict = None
-) -> Result:
+) -> AsyncGenerator[list[Any], None]:
     """
     ТОЖЕ САОМЕ ЧТО И fetch_chaunk но через stream - меньше расход памяти
     запрос данных из PG чанками

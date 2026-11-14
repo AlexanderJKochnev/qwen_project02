@@ -11,7 +11,18 @@ import asyncio
 import re
 from abc import ABCMeta
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Type, Union
+from typing import (
+    Any,
+    AsyncGenerator,
+    Dict,
+    List,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+    Type,
+    Union,
+)
 
 from fastapi import HTTPException  # NOQA: F401
 from loguru import logger
@@ -1674,7 +1685,13 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         while True:
             # запросы могут быть и долгие поэтому своя фабрика
             async with db_manager.session_maker() as session:
-                rows: Result = await fetch_chunk_stream(
+                async for rows in fetch_chunk_stream(model, session, last_id, query, chunk_size, filter):
+                    if not rows:
+                        return
+                    last_id = rows[-1]
+                    yield rows
+            """
+                rows: Result = await fetch_chunk(
                     model, session, last_id, query, chunk_size, filter
                 )
                 result = rows.scalars().all()
@@ -1682,7 +1699,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 return
             last_id = result[-1]
             yield result
-
+            """
     @classmethod
     async def fill_vector(cls):
         """
