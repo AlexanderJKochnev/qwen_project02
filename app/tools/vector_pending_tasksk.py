@@ -74,7 +74,11 @@ async def vector_tmp_embed(*args, **kwargs):
     repository = ItemRepository
     response = await repository.fill_vector()
     logger.warning("vector_tmp_embed stop")
-
+    res = await sync_with_clickhouse(_run_now=False)
+    logger.info(f"sync_with_clickhouse поставлена: {res}")
+    logger.info(f"результат всего/заполнено {response}")
+    return response
+    
     try:
         fn = sync_with_clickhouse
         pool = await get_pool()
