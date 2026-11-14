@@ -21,7 +21,6 @@ from app.tools.vector_pending_tasksk import (
     sync_with_clickhouse,
     vector_pending_task,
     vector_tmp_embed,
-    vector_tmp_embed2,
 )
 
 PG_DSN = settings_db.listener_database_url
