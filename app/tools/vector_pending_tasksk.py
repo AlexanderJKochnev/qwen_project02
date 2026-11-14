@@ -78,7 +78,7 @@ async def vector_tmp_embed(*args, **kwargs):
     logger.info(f"sync_with_clickhouse поставлена: {res}")
     logger.info(f"результат всего/заполнено {response}")
     return response
-    
+
     try:
         fn = sync_with_clickhouse
         pool = await get_pool()
