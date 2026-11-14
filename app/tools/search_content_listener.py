@@ -21,6 +21,7 @@ from app.tools.vector_pending_tasksk import (
     sync_with_clickhouse,
     vector_pending_task,
     vector_tmp_embed,
+    vector_tmp_embed_batch,
 )
 
 PG_DSN = settings_db.listener_database_url
@@ -39,7 +40,7 @@ async def _handle_notify(conn, pid, channel, payload):
         match payload:
             case "vector_tmp_embed":
                 logger.warning("update_vector_tmp")
-                await vector_tmp_embed(_run_now=False)
+                await vector_tmp_embed_batch(_run_now=False)
             case "embedding_finished":
                 logger.warning("embedding_finished. let's go to clickhouse")
             case _:

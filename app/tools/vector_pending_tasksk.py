@@ -71,9 +71,11 @@ async def vector_tmp_embed(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.critical("vector_TMP_embed start")
+    return
     #  во тут дополнить выбор таблицы/репозитория
     repository = ItemRepository
-    response = await repository.fill_vector()
+    return
+    # response = await repository.fill_vector()
     logger.critical("vector_tmp_embed stop")
     res = await sync_with_clickhouse(_run_now=False)
     logger.info(f"sync_with_clickhouse поставлена: {res}")
@@ -117,7 +119,7 @@ async def vector_tmp_embed_batch(
     item_ids: list[int] | None = None,
     model: str | type = "app.models.Vector_tmp",  # Укажите реальный путь до Vector_tmp
     filters: dict | None = None,
-    batch_size: int = 100,
+    batch_size: int = 16,
 ):
     """
     Обрабатывает батч записей из Vector_tmp.

@@ -127,7 +127,7 @@ async def on_startup(ctx):
         stale_keys = await pool.keys("arq:in-progress:unique_job:*")
         if stale_keys:
             await pool.delete(*stale_keys)
-        await vector_tmp_embed_batch()
+        await vector_tmp_embed_batch(_run_now=False)
         # await vector_tmp_embed(_run_now=False)
         await vector_pending_task(_run_now=False)
         await sync_with_clickhouse(_run_now=False)
@@ -154,7 +154,8 @@ async def cron_check_pending_tasks(ctx):
     """Страховочный подборщик: раз в 10 минут проверяет, не остались ли необработанные записи."""
     await vector_pending_task(_run_now=False)
     await sync_with_clickhouse(_run_now=False)
-    await vector_tmp_embed(_run_now=False)
+    # await vector_tmp_embed(_run_now=False)
+    await vector_tmp_embed_batch(_run_now=False)
 
 
 class WorkerSettings:
