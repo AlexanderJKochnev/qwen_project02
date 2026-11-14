@@ -18,6 +18,7 @@ from app.tools.vector_pending_tasksk import (
     sync_with_clickhouse,
     vector_pending_task,
     vector_tmp_embed,
+    vector_tmp_embed_batch,
 )
 
 
@@ -126,8 +127,8 @@ async def on_startup(ctx):
         stale_keys = await pool.keys("arq:in-progress:unique_job:*")
         if stale_keys:
             await pool.delete(*stale_keys)
-
-        await vector_tmp_embed(_run_now=False)
+        await vector_tmp_embed_batch()
+        # await vector_tmp_embed(_run_now=False)
         await vector_pending_task(_run_now=False)
         await sync_with_clickhouse(_run_now=False)
         logger.success(

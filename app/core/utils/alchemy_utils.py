@@ -1446,14 +1446,7 @@ async def fetch_chunk(
     pk_col: str = "id",  # счетчик
     **kwargs,
 ) -> AsyncGenerator[list[Any], None]:
-    """
-    запрос данных из PG чанками
-    сдвиг не по offset а по last_id
-    возвращает Result
-    ЗАТЕМ в зависимости от содержанея select можно преобраовать в
-    преобразовать в список кортежей (если select содержит несколько полей) data.all()
-    преобразовать в список словарей data.mapping.all()
-    """
+    """ """
     column = getattr(model, pk_col)
     last_id = None
     while True:

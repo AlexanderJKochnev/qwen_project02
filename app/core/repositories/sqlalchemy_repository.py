@@ -1699,15 +1699,10 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         model: Type[ModelType],  # Vector_tmp или другая
         item_ids: list[int],
         tbl_name: str,
-        session: AsyncSession,  # инъектируется воркером
-        httpx_client: httpx.AsyncClient,  # инъектируется воркером
     ):
         """
         заполнение поля vector таблицы Vector_tmp одноразово
         """
-        # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
-        # имя таблицы для индекса - имя модели_имя приложения (test, wine)
-        pause = 0.01
         query: Select = select(model.id, model.tbl, model.search_source).where(
             model.id.in_(item_ids)
         )
@@ -1724,8 +1719,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         async with db_manager.session_maker() as session:
             await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
         logger.info(f"обработано {subtotal} записей.")
-        # await session.commit()
-        await asyncio.sleep(pause)
         return subtotal
 
     @classmethod

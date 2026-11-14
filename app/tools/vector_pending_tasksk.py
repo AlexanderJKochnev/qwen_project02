@@ -9,6 +9,7 @@ from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
+from app.core.repositories.sqlalchemy_repository import tbl_name
 from app.core.services.splade_search_service import SpladeCHService
 from app.core.utils.background_tasks import (
     get_pool,
@@ -73,7 +74,7 @@ async def vector_tmp_embed(*args, **kwargs):
     #  во тут дополнить выбор таблицы/репозитория
     repository = ItemRepository
     response = await repository.fill_vector()
-    logger.warning("vector_tmp_embed stop")
+    logger.critical("vector_tmp_embed stop")
     res = await sync_with_clickhouse(_run_now=False)
     logger.info(f"sync_with_clickhouse поставлена: {res}")
     logger.info(f"результат всего/заполнено {response}")
@@ -109,3 +110,31 @@ async def sync_with_clickhouse(*args, **kwargs):
     result = await service.async_with_clickhouse()
     logger.info(f"{result} records filled to clickhouse index")
     return
+
+
+@redis_db_batch_task
+async def vector_tmp_embed_batch(
+    item_ids: list[int] | None = None,
+    model: str | type = "app.models.Vector_tmp",  # Укажите реальный путь до Vector_tmp
+    filters: dict | None = None,
+    batch_size: int = 100,
+):
+    """
+    Обрабатывает батч записей из Vector_tmp.
+    При вызове без параметров подставляет дефолты и ставит батчи в ARQ.
+    """
+    logger.critical("vector_TMP_embed_batch start")
+    repository = ItemRepository
+    model = Item
+    tbl_name = tbl_name(model)
+    if filters is None:
+        filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
+
+    if not item_ids:
+        return 0
+    logger.critical("vector_TMP_embed_batch end")
+    return await ItemRepository.fill_vector_single(
+        model=Vector_tmp,
+        item_ids=item_ids,
+        tbl_name=tbl_name,
+    )

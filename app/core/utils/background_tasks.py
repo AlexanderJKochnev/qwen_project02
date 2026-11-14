@@ -3,24 +3,17 @@
 декораторы
 """
 
-import pickle
-
 import asyncio
+import importlib
 from functools import wraps
 from typing import Any, Callable
 
-from arq.jobs import Job, JobStatus
-from loguru import logger
 from arq import create_pool
 from arq.connections import RedisSettings
-from sqlalchemy import select
-from sqlalchemy.orm import DeclarativeBase
+from arq.jobs import Job, JobStatus
+from loguru import logger
 
-from app.core.config.database.db_async import (
-    db_manager,
-    TrackedAsyncSession,
-    db_manager,
-)
+from app.core.config.database.db_async import db_manager, TrackedAsyncSession
 from app.core.config.project_config import settings
 from app.core.utils.alchemy_utils import fetch_chunk
 
@@ -213,17 +206,10 @@ def redis_background_task(func):
 
 
 # --------------------------------
-import asyncio
-from functools import wraps
-import importlib
-import logging
-from typing import Any
-
-logger = logging.getLogger(__name__)
 
 
 def _resolve_model(model_or_path: Any):
-    """Преобразует строку 'app.models.Vector_tmp' обратно в класс модели внутри воркера."""
+    """Преобразует строковый путь 'app.models.ModelName' в класс внутри воркера."""
     if not isinstance(model_or_path, str):
         return model_or_path
     module_path, class_name = model_or_path.rsplit(".", 1)
@@ -241,36 +227,49 @@ def redis_db_batch_task(
     unique_batches: bool = True,
 ):
     """
-    Декоратор работает в 3 фазах, не требуя БД на стороне вызывающего клиента (listener):
-    1. Вызов из listener/FastAPI -> ставит 1 легкую задачу-диспетчер в ARQ.
-    2. Воркер (_dispatch_batches=True) -> читает ID из БД и нарезает батчи в ARQ.
-    3. Воркер (_run_now=True) -> выполняет целевую функцию для одного батча.
+    Универсальный декоратор для батчинга любых задач по БД.
+    Не хранит никакой бизнес-логики — берет параметры из вызова или дефолтов функции.
     """
 
     def decorator(fn):
         module_path = fn.__module__
         attr_path = fn.__name__
+        import inspect
+
+        sig = inspect.signature(fn)
 
         @wraps(fn)
         async def wrapper(*args, **kwargs):
             # =========================================================
-            # ФАЗА 3: ВОРКЕР ВЫПОЛНЯЕТ ОДИН КОНКРЕТНЫЙ БАТЧ
+            # ФАЗА 3: ВОРКЕР ВЫПОЛНЯЕТ ОДИН БАТЧ
             # =========================================================
             if kwargs.pop("_run_now", False):
-                kwargs.pop("model", None)
-                kwargs.pop("filters", None)
-                kwargs.pop("batch_size", None)
+                for sys_arg in ("model", "filters", "batch_size"):
+                    if sys_arg not in sig.parameters:
+                        kwargs.pop(sys_arg, None)
                 return await fn(*args, **kwargs)
 
+            # Связываем переданные аргументы с дефолтами из сигнатуры самой функции fn
+            bound = sig.bind_partial(*args, **kwargs)
+            bound.apply_defaults()
+            call_args = dict(bound.arguments)
+            # Если у fn есть **kwargs, распаковываем их на верхний уровень
+            for param_name, param in sig.parameters.items():
+                if param.kind == inspect.Parameter.VAR_KEYWORD:
+                    extra = call_args.pop(param_name, {})
+                    call_args.update(extra)
+
             # =========================================================
-            # ФАЗА 2: ВОРКЕР НАРЕЗАЕТ БАТЧИ ИЗ БД (здесь уже есть db_manager!)
+            # ФАЗА 2: ВОРКЕР НАРЕЗАЕТ БАТЧИ ИЗ БД ЧЕРЕЗ fetch_chunk
             # =========================================================
-            if kwargs.pop("_dispatch_batches", False):
-                model = _resolve_model(kwargs.pop("model"))
-                filters = kwargs.pop("filters", None)
-                batch_size = kwargs.pop("batch_size", default_batch_size)
+            if call_args.pop("_dispatch_batches", False):
+                target_model = _resolve_model(call_args.pop("model"))
+                target_filters = call_args.pop("filters", None)
+                b_size = call_args.pop("batch_size", default_batch_size)
+                call_args.pop(batch_arg, None)
+
                 shared_kwargs = {
-                    k: v for k, v in kwargs.items() if k not in WORKER_INJECTED
+                    k: v for k, v in call_args.items() if k not in WORKER_INJECTED
                 }
 
                 pool = await get_pool()
@@ -299,7 +298,10 @@ def redis_db_batch_task(
                         )
 
                 async for batch in fetch_chunk(
-                    model=model, batch_size=batch_size, filters=filters, pk_col=pk_col
+                    target_model,
+                    batch_size=b_size,
+                    filter=target_filters,
+                    pk_col=pk_col,
                 ):
                     task = asyncio.create_task(_enqueue(batch))
                     in_flight.add(task)
@@ -316,33 +318,46 @@ def redis_db_batch_task(
                 if in_flight:
                     await asyncio.gather(*in_flight)
 
-                logger.info(
-                    f"[{attr_path}] Воркер поставил батчей в очередь: {total_jobs}"
-                )
+                logger.info(f"[{attr_path}] Поставлено батчей: {total_jobs}")
                 return {"jobs_count": total_jobs}
 
             # =========================================================
-            # ФАЗА 1: ЛЕГКИЙ ВЫЗОВ ИЗ LISTENER / FASTAPI (без БД)
+            # ФАЗА 1: ЛЕГКИЙ ВЫЗОВ ИЗ LISTENER / ON_STARTUP (без БД)
             # =========================================================
-            model = kwargs.get("model")
-            if model is None:
-                raise ValueError(f"Для вызова '{attr_path}' требуется передать model")
+            target_model = call_args.get("model")
+            if target_model is None:
+                raise ValueError(
+                    f"Для '{attr_path}' не передан model и не задан по умолчанию"
+                )
 
-            # Если передан класс модели — превращаем в строку 'module.Class' для сериализации в Redis
-            if not isinstance(model, str):
-                kwargs["model"] = f"{model.__module__}.{model.__name__}"
+            if not isinstance(target_model, str):
+                call_args["model"] = (
+                    f"{target_model.__module__}.{target_model.__name__}"
+                )
 
-            clean_kwargs = {k: v for k, v in kwargs.items() if k not in WORKER_INJECTED}
+            call_args.pop(batch_arg, None)
+            clean_kwargs = {
+                k: v for k, v in call_args.items() if k not in WORKER_INJECTED
+            }
+            clean_kwargs.setdefault("batch_size", default_batch_size)
             clean_kwargs["_dispatch_batches"] = True
 
             pool = await get_pool()
+            dispatch_id = f"dispatch:{module_path}.{attr_path}"
+
+            # Очищаем завершенный диспетчер, чтобы повторный NOTIFY не блокировался
+            existing = Job(dispatch_id, pool)
+            if await existing.status() in (JobStatus.complete, JobStatus.not_found):
+                await pool.delete(f"arq:result:{dispatch_id}")
+                await pool.delete(f"arq:job:{dispatch_id}")
+
             job = await pool.enqueue_job(
                 "background_func",
                 module_path=module_path,
                 attr_path=attr_path,
-                args=list(args),
+                args=[],
                 kwargs=clean_kwargs,
-                _job_id=f"dispatch:{module_path}.{attr_path}",  # Защита от дублей при частых NOTIFY
+                _job_id=dispatch_id,
             )
             return {"dispatch_job_id": job.job_id if job else None}
 
