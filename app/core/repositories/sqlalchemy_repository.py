@@ -1706,18 +1706,31 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         query: Select = select(model.id, model.tbl, model.search_source).where(
             model.id.in_(item_ids)
         )
-        async with db_manager.session_maker() as session:
-            response = (await session.execute(query)).all()
+        try:
+            async with db_manager.session_maker() as session:
+                response = (await session.execute(query)).all()
+        except Exception as e:
+            logger.error(f'fill_vector_single.1: {e}')
+            raise Exception
+        
         if response is None:
             return 0
         res = [(tuple(a), c) for *a, c in response]
         subtotal = len(res)
-        embedding_pairs = await sparse_client.embed_pairs(
-            res, embed_chunk_size=subtotal
-        )
+        try:
+            embedding_pairs = await sparse_client.embed_pairs(
+                res, embed_chunk_size=subtotal
+            )
+        except Exception as e:
+            logger.error(f'fill_vector_single.embedding: {e}')
+            raise Exception
         # save embeddings
-        async with db_manager.session_maker() as session:
-            await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
+        try:
+            async with db_manager.session_maker() as session:
+                await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
+        except Exception as e:
+            logger.error(f'fill_vector_single.saving: {e}')
+            raise Exception
         logger.info(f"обработано {subtotal} записей.")
         return subtotal
 
