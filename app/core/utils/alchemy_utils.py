@@ -1439,7 +1439,7 @@ def build_conditions(model, filters_dict: dict) -> list:
 @log_progress(every_percent=5, unit="пакет", sleep_between=0.01)
 async def fetch_chunk(
     model,
-    session_factory,
+    db_manager,
     chunk_size: int,
     filter: dict = None,
     pk_col: str = "id",  # счетчик
@@ -1470,7 +1470,7 @@ async def fetch_chunk(
             )
             logger.critical(str(compiled_pg))
         """
-        async with session_factory() as session:
+        async with db_manager.session_factory() as session:
             result = await session.scalars(q)
             batch = list(result.all())
             if not batch:

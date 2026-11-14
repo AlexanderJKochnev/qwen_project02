@@ -266,7 +266,7 @@ def redis_db_batch_task(
                     )
 
             async for batch in fetch_chunk(
-                session_factory=session_factory,
+                db_manager=db_manager,
                 model=model,
                 filters=filters,
                 pk_col=pk_col,
