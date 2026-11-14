@@ -68,7 +68,7 @@ async def run_listener():
 
     # 1. Первичная проверка при старте/рестарте контейнера
     logger.info("Инициализация db_manager")
-    await db_manager.init()
+    db_manager.init()
     logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
         await vector_pending_task(_run_now=False)
