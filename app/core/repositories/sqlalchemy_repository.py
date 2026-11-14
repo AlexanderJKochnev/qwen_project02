@@ -1710,9 +1710,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             async with db_manager.session_maker() as session:
                 response = (await session.execute(query)).all()
         except Exception as e:
-            logger.error(f'fill_vector_single.1: {e}')
+            logger.error(f"fill_vector_single.1: {e}")
             raise Exception
-        
+
         if response is None:
             return 0
         res = [(tuple(a), c) for *a, c in response]
@@ -1722,14 +1722,14 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 res, embed_chunk_size=subtotal
             )
         except Exception as e:
-            logger.error(f'fill_vector_single.embedding: {e}')
+            logger.error(f"fill_vector_single.embedding: {e}")
             raise Exception
         # save embeddings
         try:
             async with db_manager.session_maker() as session:
                 await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
         except Exception as e:
-            logger.error(f'fill_vector_single.saving: {e}')
+            logger.error(f"fill_vector_single.saving: {e}")
             raise Exception
         logger.info(f"обработано {subtotal} записей.")
         return subtotal
