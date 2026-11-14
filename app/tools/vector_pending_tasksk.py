@@ -145,6 +145,7 @@ async def vector_tmp_embed_batch(
 
 @redis_free_task
 async def process_vector_batch(item_ids: list[int], tbl_name: str = "item_test"):
+    logger.info(f'fill_vector_single.start')
     return await ItemRepository.fill_vector_single(
         model=Vector_tmp,
         item_ids=item_ids,
