@@ -14,6 +14,7 @@ import sys
 from loguru import logger
 import asyncpg
 
+from app.core.config.database.db_async import db_manager
 from app.core.config.database.db_config import settings_db
 from app.core.models.vector_tmp import Vector_tmp
 from app.tools.vector_pending_tasksk import (
@@ -61,6 +62,8 @@ async def _handle_notify(conn, pid, channel, payload):
 
 async def run_listener():
     # 1. Первичная проверка при старте/рестарте контейнера
+    logger.info("Инициализация db_manager")
+    await db_manager.init()
     logger.info("Запуск листенера: проверяем задачи, накопившиеся за время простоя...")
     try:
         await vector_pending_task(_run_now=False)

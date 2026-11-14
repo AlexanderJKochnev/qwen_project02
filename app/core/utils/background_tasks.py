@@ -200,7 +200,7 @@ def redis_background_task(func):
 def redis_db_batch_task(
     func=None,
     *,
-    session_factory,
+    db_manager,
     batch_arg: str = "item_ids",
     default_chunk_size: int = 100,
     pk_col: str = "id",
@@ -248,6 +248,8 @@ def redis_db_batch_task(
             total_jobs = 0
 
             async def _enqueue(batch: list[Any]):
+                if db_manager.session_maker is None:
+                    await db_manager.init()
                 async with semaphore:
                     enqueue_opts = {}
                     if unique_batches:
