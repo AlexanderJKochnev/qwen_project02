@@ -1680,7 +1680,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             response = [(tuple(a), c) for *a, c in response]
             # embedding
             embedding_pairs = await sparse_client.embed_pairs(
-                response, embed_chunk_size=chunk_size
+                response, embed_chunk_size=batch_size
             )
             # save embeddings
             async with db_manager.session_maker() as session:
