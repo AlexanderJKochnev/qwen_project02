@@ -207,6 +207,7 @@ def redis_background_task(func):
 
 # --------------------------------
 
+
 def _resolve_model(model_or_path: Any):
     """Преобразует строковый путь 'app.models.ModelName' в класс внутри воркера."""
     if not isinstance(model_or_path, str):
@@ -332,7 +333,9 @@ def redis_db_batch_task(
                 )
 
             if not isinstance(target_model, str):
-                call_args["model"] = f"{target_model.__module__}.{target_model.__name__}"
+                call_args["model"] = (
+                    f"{target_model.__module__}.{target_model.__name__}"
+                )
 
             call_args.pop(batch_arg, None)
             clean_kwargs = {
