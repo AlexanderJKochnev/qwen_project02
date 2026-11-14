@@ -70,7 +70,7 @@ async def vector_tmp_embed(*args, **kwargs):
     заполнение search_content vector_tmp
     """
     logger.warning("vector_tmp_embed start")
-    
+
     #  во тут дополнить выбор таблицы/репозитория
     repository = ItemRepository
     async with db_manager.session_maker() as session:
