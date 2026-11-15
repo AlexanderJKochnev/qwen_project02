@@ -847,13 +847,14 @@ def split_sql_statements(sql: str) -> list[str]:
         stmts.append(rest)
     return stmts
 
+
 def get_top_5_scaled(
     data: List[Dict[str, float]], scale: int = 1000
 ) -> List[Dict[str, int]]:
-  return [
-      {
-          k: int(v * scale)
-          for k, v in sorted(d.items(), key=lambda x: x, reverse=True)[:5]
-      }
-      for d in data
-  ]
+    return [
+        {
+            k: int(v * scale)
+            for k, v in sorted(d.items(), key=lambda x: x, reverse=True)[:5]
+        }
+        for d in data
+    ]
