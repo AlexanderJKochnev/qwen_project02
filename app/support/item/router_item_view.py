@@ -235,14 +235,14 @@ class ItemViewRouter:
     async def search_smart(
         self,
         request: Request,
-        query: str = Query(
+        query: str = Path(
             None,
             description="Поисковый запрос тест"
             "(при отсутствии значения - выдает все записи?)",
         ),
-        limit: int = Query(20, description="лимимт поиска"),
-        top_n_tokens: int = Query(20, description="top n токенов"),
-        min_token_weight: float = Query(
+        limit: int = Path(20, description="лимимт поиска"),
+        top_n_tokens: int = Path(20, description="top n токенов"),
+        min_token_weight: float = Path(
             0.5, description="минимальный вес значимого токена"
         ),
         # ch_repo_factory=Depends(get_clickhouse_repository_factory),
