@@ -403,7 +403,7 @@ class ClickHouseRepository:
         """
 
         result = await self.client.query(sql, parameters=parameters)
-        return [row[0] for row in result.result_rows]
+        return [row for row in result.result_rows]
 
 
 # ============================================================
