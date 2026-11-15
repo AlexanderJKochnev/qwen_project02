@@ -24,6 +24,7 @@ from app.core.repositories.clickhouse_repository import (
     ClickHouseRepositoryFactory,
 )
 from app.core.types import ModelType
+from app.core.utils.converters import get_top_5_scaled
 from app.core.utils.project_config_utils import tbl_name
 
 
@@ -201,8 +202,9 @@ GRANULARITY 2;
         """
         # 1. Кодируем запрос (та же очистка и модель, что и для документов)
         query_vec = await sparse_client.embed_documents(query)
+        qq = get_top_5_scaled(query_vec, 1000)
         logger.warning(len(query_vec[0]))
-        logger.warning(query_vec[0])
+        logger.warning(qq)
         query_vec = await sparse_client.embed_query(query)
         logger.warning(f"{query_vec=}")
         if not query_vec:
