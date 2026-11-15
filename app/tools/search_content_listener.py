@@ -11,19 +11,14 @@
 
 import asyncio
 import sys
-from loguru import logger
-import asyncpg
 
-from app.core.config.database.db_async import db_manager
+import asyncpg
+from loguru import logger
+
 from app.core.config.database.db_config import settings_db
-from app.core.models.vector_tmp import Vector_tmp
 from app.tools.vector_pending_tasksk import (
     dispatch_search_source_batches,
     dispatch_vector_batches,
-    sync_with_clickhouse,
-    vector_pending_task,
-    vector_tmp_embed,
-    vector_tmp_embed_batch,
 )
 
 PG_DSN = settings_db.listener_database_url
@@ -40,16 +35,16 @@ async def _handle_notify(conn, pid, channel, payload):
         logger.info(f"NOTIFY {channel}: {payload}")
         logger.critical(f"{payload=}")
         match payload:
-            case "vector_tmp_embed":
+            case (
+                "vector_tmp_embed"
+            ):  # заполнены поля search_source в vector_tmp (update)
                 logger.warning("update_vector_tmp")
                 await dispatch_vector_batches()
-                # await vector_tmp_embed_batch(_run_now=False)
             case "embedding_finished":
                 logger.warning("embedding_finished. let's go to clickhouse")
-            case _:
+            case _:  # добавлены новые записи в vector_tmp (insert)
                 logger.warning("insert_vector_tmp")
                 await dispatch_search_source_batches()
-                # await vector_pending_task(_run_now=False)
     except Exception:
         logger.exception("Ошибка постановки задачи в ARQ")
 

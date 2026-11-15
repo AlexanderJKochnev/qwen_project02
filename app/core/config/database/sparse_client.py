@@ -204,6 +204,7 @@ class SparseClient:
 
         Возвращает (id, embedding | None) в исходном порядке.
         None — если текст пустой или чанк упал.
+        Для кодировки запроса для по иска по этим данным использовать embed_query
         """
         pairs = list(pairs)
         if not pairs:

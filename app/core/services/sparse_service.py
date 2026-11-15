@@ -1,4 +1,9 @@
 # app.core.service.sparse_service.py
+"""
+применятся для тестирования - потому удалить
+реальные методы см app.core.config.sparse_client.py
+"""
+
 import asyncio
 import math
 

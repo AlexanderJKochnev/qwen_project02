@@ -18,7 +18,6 @@ from app.tools.vector_pending_tasksk import (
     dispatch_search_source_batches,
     dispatch_vector_batches,
     sync_with_clickhouse,
-    vector_pending_task,
     # vector_tmp_embed,
     # vector_tmp_embed_batch,
 )

@@ -1,4 +1,14 @@
 # app.core.service.splade_search_service.py
+"""
+создание разреженного индеса в clickhouse
+поиск по нему
+срециальный репозиторий не требуется
+для postgresql: sqlalchemy_repository
+    async with db_manager.session_maker() as session: (как правило длинные запросы поэтому слвя сессия)
+для clickhouse: ClickHouseRepository/ClickHouseRepositoryFactory
+    ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
+"""
+
 from typing import List, Type
 
 from loguru import logger
@@ -6,6 +16,7 @@ from sqlalchemy import delete, select, update
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
+from app.core.config.database.sparse_client import sparse_client
 from app.core.config.project_config import settings
 from app.core.models.vector_tmp import Vector_tmp
 from app.core.repositories.clickhouse_repository import (
@@ -52,6 +63,29 @@ FROM postgresql(
 )
 WHERE sparse_vec IS NOT NULL AND
 tbl = '{table_name}' AND vector_status = '{VECTOR_STATUS}';
+        """
+
+    @staticmethod
+    def search_string():
+        """
+        скритп для поискового запроса
+        """
+        return """
+WITH
+    -- Эмбеддинг запроса, полученный через sparse_client.embed_query()
+    {query_vec:Map(String, Float32)} AS q_vec,
+    -- Топ-N токенов запроса для активации индекса
+    {top_tokens:Array(String)} AS t_tokens
+SELECT
+    id,
+    arraySum(
+        k -> vec[k] * q_vec[k],
+        arrayIntersect(mapKeys(vec), mapKeys(q_vec))
+    ) AS score
+FROM default.your_table_name
+WHERE hasAnyTokens(mapKeys(vec), t_tokens)
+ORDER BY score DESC
+LIMIT 20;
         """
 
     @classmethod
@@ -147,3 +181,69 @@ GRANULARITY 2;
                 await session.commit()
                 return result.rowcount
         return 0
+
+    from app.services.sparse_client import sparse_client
+
+    # предполагается, что у вас есть асинхронный клиент clickhouse-connect
+    # import clickhouse_connect
+
+    @classmethod
+    async def splade_search_ids(
+        cls,
+        query: str,  # поиской запрос
+        limit: int = 20,  # лимит вывода
+        top_n_tokens: int = 8,
+        min_token_weight: float = 0.5,
+    ) -> list[int]:
+        """
+        Поиск ID документов по текстовому запросу.
+
+        1. Кодирует запрос через sparse-энкодер.
+        2. Отбирает топ-N токенов для активации индекса.
+        3. Выполняет ранжирующий SQL в ClickHouse.
+        """
+        # 1. Кодируем запрос (та же очистка и модель, что и для документов)
+        query_vec = await sparse_client.embed_query(query)
+        logger.warning(f"{query_vec=}")
+        if not query_vec:
+            return []
+
+        # 2. Отбираем самые весомые токены для индекса
+        #    (чтобы hasAnyTokens не срабатывал на слишком частые/слабые токены)
+        sorted_tokens = sorted(query_vec.items(), key=lambda x: x[1], reverse=True)
+        top_tokens = [tok for tok, w in sorted_tokens if w >= min_token_weight][
+            :top_n_tokens
+        ]
+
+        if not top_tokens:
+            # Если нет токенов выше порога — используем хотя бы один самый сильный
+            top_tokens = [sorted_tokens[0][0]] if sorted_tokens else []
+
+        if not top_tokens:
+            return []
+
+        # 3. SQL-запрос (параметры передаются через плейсхолдеры)
+        sql = """
+        SELECT id
+        FROM default.your_table_name
+        WHERE hasAnyTokens(mapKeys(vec), {top_tokens:Array(String)})
+        ORDER BY arraySum(
+            k -> vec[k] * {query_vec:Map(String, Float32)}[k],
+            arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)}))
+        ) DESC
+        LIMIT {limit:UInt32}
+        """
+        logger.warning(sql)
+        # Выполнение (пример для clickhouse-connect)
+        # result = await ch_client.query(
+        #     sql,
+        #     parameters={
+        #         "query_vec": query_vec,
+        #         "top_tokens": top_tokens,
+        #         "limit": limit,
+        #     }
+        # )
+        # return [row[0] for row in result.result_rows]
+
+        # Заглушка для примера:
+        return []

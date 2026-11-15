@@ -234,25 +234,36 @@ class ItemViewRouter:
 
     async def search_smart(
         self,
-        request: Request,
-        search_str: str = Query(
+        query: str = Query(
             None,
-            description="Поисковый запрос "
+            description="Поисковый запрос тест"
             "(при отсутствии значения - выдает все записи?)",
         ),
-        ch_repo_factory=Depends(get_clickhouse_repository_factory),
-        session: AsyncSession = Depends(get_db),
-        lang: str = Query("en", description="язык"),
-        limit: int = (
-            Query(20, description="Количество записей (большое чиcло вызовет тормоза)")
+        limit: int = Query(20, description="лимимт поиска"),
+        top_n_tokens: int = Query(20, description="top n токенов"),
+        min_token_weight: float = Query(
+            0.5, description="минимальный вес значимого токена"
         ),
+        # ch_repo_factory=Depends(get_clickhouse_repository_factory),
+        # session: AsyncSession = Depends(get_db),
+        # lang: str = Query("en", description="язык"),
     ):
-        """вроде бы нигде не используется см. def search_smart_keyset ONLY FOR ITEMS_PREACT"""
+        """
+        query: str,  # поиской запрос
+        limit: int = 20,  # лимит вывода
+        top_n_tokens: int = 8,
+        min_token_weight: float = 0.5,
+        """
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
+        result = await self.service.splade_search_ids(
+            query, limit, top_n_tokens, min_token_weight
+        )
+        return result
         result = await self.service.execute_smart_search(
             request, search_str, ch_repo_factory, session, lang, limit
         )
+        return None
         return orresponse(result)
 
     async def search_smart_keyset(
