@@ -2,6 +2,7 @@
 from typing import Optional
 
 import clickhouse_connect
+from clickhouse_connect import common
 from loguru import logger
 from pypika import CustomFunction, Query, Table  # , functions as fn, CustomFunction
 
@@ -24,6 +25,7 @@ class ClickHouseManager:
         # Настройка 'max_connections' важна для FastAPI под нагрузкой
         if self._client is not None:
             return self._client
+        common.set_setting("dict_parameter_format", "map")
         self._client = await clickhouse_connect.get_async_client(
             host=self.host,
             port=self.port,

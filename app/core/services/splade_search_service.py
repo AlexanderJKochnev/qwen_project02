@@ -235,7 +235,7 @@ GRANULARITY 2;
         logger.warning(sql)
         sql2 = """
         SELECT id
-        FROM default.your_table_name
+        FROM default.{tbl}
         WHERE hasAnyTokens(mapKeys(vec), {top_tokens:Array(String)})
         ORDER BY arraySum(
             k -> vec[k] * {query_vec:Map(String, Float32)}[k],
@@ -245,10 +245,10 @@ GRANULARITY 2;
         """
 
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
-        result = await ch_repo.run_raw_sql(sql)
-        # result = await ch_repo.run_raw_sql_with_params(
-        #     sql, query_vec=query_vec, top_tokens=top_tokens, limit=limit
-        # )
+        # result = await ch_repo.run_raw_sql(sql)
+        result = await ch_repo.run_raw_sql_with_params(
+            sql2, tbl=tbl, query_vec=query_vec, top_tokens=top_tokens, limit=limit
+        )
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
         #     sql,
@@ -272,3 +272,10 @@ GRANULARITY 2;
             key = k.replace("'", "\\'")
             items.append(f"'{key}': {v}")
         return "{" + ", ".join(items) + "}"
+
+    def format_map_as_function(d: dict[str, float]) -> str:
+        args = []
+        for k, v in d.items():
+            key = k.replace("'", "\\'")
+            args.append(f"'{key}', {v}")
+        return f"map({', '.join(args)})"
