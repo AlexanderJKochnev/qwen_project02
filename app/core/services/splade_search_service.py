@@ -219,7 +219,7 @@ GRANULARITY 2;
             return []
 
         # 3. SQL-запрос (параметры передаются через плейсхолдеры)
-        sql = """
+        sql = f"""
         SELECT id
         FROM default.your_table_name
         WHERE hasAnyTokens(mapKeys(vec), {top_tokens:Array(String)})
