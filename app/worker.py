@@ -25,7 +25,7 @@ from app.tools.vector_pending_tasksk import (
 
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
-    # logger.info(f"START {module_path}.{attr_path}")
+    logger.info(f"START {module_path}.{attr_path}")
     try:
         module = importlib.import_module(module_path)
 
@@ -168,7 +168,7 @@ class WorkerSettings:
     redis_settings = RedisSettings(host="redis", port=6379, password=settings.REDIS_PWD)
     # оборачиваем в arq_func с max_tries=1 (одна попытка что бы не молотил в случае ошибки
     # keep_result_s=0 - не сохранять результат фунцкии в redis (что бы не раздувать базу данных)
-    functions = [arq_func(background_func, max_tries=1)]
+    functions = [arq_func(background_func, max_tries=5)]
     keep_result = 0
     on_startup = on_startup
     on_shutdown = on_shutdown
