@@ -305,6 +305,7 @@ GRANULARITY 2;
         # return [row[0] for row in result.result_rows]
 
         # Заглушка для примера:
+        logger.info(result)
         return {"query": query, "query_vec": query_vec, "resutl": result}
 
     @staticmethod
