@@ -245,7 +245,7 @@ GRANULARITY 2;
         """
         sql3 = """
         SELECT id
-FROM default.{tbl}
+FROM default.%(tbl)
 WHERE hasAnyTokens(mapKeys(vec), %(top_tokens)s)
 ORDER BY arraySum(
     k -> vec[k] * %(query_vec)s[k],
