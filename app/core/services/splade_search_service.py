@@ -243,11 +243,21 @@ GRANULARITY 2;
         ) DESC
         LIMIT {limit:UInt32}
         """
+        sql3 = """
+        SELECT id
+FROM default.{tbl}
+WHERE hasAnyTokens(mapKeys(vec), %(top_tokens)s)
+ORDER BY arraySum(
+    k -> vec[k] * %(query_vec)s[k],
+    arrayIntersect(mapKeys(vec), mapKeys(%(query_vec)s))
+) DESC
+LIMIT %(limit)s
+        """
 
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
         # result = await ch_repo.run_raw_sql(sql)
         result = await ch_repo.run_raw_sql_with_params(
-            sql2, tbl=tbl, query_vec=query_vec, top_tokens=top_tokens, limit=limit
+            sql3, tbl=tbl, query_vec=query_vec, top_tokens=top_tokens, limit=limit
         )
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
