@@ -257,7 +257,7 @@ GRANULARITY 2;
     length(mapKeys(vec)) AS doc_tokens,
     length(mapKeys({{query_vec:Map(String, Float32)}})) AS query_tokens,
     -- Сами пересекающиеся токены (для детального разбора)
-    arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)})) AS common_tokens,
+    arrayIntersect(mapKeys(vec), mapKeys({{query_vec:Map(String, Float32)}})) AS common_tokens,
     -- Вклады каждого общего токена: token -> (weight_in_doc * weight_in_query)
     arrayMap(
         k -> (k, vec[k] * {{query_vec:Map(String, Float32)}}[k]),
