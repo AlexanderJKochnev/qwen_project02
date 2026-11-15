@@ -248,20 +248,20 @@ GRANULARITY 2;
             -- колонки ниже для отладки
             -- Итоговый скор (dot product по общим токенам)
     arraySum(
-        k -> vec[k] * {query_vec:Map(String, Float32)}[k],
-        arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)}))
+        k -> vec[k] * {{query_vec:Map(String, Float32)}}[k],
+        arrayIntersect(mapKeys(vec), mapKeys({{query_vec:Map(String, Float32)}}))
     ) AS score,
     -- Сколько токенов запроса вообще есть в документе
-    length(arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)}))) AS shared_tokens,
+    length(arrayIntersect(mapKeys(vec), mapKeys({{query_vec:Map(String, Float32)}}))) AS shared_tokens,
     -- Сколько токенов в документе и в запросе (для контекста)
     length(mapKeys(vec)) AS doc_tokens,
-    length(mapKeys({query_vec:Map(String, Float32)})) AS query_tokens,
+    length(mapKeys({{query_vec:Map(String, Float32)}})) AS query_tokens,
     -- Сами пересекающиеся токены (для детального разбора)
     arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)})) AS common_tokens,
     -- Вклады каждого общего токена: token -> (weight_in_doc * weight_in_query)
     arrayMap(
-        k -> (k, vec[k] * {query_vec:Map(String, Float32)}[k]),
-        arrayIntersect(mapKeys(vec), mapKeys({query_vec:Map(String, Float32)}))
+        k -> (k, vec[k] * {{query_vec:Map(String, Float32)}}[k]),
+        arrayIntersect(mapKeys(vec), mapKeys({{query_vec:Map(String, Float32)}}))
     ) AS token_contributions
             FROM default.{tbl}
             WHERE hasAnyTokens(mapKeys(vec), {{top_tokens:Array(String)}})
