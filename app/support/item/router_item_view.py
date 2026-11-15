@@ -102,7 +102,7 @@ class ItemViewRouter:
 
         # 4. Маршрут для поиска элементов с использованием FTS НЕ ИСПОЛЬЗУЕТСЯ. just fo fun
         self.router.add_api_route(
-            "/search_smart",
+            "/search_smartX",
             self.search_smart,
             methods=["GET"],
             # response_model=PaginatedResponse[ItemListView],
@@ -248,7 +248,7 @@ class ItemViewRouter:
     ):
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
-        return {1: 'success'}
+        return {1: "success"}
         result = await self.service.splade_search_ids(
             query, limit, top_n_tokens, min_token_weight
         )
