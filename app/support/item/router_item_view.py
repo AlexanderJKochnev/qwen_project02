@@ -225,15 +225,16 @@ class ItemViewRouter:
         # background_tasks=background_tasks)
         try:
             # logger.info("===fill_index===")
-            await self.service.reindexation(session)
+            # await self.service.reindexation(session)
             return {
-                "result": "Reindexation started in backgound tasks. see results in worker logs"
+                "result": "Reindexation is closed ! started in backgound tasks. see results in worker logs"
             }
         except Exception as e:
             logger.error(f"fill_index.error: {e}")
 
     async def search_smart(
         self,
+        request: Request,
         query: str = Query(
             None,
             description="Поисковый запрос тест"
@@ -248,12 +249,6 @@ class ItemViewRouter:
         # session: AsyncSession = Depends(get_db),
         # lang: str = Query("en", description="язык"),
     ):
-        """
-        query: str,  # поиской запрос
-        limit: int = 20,  # лимит вывода
-        top_n_tokens: int = 8,
-        min_token_weight: float = 0.5,
-        """
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
         result = await self.service.splade_search_ids(
