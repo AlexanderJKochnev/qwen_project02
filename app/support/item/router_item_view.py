@@ -248,6 +248,7 @@ class ItemViewRouter:
     ):
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
+        print('2222222222')
         return {1: "success"}
         result = await self.service.splade_search_ids(
             query, limit, top_n_tokens, min_token_weight
