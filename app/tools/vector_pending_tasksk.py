@@ -9,7 +9,6 @@ from loguru import logger
 
 from app.core.config.database.db_async import db_manager
 from app.core.models.vector_tmp import Vector_tmp
-from app.core.repositories.sqlalchemy_repository import tbl_name
 from app.core.services.splade_search_service import SpladeCHService
 from app.core.utils.alchemy_utils import fetch_chunk
 from app.core.utils.background_tasks import (

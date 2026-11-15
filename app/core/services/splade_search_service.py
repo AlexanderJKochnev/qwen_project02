@@ -24,6 +24,7 @@ from app.core.repositories.clickhouse_repository import (
     ClickHouseRepositoryFactory,
 )
 from app.core.types import ModelType
+from app.core.utils.project_config_utils import tbl_name
 
 
 class SpladeCHService:
@@ -32,6 +33,7 @@ class SpladeCHService:
     0. проверка наличия таблицы
     """
 
+    model: Type[ModelType]
     vector_tmp = Vector_tmp
 
     @staticmethod
@@ -218,7 +220,7 @@ GRANULARITY 2;
             return []
 
         # 3. SQL-запрос (параметры передаются через плейсхолдеры)
-        sql = f"""
+        sql = """
         SELECT id
         FROM default.your_table_name
         WHERE hasAnyTokens(mapKeys(vec), {top_tokens:Array(String)})
@@ -229,6 +231,11 @@ GRANULARITY 2;
         LIMIT {limit:UInt32}
         """
         logger.warning(sql)
+        tbl: str = tbl_name(cls.model)
+        ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
+        result = await ch_repo.run_raw_sql_with_params(
+            sql, query_vec=query_vec, top_tokens=top_tokens, limit=limit
+        )
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
         #     sql,
@@ -241,4 +248,4 @@ GRANULARITY 2;
         # return [row[0] for row in result.result_rows]
 
         # Заглушка для примера:
-        return query_vec
+        return {"query": query, "query_vec": query_vec, "resutl": result}

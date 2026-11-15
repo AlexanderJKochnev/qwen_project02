@@ -80,19 +80,13 @@ from app.core.utils.alchemy_utils import (
     get_field_list,
     get_sql_search,
 )
+from app.core.utils.project_config_utils import tbl_name
 from app.core.utils.pydantic_utils import get_repo
 from app.core.utils.reindexation import extract_text_ultra_fast
 from app.service_registry import get_child, register_repo
 
 # длина списка поисковой выдачи
 search_site = min(settings.PAGE_DEFAULT, 20)
-
-
-def tbl_name(model: Type[ModelType]) -> str:
-    """
-    имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
-    """
-    return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
 
 
 class RepositoryMeta(ABCMeta):

@@ -393,6 +393,15 @@ class ClickHouseRepository:
         ]
         return data
 
+    async def run_raw_sql_with_params(self, sql: str, **kwargs):
+        """
+        запускаем чистый  RAW SQL только на выборку со сложными условиями и параметрами
+        параметры подстfавляются на стороне clickhouse
+        возвращает
+        """
+        result = await self.client.query(sql, parameters=kwargs)
+        return [row[0] for row in result.result_rows]
+
 
 # ============================================================
 # ФАБРИКА ДЛЯ БЫСТРОГО СОЗДАНИЯ РЕПОЗИТОРИЕВ
