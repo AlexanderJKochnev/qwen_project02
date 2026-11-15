@@ -244,7 +244,7 @@ GRANULARITY 2;
         LIMIT {limit:UInt32}
         """
         sql = f"""
-            SELECT id
+            SELECT id,
             -- колонки ниже для отладки
             -- Итоговый скор (dot product по общим токенам)
     arraySum(
