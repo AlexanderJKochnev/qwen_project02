@@ -218,13 +218,13 @@ GRANULARITY 2;
 
         if not top_tokens:
             return []
-
+        tbl: str = tbl_name(cls.model)
         # 3. SQL-запрос (параметры передаются через плейсхолдеры)
         query_vec_literal = cls.format_map_literal(query_vec)
         top_tokens_literal = "[" + ", ".join(f"'{t}'" for t in top_tokens) + "]"
         sql = f"""
         SELECT id
-        FROM default.your_table
+        FROM default.{tbl}
         WHERE hasAnyTokens(mapKeys(vec), {top_tokens_literal})
         ORDER BY arraySum(
             k -> vec[k] * {query_vec_literal}[k],
@@ -243,8 +243,7 @@ GRANULARITY 2;
         ) DESC
         LIMIT {limit:UInt32}
         """
-        logger.warning(sql)
-        tbl: str = tbl_name(cls.model)
+
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
         result = await ch_repo.run_raw_sql(sql)
         # result = await ch_repo.run_raw_sql_with_params(
