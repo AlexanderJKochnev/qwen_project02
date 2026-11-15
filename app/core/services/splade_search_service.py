@@ -201,7 +201,7 @@ GRANULARITY 2;
         query_vec = await sparse_client.embed_query(query)
         logger.warning(f"{query_vec=}")
         if not query_vec:
-            return []
+            return [query_vec]
 
         # 2. Отбираем самые весомые токены для индекса
         #    (чтобы hasAnyTokens не срабатывал на слишком частые/слабые токены)
