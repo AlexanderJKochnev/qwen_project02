@@ -199,6 +199,7 @@ GRANULARITY 2;
         """
         # 1. Кодируем запрос (та же очистка и модель, что и для документов)
         query_vec = await sparse_client.embed_query(query)
+        return query_vec
         logger.warning(f"{query_vec=}")
         if not query_vec:
             return [query_vec]
