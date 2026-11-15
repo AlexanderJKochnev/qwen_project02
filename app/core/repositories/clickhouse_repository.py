@@ -399,7 +399,7 @@ class ClickHouseRepository:
         параметры подстfавляются на стороне clickhouse
         возвращает
         """
-        result = await self.client.query(sql, parameters=kwargs)
+        result = await self.client.query(sql, parameters=kwargs, settings={'dict_parameter_format': 'map'})
         return [row[0] for row in result.result_rows]
 
 
