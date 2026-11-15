@@ -232,7 +232,7 @@ GRANULARITY 2;
         ) DESC
         LIMIT {limit}
         """
-
+        logger.warning(sql)
         sql2 = """
         SELECT id
         FROM default.your_table_name
