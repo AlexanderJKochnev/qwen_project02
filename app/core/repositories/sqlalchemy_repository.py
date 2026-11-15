@@ -1594,7 +1594,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         return trigger_script.strip()
 
     @classmethod
-    def from_clause(cls, last_id: int = 0, batch_size: int = 10) -> Tuple:
+    def from_clause(cls, *args, **kwargs) -> Tuple:
         """
         outejoin-s for orm to raw query
         статичская часть запроса - для заполнения поля search_source таболицы Vector_tmp
@@ -1612,8 +1612,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
-        # tbl = f"{cls.model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"
-        # base, aliases = cls.from_clause()
         last_id = 0
         pause = 0.05
         filter = {"search_source__isnull": True, "tbl": tbl}
@@ -1692,6 +1690,41 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             # await session.commit()
             await asyncio.sleep(pause)
         return total, upd_total
+
+    # ----------
+    @classmethod
+    async def fill_search_source_single(
+        cls, item_ids: list[int]  # Vector_tmp или другая
+    ):
+        """
+        заполнение поля search_source таблицы Vector_tmp без цикле
+        filter = {"search_source__isnull": True, "tbl": tbl}
+        """
+        # размер batch: отличается от postgresql chunk_size (меньше потому что этот цикл более нагруженный
+        vector_table = Vector_tmp
+        # имя таблицы для индекса - имя модели_имя приложения (test, wine)
+        tbl = tbl_name(cls.model)
+        query: Select = select(vector_table.id).where(
+            *build_conditions(vector_table, filter)
+        )
+        src, aliases, i, d = cls.from_clause()
+        src = src.where(i.id.in_(item_ids))
+        stmt = (
+            update(vector_table)
+            .where(
+                and_(
+                    vector_table.id == src.c.id,
+                    vector_table.tbl == tbl,
+                    vector_table.search_source.is_(None),
+                )
+            )
+            .values(search_source=src.c.full_text)
+            .returning(vector_table.id)
+        )
+        async with db_manager.session_maker() as session:
+            updated = (await session.execute(stmt)).scalars().all()
+            await session.commit()
+        return updated
 
     @classmethod
     async def fill_vector_single(

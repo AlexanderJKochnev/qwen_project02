@@ -15,6 +15,7 @@ from app.core.config.database.seaweed_async import sw_manager
 from app.core.config.project_config import settings
 from app.core.utils.background_tasks import get_pool
 from app.tools.vector_pending_tasksk import (
+    dispatch_search_source_batches,
     dispatch_vector_batches,
     sync_with_clickhouse,
     vector_pending_task,
@@ -131,8 +132,9 @@ async def on_startup(ctx):
         await dispatch_vector_batches()
         # await vector_tmp_embed_batch(_run_now=False)
         # await vector_tmp_embed(_run_now=False)
-        await vector_pending_task(_run_now=False)
-        await sync_with_clickhouse(_run_now=False)
+        await dispatch_search_source_batches()
+        # await vector_pending_task(_run_now=False)
+        await sync_with_clickhouse()
         logger.success(
             "✅ ARQ: Проверка накопившихся задач при старте воркера выполнена."
         )
@@ -154,10 +156,11 @@ async def on_shutdown(ctx):
 
 async def cron_check_pending_tasks(ctx):
     """Страховочный подборщик: раз в 10 минут проверяет, не остались ли необработанные записи."""
-    await vector_pending_task(_run_now=False)
-    await sync_with_clickhouse(_run_now=False)
+    # await vector_pending_task(_run_now=False)
+    await sync_with_clickhouse()
     # await vector_tmp_embed(_run_now=False)
     # await vector_tmp_embed_batch(_run_now=False)
+    await dispatch_search_source_batches()
     await dispatch_vector_batches()
 
 

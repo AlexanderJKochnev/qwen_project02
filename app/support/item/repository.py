@@ -51,7 +51,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
     field_separator = settings.field_separator
 
     @classmethod
-    def from_clause(cls, last_id: int = 0, batch_size: int = 10) -> Tuple:
+    def from_clause(cls, *args, **kwargs) -> Tuple:
         """
         outejoin-s for orm to raw query
         статичская часть запроса - перед циклом

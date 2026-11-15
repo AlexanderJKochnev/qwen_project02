@@ -18,6 +18,7 @@ from app.core.config.database.db_async import db_manager
 from app.core.config.database.db_config import settings_db
 from app.core.models.vector_tmp import Vector_tmp
 from app.tools.vector_pending_tasksk import (
+    dispatch_search_source_batches,
     dispatch_vector_batches,
     sync_with_clickhouse,
     vector_pending_task,
@@ -47,7 +48,8 @@ async def _handle_notify(conn, pid, channel, payload):
                 logger.warning("embedding_finished. let's go to clickhouse")
             case _:
                 logger.warning("insert_vector_tmp")
-                await vector_pending_task(_run_now=False)
+                await dispatch_search_source_batches()
+                # await vector_pending_task(_run_now=False)
     except Exception:
         logger.exception("Ошибка постановки задачи в ARQ")
 

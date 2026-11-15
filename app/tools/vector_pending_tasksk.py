@@ -115,34 +115,34 @@ async def sync_with_clickhouse(*args, **kwargs):
     return
 
 
-@redis_db_batch_task
-async def vector_tmp_embed_batch(
-    item_ids: list[int] | None = None,
-    model: str | type = "app.models.Vector_tmp",  # Укажите реальный путь до Vector_tmp
-    filters: dict | None = None,
-    batch_size: int = 16,
+# -----fill search source
+@redis_free_task
+async def search_source_batch(
+    item_ids: list[int], tbl_name: str = "item_test", **kwargs
 ):
-    """
-    Обрабатывает батч записей из Vector_tmp.
-    При вызове без параметров подставляет дефолты и ставит батчи в ARQ.
-    """
-    logger.critical("vector_TMP_embed_batch start")
-    repository = ItemRepository
-    model = Item
-    tbl_name = tbl_name(model)
-    if filters is None:
-        filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
-
-    if not item_ids:
-        return 0
-    logger.critical("vector_TMP_embed_batch end")
-    return await ItemRepository.fill_vector_single(
-        model=Vector_tmp,
+    return await ItemRepository.fill_search_source_single(
         item_ids=item_ids,
-        tbl_name=tbl_name,
     )
 
 
+@redis_free_task(unique=True, lock_timeout=600)
+async def dispatch_search_source_batches(
+    tbl_name: str = "item_test", batch_size: int = 1000, **kwargs
+):
+    """
+    нарезает ids
+    """
+    logger.critical("dispatch_search_source_batches")
+    filters = {"search_source__isnull": True, "tbl": tbl_name}
+
+    async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
+        # Ставим задачу простым вызовом функции
+        await search_source_batch(
+            item_ids=batch,  # tbl_name=tbl_name
+        )
+
+
+# -----fill sparse_vec
 @redis_free_task
 async def process_vector_batch(
     item_ids: list[int], tbl_name: str = "item_test", **kwargs
@@ -150,14 +150,16 @@ async def process_vector_batch(
     return await ItemRepository.fill_vector_single(
         model=Vector_tmp,
         item_ids=item_ids,
-        # tbl_name=tbl_name,
     )
 
 
 @redis_free_task(unique=True, lock_timeout=600)
 async def dispatch_vector_batches(
-    tbl_name: str = "item_test", batch_size: int = 32, **kwargs
+    tbl_name: str = "item_test", batch_size: int = 64, **kwargs
 ):
+    """
+    нарезает ids
+    """
     filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
 
     async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
