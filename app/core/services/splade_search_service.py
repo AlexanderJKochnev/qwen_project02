@@ -220,7 +220,20 @@ GRANULARITY 2;
             return []
 
         # 3. SQL-запрос (параметры передаются через плейсхолдеры)
-        sql = """
+        query_vec_literal = cls.format_map_literal(query_vec)
+        top_tokens_literal = "[" + ", ".join(f"'{t}'" for t in top_tokens) + "]"
+        sql = f"""
+        SELECT id
+        FROM default.your_table
+        WHERE hasAnyTokens(mapKeys(vec), {top_tokens_literal})
+        ORDER BY arraySum(
+            k -> vec[k] * {query_vec_literal}[k],
+            arrayIntersect(mapKeys(vec), mapKeys({query_vec_literal}))
+        ) DESC
+        LIMIT {limit}
+        """
+
+        sql2 = """
         SELECT id
         FROM default.your_table_name
         WHERE hasAnyTokens(mapKeys(vec), {top_tokens:Array(String)})
@@ -233,9 +246,10 @@ GRANULARITY 2;
         logger.warning(sql)
         tbl: str = tbl_name(cls.model)
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
-        result = await ch_repo.run_raw_sql_with_params(
-            sql, query_vec=query_vec, top_tokens=top_tokens, limit=limit
-        )
+        result = await ch_repo.run_raw_sql(sql)
+        # result = await ch_repo.run_raw_sql_with_params(
+        #     sql, query_vec=query_vec, top_tokens=top_tokens, limit=limit
+        # )
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
         #     sql,
@@ -249,3 +263,13 @@ GRANULARITY 2;
 
         # Заглушка для примера:
         return {"query": query, "query_vec": query_vec, "resutl": result}
+
+    @staticmethod
+    def format_map_literal(d: dict[str, float]) -> str:
+        """Преобразует Python-словарь в литерал Map, понятный ClickHouse."""
+        items = []
+        for k, v in d.items():
+            # Экранируем одинарные кавычки в ключе
+            key = k.replace("'", "\\'")
+            items.append(f"'{key}': {v}")
+        return "{" + ", ".join(items) + "}"

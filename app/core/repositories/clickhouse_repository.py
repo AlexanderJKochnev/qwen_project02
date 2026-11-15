@@ -92,7 +92,8 @@ class ClickHouseRepository:
 
     async def run_ch_sql(self, sql_raw: str, **kwargs):
         """
-        запуск сырых sql запросов
+        запуск сырых sql запросов insert/update/delete
+        не возвращают ничего
         """
         try:
             await self.client.query(sql_raw)
@@ -370,6 +371,7 @@ class ClickHouseRepository:
     async def run_raw_sql(self, raw_sql: str) -> List[dict]:
         """
         запускаем чистый  RAW SQL только на выборку со сложными условиями
+        возвращает список словарей
         """
         result = await self.client.query(raw_sql)
         if result.row_count == 0:
@@ -397,9 +399,10 @@ class ClickHouseRepository:
         """
         запускаем чистый  RAW SQL только на выборку со сложными условиями и параметрами
         параметры подстfавляются на стороне clickhouse
-        возвращает
+        НЕ РАБОТАЕТ СО СЛОВАРЯМИ - нужно менять настройки и проверять на что повлияет
         """
-        result = await self.client.query(sql, parameters=kwargs, settings={'dict_parameter_format': 'map'})
+
+        result = await self.client.query(sql, parameters=kwargs)
         return [row[0] for row in result.result_rows]
 
 
