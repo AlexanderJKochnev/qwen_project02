@@ -182,10 +182,6 @@ GRANULARITY 2;
                 return result.rowcount
         return 0
 
-    from app.services.sparse_client import sparse_client
-
-    # предполагается, что у вас есть асинхронный клиент clickhouse-connect
-    # import clickhouse_connect
 
     @classmethod
     async def splade_search_ids(
