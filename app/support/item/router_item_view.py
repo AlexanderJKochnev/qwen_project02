@@ -235,22 +235,20 @@ class ItemViewRouter:
     async def search_smart(
         self,
         request: Request,
-        query: str = Path(
+        query: str = Query(
             None,
             description="Поисковый запрос тест"
             "(при отсутствии значения - выдает все записи?)",
         ),
-        limit: int = Path(20, description="лимимт поиска"),
-        top_n_tokens: int = Path(20, description="top n токенов"),
-        min_token_weight: float = Path(
+        limit: int = Query(20, description="лимимт поиска"),
+        top_n_tokens: int = Query(20, description="top n токенов"),
+        min_token_weight: float = Query(
             0.5, description="минимальный вес значимого токена"
         ),
-        # ch_repo_factory=Depends(get_clickhouse_repository_factory),
-        # session: AsyncSession = Depends(get_db),
-        # lang: str = Query("en", description="язык"),
     ):
         # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
         #                                                     Item, session, page, page_size)
+        return {1: 'success'}
         result = await self.service.splade_search_ids(
             query, limit, top_n_tokens, min_token_weight
         )
