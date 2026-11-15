@@ -25,7 +25,6 @@ from app.tools.vector_pending_tasksk import (
 
 
 async def background_func(ctx, module_path, attr_path, args, kwargs):
-    logger.info(f"START {module_path}.{attr_path}")
     try:
         module = importlib.import_module(module_path)
 
