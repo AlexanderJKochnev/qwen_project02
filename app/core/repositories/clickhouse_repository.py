@@ -395,14 +395,14 @@ class ClickHouseRepository:
         ]
         return data
 
-    async def run_raw_sql_with_params(self, sql: str, **kwargs):
+    async def run_raw_sql_with_params(self, sql: str, parameters, **kwargs):
         """
         запускаем чистый  RAW SQL только на выборку со сложными условиями и параметрами
         параметры подстfавляются на стороне clickhouse
         НЕ РАБОТАЕТ СО СЛОВАРЯМИ - нужно менять настройки и проверять на что повлияет
         """
 
-        result = await self.client.query(sql, parameters=kwargs)
+        result = await self.client.query(sql, parameters=parameters)
         return [row[0] for row in result.result_rows]
 
 
