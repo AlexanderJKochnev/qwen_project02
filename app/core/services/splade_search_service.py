@@ -271,6 +271,19 @@ GRANULARITY 2;
             ) DESC
             LIMIT {{limit:UInt32}}
         """
+        explain_sql = f"""
+            EXPLAIN indexes = 1
+            SELECT
+                id,
+                arraySum(
+                    k -> vec[k] * {{query_vec:Map(String, Float32)}}[k],
+                    arrayIntersect(mapKeys(vec), mapKeys({{query_vec:Map(String, Float32)}}))
+                ) AS score
+            FROM default.{tbl}
+            WHERE hasAnyTokens(mapKeys(vec), {{top_tokens:Array(String)}})
+            ORDER BY score DESC
+            LIMIT {{limit:UInt32}}
+        """
         parameters = {
             "tbl": tbl,
             "query_vec": query_vec,
@@ -279,7 +292,7 @@ GRANULARITY 2;
         }
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
         # result = await ch_repo.run_raw_sql(sql)
-        result = await ch_repo.run_raw_sql_with_params(sql, parameters)
+        result = await ch_repo.run_raw_sql_with_params(explain_sql, parameters)
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
         #     sql,
