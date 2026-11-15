@@ -401,7 +401,7 @@ class ClickHouseRepository:
         параметры подстfавляются на стороне clickhouse
         НЕ РАБОТАЕТ СО СЛОВАРЯМИ - нужно менять настройки и проверять на что повлияет
         """
-        query_context = await self.client.create_query_context(
+        query_context = self.client.create_query_context(
             sql, parameters=parameters
         )
         print(query_context)
