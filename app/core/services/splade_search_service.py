@@ -182,7 +182,6 @@ GRANULARITY 2;
                 return result.rowcount
         return 0
 
-
     @classmethod
     async def splade_search_ids(
         cls,
