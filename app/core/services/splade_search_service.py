@@ -464,7 +464,7 @@ class AsyncSparseVectorStore:
         t1 = time.perf_counter()
         q_vec = await self.embedder.embed_query(query)
         t2 = time.perf_counter()
-        logger.warning(f'{qvec=}')
+        logger.warning(f"{qvec=}")
         valid = [(self.vocab[t], float(w)) for t, w in q_vec.items() if t in self.vocab]
         if not valid:
             return []
