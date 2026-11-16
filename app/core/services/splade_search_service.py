@@ -472,34 +472,6 @@ class AsyncSparseVectorStore:
         candidates = sorted(informative or valid, key=lambda x: x, reverse=True)
         top_ids = [t_id for t_id, _ in candidates[: (top_n or self.top_n)]]
 
-        q_ids = [t_id for t_id, _ in valid]
-        q_weights = [w for _, w in valid]
-
-        res = await client.query(
-            """
-            SELECT
-                id,
-                arraySum(
-                    t_id -> weights[indexOf(token_ids, t_id)] * {q_w:Array(Float32)}[indexOf({q_ids:Array(UInt32)}, t_id)],
-                    arrayIntersect(token_ids, {q_ids:Array(UInt32)})
-                ) AS score
-            FROM default.item_test_fast FINAL
-            WHERE length(token_ids) > 0 AND hasAny(token_ids, {top:Array(UInt32)})
-            ORDER BY score DESC LIMIT {lim:UInt32}
-            """,
-            parameters={
-                "q_ids": q_ids,
-                "q_w": q_weights,
-                "top": top_ids,
-                "lim": limit,
-            },
-        )
-        t3 = time.perf_counter()
-        logger.info(
-            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
-        )
-        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
-
         # -------------------------------
         q_dense = np.zeros(self.max_id + 1, dtype=np.float32)
         for t_id, w in valid:
@@ -520,5 +492,9 @@ class AsyncSparseVectorStore:
                 data=q_dense.tobytes(),
                 fmt="RowBinary",
             ),
+        )
+        t3 = time.perf_counter()
+        logger.info(
+            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
         )
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
