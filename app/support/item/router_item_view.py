@@ -261,7 +261,6 @@ class ItemViewRouter:
     ):
         service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
         result = await service.search(query, limit, top_n_tokens)
-        logger.critical(result)
         return orresponse(result)
         result = await self.service.splade_search_ids(
             query, limit, top_n_tokens, min_token_weight
