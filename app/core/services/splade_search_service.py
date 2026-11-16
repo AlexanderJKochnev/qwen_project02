@@ -363,7 +363,13 @@ GRANULARITY 2;
 
 
 class AsyncSparseVectorStore:
-    def __init__(self, ch_manager: Any, sparse_client: Any, stop_ratio: float = 0.25, top_n: int = 5):
+    def __init__(
+        self,
+        ch_manager: Any,
+        sparse_client: Any,
+        stop_ratio: float = 0.25,
+        top_n: int = 5,
+    ):
         self.ch = ch_manager
         self.embedder = sparse_client
         self.stop_ratio = stop_ratio
@@ -378,16 +384,26 @@ class AsyncSparseVectorStore:
         if not self.vocab:
             async with self._lock:
                 if not self.vocab:
-                    rows = (await client.query("SELECT token, token_id FROM default.token_vocab")).result_rows
+                    rows = (
+                        await client.query(
+                            "SELECT token, token_id FROM default.token_vocab"
+                        )
+                    ).result_rows
                     self.vocab = {str(t): int(i) for t, i in rows}
                     self.max_id = max(self.vocab.values(), default=0)
-                    total = (await client.query("SELECT sum(total_docs) FROM default.doc_counter")).first_row or 1
+                    total = (
+                        await client.query(
+                            "SELECT sum(total_docs) FROM default.doc_counter"
+                        )
+                    ).first_row or 1
                     stats = await client.query(
                         "SELECT token_id FROM default.token_stats FINAL WHERE doc_freq >= {t:Int64}",
                         parameters={"t": int(total * self.stop_ratio)},
                     )
                     self.stop_ids = {int(r) for r in stats.result_rows}
-                    logger.info(f"Vocab loaded: {len(self.vocab)} tokens, stop_ids: {len(self.stop_ids)}")
+                    logger.info(
+                        f"Vocab loaded: {len(self.vocab)} tokens, stop_ids: {len(self.stop_ids)}"
+                    )
         return client
 
     async def upsert_documents(self, docs: list[dict[str, Any]]):
@@ -401,22 +417,44 @@ class AsyncSparseVectorStore:
         rows = [[r, r, r, r, -1] for r in old.result_rows]
 
         async with self._lock:
-            new_tokens = {t for d in docs for t in d.get("vec", {}) if t not in self.vocab}
+            new_tokens = {
+                t for d in docs for t in d.get("vec", {}) if t not in self.vocab
+            }
             if new_tokens:
                 vocab_rows = []
                 for t in new_tokens:
                     self.max_id += 1
                     self.vocab[t] = self.max_id
                     vocab_rows.append([t, self.max_id])
-                await client.insert("default.token_vocab", vocab_rows, column_names=["token", "token_id"])
+                await client.insert(
+                    "default.token_vocab",
+                    vocab_rows,
+                    column_names=["token", "token_id"],
+                )
 
         for d in docs:
-            pairs = sorted((self.vocab[t], float(w)) for t, w in d.get("vec", {}).items())
-            rows.append([int(d["id"]), [p for p in pairs], [p for p in pairs], d.get("updated_at", datetime.now()), 1])
+            pairs = sorted(
+                (self.vocab[t], float(w)) for t, w in d.get("vec", {}).items()
+            )
+            rows.append(
+                [
+                    int(d["id"]),
+                    [p for p in pairs],
+                    [p for p in pairs],
+                    d.get("updated_at", datetime.now()),
+                    1,
+                ]
+            )
 
-        await client.insert("default.item_test_fast", rows, column_names=["id", "token_ids", "weights", "updated_at", "sign"])
+        await client.insert(
+            "default.item_test_fast",
+            rows,
+            column_names=["id", "token_ids", "weights", "updated_at", "sign"],
+        )
 
-    async def search(self, query: str, limit: int = 20, top_n: int | None = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, limit: int = 20, top_n: int | None = None
+    ) -> list[dict[str, Any]]:
         if not query:
             return []
         client = await self._client()
@@ -442,6 +480,8 @@ class AsyncSparseVectorStore:
             ORDER BY score DESC LIMIT {lim:UInt32}
             """,
             parameters={"top": top_ids, "lim": limit},
-            external_data=ExternalData(file_name="q_vec", structure=[("w", "Float32")], data=q_dense.tobytes()),
+            external_data=ExternalData(
+                file_name="q_vec", structure=[("w", "Float32")], data=q_dense.tobytes()
+            ),
         )
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
