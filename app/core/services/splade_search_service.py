@@ -9,10 +9,12 @@
     ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
 """
 
+import asyncio
 from datetime import datetime
-from typing import List, Type
+from typing import Any, List, Type
 import numpy as np
 import clickhouse_connect
+from clickhouse_connect.driver import AsyncClient
 from clickhouse_connect.driver.external import ExternalData
 from loguru import logger
 from sqlalchemy import delete, select, update
@@ -360,15 +362,6 @@ GRANULARITY 2;
         return f"map({', '.join(args)})"
 
 
-import asyncio
-from datetime import datetime
-from typing import Any
-import numpy as np
-import clickhouse_connect
-from clickhouse_connect.driver.asyncclient import AsyncClient
-from clickhouse_connect.driver.external import ExternalData
-
-
 class AsyncSparseVectorStore:
     def __init__(
         self,
@@ -381,6 +374,7 @@ class AsyncSparseVectorStore:
         default_top_n: int = 5,
     ):
         self.client = client
+        self.sparse_client = sparse_client
         self.table_name = table_name
         self.vocab_table = vocab_table
         self.stats_table = stats_table
@@ -404,22 +398,30 @@ class AsyncSparseVectorStore:
             res = await self.client.query(
                 f"SELECT token, token_id FROM {self.vocab_table}"
             )
-            self.vocab = {row[0]: int(row[1]) for row in res.result_rows}
-            self.id_to_token = {int(row[1]): row[0] for row in res.result_rows}
+            self.vocab = {str(token): int(t_id) for token, t_id in res.result_rows}
+            self.id_to_token = {
+                int(t_id): str(token) for token, t_id in res.result_rows
+            }
             self.max_id = max(self.vocab.values(), default=0)
 
             cnt_res = await self.client.query(
                 f"SELECT sum(total_docs) FROM {self.counter_table}"
             )
-            raw_total = cnt_res.result_rows[0][0] if cnt_res.result_rows else 0
-            total_docs = max(int(raw_total or 0), 1)
+            raw_total = next(iter(cnt_res.result_rows), (0,))
+            total_docs = max(int(raw_total[0] or 0), 1)
             threshold = int(total_docs * self.stop_doc_ratio)
 
             stats_res = await self.client.query(
                 f"SELECT token_id FROM {self.stats_table} FINAL WHERE doc_freq >= {{thresh:Int64}}",
                 parameters={"thresh": threshold},
             )
-            self.stop_token_ids = {int(row[0]) for row in stats_res.result_rows}
+            self.stop_token_ids = {int(t_id) for (t_id,) in stats_res.result_rows}
+
+            logger.info(
+                f"Словарь загружен: {len(self.vocab)} токенов (max_id={self.max_id}), "
+                f"всего документов={total_docs}, порог отсечения={threshold} док., "
+                f"стоп-токенов={len(self.stop_token_ids)}"
+            )
 
     async def _register_new_tokens(self, tokens: set[str]):
         """Потокобезопасная регистрация новых токенов в ClickHouse и локальном кэше."""
@@ -440,6 +442,7 @@ class AsyncSparseVectorStore:
                 rows,
                 column_names=["token", "token_id"],
             )
+            logger.info(f"Зарегистрировано новых токенов: {len(rows)}")
 
     async def upsert_documents(self, docs: list[dict[str, Any]]):
         """
@@ -451,7 +454,6 @@ class AsyncSparseVectorStore:
 
         doc_ids = [int(doc["id"]) for doc in docs]
 
-        # 1. Выбираем старые версии только для переданных id с FINAL
         existing_res = await self.client.query(
             f"""
             SELECT id, token_ids, weights, updated_at
@@ -462,25 +464,21 @@ class AsyncSparseVectorStore:
         )
 
         rows_to_insert = []
-
-        # Компенсирующие записи с sign = -1 для вычитания старых частот триггером
         for old_id, old_t_ids, old_weights, old_updated in existing_res.result_rows:
             rows_to_insert.append([old_id, old_t_ids, old_weights, old_updated, -1])
 
-        # 2. Регистрируем новые токены
         all_tokens = set()
         for doc in docs:
             all_tokens.update(doc.get("vec", {}).keys())
         await self._register_new_tokens(all_tokens)
 
-        # 3. Формируем актуальные строки с sign = 1
         for doc in docs:
             vec = doc.get("vec", {})
             pairs = sorted(
                 (self.vocab[token], float(weight)) for token, weight in vec.items()
             )
-            token_ids = [p[0] for p in pairs]
-            weights = [p[1] for p in pairs]
+            token_ids = [t_id for t_id, _ in pairs]
+            weights = [w for _, w in pairs]
             updated_at = doc.get("updated_at", datetime.now())
             rows_to_insert.append([int(doc["id"]), token_ids, weights, updated_at, 1])
 
@@ -489,13 +487,17 @@ class AsyncSparseVectorStore:
             rows_to_insert,
             column_names=["id", "token_ids", "weights", "updated_at", "sign"],
         )
+        logger.info(
+            f"Вставлено/обновлено документов: {len(docs)} "
+            f"(всего строк с дельтами: {len(rows_to_insert)})"
+        )
 
     def _select_filter_token_ids(
         self, query_vec: dict[str, float], top_n: int
     ) -> list[int]:
         """Динамический отбор значимых токенов для фильтрации WHERE без сверхчастых слов."""
-        informative = []
-        fallback = []
+        informative: list[tuple[int, float]] = []
+        fallback: list[tuple[int, float]] = []
 
         for token, weight in query_vec.items():
             t_id = self.vocab.get(token)
@@ -506,7 +508,7 @@ class AsyncSparseVectorStore:
                 informative.append((t_id, weight))
 
         candidates = informative if informative else fallback
-        candidates.sort(key=lambda x: x[1], reverse=True)
+        candidates.sort(key=lambda item: item[1], reverse=True)
         return [t_id for t_id, _ in candidates[:top_n]]
 
     async def search(
@@ -523,18 +525,35 @@ class AsyncSparseVectorStore:
         """
         if not query:
             return []
+
         query_vec = await sparse_client.embed_query(query)
+        if not query_vec:
+            logger.warning(f"Модель вернула пустой вектор для запроса: '{query}'")
+            return []
+
         valid_items = [
             (self.vocab[t], float(w)) for t, w in query_vec.items() if t in self.vocab
         ]
+        unknown_tokens = [t for t in query_vec if t not in self.vocab]
+        logger.info(
+            f"Поиск '{query}': токенов в запросе={len(query_vec)}, "
+            f"найдено в словаре={len(valid_items)}, неизвестных={len(unknown_tokens)}"
+        )
+
         if not valid_items:
+            logger.warning("Ни один токен запроса не найден в словаре self.vocab")
             return []
 
-        top_token_ids = self._select_filter_token_ids(
-            query_vec,
-            top_n or self.default_top_n,
+        effective_top_n = top_n or self.default_top_n
+        top_token_ids = self._select_filter_token_ids(query_vec, effective_top_n)
+        top_token_names = [self.id_to_token.get(tid) for tid in top_token_ids]
+        logger.info(
+            f"Токены фильтрации WHERE (top_n={effective_top_n}): "
+            f"{list(zip(top_token_names, top_token_ids))}"
         )
+
         if not top_token_ids:
+            logger.warning("Список top_token_ids для фильтрации пуст")
             return []
 
         query_dense = np.zeros(self.max_id + 1, dtype=np.float32)
@@ -547,7 +566,6 @@ class AsyncSparseVectorStore:
             data=query_dense.tobytes(),
         )
 
-        # В отладочном режиме забираем массивы token_ids и weights только для топ-K результатов
         select_cols = "id, score, token_ids, weights" if debug else "id, score"
 
         sql = f"""
@@ -577,23 +595,24 @@ class AsyncSparseVectorStore:
             },
             external_data=ext_data,
         )
+        logger.info(f"ClickHouse вернул строк: {len(result.result_rows)}")
 
         if not debug:
-            return [{"id": row[0], "score": row[1]} for row in result.result_rows]
+            return [
+                {"id": doc_id, "score": score} for doc_id, score in result.result_rows
+            ]
 
-        # Формируем отладочные метрики на стороне Python для финальных N строк (занимает < 0.1 мс)
         query_token_count = len(query_vec)
         output = []
-        for row in result.result_rows:
-            doc_id, score, doc_t_ids, doc_weights = row
-            contributions = []
+        for doc_id, score, doc_t_ids, doc_weights in result.result_rows:
+            contributions: list[tuple[str, float]] = []
             for t_id, doc_w in zip(doc_t_ids, doc_weights):
                 q_w = float(query_dense[t_id])
                 if q_w != 0.0:
                     token_str = self.id_to_token.get(t_id, f"unknown_{t_id}")
                     contributions.append((token_str, float(doc_w) * q_w))
 
-            contributions.sort(key=lambda x: x[1], reverse=True)
+            contributions.sort(key=lambda item: item[1], reverse=True)
             output.append(
                 {
                     "id": doc_id,
@@ -601,37 +620,8 @@ class AsyncSparseVectorStore:
                     "shared_tokens": len(contributions),
                     "doc_tokens": len(doc_t_ids),
                     "query_tokens": query_token_count,
-                    "common_tokens": [c[0] for c in contributions],
+                    "common_tokens": [token_str for token_str, _ in contributions],
                     "token_contributions": contributions,
                 }
             )
         return output
-
-
-# Пример запуска и тестирования
-async def main():
-    client = await clickhouse_connect.get_async_client(
-        host="localhost",
-        port=8123,
-        username="default",
-        password="",
-    )
-
-    store = AsyncSparseVectorStore(
-        client=client,
-        stop_doc_ratio=0.25,
-        default_top_n=5,
-    )
-    await store.initialize()
-
-    # Тестовый поиск
-    sample_query = {"wine": 0.85, "cabernet": 0.92, "oak": 0.61}
-    results = await store.search(sample_query, limit=10, debug=True)
-    for item in results:
-        print(item["id"], round(item["score"], 4), item["common_tokens"])
-
-    await client.close()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
