@@ -33,4 +33,15 @@ SELECT
 FROM default.inverted_index;
 
 
+### удаление старых таблиц 
+DROP VIEW IF EXISTS default.mv_token_stats_trigger;
+DROP VIEW IF EXISTS default.mv_doc_counter_trigger;
+DROP VIEW IF EXISTS default.mv_inverted_index_trigger;
+
+DROP TABLE IF EXISTS default.item_test;
+DROP TABLE IF EXISTS default.item_test_fast;
+DROP TABLE IF EXISTS default.token_stats;
+DROP TABLE IF EXISTS default.doc_counter;
+
+
 ## создание инфраструкты в clickhouse

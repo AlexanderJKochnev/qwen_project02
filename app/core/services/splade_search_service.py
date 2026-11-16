@@ -364,181 +364,8 @@ GRANULARITY 2;
         return f"map({', '.join(args)})"
 
 
-class AsyncSparseVectorStore:
-    def __init__(
-        self,
-        client: Any,
-        sparse_client: Any,
-        stop_ratio: float = 0.25,
-        top_n: int = 5,
-    ):
-        self.embedder = sparse_client
-        self.stop_ratio = stop_ratio
-        self.top_n = top_n
-        self.vocab: dict[str, int] = {}
-        self.stop_ids: set[int] = set()
-        self.max_id = 0
-        self._lock = asyncio.Lock()
-
-    async def _client(self):
-        client = get_ch_client()
-        if not self.vocab:
-            async with self._lock:
-                if not self.vocab:
-                    rows = (
-                        await client.query(
-                            "SELECT token, token_id FROM default.token_vocab"
-                        )
-                    ).result_rows
-                    self.vocab = {str(t): int(i) for t, i in rows}
-                    self.max_id = max(self.vocab.values(), default=0)
-                    row = (
-                        await client.query(
-                            "SELECT sum(total_docs) FROM default.doc_counter"
-                        )
-                    ).first_row
-                    total = int(row[0]) if row and row[0] else 1
-                    stats = await client.query(
-                        "SELECT token_id FROM default.token_stats FINAL WHERE doc_freq >= {t:Int64}",
-                        parameters={"t": int(total * self.stop_ratio)},
-                    )
-                    self.stop_ids = {int(r[0]) for r in stats.result_rows}
-                    logger.info(
-                        f"Vocab loaded: {len(self.vocab)} tokens, stop_ids: {len(self.stop_ids)}"
-                    )
-        return client
-
-    async def upsert_documents(self, docs: list[dict[str, Any]]):
-        if not docs:
-            return
-        client = await self._client()
-        old = await client.query(
-            "SELECT id, token_ids, weights, updated_at FROM default.item_test_fast FINAL WHERE id IN {ids:Array(UInt64)} AND length(token_ids) > 0",
-            parameters={"ids": [int(d["id"]) for d in docs]},
-        )
-        rows = [[r, r, r, r, -1] for r in old.result_rows]
-
-        async with self._lock:
-            new_tokens = {
-                t for d in docs for t in d.get("vec", {}) if t not in self.vocab
-            }
-            if new_tokens:
-                vocab_rows = []
-                for t in new_tokens:
-                    self.max_id += 1
-                    self.vocab[t] = self.max_id
-                    vocab_rows.append([t, self.max_id])
-                await client.insert(
-                    "default.token_vocab",
-                    vocab_rows,
-                    column_names=["token", "token_id"],
-                )
-
-        for d in docs:
-            pairs = sorted(
-                (self.vocab[t], float(w)) for t, w in d.get("vec", {}).items()
-            )
-            rows.append(
-                [
-                    int(d["id"]),
-                    [p for p in pairs],
-                    [p for p in pairs],
-                    d.get("updated_at", datetime.now()),
-                    1,
-                ]
-            )
-
-        await client.insert(
-            "default.item_test_fast",
-            rows,
-            column_names=["id", "token_ids", "weights", "updated_at", "sign"],
-        )
-
-    async def search(
-        self, query: str, limit: int = 20, top_n: int | None = None
-    ) -> list[dict[str, Any]]:
-        if not query:
-            return []
-        t0 = time.perf_counter()
-        client = await self._client()
-        t1 = time.perf_counter()
-        q_vec = await self.embedder.embed_query(query)
-        t2 = time.perf_counter()
-        logger.warning(f"{q_vec=}")
-        valid = [(self.vocab[t], float(w)) for t, w in q_vec.items() if t in self.vocab]
-        if not valid:
-            return []
-        # ------------------------
-        informative = [x for x in valid if x not in self.stop_ids]
-        is_all_frequent = len(informative) == 0
-
-        candidates = sorted(informative or valid, key=lambda x: x, reverse=True)
-        top_ids = [t_id for t_id, _ in candidates[: (top_n or self.top_n)]]
-        filter_func = "hasAll" if is_all_frequent else "hasAny"
-
-        q_ids = [t_id for t_id, _ in valid]
-        q_weights = [w for _, w in valid]
-
-        res = await client.query(
-            f"""
-            SELECT
-                id,
-                arraySum(
-                    (t_id, w) -> w * {{q_w:Array(Float32)}}[indexOf({{q_ids:Array(UInt32)}}, t_id)],
-                    token_ids,
-                    weights
-                ) AS score
-            FROM default.item_test_fast
-            PREWHERE {filter_func}(token_ids, {{top:Array(UInt32)}})
-            ORDER BY score DESC, updated_at DESC
-            LIMIT 1 BY id
-            LIMIT {{lim:UInt32}}
-            """,
-            parameters={
-                "q_ids": q_ids,
-                "q_w": q_weights,
-                "top": top_ids,
-                "lim": limit,
-            },
-        )
-        t3 = time.perf_counter()
-        logger.info(
-            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
-        )
-        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
-        # ------------------------
-        informative = [x for x in valid if x not in self.stop_ids]
-        candidates = sorted(informative or valid, key=lambda x: x, reverse=True)
-        top_ids = [t_id for t_id, _ in candidates[: (top_n or self.top_n)]]
-
-        q_dense = np.zeros(self.max_id + 1, dtype=np.float32)
-        for t_id, w in valid:
-            q_dense[t_id] = w
-
-        res = await client.query(
-            """
-            WITH (SELECT groupArray(w) FROM q_vec) AS q_arr
-            SELECT id, arraySum((t_id, w) -> w * q_arr[t_id + 1], token_ids, weights) AS score
-            FROM default.item_test_fast FINAL
-            WHERE length(token_ids) > 0 AND hasAny(token_ids, {top:Array(UInt32)})
-            ORDER BY score DESC LIMIT {lim:UInt32}
-            """,
-            parameters={"top": top_ids, "lim": limit},
-            external_data=ExternalData(
-                file_name="q_vec",
-                structure=["w Float32"],
-                data=q_dense.tobytes(),
-                fmt="RowBinary",
-            ),
-        )
-        t3 = time.perf_counter()
-        logger.info(
-            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
-        )
-        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
-
-
 class InvertedSparseSearch:
+    """
     def __init__(self, ch_manager: Any, sparse_client: Any, top_n: int = 10):
         self.ch = ch_manager
         self.embedder = sparse_client
@@ -549,7 +376,8 @@ class InvertedSparseSearch:
     async def _get_client(self):
         client = get_ch_client()
         return client
-
+    """
+    @classmethod
     async def search(
         self, query: str, limit: int = 20, top_n: int | None = None
     ) -> list[dict[str, Any]]:
@@ -557,13 +385,15 @@ class InvertedSparseSearch:
             return []
 
         t0 = time.perf_counter()
-        client = await self._get_client()
-        q_vec = await self.embedder.embed_query(query)
+        client = get_ch_client()
+        # client = await self._get_client()
+        q_vec = await sparse_client.embed_query(query)
+        # q_vec = await self.embedder.embed_query(query)
         t1 = time.perf_counter()
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
         top_items = sorted(q_vec.items(), key=lambda x: x[1], reverse=True)[
-            : (top_n or self.top_n)
+            : (top_n or 10)  # self.top_n)
         ]
         tokens = [t for t, _ in top_items]
 
