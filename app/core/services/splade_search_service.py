@@ -571,33 +571,43 @@ class InvertedSparseSearch:
         q_vec = await self.embedder.embed_query(query)
         t1 = time.perf_counter()
 
-        # Собираем пары (вес, token_id) и сортируем по убыванию веса
-        weighted_tokens = sorted(
-            ((float(w), self.vocab[t]) for t, w in q_vec.items() if t in self.vocab),
-            reverse=True,
-        )
-        if not weighted_tokens:
+        # Берем top_n самых весомых строковых токенов прямо из вектора запроса
+        top_items = sorted(q_vec.items(), key=lambda x: x[1], reverse=True)[
+            : (top_n or self.top_n)
+        ]
+        tokens = [t for t, _ in top_items]
+
+        # Точечный поиск ID по первичному ключу token_vocab (занимает ~2-4 мс)
+        vocab_rows = (
+            await client.query(
+                "SELECT token, token_id FROM default.token_vocab WHERE token IN {tokens:Array(String)}",
+                parameters={"tokens": tokens},
+            )
+        ).result_rows
+
+        vocab_map = {str(t): int(t_id) for t, t_id in vocab_rows}
+        if not vocab_map:
             return []
 
-        selected = weighted_tokens[: (top_n or self.top_n)]
-        q_weights = [w for w, _ in selected]
-        q_ids = [t_id for _, t_id in selected]
+        q_ids = [vocab_map[t] for t, _ in top_items if t in vocab_map]
+        q_weights = [float(w) for t, w in top_items if t in vocab_map]
+        t1 = time.perf_counter()
 
         res = await client.query(
             """
-            WITH
-                {q_ids:Array(UInt32)} AS q_i,
-                {q_w:Array(Float32)} AS q_v
-            SELECT
-                id,
-                sum(weight * q_v[indexOf(q_i, token_id)]) AS score
-            FROM default.item_test_inverted_index
-            WHERE token_id IN {q_ids:Array(UInt32)}
-            GROUP BY id
-            HAVING score > 0
-            ORDER BY score DESC
-            LIMIT {lim:UInt32}
-            """,
+                WITH
+                    {q_ids:Array(UInt32)} AS q_i,
+                    {q_w:Array(Float32)} AS q_v
+                SELECT
+                    id,
+                    sum(weight * q_v[indexOf(q_i, token_id)]) AS score
+                FROM default.item_test_inverted_index
+                WHERE token_id IN {q_ids:Array(UInt32)}
+                GROUP BY id
+                HAVING score > 0
+                ORDER BY score DESC
+                LIMIT {lim:UInt32}
+                """,
             parameters={
                 "q_ids": q_ids,
                 "q_w": q_weights,
@@ -606,7 +616,7 @@ class InvertedSparseSearch:
         )
         t2 = time.perf_counter()
         logger.info(
-            f"Search '{query}': prep+embed={(t1 - t0) * 1000:.1f}ms | ch_sql={(t2 - t1) * 1000:.1f}ms"
+            f"Search '{query}': embed+vocab={(t1 - t0) * 1000:.1f}ms | ch_sql={(t2 - t1) * 1000:.1f}ms"
         )
 
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
