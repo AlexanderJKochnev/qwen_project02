@@ -591,7 +591,7 @@ class InvertedSparseSearch:
             SELECT
                 id,
                 sum(weight * q_v[indexOf(q_i, token_id)]) AS score
-            FROM default.inverted_index
+            FROM default.item_test_inverted_index
             WHERE token_id IN {q_ids:Array(UInt32)}
             GROUP BY id
             HAVING score > 0
