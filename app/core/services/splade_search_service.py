@@ -481,6 +481,8 @@ class AsyncSparseVectorStore:
             ORDER BY score DESC LIMIT {lim:UInt32}
             """,
             parameters={"top": top_ids, "lim": limit},
-            external_data=ExternalData(file_name="q_vec", structure=["w Float32"], data=q_dense.tobytes()),
+            external_data=ExternalData(
+                file_name="q_vec", structure=["w Float32"], data=q_dense.tobytes()
+            ),
         )
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
