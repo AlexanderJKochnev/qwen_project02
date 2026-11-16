@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.database.sparse_client import sparse_client
 
 # from app.core.schemas.base import PaginatedResponse
 from app.core.repositories.clickhouse_repository import (
@@ -23,7 +24,10 @@ from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchCHService, SearchService
 from app.core.services.service import Service
-from app.core.services.splade_search_service import SpladeCHService
+from app.core.services.splade_search_service import (
+    InvertedSparseSearch,
+    SpladeCHService,
+)
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform, transform_list_view
 from app.core.utils.background_tasks import background
@@ -440,11 +444,13 @@ class ItemService(
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        response = (
-            await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
-        ).get("result")
-        ids: list = [x[0] for x in response]
-
+        service = InvertedSparseSearch(ch_manager.client, sparse_client)
+        response: List[Dict] = await service.search(query, limit, top_n_tokens)
+        # response = (
+        #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
+        # ).get("result")
+        # ids: list = [x[0] for x in response]
+        ids: List = [d.get("id", None) for d in response]
         # ids: list = await cls.search_items(query, limit, session)
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         return cls.convert_list_instance_to_list_view(request, items, lang)
