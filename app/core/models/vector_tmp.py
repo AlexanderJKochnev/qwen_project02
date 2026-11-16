@@ -26,8 +26,8 @@ class Vector_tmp(Base):
     tbl: Mapped[str] = mapped_column(String, nullable=False)
     # текстовые данные
     search_source: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
-    # векторные данные
-    sparse_vec: Mapped[dict[str, float]] = mapped_column(JSONB, nullable=True)
+    # векторные данные - см. vector_sparse_tmp
+    # sparse_vec: Mapped[dict[str, float]] = mapped_column(JSONB, nullable=True)
     # статус:
     vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
 
@@ -49,7 +49,7 @@ class VectorSparseTmp(Base):
     # Составной первичный ключ: для одного item_id токены уникальны
     # Для удаленного документа: token = '', weight = 0.0
     tbl: Mapped[str] = mapped_column(String(64), primary_key=True)
-    item_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     token: Mapped[str] = mapped_column(String(128), primary_key=True, default="")
     weight: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 

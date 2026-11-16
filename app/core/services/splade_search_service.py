@@ -365,18 +365,6 @@ GRANULARITY 2;
 
 
 class InvertedSparseSearch:
-    """
-    def __init__(self, ch_manager: Any, sparse_client: Any, top_n: int = 10):
-        self.ch = ch_manager
-        self.embedder = sparse_client
-        self.top_n = top_n
-        self.vocab: dict[str, int] = {}
-        self._lock = asyncio.Lock()
-
-    async def _get_client(self):
-        client = get_ch_client()
-        return client
-    """
 
     @classmethod
     async def search(
@@ -387,9 +375,7 @@ class InvertedSparseSearch:
 
         t0 = time.perf_counter()
         client = get_ch_client()
-        # client = await self._get_client()
         q_vec = await sparse_client.embed_query(query)
-        # q_vec = await self.embedder.embed_query(query)
         t1 = time.perf_counter()
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
@@ -441,3 +427,98 @@ class InvertedSparseSearch:
         )
 
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
+
+    @staticmethod
+    def build_sync_queries(tbl_name: str) -> list[str]:
+        """
+        Возвращает список SQL-запросов для синхронизации батча из PostgreSQL в ClickHouse:
+        1. Обновление словаря token_vocab (только новые токены).
+        2. Вставка только изменившихся/удаленных/новых весов в inverted_index (SummingMergeTree).
+        """
+        pg_conn = (
+            f"postgresql('{settings.PG_ALIAS}:{settings.POSTGRES_PORT}', "
+            f"'{settings.POSTGRES_DB}', 'vector_sparse_tmp', "
+            f"'{settings.POSTGRES_USER}', '{settings.POSTGRES_PASSWORD}')"
+        )
+
+        # Шаг 1: Добавляем новые токены в словарь token_vocab, если они появились в батче
+        sql_update_vocab = f"""
+        INSERT INTO default.token_vocab (token, token_id)
+        WITH
+            (SELECT coalesce(max(token_id), 0) FROM default.token_vocab) AS max_tid,
+            incoming_tokens AS (
+                SELECT DISTINCT token
+                FROM {pg_conn}
+                WHERE tbl = '{tbl_name}' AND token != ''
+            )
+        SELECT
+            inc.token,
+            toUInt32(max_tid + row_number() OVER (ORDER BY inc.token)) AS token_id
+        FROM incoming_tokens AS inc
+        LEFT ANTI JOIN default.token_vocab AS v ON inc.token = v.token;
+        """
+
+        # Шаг 2: Вычисляем дельту (new_weight - old_weight) только для изменившихся токенов
+        # Общие токены с неизменным весом (delta == 0) отбрасываются и не пишутся на диск
+        sql_sync_index = f"""
+        INSERT INTO default.{tbl_name} (token_id, id, weight)
+        WITH
+            -- Все строки из временной таблицы PG для целевой таблицы
+            pg_raw AS (
+                SELECT
+                    toUInt64(item_id) AS id,
+                    token,
+                    toFloat32(weight) AS weight
+                FROM {pg_conn}
+                WHERE tbl = '{tbl_name}'
+            ),
+            -- Список всех уникальных ID документов в текущем батче (включая удаленные, где token = '')
+            batch_ids AS (
+                SELECT DISTINCT id FROM pg_raw
+            ),
+            -- Новое состояние из PG (с переведенными token_id)
+            new_state AS (
+                SELECT
+                    v.token_id AS token_id,
+                    p.id AS id,
+                    p.weight AS new_w
+                FROM pg_raw AS p
+                INNER JOIN default.token_vocab AS v ON p.token = v.token
+                WHERE p.token != '' AND p.weight != 0
+            ),
+            -- Текущее состояние в ClickHouse только для документов из батча
+            old_state AS (
+                SELECT
+                    token_id,
+                    id,
+                    sum(weight) AS old_w
+                FROM default.{tbl_name}
+                WHERE id IN (SELECT id FROM batch_ids)
+                GROUP BY token_id, id
+                HAVING abs(old_w) > 1e-6
+            )
+        SELECT
+            coalesce(n.token_id, o.token_id) AS token_id,
+            coalesce(n.id, o.id) AS id,
+            toFloat32(coalesce(n.new_w, 0) - coalesce(o.old_w, 0)) AS delta_w
+        FROM new_state AS n
+        FULL OUTER JOIN old_state AS o
+            ON n.token_id = o.token_id AND n.id = o.id
+        WHERE abs(delta_w) > 1e-6;
+        """
+
+        return [sql_update_vocab, sql_sync_index]
+
+    @classmethod
+    async def sync_sparse_batch_to_clickhouse(cls, tbl_name: str):
+        client = get_ch_client()
+        queries = cls.build_sync_queries(tbl_name)
+
+        for sql in queries:
+            await client.command(sql)
+
+        # Шаг 3: Стираем обработанные записи из временной таблицы PostgreSQL
+        await pg_session.execute(
+            text("DELETE FROM vector_sparse_tmp WHERE tbl = :tbl"), {"tbl": tbl_name}
+        )
+        await pg_session.commit()

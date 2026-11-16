@@ -67,7 +67,7 @@ from app.core.models.mixins import (
     DynamicCompositeUniqueMixin,
     UniqueNormalizedNameMixin,
 )
-from app.core.models.vector_tmp import Vector_tmp
+from app.core.models.vector_tmp import Vector_tmp, VectorSparseTmp
 from app.core.repositories.chunk_repository import ChunkRepository
 from app.core.repositories.search_unaccent_repository import SearchRepositoryMixin
 from app.core.types import ModelType
@@ -1639,38 +1639,93 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # tbl_name: str,
     ):
         """
-        заполнение поля vector таблицы Vector_tmp одноразово
+        эмбеддинг поля search_source и сохранение в таблицу VectorSparseTmp
         """
-        query: Select = select(model.id, model.tbl, model.search_source).where(
-            model.id.in_(item_ids)
-        )
-        try:
-            async with db_manager.session_maker() as session:
-                response = (await session.execute(query)).all()
-        except Exception as e:
-            logger.error(f"fill_vector_single.1: {e}")
-            raise Exception
 
-        if response is None:
-            return 0
-        res = [(tuple(a), c) for *a, c in response]
-        subtotal = len(res)
-        try:
-            embedding_pairs = await sparse_client.embed_pairs(
-                res, embed_chunk_size=subtotal
+        def upd_status(model, ids, current_sts: str, new_sts: str):
+            """query for update status vector_tmp"""
+            return (
+                update(model)
+                .where(model.vector_status == current_sts, model.id.in_(item_ids))
+                .values(vector_status=new_sts)
             )
-        except Exception as e:
-            logger.error(f"fill_vector_single.embedding: {e}")
-            raise Exception
-        # save embeddings
+
+        async def get_search_source(
+            model, item_ids, upd_sts, current_sts: str = "p", new_sts: str = "c"
+        ) -> List[Tuple[int, str, str]]:
+            query: Select = select(model.id, model.tbl, model.search_source).where(
+                model.id.in_(item_ids)
+            )
+            """получение данных и их замораживание статусом"""
+            try:
+                async with db_manager.session_maker() as session:
+                    response = (await session.execute(query)).all()
+                    if response is None:
+                        return 0
+                    # изменение статуса защита от гонки
+                    upd_query = upd_status(model, item_ids, current_sts, new_sts)
+                    session.execute(upd_query)
+                    session.commit()
+                return response
+            except Exception as e:
+                logger.error(f"fill_vector_single.get_search_source: {e}")
+                raise Exception
+
+        async def embedding(
+            response: List[Tuple[int, str, str]],
+        ) -> list[tuple[int, dict[str, float] | None]]:
+            # embedding
+            res = [(tuple(a), c) for *a, c in response]
+            subtotal = len(res)
+            try:
+                embedding_pairs = await sparse_client.embed_pairs(
+                    res, embed_chunk_size=subtotal
+                )
+                return embedding_pairs
+            except Exception as e:
+                logger.error(f"fill_vector_single.embedding: {e}")
+                raise Exception
+
+        async def save_embeddings(
+            embedding_pairs: list[tuple[int, dict[str, float] | None]], model, ids
+        ):
+            # save embeddings
+            try:
+                async with db_manager.session_maker() as session:
+                    await cls.bulk_insert_sparse_tokens(
+                        session, VectorSparseTmp, embedding_pairs
+                    )
+                    # await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
+                    # удаление из vector_tmp обработанных записей
+                    stmt = delete(model).where(
+                        model.id.in_(ids),
+                        model.vector_status == "c",
+                    )
+                    result = await session.execute(stmt)
+                    await session.commit()
+
+            except Exception as e:
+                logger.error(f"fill_vector_single.save_embeddings: {e}")
+                raise Exception
+
         try:
-            async with db_manager.session_maker() as session:
-                await cls.bulk_update_sparse_vec(session, Vector_tmp, embedding_pairs)
+
+            response: List[Tuple[int, str, str]] = await get_search_source(
+                model, item_ids
+            )
+            if response == 0:
+                return 0
+            subtotal = len(response)
+            embedding_pairs: list[tuple[int, dict[str, float] | None]] = (
+                await embedding(response)
+            )
+            if embedding_pairs is None:
+                return 0
+            await save_embeddings(embedding_pairs, model, item_ids)
+            # logger.info(f"обработано {subtotal} записей.")
+            return subtotal
         except Exception as e:
-            logger.error(f"fill_vector_single.saving: {e}")
-            raise Exception
-        # logger.info(f"обработано {subtotal} записей.")
-        return subtotal
+            logger.error(e)
 
     @classmethod
     async def bulk_update_sparse_vec(
@@ -1698,6 +1753,66 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             for row_id, vec_data in updates_data
         ]
         await session.execute(update(model), mappings)
+        await session.commit()
+
+    @classmethod
+    async def bulk_insert_sparse_tokens(
+        cls,
+        session: AsyncSession,
+        model: type[VectorSparseTmp],
+        updates_data: list[tuple[tuple[int, str], dict[str, float]]],
+    ) -> None:
+        """
+        Массово записывает развернутые разреженные векторы в таблицу VectorSparseTmp.
+
+        :param session: Асинхронная сессия SQLAlchemy (AsyncSession)
+        :param model: Класс модели (VectorSparseTmp)
+        :param updates_data: Список кортежей [((item_id, tbl), sparse_vec_dict), ...]
+        """
+        if not updates_data:
+            return
+
+        # 1. Очищаем старые невыгруженные токены для этих (tbl, item_id),
+        # чтобы при повторном эмбеддинге до синка не оставались лишние токены от прошлой версии
+        for (item_id, tbl), _ in updates_data:
+            await session.execute(
+                delete(model).where(model.tbl == tbl, model.item_id == item_id)
+            )
+
+        # 2. Собираем плоский список строк для массовой вставки
+        rows = []
+        for (item_id, tbl), vec_data in updates_data:
+            if not vec_data:
+                # Маркерная запись для удаления/обнуления документа в ClickHouse
+                rows.append(
+                    {
+                        "tbl": tbl,
+                        "item_id": item_id,
+                        "token": "",
+                        "weight": 0.0,
+                    }
+                )
+            else:
+                for token, weight in vec_data.items():
+                    rows.append(
+                        {
+                            "tbl": tbl,
+                            "item_id": item_id,
+                            "token": str(token),
+                            "weight": float(weight),
+                        }
+                    )
+
+        # 3. Выполняем массовый UPSERT батчами (PostgreSQL имеет лимит 65535 параметров на запрос)
+        batch_size = 5000
+        for i in range(0, len(rows), batch_size):
+            batch = rows[i : i + batch_size]
+            stmt = pg_insert(model).values(batch)
+            stmt = stmt.on_conflict_do_update(
+                index_elements=["tbl", "item_id", "token"],
+                set_={"weight": stmt.excluded.weight},
+            )
+            await session.execute(stmt)
         await session.commit()
 
     @classmethod

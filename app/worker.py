@@ -128,11 +128,9 @@ async def on_startup(ctx):
         if stale_keys:
             await pool.delete(*stale_keys)
         await dispatch_vector_batches()
-        # await vector_tmp_embed_batch(_run_now=False)
-        # await vector_tmp_embed(_run_now=False)
         await dispatch_search_source_batches()
-        # await vector_pending_task(_run_now=False)
-        await sync_with_clickhouse()
+        # await vector_pending_task(_run_now=False)  # old version
+        # await sync_with_clickhouse()
         logger.success(
             "✅ ARQ: Проверка накопившихся задач при старте воркера выполнена."
         )
@@ -155,9 +153,7 @@ async def on_shutdown(ctx):
 async def cron_check_pending_tasks(ctx):
     """Страховочный подборщик: раз в 10 минут проверяет, не остались ли необработанные записи."""
     # await vector_pending_task(_run_now=False)
-    await sync_with_clickhouse()
-    # await vector_tmp_embed(_run_now=False)
-    # await vector_tmp_embed_batch(_run_now=False)
+    # await sync_with_clickhouse()
     await dispatch_search_source_batches()
     await dispatch_vector_batches()
 
