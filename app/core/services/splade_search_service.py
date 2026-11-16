@@ -477,8 +477,7 @@ class AsyncSparseVectorStore:
         for doc in docs:
             vec = doc.get("vec", {})
             pairs = sorted(
-                (self.vocab[token], float(weight))
-                for token, weight in vec.items()
+                (self.vocab[token], float(weight)) for token, weight in vec.items()
             )
             token_ids = [p[0] for p in pairs]
             weights = [p[1] for p in pairs]
@@ -491,7 +490,9 @@ class AsyncSparseVectorStore:
             column_names=["id", "token_ids", "weights", "updated_at", "sign"],
         )
 
-    def _select_filter_token_ids(self, query_vec: dict[str, float], top_n: int) -> list[int]:
+    def _select_filter_token_ids(
+        self, query_vec: dict[str, float], top_n: int
+    ) -> list[int]:
         """Динамический отбор значимых токенов для фильтрации WHERE без сверхчастых слов."""
         informative = []
         fallback = []
@@ -524,9 +525,7 @@ class AsyncSparseVectorStore:
             return []
         query_vec = await sparse_client.embed_query(query)
         valid_items = [
-            (self.vocab[t], float(w))
-            for t, w in query_vec.items()
-            if t in self.vocab
+            (self.vocab[t], float(w)) for t, w in query_vec.items() if t in self.vocab
         ]
         if not valid_items:
             return []

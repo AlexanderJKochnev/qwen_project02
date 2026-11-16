@@ -23,7 +23,7 @@ from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchCHService, SearchService
 from app.core.services.service import Service
-from app.core.services.splade_search_service import SparseVectorStore, SpladeCHService
+from app.core.services.splade_search_service import SpladeCHService
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform, transform_list_view
 from app.core.utils.background_tasks import background
