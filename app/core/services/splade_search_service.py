@@ -377,6 +377,7 @@ class InvertedSparseSearch:
         client = get_ch_client()
         return client
     """
+
     @classmethod
     async def search(
         self, query: str, limit: int = 20, top_n: int | None = None
