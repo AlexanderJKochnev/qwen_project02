@@ -527,7 +527,7 @@ class AsyncSparseVectorStore:
             return []
 
         query_vec = await sparse_client.embed_query(query)
-        logger.warning(f'{query_vec=}')
+        logger.warning(f"{query_vec=}")
         if not query_vec:
             logger.warning(f"Модель вернула пустой вектор для запроса: '{query}'")
             return []
@@ -535,8 +535,8 @@ class AsyncSparseVectorStore:
         valid_items = [
             (self.vocab[t], float(w)) for t, w in query_vec.items() if t in self.vocab
         ]
-        logger.warning(f'{len(self.vocab)=}')
-        
+        logger.warning(f"{len(self.vocab)=}")
+
         unknown_tokens = [t for t in query_vec if t not in self.vocab]
         logger.info(
             f"Поиск '{query}': токенов в запросе={len(query_vec)}, "
