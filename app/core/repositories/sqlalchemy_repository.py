@@ -1609,7 +1609,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
-        query: Select = select(vector_table.id).where(vector_table.id.in_(ids))
+        query: Select = select(vector_table.id).where(vector_table.id.in_(item_ids))
         # *build_conditions(vector_table, filter)
         src, aliases, i, d = cls.from_clause()
         src = src.where(i.id.in_(item_ids))
