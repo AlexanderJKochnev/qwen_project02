@@ -31,6 +31,7 @@ from app.core.repositories.clickhouse_repository import (
 from app.core.types import ModelType
 from app.core.utils.converters import get_top_5_scaled
 from app.core.utils.project_config_utils import tbl_name
+from app.dependencies import get_ch_client
 
 
 class SpladeCHService:
@@ -365,12 +366,11 @@ GRANULARITY 2;
 class AsyncSparseVectorStore:
     def __init__(
         self,
-        ch_manager: Any,
+        client: Any,
         sparse_client: Any,
         stop_ratio: float = 0.25,
         top_n: int = 5,
     ):
-        self.ch = ch_manager
         self.embedder = sparse_client
         self.stop_ratio = stop_ratio
         self.top_n = top_n
@@ -380,7 +380,7 @@ class AsyncSparseVectorStore:
         self._lock = asyncio.Lock()
 
     async def _client(self):
-        client = getattr(self.ch, "_client", None) or await self.ch.connect()
+        client = get_ch_client()
         if not self.vocab:
             async with self._lock:
                 if not self.vocab:
