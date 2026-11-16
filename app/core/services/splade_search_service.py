@@ -10,6 +10,7 @@
 """
 
 import asyncio
+import time
 from datetime import datetime
 from typing import Any, List, Type
 import numpy as np
@@ -458,8 +459,11 @@ class AsyncSparseVectorStore:
     ) -> list[dict[str, Any]]:
         if not query:
             return []
+        t0 = time.perf_counter()
         client = await self._client()
+        t1 = time.perf_counter()
         q_vec = await self.embedder.embed_query(query)
+        t2 = time.perf_counter()
         valid = [(self.vocab[t], float(w)) for t, w in q_vec.items() if t in self.vocab]
         if not valid:
             return []
@@ -489,6 +493,10 @@ class AsyncSparseVectorStore:
                 "top": top_ids,
                 "lim": limit,
             },
+        )
+        t3 = time.perf_counter()
+        logger.info(
+            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
         )
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
 
