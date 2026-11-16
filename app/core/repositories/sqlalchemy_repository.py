@@ -1775,7 +1775,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         # чтобы при повторном эмбеддинге до синка не оставались лишние токены от прошлой версии
         for (item_id, tbl), _ in updates_data:
             await session.execute(
-                delete(model).where(model.tbl == tbl, model.item_id == item_id)
+                delete(model).where(model.tbl == tbl, model.id == item_id)
             )
 
         # 2. Собираем плоский список строк для массовой вставки
@@ -1786,7 +1786,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 rows.append(
                     {
                         "tbl": tbl,
-                        "item_id": item_id,
+                        "id": item_id,
                         "token": "",
                         "weight": 0.0,
                     }
@@ -1796,7 +1796,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                     rows.append(
                         {
                             "tbl": tbl,
-                            "item_id": item_id,
+                            "id": item_id,
                             "token": str(token),
                             "weight": float(weight),
                         }
@@ -1808,7 +1808,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             batch = rows[i : i + batch_size]
             stmt = pg_insert(model).values(batch)
             stmt = stmt.on_conflict_do_update(
-                index_elements=["tbl", "item_id", "token"],
+                index_elements=["tbl", "id", "token"],
                 set_={"weight": stmt.excluded.weight},
             )
             await session.execute(stmt)
