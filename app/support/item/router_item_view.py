@@ -258,7 +258,7 @@ class ItemViewRouter:
             0.5, description="минимальный вес значимого токена"
         ),
     ):
-        service = AsyncSparseVectorStore(ch_manager.client())
+        service = AsyncSparseVectorStore(ch_manager.client)
         result = await service.search(query, limit, top_n_tokens)
         logger.critical(result)
         return orresponse(result)
