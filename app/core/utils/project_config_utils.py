@@ -10,4 +10,4 @@ def tbl_name(model) -> str:
     """
     имя таблицы в clickhouse в которой хранится индекс для таблицы postgresql
     """
-    return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}_inverted_index"
+    return f"{model.__name__.lower()}_{settings.COMPOSE_PROJECT_NAME}"

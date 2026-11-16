@@ -1663,8 +1663,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                         return 0
                     # изменение статуса защита от гонки
                     upd_query = upd_status(model, item_ids, current_sts, new_sts)
-                    session.execute(upd_query)
-                    session.commit()
+                    await session.execute(upd_query)
+                    await session.commit()
                 return response
             except Exception as e:
                 logger.error(f"fill_vector_single.get_search_source: {e}")

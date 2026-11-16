@@ -11,7 +11,9 @@ from app.core.utils.alchemy_utils import fetch_chunk
 from app.core.utils.background_tasks import (
     redis_free_task,
 )
+from app.support import Item
 from app.support.item.repository import ItemRepository
+from app.core.utils.project_config_utils import tbl_name as table_name
 
 
 @redis_free_task(unique=True, lock_timeout=600)
@@ -31,9 +33,7 @@ async def sync_with_clickhouse(*args, **kwargs):
 async def search_source_batch(
     item_ids: list[int], tbl_name: str = "item_test", **kwargs
 ):
-    return await ItemRepository.fill_search_source_single(
-        item_ids=item_ids,
-    )
+    return await ItemRepository.fill_search_source_single(item_ids=item_ids)
 
 
 @redis_free_task(unique=True, lock_timeout=600)
@@ -43,14 +43,13 @@ async def dispatch_search_source_batches(
     """
     нарезает ids
     """
-    logger.critical("dispatch_search_source_batches")
+    tbl_name = table_name(Item)
+    logger.critical(f"dispatch_search_source_batches {tbl_name}")
     filters = {"search_source__isnull": True, "tbl": tbl_name}
 
     async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
         # Ставим задачу простым вызовом функции
-        await search_source_batch(
-            item_ids=batch,  # tbl_name=tbl_name
-        )
+        await search_source_batch(item_ids=batch, tbl_name=tbl_name)
 
 
 # -----fill sparse_vec
@@ -75,6 +74,7 @@ async def dispatch_vector_batches(
     """
     нарезает ids для задачи process_vector_batch
     """
+    tbl_name = table_name(Item)
     # filters = {"tbl": tbl_name, "vector_status": "p", "sparse_vec": None}
     filters = {"tbl": tbl_name, "vector_status": "p"}
 
