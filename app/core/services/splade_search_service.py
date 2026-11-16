@@ -391,16 +391,17 @@ class AsyncSparseVectorStore:
                     ).result_rows
                     self.vocab = {str(t): int(i) for t, i in rows}
                     self.max_id = max(self.vocab.values(), default=0)
-                    total = (
+                    row = (
                         await client.query(
                             "SELECT sum(total_docs) FROM default.doc_counter"
                         )
-                    ).first_row or 1
+                    ).first_row
+                    total = int(row[0]) if row and row[0] else 1
                     stats = await client.query(
                         "SELECT token_id FROM default.token_stats FINAL WHERE doc_freq >= {t:Int64}",
                         parameters={"t": int(total * self.stop_ratio)},
                     )
-                    self.stop_ids = {int(r) for r in stats.result_rows}
+                    self.stop_ids = {int(r[0]) for r in stats.result_rows}
                     logger.info(
                         f"Vocab loaded: {len(self.vocab)} tokens, stop_ids: {len(self.stop_ids)}"
                     )
