@@ -434,18 +434,17 @@ class ItemService(
 
     @classmethod
     async def execute_smart_search(
-        cls,
-        request,
-        query: str,
-        ch_repo_factory: ClickHouseRepositoryFactory,
-        session: AsyncSession,
-        lang: str,
-        limit: int = 20,
+        cls, request, query, limit, top_n_tokens, min_token_weight, session, lang
     ) -> List[dict]:
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        ids: list = await cls.search_items(query, limit, session)
+        response = (
+            await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
+        ).get("result")
+        ids: list = [x[0] for x in response]
+
+        # ids: list = await cls.search_items(query, limit, session)
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         return cls.convert_list_instance_to_list_view(request, items, lang)
 

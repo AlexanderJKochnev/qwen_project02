@@ -103,11 +103,21 @@ class ItemViewRouter:
         # 4. Маршрут для поиска элементов с использованием FTS НЕ ИСПОЛЬЗУЕТСЯ. just fo fun
         self.router.add_api_route(
             "/search_smartX",
+            self.search_smartx,
+            methods=["GET"],
+            # response_model=PaginatedResponse[ItemListView],
+            tags=self.tags,
+            summary="Поиск элементов по разреженному индексу с тестовтой инфлормацие",
+            openapi_extra={"x-request-schema": None},
+        )
+        # 4.1. Маршрут для поиска с использованием разреженного индекса TEST
+        self.router.add_api_route(
+            "/search_smart",
             self.search_smart,
             methods=["GET"],
             # response_model=PaginatedResponse[ItemListView],
             tags=self.tags,
-            summary="Поиск элементов по hash index + word..",
+            summary="Поиск элементов по разреженному индексу",
             openapi_extra={"x-request-schema": None},
         )
         # 5. Маршрут для поиска элементов с использование FTS индекса
@@ -232,7 +242,7 @@ class ItemViewRouter:
         except Exception as e:
             logger.error(f"fill_index.error: {e}")
 
-    async def search_smart(
+    async def search_smartx(
         self,
         request: Request,
         query: str = Query(
@@ -246,17 +256,29 @@ class ItemViewRouter:
             0.5, description="минимальный вес значимого токена"
         ),
     ):
-        # result = await self.service.search_by_trigram_index(search_str, lang, ItemRepository,
-        #                                                     Item, session, page, page_size)
-
         result = await self.service.splade_search_ids(
             query, limit, top_n_tokens, min_token_weight
         )
-        return result
-        result = await self.service.execute_smart_search(
-            request, search_str, ch_repo_factory, session, lang, limit
+        return orresponse(result)
+
+    async def search_smart(
+        self,
+        request,
+        query: str = Query(
+            None,
+            description="Поисковый запрос тест" "",
+        ),
+        lang: str = Query(..., description="Язык локализации"),
+        limit: int = Query(20, description="лимит поиска"),
+        top_n_tokens: int = Query(20, description="top n токенов"),
+        min_token_weight: float = Query(
+            0.5, description="минимальный вес значимого токена"
+        ),
+        session: AsyncSession = Depends(get_db),
+    ):
+        result = await self.service.execute_smart_search(request,
+            query, limit, top_n_tokens, min_token_weight, session, lang
         )
-        return None
         return orresponse(result)
 
     async def search_smart_keyset(

@@ -335,7 +335,7 @@ GRANULARITY 2;
 
         # Заглушка для примера:
         logger.info(result)
-        return {"query": query, "query_vec": query_vec, "resutl": result}
+        return {"query": query, "query_vec": query_vec, "result": result}
 
     @staticmethod
     def format_map_literal(d: dict[str, float]) -> str:
