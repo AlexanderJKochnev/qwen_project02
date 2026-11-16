@@ -29,7 +29,7 @@ from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.database.sparse_client import sparse_client
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
-from app.core.services.splade_search_service import AsyncSparseVectorStore
+from app.core.services.splade_search_service import AsyncSparseVectorStore, InvertedSparseSearch
 from app.core.utils.io_utils import ResponseStreaming
 from app.core.utils.pydantic_utils import orresponse
 from app.core.schemas.base import PaginatedResponse
@@ -259,7 +259,8 @@ class ItemViewRouter:
             0.5, description="минимальный вес значимого токена"
         ),
     ):
-        service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
+        # service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
+        service = InvertedSparseSearch(ch_manager.client, sparse_client)
         result = await service.search(query, limit, top_n_tokens)
         return orresponse(result)
         result = await self.service.splade_search_ids(

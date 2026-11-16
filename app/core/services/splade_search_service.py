@@ -536,3 +536,79 @@ class AsyncSparseVectorStore:
             f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
         )
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
+
+
+
+
+class InvertedSparseSearch:
+    def __init__(self, ch_manager: Any, sparse_client: Any, top_n: int = 10):
+        self.ch = ch_manager
+        self.embedder = sparse_client
+        self.top_n = top_n
+        self.vocab: dict[str, int] = {}
+        self._lock = asyncio.Lock()
+
+    async def _get_client(self):
+        client = get_ch_client()
+        if not self.vocab:
+            async with self._lock:
+                if not self.vocab:
+                    rows = (
+                        await client.query(
+                            "SELECT token, token_id FROM default.token_vocab"
+                        )
+                    ).result_rows
+                    self.vocab = {str(token): int(t_id) for token, t_id in rows}
+                    logger.info(f"Vocab loaded: {len(self.vocab)} tokens")
+        return client
+
+    async def search(
+        self, query: str, limit: int = 20, top_n: int | None = None
+    ) -> list[dict[str, Any]]:
+        if not query:
+            return []
+
+        t0 = time.perf_counter()
+        client = await self._get_client()
+        q_vec = await self.embedder.embed_query(query)
+        t1 = time.perf_counter()
+
+        # Собираем пары (вес, token_id) и сортируем по убыванию веса
+        weighted_tokens = sorted(
+            ((float(w), self.vocab[t]) for t, w in q_vec.items() if t in self.vocab),
+            reverse=True,
+        )
+        if not weighted_tokens:
+            return []
+
+        selected = weighted_tokens[: (top_n or self.top_n)]
+        q_weights = [w for w, _ in selected]
+        q_ids = [t_id for _, t_id in selected]
+
+        res = await client.query(
+            """
+            WITH
+                {q_ids:Array(UInt32)} AS q_i,
+                {q_w:Array(Float32)} AS q_v
+            SELECT
+                id,
+                sum(weight * q_v[indexOf(q_i, token_id)]) AS score
+            FROM default.inverted_index
+            WHERE token_id IN {q_ids:Array(UInt32)}
+            GROUP BY id
+            HAVING score > 0
+            ORDER BY score DESC
+            LIMIT {lim:UInt32}
+            """,
+            parameters={
+                "q_ids": q_ids,
+                "q_w": q_weights,
+                "lim": limit,
+            },
+        )
+        t2 = time.perf_counter()
+        logger.info(
+            f"Search '{query}': prep+embed={(t1 - t0) * 1000:.1f}ms | ch_sql={(t2 - t1) * 1000:.1f}ms"
+        )
+
+        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
