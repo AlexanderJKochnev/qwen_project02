@@ -30,7 +30,6 @@ from app.core.config.database.sparse_client import sparse_client
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
 from app.core.services.splade_search_service import (
-    AsyncSparseVectorStore,
     InvertedSparseSearch,
 )
 from app.core.utils.io_utils import ResponseStreaming
