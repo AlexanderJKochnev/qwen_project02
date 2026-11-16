@@ -548,16 +548,6 @@ class InvertedSparseSearch:
 
     async def _get_client(self):
         client = get_ch_client()
-        if not self.vocab:
-            async with self._lock:
-                if not self.vocab:
-                    rows = (
-                        await client.query(
-                            "SELECT token, token_id FROM default.token_vocab"
-                        )
-                    ).result_rows
-                    self.vocab = {str(token): int(t_id) for token, t_id in rows}
-                    logger.info(f"Vocab loaded: {len(self.vocab)} tokens")
         return client
 
     async def search(
