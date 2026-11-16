@@ -263,7 +263,7 @@ class ItemViewRouter:
 
     async def search_smart(
         self,
-        request,
+        request: Request,
         query: str = Query(
             None,
             description="Поисковый запрос тест" "",
