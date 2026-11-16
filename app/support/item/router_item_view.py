@@ -26,6 +26,7 @@ from app.auth.dependencies import get_active_user_or_internal
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import get_db
 from app.core.config.database.seaweed_async import SeaweedFSManager
+from app.core.config.database.sparse_client import sparse_client
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
 from app.core.services.array_service import ArrayService
 from app.core.services.splade_search_service import AsyncSparseVectorStore
@@ -258,7 +259,7 @@ class ItemViewRouter:
             0.5, description="минимальный вес значимого токена"
         ),
     ):
-        service = AsyncSparseVectorStore(ch_manager.client)
+        service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
         result = await service.search(query, limit, top_n_tokens)
         logger.critical(result)
         return orresponse(result)
