@@ -18,7 +18,7 @@ import clickhouse_connect
 from clickhouse_connect.driver import AsyncClient
 from clickhouse_connect.driver.external import ExternalData
 from loguru import logger
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, text, update
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
@@ -510,7 +510,7 @@ class InvertedSparseSearch:
         return [sql_update_vocab, sql_sync_index]
 
     @classmethod
-    async def sync_sparse_batch_to_clickhouse(cls, tbl_name: str):
+    async def sync_sparse_batch_to_clickhouse(cls, tbl_name: str, session: AsyncClient):
         client = get_ch_client()
         queries = cls.build_sync_queries(tbl_name)
 
@@ -518,7 +518,7 @@ class InvertedSparseSearch:
             await client.command(sql)
 
         # Шаг 3: Стираем обработанные записи из временной таблицы PostgreSQL
-        await pg_session.execute(
+        await session.execute(
             text("DELETE FROM vector_sparse_tmp WHERE tbl = :tbl"), {"tbl": tbl_name}
         )
-        await pg_session.commit()
+        await session.commit()
