@@ -1609,9 +1609,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         vector_table = Vector_tmp
         # имя таблицы для индекса - имя модели_имя приложения (test, wine)
         tbl = tbl_name(cls.model)
-        query: Select = select(vector_table.id).where(
-            *build_conditions(vector_table, filter)
-        )
+        query: Select = select(vector_table.id).where(vector_table.id.in_(ids))
+        # *build_conditions(vector_table, filter)
         src, aliases, i, d = cls.from_clause()
         src = src.where(i.id.in_(item_ids))
         stmt = (
@@ -1651,7 +1650,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             )
 
         async def get_search_source(
-            model, item_ids, upd_sts, current_sts: str = "p", new_sts: str = "c"
+            model, item_ids, current_sts: str = "p", new_sts: str = "c"
         ) -> List[Tuple[int, str, str]]:
             query: Select = select(model.id, model.tbl, model.search_source).where(
                 model.id.in_(item_ids)
