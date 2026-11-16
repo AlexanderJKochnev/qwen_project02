@@ -203,7 +203,7 @@ GRANULARITY 2;
         # 1. Кодируем запрос (та же очистка и модель, что и для документов)
         query_vec = await sparse_client.embed_documents(query)
         qq = get_top_5_scaled(query_vec, 1000)
-        logger.warning(len(query_vec[0]))
+        logger.warning(len(query_vec))
         logger.warning(qq)
         query_vec = await sparse_client.embed_query(query)
         logger.warning(f"{query_vec=}")
@@ -321,7 +321,7 @@ GRANULARITY 2;
         }
         ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
         # result = await ch_repo.run_raw_sql(sql)
-        result = await ch_repo.run_raw_sql_with_params(sql2, parameters)
+        result = await ch_repo.run_raw_sql_with_params(sql, parameters)
         # Выполнение (пример для clickhouse-connect)
         # result = await ch_client.query(
         #     sql,
