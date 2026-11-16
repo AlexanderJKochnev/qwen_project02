@@ -467,12 +467,49 @@ class AsyncSparseVectorStore:
         valid = [(self.vocab[t], float(w)) for t, w in q_vec.items() if t in self.vocab]
         if not valid:
             return []
+        # ------------------------
+        informative = [x for x in valid if x not in self.stop_ids]
+        is_all_frequent = len(informative) == 0
 
+        candidates = sorted(informative or valid, key=lambda x: x, reverse=True)
+        top_ids = [t_id for t_id, _ in candidates[: (top_n or self.top_n)]]
+        filter_func = "hasAll" if is_all_frequent else "hasAny"
+
+        q_ids = [t_id for t_id, _ in valid]
+        q_weights = [w for _, w in valid]
+
+        res = await client.query(
+            f"""
+            SELECT
+                id,
+                arraySum(
+                    (t_id, w) -> w * {{q_w:Array(Float32)}}[indexOf({{q_ids:Array(UInt32)}}, t_id)],
+                    token_ids,
+                    weights
+                ) AS score
+            FROM default.item_test_fast
+            PREWHERE {filter_func}(token_ids, {{top:Array(UInt32)}})
+            ORDER BY score DESC, updated_at DESC
+            LIMIT 1 BY id
+            LIMIT {{lim:UInt32}}
+            """,
+            parameters={
+                "q_ids": q_ids,
+                "q_w": q_weights,
+                "top": top_ids,
+                "lim": limit,
+            },
+        )
+        t3 = time.perf_counter()
+        logger.info(
+            f"Timing: init={(t1-t0)*1000:.1f}ms | embed={(t2-t1)*1000:.1f}ms | ch_sql={(t3-t2)*1000:.1f}ms"
+        )
+        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
+        # ------------------------
         informative = [x for x in valid if x not in self.stop_ids]
         candidates = sorted(informative or valid, key=lambda x: x, reverse=True)
         top_ids = [t_id for t_id, _ in candidates[: (top_n or self.top_n)]]
 
-        # -------------------------------
         q_dense = np.zeros(self.max_id + 1, dtype=np.float32)
         for t_id, w in valid:
             q_dense[t_id] = w
