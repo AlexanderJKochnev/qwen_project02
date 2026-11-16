@@ -538,8 +538,6 @@ class AsyncSparseVectorStore:
         return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
 
 
-
-
 class InvertedSparseSearch:
     def __init__(self, ch_manager: Any, sparse_client: Any, top_n: int = 10):
         self.ch = ch_manager
