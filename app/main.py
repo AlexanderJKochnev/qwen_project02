@@ -47,6 +47,7 @@ from app.core.config.database.seaweed_async import sw_manager
 from app.core.config.project_config import settings
 from app.core.config.routes_whitelist import generate_nginx_whitelist
 from app.core.exceptions import AppBaseException
+from app.core.utils.pretty_loguru import pretty_log
 from app.preact.create.router import CreateRouter
 from app.preact.delete.router import DeleteRouter
 from app.preact.get.router import GetRouter
@@ -125,6 +126,7 @@ async def lifespan(app: FastAPI):
     """
     открытие асинхронных соединений с сервисами
     """
+    logger.pretty = pretty_log
     logger.remove()  # Удаляем стандартный обработчик
     std_id = logger.add(
         sys.stdout,

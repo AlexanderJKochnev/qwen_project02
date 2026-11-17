@@ -32,6 +32,7 @@ from app.core.repositories.clickhouse_repository import (
     ClickHouseRepositoryFactory,
 )
 from app.core.types import ModelType
+from app.core.utils.common_utils import jprint
 from app.core.utils.converters import get_top_5_scaled
 from app.core.utils.project_config_utils import tbl_name
 from app.dependencies import get_ch_client
@@ -378,6 +379,8 @@ class InvertedSparseSearch:
         t0 = time.perf_counter()
         client = get_ch_client()
         q_vec = await sparse_client.embed_query(query)
+        # logger.info(f"q_vec")
+        logger.pretty(q_vec)
         t1 = time.perf_counter()
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
