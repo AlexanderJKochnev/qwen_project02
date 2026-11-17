@@ -381,6 +381,8 @@ class InvertedSparseSearch:
         q_vec = await sparse_client.embed_query(query)
         # logger.info(f"q_vec")
         logger.pretty(q_vec)
+        q_doc = await sparse_client.embed_documents(query)
+        logger.pretty(q_doc, title="query_doc:", level="INFO")
         t1 = time.perf_counter()
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
