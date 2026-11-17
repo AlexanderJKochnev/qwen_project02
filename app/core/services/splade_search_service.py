@@ -468,7 +468,7 @@ class InvertedSparseSearch:
             -- Все строки из временной таблицы PG для целевой таблицы
             pg_raw AS (
                 SELECT
-                    toUInt64(item_id) AS id,
+                    toUInt64(id) AS id,
                     token,
                     toFloat32(weight) AS weight
                 FROM {pg_conn}
