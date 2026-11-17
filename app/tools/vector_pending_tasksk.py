@@ -6,7 +6,10 @@
 from loguru import logger
 
 from app.core.models.vector_tmp import Vector_tmp
-from app.core.services.splade_search_service import SpladeCHService
+from app.core.services.splade_search_service import (
+    InvertedSparseSearch,
+    SpladeCHService,
+)
 from app.core.utils.alchemy_utils import fetch_chunk
 from app.core.utils.background_tasks import (
     redis_free_task,
@@ -22,9 +25,11 @@ async def sync_with_clickhouse(*args, **kwargs):
     перенос данных из Vector_tmp -> clickhouse.<model_name>_<settings.COMPOSE_PROJECT_NAME>
     """
     logger.info("sync_with_clickhouse started")
-    service = SpladeCHService
-    result = await service.async_with_clickhouse()
-    logger.info(f"{result} records filled to clickhouse index")
+    service = InvertedSparseSearch
+    await service.sync_sparse_batch_to_clickhouse()
+    # service = SpladeCHService
+    # result = await service.async_with_clickhouse()
+    # logger.info(f"{result} records filled to clickhouse index")
     return
 
 
@@ -44,7 +49,7 @@ async def dispatch_search_source_batches(
     нарезает ids
     """
     tbl_name = table_name(Item)
-    logger.critical(f"dispatch_search_source_batches {tbl_name}")
+    # logger.critical(f"dispatch_search_source_batches {tbl_name}")
     filters = {"search_source__isnull": True, "tbl": tbl_name}
     n = 0
     async for batch in fetch_chunk(Vector_tmp, batch_size=batch_size, filter=filters):
@@ -86,4 +91,6 @@ async def dispatch_vector_batches(
             item_ids=batch,  # tbl_name=tbl_name
         )
         n += 1
-        logger.success(f"поставлена в очередь задача: {n}: search_source_batch")
+        logger.success(f"поставлена в очередь задача: {n}: process_vector_batch")
+    # ставим задачу синхронизации с clickhouse
+    await sync_with_clickhouse()

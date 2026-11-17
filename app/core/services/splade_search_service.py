@@ -12,19 +12,21 @@
 import asyncio
 import time
 from datetime import datetime
-from typing import Any, List, Type
+from typing import Any, List, Tuple, Type
 import numpy as np
 import clickhouse_connect
 from clickhouse_connect.driver import AsyncClient
 from clickhouse_connect.driver.external import ExternalData
 from loguru import logger
 from sqlalchemy import delete, select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.functions import count, func
 
 from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import db_manager
 from app.core.config.database.sparse_client import sparse_client
 from app.core.config.project_config import settings
-from app.core.models.vector_tmp import Vector_tmp
+from app.core.models.vector_tmp import Vector_tmp, VectorSparseTmp
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
     ClickHouseRepositoryFactory,
@@ -150,7 +152,7 @@ GRANULARITY 2;
                     Vector_tmp.sparse_vec.is_not(None), Vector_tmp.vector_status == "p"
                 )
             )
-            result = await session.execute(stmt)
+            # result = await session.execute(stmt)
             tbls: List[str] = (await session.scalars(stmt)).all()
             if not tbls:
                 logger.info("There is no data for synchronization")
@@ -510,15 +512,29 @@ class InvertedSparseSearch:
         return [sql_update_vocab, sql_sync_index]
 
     @classmethod
-    async def sync_sparse_batch_to_clickhouse(cls, tbl_name: str, session: AsyncClient):
-        client = get_ch_client()
-        queries = cls.build_sync_queries(tbl_name)
+    async def get_tables(
+        cls, session: AsyncSession, model: type[VectorSparseTmp] = VectorSparseTmp
+    ) -> List[str]:
+        """получение списка таблиц для которых заполнены индексы"""
+        stmt = select(model.tbl).distinct()
+        return (await session.scalars(stmt)).all()
 
-        for sql in queries:
-            await client.command(sql)
-
-        # Шаг 3: Стираем обработанные записи из временной таблицы PostgreSQL
-        await session.execute(
-            text("DELETE FROM vector_sparse_tmp WHERE tbl = :tbl"), {"tbl": tbl_name}
-        )
-        await session.commit()
+    @classmethod
+    async def sync_sparse_batch_to_clickhouse(cls):
+        """
+        перенос данных из pg в click
+        """
+        try:
+            client = get_ch_client()
+            model = VectorSparseTmp
+            async with db_manager.session_maker() as session:
+                tbl_names = await cls.get_tables(session, model)
+                for tbl_name in tbl_names:
+                    queries = cls.build_sync_queries(tbl_name)
+                    for sql in queries:
+                        await client.command(sql)
+                    # Шаг 3: Стираем обработанные записи из временной таблицы PostgreSQL
+                    await session.execute(delete(model).where(model.tbl == tbl_name))
+                    await session.commit()
+        except Exception as e:
+            logger.error(f"sync_sparse_batch_to_clickhouse.error: {e}")

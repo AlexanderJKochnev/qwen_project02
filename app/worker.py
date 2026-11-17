@@ -170,6 +170,7 @@ class WorkerSettings:
     retry_jobs = True
     max_tries = 5
     allow_abort_jobs = True
+    log_results = False
     # 2. Даем воркеру 30 секунд на корректное завершение текущего батча при рестарте
     job_completion_wait = 30
     cron_jobs = [cron(cron_check_pending_tasks, minute={0, 10, 20, 30, 40, 50})]
