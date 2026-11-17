@@ -94,3 +94,4 @@ async def dispatch_vector_batches(
         logger.success(f"поставлена в очередь задача: {n}: process_vector_batch")
     # ставим задачу синхронизации с clickhouse
     await sync_with_clickhouse()
+    logger.success(f"поставлена в очередь задача: sync_with_clickhouse")
