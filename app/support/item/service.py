@@ -11,23 +11,17 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.config.database.click_async import ch_manager
 from app.core.config.database.seaweed_async import SeaweedFSManager
-from app.core.config.database.sparse_client import sparse_client
 
 # from app.core.schemas.base import PaginatedResponse
 from app.core.repositories.clickhouse_repository import (
     ClickHouseRepository,
-    ClickHouseRepositoryFactory,
 )
 from app.core.services.array_service import ArrayService
 from app.core.services.chimera_service import ChimeraService
 from app.core.services.search_service import SearchCHService, SearchService
 from app.core.services.service import Service
-from app.core.services.splade_search_service import (
-    InvertedSparseSearch,
-    SpladeCHService,
-)
+from app.core.services.splade_search_service import InvertedSparseSearch
 from app.core.types import ModelType
 from app.core.utils.alchemy_utils import transform, transform_list_view
 from app.core.utils.background_tasks import background
@@ -67,7 +61,6 @@ ItemListViewAdapter: TypeAdapter = TypeAdapter(List[ItemListView])
 
 
 class ItemService(
-    SpladeCHService,
     ArrayService,
     SearchService,
     SearchCHService,

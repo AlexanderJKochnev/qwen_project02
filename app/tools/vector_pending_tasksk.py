@@ -6,10 +6,7 @@
 from loguru import logger
 
 from app.core.models.vector_tmp import Vector_tmp
-from app.core.services.splade_search_service import (
-    InvertedSparseSearch,
-    SpladeCHService,
-)
+from app.core.services.splade_search_service import InvertedSparseSearch
 from app.core.utils.alchemy_utils import fetch_chunk
 from app.core.utils.background_tasks import (
     redis_free_task,

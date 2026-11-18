@@ -1203,3 +1203,13 @@ class TranslateService:
         if isinstance(result, dict):
             tmp = result.get("choices")[0]["message"]["content"]
         return tmp
+
+    @classmethod
+    async def simple_search(
+        cls, session: AsyncSession, openai_client: AsyncOpenAI, query: str
+    ) -> str:
+        """
+        переводит запрос на англ и возвращает "перевод. оригинал"
+        """
+        translate = await cls.simple_translate(session, openai_client, query)
+        return f"{translate}. {query}."
