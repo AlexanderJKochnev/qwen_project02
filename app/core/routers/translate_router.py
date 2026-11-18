@@ -483,6 +483,13 @@ class TranslateRouter:
         """
         простой перевод:
         """
+        result = await self.service.simple_search(
+            session,
+            openai_client,
+            query,
+        )
+        return result
+
         result = await self.service.simple_translate(
             session,
             openai_client,
@@ -492,4 +499,3 @@ class TranslateRouter:
             system_prompt_name,
             user_prompt_name,
         )
-        return result
