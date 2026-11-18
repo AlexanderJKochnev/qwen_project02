@@ -1081,6 +1081,7 @@ class TranslateService:
         # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
         # List[origin, translate, hints], last_id, ids
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
+
         # [(original, translate, hints)], last_id, ids
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
 
@@ -1159,6 +1160,7 @@ class TranslateService:
     async def simple_translate(
         cls,
         session: AsyncSession,
+        openai_client: AsyncOpenAI,
         query: str,
         lang: str = "English",
         proption_name: str = None,
@@ -1177,4 +1179,19 @@ class TranslateService:
         system_prompt, user_prompt, proption = await cls.__get_prompts__(
             session, proption_name, system_prompt_name, user_prompt_name
         )
-        #
+        # placeholders for user prompt
+        placeholders: dict = {
+            "phrase": query,
+            "lang_dest": lang,
+        }
+        content = user_prompt.format(**placeholders)
+
+        # messages: dict = {"messages": [system_prompt, content]}
+        messages: dict = {
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": content},
+            ]
+        }
+        request_params_dict: dict = {**proption, **messages}
+        result = await cls.repository.__chat_vllm__(request_params_dict, openai_client)

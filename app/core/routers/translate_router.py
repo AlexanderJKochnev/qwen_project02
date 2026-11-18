@@ -454,3 +454,33 @@ class TranslateRouter:
             task=2,  # 2: перевод
         )
         return True
+
+    async def simple_translate(
+        self,
+        query: str = Form(..., description="запрос"),
+        system_prompt_name: Prompts = Form(..., description="системный промпт"),
+        user_prompt_name: Writers = Form(
+            ...,
+            description="User prompt (задание что нужно сделать и правила)",
+        ),
+        proption_name: Preset = Form(
+            ...,
+            description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
+        ),
+        lang: Languages = Form("English", description="Язык перевода"),
+        session: AsyncSession = Depends(get_db),
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
+    ):
+        """
+        простой перевод:
+        """
+        result = await self.service.simple_translate(
+            session,
+            openai_client,
+            query,
+            lang,
+            proption_name,
+            system_prompt_name,
+            user_prompt_name,
+        )
+        return result
