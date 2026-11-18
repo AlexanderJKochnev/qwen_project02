@@ -1200,4 +1200,6 @@ class TranslateService:
         result = await cls.vllm_repository.__chat_vllm__(
             request_params_dict, openai_client
         )
-        return result
+        if isinstance(result, dict):
+            tmp = result.get("choices")[0]["message"]["content"]
+        return tmp
