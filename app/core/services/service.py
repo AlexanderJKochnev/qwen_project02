@@ -771,4 +771,4 @@ class Service(
         это поисковый двигатель: должен быть переопеределен.
         возвращает список ids и total_count
         """
-        return Tuple(), 0
+        return tuple(), 0
