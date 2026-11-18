@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Type, Union
 # from sqlalchemy.sql.elements import Label
 from fastapi import BackgroundTasks, HTTPException, Request
 from loguru import logger  # noqa: F401
+from openai import AsyncOpenAI
 from pydantic import TypeAdapter
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -432,7 +433,15 @@ class ItemService(
 
     @classmethod
     async def execute_smart_search(
-        cls, request, query, limit, top_n_tokens, min_token_weight, session, lang
+        cls,
+        request,
+        openai_client: AsyncOpenAI,
+        query,
+        limit,
+        top_n_tokens,
+        min_token_weight,
+        session,
+        lang,
     ) -> List[dict]:
         if not query:
             return []
