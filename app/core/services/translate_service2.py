@@ -93,6 +93,7 @@ class TranslateService:
     # переменные
     model: ModelType  # модель PG
     repository: Union[Repository, WatermarkRepository, VllmRepository]
+    vllm_repository = VllmRepository
     SEP: str = "\x00"  # безопасный разделитель - используется для обработки строк
     BATCH_SIZE: int = (
         settings.LEMMA_BATCH_SIZE
@@ -570,7 +571,7 @@ class TranslateService:
         # "usage"."completion_tokens_details"
         # "usage"."prompt_tokens_details"
 
-        return await cls.repository.__chat_vllm__(inst_dict, openai_client)
+        return await cls.vllm_repository.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
     @analyse_vllm_performance(tokens_field="completion_tokens")
@@ -580,7 +581,7 @@ class TranslateService:
         """
         конвертирует ответ чата в пригодную для массовой обработки (см декоратор)
         """
-        return await cls.repository.__chat_vllm__(inst_dict, openai_client)
+        return await cls.vllm_repository.__chat_vllm__(inst_dict, openai_client)
 
     @classmethod
     def analyse_string_to_dict(
@@ -1194,4 +1195,4 @@ class TranslateService:
             ]
         }
         request_params_dict: dict = {**proption, **messages}
-        result = await cls.repository.__chat_vllm__(request_params_dict, openai_client)
+        result = await cls.vllm_repository.__chat_vllm__(request_params_dict, openai_client)
