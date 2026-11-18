@@ -465,13 +465,15 @@ class TranslateRouter:
     async def simple_translate(
         self,
         query: str = Form(..., description="запрос"),
-        system_prompt_name: Prompts = Form(..., description="системный промпт"),
+        system_prompt_name: Prompts = Form(
+            "переводчик", description="системный промпт"
+        ),
         user_prompt_name: Writers = Form(
-            ...,
+            "search_query_translate",
             description="User prompt (задание что нужно сделать и правила)",
         ),
         proption_name: Preset = Form(
-            ...,
+            "cold",
             description="настройки (чем холоднее тем меньше свободы Ai (меньше фантазий)",
         ),
         lang: Languages = Form("English", description="Язык перевода"),

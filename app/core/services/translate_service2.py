@@ -1195,4 +1195,6 @@ class TranslateService:
             ]
         }
         request_params_dict: dict = {**proption, **messages}
-        result = await cls.vllm_repository.__chat_vllm__(request_params_dict, openai_client)
+        result = await cls.vllm_repository.__chat_vllm__(
+            request_params_dict, openai_client
+        )
