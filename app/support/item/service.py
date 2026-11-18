@@ -447,7 +447,9 @@ class ItemService(
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
         service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
-        response: List[Dict] = await service.search(openai_client, query, limit, top_n_tokens)
+        response: List[Dict] = await service.search(
+            openai_client, query, limit, top_n_tokens
+        )
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
         # ).get("result")
