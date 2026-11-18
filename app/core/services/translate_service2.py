@@ -1195,7 +1195,8 @@ class TranslateService:
             ],
             "model": "/model",
         }
-        request_params_dict: dict = {**proption, **messages}
+        proption_validated = ProptionSchema.model_validate(proption).model_dump()
+        request_params_dict: dict = {**proption_validated, **messages}
         result = await cls.vllm_repository.__chat_vllm__(
             request_params_dict, openai_client
         )
