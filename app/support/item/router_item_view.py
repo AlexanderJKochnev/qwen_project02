@@ -291,8 +291,8 @@ class ItemViewRouter:
         session: AsyncSession = Depends(get_db),
     ):
         result = await self.service.execute_smart_search(
-            openai_client,
             request,
+            openai_client,
             query,
             limit,
             top_n_tokens,
