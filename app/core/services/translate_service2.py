@@ -45,6 +45,7 @@ from app.core.schemas.translate_schema import (
     LanguagePair,
     LanguagePairOut,
     NewInputSchema,
+    ProptionSchema,
     RequestParamsSchema,
     RequestParamsSchemaAdv,
     ResponseParamsSchema,
@@ -1074,11 +1075,13 @@ class TranslateService:
         """
         первый этап - перевод текста
         """
+        # получение select id, field_origin, field_destin
         query = cls.get_translate_query(request_params, id)
         response: Result = await session.execute(query)
         # prepare for vllm request далее кастомный метод для обработки и подготовки словаря для загрузки в vllm
         # List[origin, translate, hints], last_id, ids
         # translate value is empty for translate (оставлено для совместимости с анализом переводов и проверки)
+        # [(original, translate, hints)], last_id, ids
         resp, *_ = cls.prepare_vllm_translate(response, request_params)
 
         result2 = []
@@ -1127,3 +1130,51 @@ class TranslateService:
         # res_dict["translate_rev"] = translate_rev
 
         return res_dict
+
+    @classmethod
+    async def __get_prompts__(
+        cls,
+        session: AsyncSession,
+        proption: str = None,
+        system_prompt: str = None,
+        user_prompt: str = None,
+    ) -> Tuple[str, str, dict]:
+        """
+        возвращает промпты
+        """
+        proption = proption or settings.TRANSLATOR_PROPTION
+        system_prompt = system_prompt or settings.TRANSLATOR_SYSTEM_PROMT
+        user_prompt = user_prompt or settings.TRANSLATOR_USER_PROMPT
+        prop_repo, system_repo, user_repo = (
+            ProptionRepository,
+            PromptRepository,
+            WriterRuleRepository,
+        )
+        proption_dict: dict = await prop_repo.get_proption(proption, session)
+        system_str: str = await system_repo.get_role(system_prompt, session)
+        user_str = await user_repo.get_user_prompt(user_prompt, session)
+        return system_str, user_str, proption_dict
+
+    @classmethod
+    async def simple_translate(
+        cls,
+        session: AsyncSession,
+        query: str,
+        lang: str = "English",
+        proption_name: str = None,
+        system_prompt_name: str = None,
+        user_prompt_name: str = None,
+    ):
+        """
+        просто перевод текста
+        query: текст
+        lang: языка на который нужно перевсети текст (язык оригинала определяяется автоматически)
+        proption_name: имя записи настроек
+        system_prompt_name: имя системного промпта (системные промты без placeholders)
+        user_prompt_name: имя user_prompt (эти промпты с placeholders)
+        """
+        # получение промтов и настроек
+        system_prompt, user_prompt, proption = await cls.__get_prompts__(
+            session, proption_name, system_prompt_name, user_prompt_name
+        )
+        #

@@ -49,6 +49,7 @@ class Ollama(Base, BaseAt):
 
 class Prompt(ActiveMixin, BaseAt, Base):
     """
+    system prompt
     модель для хранения ролей:
     известный писатель по произведениям которого наверняка обучалась модель
     """
@@ -71,6 +72,7 @@ class Prompt(ActiveMixin, BaseAt, Base):
 
 class Proption(ActiveMixin, BaseAt, Base):
     """
+    rules
     параметры настройки Prompt
     """
 
@@ -185,6 +187,7 @@ class ISOLanguage(Base, BaseAt):
 
 class WriterRule(ActiveMixin, BaseAt, Base):
     """
+    user prompt
     правила написания текста для каждой категории пример:
     Напиши статью о "{phrase}" (3-4 предложения) на {lang} языке.
     Правила: смысловая точность прежде всего,

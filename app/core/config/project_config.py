@@ -260,6 +260,7 @@ class Settings(BaseSettings):
     # ПЕРЕВОД ТЕКСТОВ
     TRANSLATOR_SYSTEM_PROMT: str = "переводчик"
     TRANSLATOR_USER_PROMPT: str = "Точный перевод"
+    TRANSLATOR_PROPTION: str = "translatort"
     WATERMARK: str = "200B"
     # WATERMARKS
     # ai generated translate

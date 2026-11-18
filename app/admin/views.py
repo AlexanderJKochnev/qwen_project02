@@ -44,6 +44,7 @@ from app.core.repositories.clickhouse_repository import (
 from app.core.services.chimera_service import ChimeraService
 from app.core.utils.ahocorasick import refresh_all_active_aho
 from app.core.utils.pydantic_utils import get_service
+from app.dependencies import get_clickhouse_repository_factory, get_swfs
 from app.support import (
     Body,
     Category,
@@ -90,9 +91,13 @@ class ModelView(CoreModelView):
         """
         app = self.parent_app
         image_field = settings.IMAGE_FIELD
-        ch_repo_factory: ClickHouseRepositoryFactory = app.state.ch_repo_factory
+        ch_repo_factory: ClickHouseRepositoryFactory = (
+            get_clickhouse_repository_factory()
+        )
+        # ch_repo_factory: ClickHouseRepositoryFactory = app.state.ch_repo_factory
         ch_repo: ClickHouseRepository = ch_repo_factory.for_table("images_metadata")
-        fs_manager: SeaweedFSManager = app.state.sw_manager
+        fs_manager: SeaweedFSManager = get_swfs()
+        # fs_manager: SeaweedFSManager = app.state.sw_manager
         processor_type: int = 4  # LOSSLESS
         full: bool = True  # вернет полное изображение
         images_fids: dict = {}
