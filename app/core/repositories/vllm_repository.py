@@ -64,7 +64,7 @@ class VllmRepository:
 
 
         """
-        logger.pretty(request_params)
+        # logger.pretty(request_params)
         response: dict = await openai_client.chat.completions.create(**request_params)
         if hasattr(response, "model_dump"):
             response = response.model_dump()

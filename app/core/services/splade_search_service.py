@@ -117,6 +117,7 @@ class InvertedSparseSearch(TranslateService):
             f"embedding = {(t2 - t1) * 1000:.1f}ms",
             f"vocabular = {(t3 - t2) * 1000:.1f}ms",
             f"ch search = {(t4 - t3) * 1000:.1f}ms",
+            f"total = {(t4 - t0) * 1000:.1f}ms"
         ]
 
         logger.pretty(
