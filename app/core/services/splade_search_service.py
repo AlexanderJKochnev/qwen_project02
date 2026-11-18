@@ -18,6 +18,7 @@ import clickhouse_connect
 from clickhouse_connect.driver import AsyncClient
 from clickhouse_connect.driver.external import ExternalData
 from loguru import logger
+from openai import AsyncOpenAI
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.functions import count, func
@@ -43,14 +44,15 @@ class InvertedSparseSearch(TranslateService):
 
     @classmethod
     async def search(
-        cls, query: str, limit: int = 20, top_n: int | None = None
+        cls, openai_client: AsyncOpenAI,
+            query: str, limit: int = 20, top_n: int | None = None
     ) -> list[dict[str, Any]]:
         if not query:
             return []
 
         t0 = time.perf_counter()
         client = get_ch_client()
-        openai_client = get_openai_client()
+        # openai_client = get_openai_client()
         # перевод запроса
         async with db_manager.session_maker() as session:
             query = await cls.simple_search(session, openai_client, query)

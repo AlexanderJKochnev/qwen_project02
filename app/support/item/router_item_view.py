@@ -20,6 +20,7 @@ from fastapi import (
 )
 import json
 from loguru import logger  # NOQA: F401
+from openai import AsyncOpenAI
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import get_active_user_or_internal
@@ -37,6 +38,7 @@ from app.core.utils.pydantic_utils import orresponse
 from app.core.schemas.base import PaginatedResponse
 from app.dependencies import (
     get_clickhouse_repository_factory,
+    get_openai_client,
     get_swfs,
     get_translator_func,
 )
@@ -250,6 +252,7 @@ class ItemViewRouter:
     async def search_smartx(
         self,
         request: Request,
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
         query: str = Query(
             None,
             description="Поисковый запрос тест"
@@ -266,7 +269,7 @@ class ItemViewRouter:
         # service = InvertedSparseSearch(ch_manager.client, sparse_client)
         result = await service.search(query, limit, top_n_tokens)
         return orresponse(result)
-        result = await self.service.splade_search_ids(
+        result = await self.service.splade_search_ids(openai_client,
             query, limit, top_n_tokens, min_token_weight
         )
         return orresponse(result)
