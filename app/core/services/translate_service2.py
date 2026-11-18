@@ -1192,7 +1192,8 @@ class TranslateService:
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": content},
-            ]
+            ],
+            "model": "/model",
         }
         request_params_dict: dict = {**proption, **messages}
         result = await cls.vllm_repository.__chat_vllm__(
