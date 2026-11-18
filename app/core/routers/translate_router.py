@@ -78,6 +78,13 @@ class TranslateRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/translate/simple",
+            self.simple_translate,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
+
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
         if next_method:
