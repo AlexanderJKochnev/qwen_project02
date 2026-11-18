@@ -44,8 +44,11 @@ class InvertedSparseSearch(TranslateService):
 
     @classmethod
     async def search(
-        cls, openai_client: AsyncOpenAI,
-            query: str, limit: int = 20, top_n: int | None = None
+        cls,
+        openai_client: AsyncOpenAI,
+        query: str,
+        limit: int = 20,
+        top_n: int | None = None,
     ) -> list[dict[str, Any]]:
         if not query:
             return []

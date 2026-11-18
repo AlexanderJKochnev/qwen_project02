@@ -269,8 +269,8 @@ class ItemViewRouter:
         # service = InvertedSparseSearch(ch_manager.client, sparse_client)
         result = await service.search(query, limit, top_n_tokens)
         return orresponse(result)
-        result = await self.service.splade_search_ids(openai_client,
-            query, limit, top_n_tokens, min_token_weight
+        result = await self.service.splade_search_ids(
+            openai_client, query, limit, top_n_tokens, min_token_weight
         )
         return orresponse(result)
 
