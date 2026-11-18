@@ -267,7 +267,7 @@ class ItemViewRouter:
         # service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
         service = InvertedSparseSearch
         # service = InvertedSparseSearch(ch_manager.client, sparse_client)
-        result = await service.search(query, limit, top_n_tokens)
+        result = await service.search(openai_client, query, limit, top_n_tokens)
         return orresponse(result)
         result = await self.service.splade_search_ids(
             openai_client, query, limit, top_n_tokens, min_token_weight
@@ -277,6 +277,7 @@ class ItemViewRouter:
     async def search_smart(
         self,
         request: Request,
+        openai_client: AsyncOpenAI = Depends(get_openai_client),
         query: str = Query(
             None,
             description="Поисковый запрос тест" "",
@@ -289,7 +290,7 @@ class ItemViewRouter:
         ),
         session: AsyncSession = Depends(get_db),
     ):
-        result = await self.service.execute_smart_search(
+        result = await self.service.execute_smart_search(openai_client,
             request, query, limit, top_n_tokens, min_token_weight, session, lang
         )
         return orresponse(result)
