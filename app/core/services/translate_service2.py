@@ -1200,3 +1200,4 @@ class TranslateService:
         result = await cls.vllm_repository.__chat_vllm__(
             request_params_dict, openai_client
         )
+        return result
