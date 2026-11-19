@@ -1,17 +1,12 @@
-// preact_front/src/pages/ItemListView.tsx
 import { h, useState, useEffect } from 'preact/hooks';
 import { Link } from '../components/Link';
 import { useApi } from '../hooks/useApi';
 import { ItemRead } from '../types/item';
 import { ItemImage } from '../components/ItemImage';
+import { PaginatedResponse } from '../types/base';
 import { useLanguage } from '../contexts/LanguageContext';
 import { deleteItem } from '../lib/apiClient';
 import { useNotification } from '../hooks/useNotification';
-
-type PaginatedResponse<T> = {
-  items: T[];
-  total_pages: number;
-};
 
 export const ItemListView = () => {
   const [viewMode, setViewMode] = useState<'table' | 'grid'>(() => {
@@ -19,7 +14,6 @@ export const ItemListView = () => {
     return savedViewMode === 'table' || savedViewMode === 'grid' ? savedViewMode : 'table';
   });
 
-  // ПАГИНАЦИЯ ПО OFFSET
   const [search, setSearch] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -33,7 +27,6 @@ export const ItemListView = () => {
   const { language } = useLanguage();
   const { showNotification } = useNotification();
 
-  // ЗАПРОС К SMART_SEARCH
   const { data, loading, error, refetch } = useApi<PaginatedResponse<ItemRead>>(
     `/search_smart_page/${language}`,
     'GET',
@@ -41,10 +34,11 @@ export const ItemListView = () => {
     { search_str: searchQuery, page, limit: pageSize }
   );
 
-  // синхронизируем total_pages из ответа
+  // Синхронизируем total_pages из ответа; защита от undefined/NaN
   useEffect(() => {
-    if (data?.total_pages !== undefined) {
-      setTotalPages(Math.max(1, data.total_pages));
+    const tp = data?.total_pages;
+    if (typeof tp === 'number' && Number.isFinite(tp)) {
+      setTotalPages(Math.max(1, tp));
     }
   }, [data?.total_pages]);
 
@@ -63,9 +57,10 @@ export const ItemListView = () => {
     if (clamped !== page) setPage(clamped);
   };
 
-  // Окно из 10 страниц вокруг текущей
+  // Окно до 10 страниц вокруг текущей
   const buildPageWindow = (): number[] => {
     const windowSize = 10;
+    if (totalPages <= 1) return [1];
     let start = Math.max(1, page - Math.floor(windowSize / 2));
     let end = start + windowSize - 1;
     if (end > totalPages) {
@@ -77,7 +72,6 @@ export const ItemListView = () => {
     return pages;
   };
 
-  // ФУНКЦИИ УДАЛЕНИЯ
   const handleDeleteClick = (itemId: number) => {
     setItemToDelete(itemId);
     setShowConfirmDialog(true);
@@ -88,7 +82,6 @@ export const ItemListView = () => {
       const success = await deleteItem(`/items/${itemToDelete}`);
       if (success) {
         showNotification('Item deleted successfully', 'success');
-        // если удалили последний на странице — можно вернуться на предыдущую
         if (data?.items.length === 1 && page > 1) setPage(page - 1);
         else refetch();
       } else {
@@ -185,15 +178,17 @@ export const ItemListView = () => {
       {/* ПАГИНАЦИЯ ПО OFFSET */}
       <div className="flex flex-wrap justify-center items-center gap-2 mt-8 py-4">
         <button
+          type="button"
           className="btn btn-outline"
-          disabled={page === 1}
+          disabled={page <= 1}
           onClick={() => goToPage(1)}
         >
           « Первая
         </button>
         <button
+          type="button"
           className="btn btn-outline"
-          disabled={page === 1}
+          disabled={page <= 1}
           onClick={() => goToPage(page - 1)}
         >
           ←
@@ -201,6 +196,7 @@ export const ItemListView = () => {
 
         {buildPageWindow().map((p) => (
           <button
+            type="button"
             key={p}
             className={`btn ${p === page ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => goToPage(p)}
@@ -210,6 +206,7 @@ export const ItemListView = () => {
         ))}
 
         <button
+          type="button"
           className="btn btn-outline"
           disabled={page >= totalPages}
           onClick={() => goToPage(page + 1)}
@@ -217,6 +214,7 @@ export const ItemListView = () => {
           →
         </button>
         <button
+          type="button"
           className="btn btn-outline"
           disabled={page >= totalPages}
           onClick={() => goToPage(totalPages)}
