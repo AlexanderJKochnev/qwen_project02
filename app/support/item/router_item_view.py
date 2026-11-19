@@ -256,7 +256,7 @@ class ItemViewRouter:
             "(при отсутствии значения - выдает все записи?)",
         ),
         limit: int = Query(20, description="лимимт поиска"),
-        page: int = Query(0, description="страница"),
+        page: int = Query(1, description="страница"),
         top_n_tokens: int = Query(20, description="top n токенов"),
         min_token_weight: float = Query(
             0.5, description="минимальный вес значимого токена"
@@ -280,19 +280,18 @@ class ItemViewRouter:
         ),
         lang: str = Query(..., description="Язык локализации"),
         limit: int = Query(20, description="длина страницы"),
-        page: int = Query(0, description="страница"),
+        page: int = Query(1, description="страница"),
         top_n_tokens: int = Query(20, description="top n токенов"),
         min_token_weight: float = Query(
             0.5, description="минимальный вес значимого токена"
         ),
         session: AsyncSession = Depends(get_db),
     ):
-        offset = (page - 1) * limit
         result = await self.service.execute_smart_search(
             request,
             query,
             limit,
-            offset,
+            page,
             top_n_tokens,
             min_token_weight,
             session,
