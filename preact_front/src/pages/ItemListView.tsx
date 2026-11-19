@@ -4,10 +4,14 @@ import { Link } from '../components/Link';
 import { useApi } from '../hooks/useApi';
 import { ItemRead } from '../types/item';
 import { ItemImage } from '../components/ItemImage';
-import { PaginatedResponse } from '../types/base';
 import { useLanguage } from '../contexts/LanguageContext';
 import { deleteItem } from '../lib/apiClient';
 import { useNotification } from '../hooks/useNotification';
+
+type PaginatedResponse<T> = {
+  items: T[];
+  total_pages: number;
+};
 
 export const ItemListView = () => {
   const [viewMode, setViewMode] = useState<'table' | 'grid'>(() => {
@@ -15,11 +19,11 @@ export const ItemListView = () => {
     return savedViewMode === 'table' || savedViewMode === 'grid' ? savedViewMode : 'table';
   });
 
-  // СОСТОЯНИЕ ДЛЯ KEYSET
+  // ПАГИНАЦИЯ ПО OFFSET
   const [search, setSearch] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [cursor, setCursor] = useState<{ score: string | null; id: number | null }>({ score: null, id: null });
-  const [history, setHistory] = useState<Array<{ score: string | null; id: number | null }>>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const [gridColumns, setGridColumns] = useState(3);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -34,8 +38,15 @@ export const ItemListView = () => {
     `/search_smart_page/${language}`,
     'GET',
     undefined,
-    { search_str: searchQuery, last_score: cursor.score, last_id: cursor.id, limit: pageSize }
+    { search_str: searchQuery, page, limit: pageSize }
   );
+
+  // синхронизируем total_pages из ответа
+  useEffect(() => {
+    if (data?.total_pages !== undefined) {
+      setTotalPages(Math.max(1, data.total_pages));
+    }
+  }, [data?.total_pages]);
 
   useEffect(() => {
     localStorage.setItem('itemListViewMode', viewMode);
@@ -44,25 +55,29 @@ export const ItemListView = () => {
   const handleSearchSubmit = (e: Event) => {
     e.preventDefault();
     setSearchQuery(search.trim());
-    setCursor({ score: null, id: null });
-    setHistory([]);
+    setPage(1);
   };
 
-  const handleJump = (anchor: any) => {
-    setHistory([...history, cursor]);
-    setCursor({ score: anchor.last_score, id: anchor.last_id });
+  const goToPage = (p: number) => {
+    const clamped = Math.min(Math.max(1, p), totalPages);
+    if (clamped !== page) setPage(clamped);
   };
 
-  const handleGoBack = () => {
-    const newHistory = [...history];
-    const prev = newHistory.pop();
-    if (prev !== undefined) {
-      setCursor(prev);
-      setHistory(newHistory);
+  // Окно из 10 страниц вокруг текущей
+  const buildPageWindow = (): number[] => {
+    const windowSize = 10;
+    let start = Math.max(1, page - Math.floor(windowSize / 2));
+    let end = start + windowSize - 1;
+    if (end > totalPages) {
+      end = totalPages;
+      start = Math.max(1, end - windowSize + 1);
     }
+    const pages: number[] = [];
+    for (let i = start; i <= end; i++) pages.push(i);
+    return pages;
   };
 
-  // ФУНКЦИИ УДАЛЕНИЯ (ИЗ ТВОЕГО ОРИГИНАЛА)
+  // ФУНКЦИИ УДАЛЕНИЯ
   const handleDeleteClick = (itemId: number) => {
     setItemToDelete(itemId);
     setShowConfirmDialog(true);
@@ -73,7 +88,9 @@ export const ItemListView = () => {
       const success = await deleteItem(`/items/${itemToDelete}`);
       if (success) {
         showNotification('Item deleted successfully', 'success');
-        refetch();
+        // если удалили последний на странице — можно вернуться на предыдущую
+        if (data?.items.length === 1 && page > 1) setPage(page - 1);
+        else refetch();
       } else {
         showNotification('Failed to delete item', 'error');
       }
@@ -165,18 +182,47 @@ export const ItemListView = () => {
         </div>
       )}
 
-      {/* ПАГИНАЦИЯ */}
-      <div className="flex justify-center items-center gap-2 mt-8 py-4">
-        {history.length > 0 && <button className="btn btn-outline" onClick={handleGoBack}>← Назад</button>}
-        {data?.anchors?.map((anchor: any) => (
+      {/* ПАГИНАЦИЯ ПО OFFSET */}
+      <div className="flex flex-wrap justify-center items-center gap-2 mt-8 py-4">
+        <button
+          className="btn btn-outline"
+          disabled={page === 1}
+          onClick={() => goToPage(1)}
+        >
+          « Первая
+        </button>
+        <button
+          className="btn btn-outline"
+          disabled={page === 1}
+          onClick={() => goToPage(page - 1)}
+        >
+          ←
+        </button>
+
+        {buildPageWindow().map((p) => (
           <button
-            key={`${anchor.last_id}-${anchor.last_score}`}
-            className="btn btn-primary btn-outline"
-            onClick={() => handleJump(anchor)}
+            key={p}
+            className={`btn ${p === page ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => goToPage(p)}
           >
-            +{anchor.page_offset} стр.
+            {p}
           </button>
         ))}
+
+        <button
+          className="btn btn-outline"
+          disabled={page >= totalPages}
+          onClick={() => goToPage(page + 1)}
+        >
+          →
+        </button>
+        <button
+          className="btn btn-outline"
+          disabled={page >= totalPages}
+          onClick={() => goToPage(totalPages)}
+        >
+          Последняя »
+        </button>
       </div>
 
       {showConfirmDialog && (
