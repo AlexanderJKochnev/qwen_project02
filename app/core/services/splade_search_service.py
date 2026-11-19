@@ -64,9 +64,7 @@ class InvertedSparseSearch(TranslateService):
         filtered_items = [
             (t, float(w)) for t, w in q_vec.items() if float(w) >= min_token_weight
         ]
-        top_items = sorted(filtered_items, key=lambda x: x[1], reverse=True)[
-            : top_n
-        ]
+        top_items = sorted(filtered_items, key=lambda x: x[1], reverse=True)[:top_n]
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
         # top_items = sorted(q_vec.items(), key=lambda x: x[1], reverse=True)[
