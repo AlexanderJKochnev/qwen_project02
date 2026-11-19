@@ -486,8 +486,9 @@ class Service(
         skip = (page - 1) * page_size
         logger.warning("get_list_view_page===========================")
         if search:
-            logger.warning("search ==================================")
+            logger.warning(f"search ========{search=}=====================")
             items, total = await cls.repository.search(search, skip, page_size, session)
+            logger.warning(f"search ========{items=}=====================")
         else:
             items, total = await cls.repository.get_full_with_pagination(
                 skip, page_size, session

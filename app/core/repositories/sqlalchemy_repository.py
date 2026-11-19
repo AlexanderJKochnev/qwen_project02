@@ -996,7 +996,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             model = cls.model
             # query = cls.get_query()
             query = cls.get_short_query()
-            logger.critical('w')
+            logger.critical("w")
             id_query, count_query = get_sql_search(
                 query, search, limit=limit, offset=skip
             )
