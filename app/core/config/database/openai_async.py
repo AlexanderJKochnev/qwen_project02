@@ -28,11 +28,13 @@ class OpenAIProvider:
                     # 1. Создаем правильный AsyncClient с адекватными пулами
                     self._http_client = httpx.AsyncClient(
                         limits=httpx.Limits(
-                            max_keepalive_connections=20,  # Увеличили для стабильности
+                            max_keepalive_connections=None,  # == max_connection, попробовать если что вернуть 2
+                            # max_keepalive_connections=20,  # Увеличили для стабильности
                             max_connections=100,  # Увеличили под нагрузку
                             keepalive_expiry=30.0,
                         ),
-                        timeout=httpx.Timeout(60.0, connect=10.0),
+                        timeout=httpx.Timeout(300.0, connect=10.0),
+                        # timeout=httpx.Timeout(60.0, connect=10.0),
                     )
                     # 2. Передаем его в AsyncOpenAI.
                     # Библиотека сама корректно подхватит его без ручных __aenter__
