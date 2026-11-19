@@ -240,7 +240,7 @@ class ApiService(ItemService):
         limit: int = 20,
     ) -> Optional[List[Dict]]:
         """
-        стандартный поиск с надстройками НА ЗАМЕНУ execute_smart_search
+        перегружает меитод для вывода в нужном формате
         """
         items = await super().search_all(request, search, session, limit)
         # дефолтное изображение

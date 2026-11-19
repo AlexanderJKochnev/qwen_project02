@@ -1,7 +1,7 @@
 # app.support.item.service.py
 import asyncio
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Type, Union
+from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 # from sqlalchemy.sql.elements import Label
 from fastapi import BackgroundTasks, HTTPException, Request
@@ -526,3 +526,19 @@ class ItemService(
                 )
         image_bytes = await fs.download(fid)
         return image_bytes
+
+    @classmethod
+    async def search_fuzzy(
+        cls,
+        session: AsyncSession,
+        request: Request,
+        search_phrase: str,
+        limit: int = 10,
+        offset: int = 0,  # отсчет начинается с 1 страницы
+    ) -> Tuple[List[int], int]:
+        """
+        это поисковый двигатель: актуален для справочников
+        для drink itmes -переопределеить
+        возвращает список ids и общее кол-во записей
+        """
+        return await cls.repository.search(search_phrase, offset, limit, session)

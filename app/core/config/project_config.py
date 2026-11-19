@@ -261,6 +261,11 @@ class Settings(BaseSettings):
     TRANSLATOR_SYSTEM_PROMT: str = "переводчик"
     TRANSLATOR_USER_PROMPT: str = "Точный перевод"
     TRANSLATOR_PROPTION: str = "translatort"
+    # две переменные ниже отфильтровывают мусор из токенизированного поискового запроса
+    # отбирает 25 самых значимых токена
+    TOP_N_TOKENS: int = 25
+    # отбирает токены с весом не менее
+    MIN_TOKEN_WEIGHT: float = 0.5
     WATERMARK: str = "200B"
     # WATERMARKS
     # ai generated translate

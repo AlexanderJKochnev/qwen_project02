@@ -38,10 +38,14 @@ class InvertedSparseSearch(TranslateService):
         limit: int = 20,
         offset: int = 0,
         top_n: int | None = None,
+        min_token_weight: float | None = None,
     ) -> dict[str, Any]:
         if not query:
             return {"items": [], "total": 0, "pages": 0}
         table_name: str = tbl_name(cls.model)
+        # параемтры для отсечки мусора
+        top_n = top_n or settings.TOP_N_TOKENS
+        min_token_weight = min_token_weight or settings.MIN_TOKEN_WEIGHT
         t0 = time.perf_counter()
         client = get_ch_client()
         openai_client = await get_openai_client()
@@ -56,11 +60,18 @@ class InvertedSparseSearch(TranslateService):
         # q_doc = await sparse_client.embed_documents(query)
         # logger.pretty(q_doc, title="query_doc:", level="INFO")
         t2 = time.perf_counter()  # embedding
+        # Отсекаем шумовые токены с весом ниже порога, затем сортируем и берем top_n
+        filtered_items = [
+            (t, float(w)) for t, w in q_vec.items() if float(w) >= min_token_weight
+        ]
+        top_items = sorted(filtered_items, key=lambda x: x[1], reverse=True)[
+            : top_n
+        ]
 
         # Берем top_n самых весомых строковых токенов прямо из вектора запроса
-        top_items = sorted(q_vec.items(), key=lambda x: x[1], reverse=True)[
-            : (top_n or 10)  # self.top_n)
-        ]
+        # top_items = sorted(q_vec.items(), key=lambda x: x[1], reverse=True)[
+        #     : (top_n or 10)  # self.top_n)
+        # ]
         tokens = [t for t, _ in top_items]
 
         # Точечный поиск ID по первичному ключу token_vocab (занимает ~2-4 мс)
