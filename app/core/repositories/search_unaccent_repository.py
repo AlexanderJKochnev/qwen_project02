@@ -172,8 +172,8 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
                 query, search, limit=limit, offset=skip
             )
             # 1. Получаем список ID:
-            # compiled = id_query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-            # logger.warning(str(compiled))
+            compiled = id_query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+            logger.pretty(str(compiled))
             response = await session.execute(id_query)
             ids = response.scalars().all()
             # 2. Получаем общее кол-во:

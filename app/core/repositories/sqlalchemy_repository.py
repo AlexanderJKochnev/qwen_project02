@@ -1851,5 +1851,4 @@ class HandbookRepository(SearchRepositoryMixin, Repository):
     repository для справочников:
     стандратный репо + поиск  unaccent (включает диакретические символы)
     """
-
     pass
