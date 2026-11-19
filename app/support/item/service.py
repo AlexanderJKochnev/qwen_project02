@@ -435,7 +435,6 @@ class ItemService(
     async def execute_smart_search(
         cls,
         request,
-        openai_client: AsyncOpenAI,
         query,
         limit,
         top_n_tokens,
@@ -448,7 +447,7 @@ class ItemService(
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
         service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
         response: List[Dict] = await service.search(
-            openai_client, query, limit, top_n_tokens
+            query, limit, top_n_tokens
         )
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)

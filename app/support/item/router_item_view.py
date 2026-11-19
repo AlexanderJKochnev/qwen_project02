@@ -274,7 +274,6 @@ class ItemViewRouter:
     async def search_smart(
         self,
         request: Request,
-        openai_client: AsyncOpenAI = Depends(get_openai_client),
         query: str = Query(
             None,
             description="Поисковый запрос тест" "",
@@ -289,7 +288,6 @@ class ItemViewRouter:
     ):
         result = await self.service.execute_smart_search(
             request,
-            openai_client,
             query,
             limit,
             top_n_tokens,
