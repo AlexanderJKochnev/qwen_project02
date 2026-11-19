@@ -985,7 +985,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         skip: int,
         limit: int,
         session: AsyncSession,
-    ) -> tuple:
+    ) -> Tuple[List[int], int]:
         """
         НЕ УДАЛЯТЬ !!! ИСПОЛЬЗУЕТСЯ В PREACT
         Поиск по всем заданным текстовым полям основной таблицы
@@ -999,6 +999,14 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             id_query, count_query = get_sql_search(
                 query, search, limit=limit, offset=skip
             )
+            raw_sql = str(
+                    id_query.compile(
+                            dialect=postgresql.dialect(),
+                            compile_kwargs={"render_postcompile_parameters": True},
+                            )
+                    )
+            logger.pretty(raw_sql, title="raw_sql for repoitory.search")
+
             # 1. Получаем список ID:
             response = await session.execute(id_query)
             ids = response.scalars().all()
