@@ -436,29 +436,31 @@ class ItemService(
     async def execute_smart_search(
         cls,
         request,
-        query,
-        limit,
-        page,
-        top_n_tokens,
-        min_token_weight,
+        query: str,
+        limit: int,
+        page: int,
+        top_n_tokens: int,
+        min_token_weight: float,
         session,
-        lang,
+        lang: str,
     ) -> List[dict]:
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        # service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
+        # service = InvertedSparseSearch
         offset = (page - 1) * limit
         res: Dict = await cls.splade_search_ids(
             query, limit, offset, top_n_tokens, min_token_weight
         )
+        """
+        "items": items,
+        "total": total,
+        "pages": pages,
+        """
         response = res.get("items")
-        # response = (
-        #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
-        # ).get("result")
-        # ids: list = [x[0] for x in response]
+        total_pages = res.get("pages")
+
         ids: List = [d.get("id", None) for d in response]
-        # ids: list = await cls.search_items(query, limit, session)
         items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
         return cls.convert_list_instance_to_list_view(request, items, lang)
 
@@ -469,24 +471,32 @@ class ItemService(
         lang: str,
         query: str,
         session: AsyncSession,
-        limit: int = 20,
-        last_score: Optional[
-            Union[Decimal, str, float]
-        ] = None,  # заглушка для совместимости
-        last_id: Optional[int] = None,
+        limit: int,
+        page: int,
     ) -> Dict:
         if not query:
-            query_data = None
-        query_data = cls.prepare_query(query)  # , cursor = cursor)
-        items, anchors = await cls.repository.find_items_smart_page(
-            session=session,
-            query_data=query_data,
-            last_score=last_score,
-            last_id=last_id,
-            limit=limit,
-        )
+            # full search
+            pass
+        offset = (page - 1) * limit
+        res: Dict = await cls.splade_search_ids(query, limit, offset)
+        """
+                "items": items,
+                "total": total,
+                "pages": pages,
+                """
+        response = res.get("items")
+        total_pages = res.get("pages")
+
+        ids: List = [d.get("id", None) for d in response]
+        items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
+
         result = cls.convert_list_instance_to_list_view(request, items, lang)
-        return {"items": result, "anchors": anchors}
+        return {"items": result, "total_pages": total_pages}
+        """
+                {"items": [...],
+                 "total_pages": total_pages,   # ceil(total_count / limit)
+                }
+        """
 
     @classmethod
     async def add_image_by_fid(

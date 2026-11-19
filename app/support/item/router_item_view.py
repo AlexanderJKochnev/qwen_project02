@@ -127,7 +127,7 @@ class ItemViewRouter:
         # 5. Маршрут для поиска элементов с использование FTS индекса
         self.router.add_api_route(
             "/search_smart_page/{lang}",
-            self.search_smart_keyset,
+            self.search_smart_page,
             methods=["GET"],
             # response_model=PaginatedResponse[ItemListView],
             tags=self.tags,
@@ -299,7 +299,7 @@ class ItemViewRouter:
         )
         return orresponse(result)
 
-    async def search_smart_keyset(
+    async def search_smart_page(
         self,
         request: Request,
         lang: str = Path(..., description="Язык локализации"),
@@ -308,11 +308,10 @@ class ItemViewRouter:
             description="Поисковый запрос "
             "(при отсутствии значения - выдает все записи)",
         ),
-        last_score: Optional[Union[Decimal, str, float]] = Query(
-            None, description="заглушка для " "совместимости"
+        page: int = Query(1, ge=1, description="Номер страницы (с 1)"),
+        limit: int = Query(
+            20, ge=1, le=100, description="количество записей на страницу"
         ),
-        last_id: Optional[int] = Query(None, description="last id (for preact)"),
-        limit: int = Query(20, description="количество записей на страницу"),
         boost: float = Query(15.0, description="заглушка"),
         session: AsyncSession = Depends(get_db),
     ):
@@ -321,7 +320,7 @@ class ItemViewRouter:
         ItemService.execute_smart_search_page -> app.core.utils.alchemy_utils.transform_list_view
         """
         result = await self.service.execute_smart_search_page(
-            request, lang, search_str, session, limit, last_score, last_id
+            request, lang, search_str, session, limit, page
         )
         return result
 
