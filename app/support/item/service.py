@@ -543,9 +543,7 @@ class ItemService(
         для drink itmes -переопределеить
         возвращает список ids и общее кол-во записей
         """
-        res: Dict = await cls.splade_search_ids(
-            search_phrase, limit, 0
-        )
+        res: Dict = await cls.splade_search_ids(search_phrase, limit, 0)
         response = res.get("items")
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
