@@ -449,7 +449,9 @@ class ItemService(
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
         # service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
         offset = (page - 1) * limit
-        res: Dict = await cls.splade_search_ids(query, limit, offset, top_n_tokens)
+        res: Dict = await cls.splade_search_ids(
+            query, limit, offset, top_n_tokens, min_token_weight
+        )
         response = res.get("items")
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
@@ -533,7 +535,7 @@ class ItemService(
         session: AsyncSession,
         request: Request,
         search_phrase: str,
-        limit: int = 10,
+        limit: int = 20,
         offset: int = 0,  # отсчет начинается с 1 страницы
     ) -> Tuple[List[int], int]:
         """
@@ -541,4 +543,13 @@ class ItemService(
         для drink itmes -переопределеить
         возвращает список ids и общее кол-во записей
         """
+        res: Dict = await cls.splade_search_ids(
+            search_phrase, limit, 0
+        )
+        response = res.get("items")
+        # response = (
+        #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
+        # ).get("result")
+        # ids: list = [x[0] for x in response]
+
         return await cls.repository.search(search_phrase, offset, limit, session)
