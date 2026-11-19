@@ -88,7 +88,7 @@ class InvertedSparseSearch(TranslateService):
                     id,
                     sum(weight * q_v[indexOf(q_i, token_id)]) AS score,
                     count() OVER () AS total_count
-                FROM default.{table_name::Identifier}
+                FROM default.{table_name:Identifier}
                 WHERE token_id IN {q_ids:Array(UInt32)}
                 GROUP BY id
                 HAVING score > 0
