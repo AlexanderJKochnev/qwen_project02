@@ -421,3 +421,121 @@ class ClickHouseRepositoryFactory:
     def for_table(self, table_name: str) -> ClickHouseRepository:
         """Создать репозиторий для конкретной таблицы."""
         return ClickHouseRepository(self.client, table_name)
+
+
+from typing import Any
+from loguru import logger
+
+
+class ClickHouseSchemaInitializer:
+    """
+    инициализация таблиц для разреженных индексов и словарей для них ПРОВЕРИТЬ И ИМПЛЕМЕНТИРОВАТЬ
+    """
+
+    def __init__(self, ch_manager: Any):
+        self.ch = ch_manager
+
+    async def _get_client(self):
+        return getattr(self.ch, "_client", None) or await self.ch.connect()
+
+    # -------------------------------------------------------------------------
+    # 1. Методы для словаря токенов (default.token_vocab)
+    # -------------------------------------------------------------------------
+    async def ensure_vocab_table(self) -> None:
+        """Создает таблицу словаря токенов, если она не существует."""
+        client = await self._get_client()
+        sql = """
+        CREATE TABLE IF NOT EXISTS default.token_vocab
+        (
+            `token` String,
+            `token_id` UInt32
+        )
+        ENGINE = MergeTree()
+        ORDER BY token
+        SETTINGS index_granularity = 8192;
+        """
+        await client.command(sql)
+        logger.debug("Проверка таблицы default.token_vocab завершена")
+
+    async def ensure_vocab_indexes(self) -> None:
+        """Проверяет и при необходимости создает индексы для default.token_vocab."""
+        client = await self._get_client()
+        # Для словаря основной поиск идет по первичному ключу (ORDER BY token).
+        # Добавляем bloom_filter только на случай поиска по подстрокам или редким проверкам,
+        # но по умолчанию для точного совпадения IN (...) первичного ключа достаточно.
+        check_sql = """
+        SELECT count()
+        FROM system.data_skipping_indices
+        WHERE database = 'default'
+          AND table = 'token_vocab'
+          AND name = 'idx_token_bf';
+        """
+        exists = (await client.query(check_sql)).first_row
+        if not exists or exists == 0:
+            await client.command(
+                "ALTER TABLE default.token_vocab ADD INDEX idx_token_bf token TYPE bloom_filter(0.01) GRANULARITY 1;"
+            )
+            await client.command(
+                "ALTER TABLE default.token_vocab MATERIALIZE INDEX idx_token_bf SETTINGS mutations_sync = 1;"
+            )
+            logger.info(
+                "Создан и материализован индекс idx_token_bf для default.token_vocab"
+            )
+
+    # -------------------------------------------------------------------------
+    # 2. Методы для инвертированного индекса (default.{tbl_name})
+    # -------------------------------------------------------------------------
+    async def ensure_inverted_table(self, tbl_name: str) -> None:
+        """Создает таблицу инвертированного индекса, если она не существует."""
+        client = await self._get_client()
+        sql = f"""
+        CREATE TABLE IF NOT EXISTS default.{tbl_name}
+        (
+            `token_id` UInt32,
+            `id` UInt64,
+            `weight` Float32
+        )
+        ENGINE = SummingMergeTree(weight)
+        ORDER BY (token_id, id)
+        SETTINGS index_granularity = 8192;
+        """
+        await client.command(sql)
+        logger.debug(f"Проверка таблицы default.{tbl_name} завершена")
+
+    async def ensure_inverted_indexes(self, tbl_name: str) -> None:
+        """
+        Проверяет наличие проекции/индекса по полю id в default.{tbl_name}.
+        Ускоряет поиск старых весов документа (WHERE id IN ...) при синхронизации с PostgreSQL.
+        """
+        client = await self._get_client()
+        # Проверяем наличие проекции по id (в ClickHouse проекции хранятся в system.projections)
+        check_proj_sql = f"""
+        SELECT count()
+        FROM system.projections
+        WHERE database = 'default'
+          AND table = '{tbl_name}'
+          AND name = 'proj_by_id';
+        """
+        exists = (await client.query(check_proj_sql)).first_row
+        if not exists or exists == 0:
+            await client.command(f"""
+                ALTER TABLE default.{tbl_name}
+                ADD PROJECTION proj_by_id
+                (
+                    SELECT token_id, id, sum(weight)
+                    GROUP BY id, token_id
+                );
+                """)
+            await client.command(
+                f"ALTER TABLE default.{tbl_name} MATERIALIZE PROJECTION proj_by_id SETTINGS mutations_sync = 1;"
+            )
+            logger.info(
+                f"Создана и материализована проекция proj_by_id для default.{tbl_name}"
+            )
+
+    async def init_all(self, tbl_name: str) -> None:
+        """Единая точка входа для инициализации схемы при старте приложения."""
+        await self.ensure_vocab_table()
+        await self.ensure_vocab_indexes()
+        await self.ensure_inverted_table(tbl_name)
+        await self.ensure_inverted_indexes(tbl_name)
