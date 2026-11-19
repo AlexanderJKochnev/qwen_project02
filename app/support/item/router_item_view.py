@@ -339,8 +339,33 @@ class ItemViewRouter:
         ЭТОТ МЕТОД ОСНОВНОЙ! update_item_drink в item.router.py ОТСТАЕТ И НЕ ИСПОЛЬЗУЕТСЯ
         Обновление записи Item & Drink и всеми связями PREACT
         Принимает JSON строку и файл изображения
-        Валидирует схемой ItemUpdatePreact
+        Валидирует схемой ItemUpdatePreact - НЕ СОГЛАСОВАНА С data
         Обновляет или создает Drink в зависимости от drink_action
+        data:
+        {
+            'alc': 13.5,
+            'subcategory_id': 6,
+            'title': 'Meursault-Charmes 2008',
+            'title_ru': 'Meursault-Charmes 2008',
+            'subtitle': 'Domaine Antonin Guyon ',
+            'subtitle_ru': 'Domaine Antonin Guyon ',
+            'description': 'Оn the palate there is a wonderful balance of brightness and a seductive length with flavors of white peach, pineapple and citrus. ',
+            'description_ru': 'Во вкусе есть прекрасный баланс яркости и соблазнительной продолжительности с ароматами белого персика, ананаса и цитрусовых.',
+            'source_id': 1,
+            'producer_id': 1364,
+            'vintageconfig_id': 2,
+            'classification_id': 9,
+            'designation_id': 3,
+            'site_id': 13,
+            'parcel_id': 5,
+            'lwin': '1249622',
+            'display_name': 'Domaine Antonin Guyon, Meursault Premier Cru, Charmes Dessus',
+            'vol': 0.75,
+            'image_id': '68e7f8042dc65c2a1d0a3273', - здесь должен быть массив fids
+            'count': 0,
+            'id': 12
+            }
+
         """
         try:
             data_dict = json.loads(data)
