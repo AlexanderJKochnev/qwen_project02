@@ -267,7 +267,6 @@ class ItemViewRouter:
         result = await service.splade_search_ids(query, limit, top_n_tokens)
         return orresponse(result)
 
-
     async def search_smart(
         self,
         request: Request,
