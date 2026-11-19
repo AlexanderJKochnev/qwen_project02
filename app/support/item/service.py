@@ -480,6 +480,7 @@ class ItemService(
             items, total_pages = await cls.repository.get_list_view_page(
                 offset, limit, session
             )
+            total_pages = total_pages - 1
         else:
             res: Dict = await cls.splade_search_ids(query, limit, offset)
             """
