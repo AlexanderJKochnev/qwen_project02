@@ -269,8 +269,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
         """
+        logger.warning(f"{fields=}")
         fields: List = get_field_list(cls.model, starts=fields)
-        logger.warning(f'{fields=}')
+        logger.warning(f"{fields=}")
         return select(cls.model).options(load_only(*fields))
 
     @classmethod
