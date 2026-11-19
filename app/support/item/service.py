@@ -438,6 +438,7 @@ class ItemService(
         request,
         query,
         limit,
+        page,
         top_n_tokens,
         min_token_weight,
         session,
@@ -447,7 +448,9 @@ class ItemService(
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
         # service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
-        response: List[Dict] = await cls.splade_search_ids(query, limit, top_n_tokens)
+        offset = (page - 1) * limit
+        res: Dict = await cls.splade_search_ids(query, limit, offset, top_n_tokens)
+        response = res.get("items")
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
         # ).get("result")

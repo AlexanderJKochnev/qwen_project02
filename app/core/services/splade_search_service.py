@@ -9,33 +9,19 @@
     ch_repo: ClickHouseRepository = await cls.init_ch_repo(tbl)
 """
 
-import asyncio
+import math
 import time
-from datetime import datetime
-from typing import Any, List, Tuple, Type
-import numpy as np
-import clickhouse_connect
-from clickhouse_connect.driver import AsyncClient
-from clickhouse_connect.driver.external import ExternalData
-from loguru import logger
-from openai import AsyncOpenAI
-from sqlalchemy import delete, select, text, update
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.functions import count, func
+from typing import Any, List
 
-from app.core.config.database.click_async import ch_manager
+from loguru import logger
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config.database.db_async import db_manager
 from app.core.config.database.sparse_client import sparse_client
 from app.core.config.project_config import settings
-from app.core.models.vector_tmp import Vector_tmp, VectorSparseTmp
-from app.core.repositories.clickhouse_repository import (
-    ClickHouseRepository,
-    ClickHouseRepositoryFactory,
-)
+from app.core.models.vector_tmp import VectorSparseTmp
 from app.core.services.translate_service2 import TranslateService
-from app.core.types import ModelType
-from app.core.utils.common_utils import jprint
-from app.core.utils.converters import get_top_5_scaled
 from app.core.utils.project_config_utils import tbl_name
 from app.dependencies import get_ch_client, get_openai_client
 
@@ -48,10 +34,11 @@ class InvertedSparseSearch(TranslateService):
         # openai_client: AsyncOpenAI,
         query: str,
         limit: int = 20,
+        offset: int = 0,
         top_n: int | None = None,
-    ) -> list[dict[str, Any]]:
+    ) -> dict[str, Any]:
         if not query:
-            return []
+            return {"items": [], "total": 0, "pages": 0}
 
         t0 = time.perf_counter()
         client = get_ch_client()
@@ -97,21 +84,28 @@ class InvertedSparseSearch(TranslateService):
                     {q_w:Array(Float32)} AS q_v
                 SELECT
                     id,
-                    sum(weight * q_v[indexOf(q_i, token_id)]) AS score
-                FROM default.item_test_inverted_index
+                    sum(weight * q_v[indexOf(q_i, token_id)]) AS score,
+                    count() OVER () AS total_count
+                FROM default.{tbl_name}
                 WHERE token_id IN {q_ids:Array(UInt32)}
                 GROUP BY id
                 HAVING score > 0
-                ORDER BY score DESC
-                LIMIT {lim:UInt32}
+                ORDER BY score DESC, id ASC
+                LIMIT {lim:UInt32} OFFSET {offset:UInt32}
                 """,
             parameters={
                 "q_ids": q_ids,
                 "q_w": q_weights,
                 "lim": limit,
+                "offset": offset,
             },
         )
         t4 = time.perf_counter()  # search in ch
+        rows = res.result_rows
+        total = int(rows[0][2]) if rows else 0
+        pages = (total + limit - 1) // limit
+        items = [{"id": doc_id, "score": score} for doc_id, score, _ in rows]
+
         timing = [
             f"translate = {(t1 - t0) * 1000:.1f}ms",
             f"embedding = {(t2 - t1) * 1000:.1f}ms",
@@ -123,8 +117,12 @@ class InvertedSparseSearch(TranslateService):
         logger.pretty(
             timing, title=f"время обработки запроса: {query}", level="WARNING"
         )
-        # f"Search '{query}': embed+vocab={(t1 - t0) * 1000:.1f}ms | ch_sql={(t2 - t1) * 1000:.1f}ms"
-        return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
+        # return [{"id": doc_id, "score": score} for doc_id, score in res.result_rows]
+        return {
+            "items": items,
+            "total": total,
+            "pages": pages,
+        }
 
     @staticmethod
     def build_sync_queries(tbl_name: str) -> list[str]:

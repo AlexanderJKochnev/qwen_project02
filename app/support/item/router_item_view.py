@@ -256,6 +256,7 @@ class ItemViewRouter:
             "(при отсутствии значения - выдает все записи?)",
         ),
         limit: int = Query(20, description="лимимт поиска"),
+        page: int = Query(0, description="страница"),
         top_n_tokens: int = Query(20, description="top n токенов"),
         min_token_weight: float = Query(
             0.5, description="минимальный вес значимого токена"
@@ -264,7 +265,8 @@ class ItemViewRouter:
         # service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
         service = InvertedSparseSearch
         # service = InvertedSparseSearch(ch_manager.client, sparse_client)
-        result = await service.splade_search_ids(query, limit, top_n_tokens)
+        offset = (page - 1) * limit
+        result = await service.splade_search_ids(query, limit, offset, top_n_tokens)
         return orresponse(result)
 
     async def search_smart(
@@ -275,17 +277,20 @@ class ItemViewRouter:
             description="Поисковый запрос тест" "",
         ),
         lang: str = Query(..., description="Язык локализации"),
-        limit: int = Query(20, description="лимит поиска"),
+        limit: int = Query(20, description="длина страницы"),
+        page: int = Query(0, description="страница"),
         top_n_tokens: int = Query(20, description="top n токенов"),
         min_token_weight: float = Query(
             0.5, description="минимальный вес значимого токена"
         ),
         session: AsyncSession = Depends(get_db),
     ):
+        offset = (page - 1) * limit
         result = await self.service.execute_smart_search(
             request,
             query,
             limit,
+            offset,
             top_n_tokens,
             min_token_weight,
             session,
