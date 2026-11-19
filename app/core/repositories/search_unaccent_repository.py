@@ -188,7 +188,7 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
             result = await cls.get_by_ids(ids, model, session)
             return result if result else [], total
         except Exception as e:
-            logger.error(f'search.error: {e}')
+            logger.error(f"search.error: {e}")
             raise AppBaseException(
                 message=f"core.repository.error: {str(e)}", status_code=404
             )
