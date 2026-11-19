@@ -140,7 +140,7 @@ class ApiRouter(ItemRouter):
         limit: int = 20,
         # ch_repo_factory=Depends(get_clickhouse_repository_factory),
     ):
-        """
+        """NOT USED
         поисковый запрос c ранжированием
         результат должен выдавать список словарей отражированный по релевантности
         """
