@@ -474,21 +474,26 @@ class ItemService(
         limit: int,
         page: int,
     ) -> Dict:
+        offset = (page - 1) * limit
         if not query:
             # full search
-            pass
-        offset = (page - 1) * limit
-        res: Dict = await cls.splade_search_ids(query, limit, offset)
-        """
-                "items": items,
-                "total": total,
-                "pages": pages,
-                """
-        response = res.get("items")
-        total_pages = res.get("pages")
+            items, total_pages = await cls.repository.get_list_view_page(
+                offset, limit, session
+            )
+        else:
+            res: Dict = await cls.splade_search_ids(query, limit, offset)
+            """
+                    "items": items,
+                    "total": total,
+                    "pages": pages,
+                    """
+            response = res.get("items")
+            total_pages = res.get("pages")
 
-        ids: List = [d.get("id", None) for d in response]
-        items: List[ModelType] = await cls.repository.get_list_view_by_ids(ids, session)
+            ids: List = [d.get("id", None) for d in response]
+            items: List[ModelType] = await cls.repository.get_list_view_by_ids(
+                ids, session
+            )
 
         result = cls.convert_list_instance_to_list_view(request, items, lang)
         return {"items": result, "total_pages": total_pages}
