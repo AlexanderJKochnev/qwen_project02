@@ -100,7 +100,7 @@ class InvertedSparseSearch(TranslateService):
                 "q_w": q_weights,
                 "lim": limit,
                 "offset": offset,
-                "table_name": table_name
+                "table_name": table_name,
             },
         )
         t4 = time.perf_counter()  # search in ch
