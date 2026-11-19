@@ -11,7 +11,7 @@
 
 import math
 import time
-from typing import Any, List
+from typing import Any, List, Type
 
 from loguru import logger
 from sqlalchemy import delete, select
@@ -22,11 +22,13 @@ from app.core.config.database.sparse_client import sparse_client
 from app.core.config.project_config import settings
 from app.core.models.vector_tmp import VectorSparseTmp
 from app.core.services.translate_service2 import TranslateService
+from app.core.types import ModelType
 from app.core.utils.project_config_utils import tbl_name
 from app.dependencies import get_ch_client, get_openai_client
 
 
 class InvertedSparseSearch(TranslateService):
+    model: Type[ModelType]
 
     @classmethod
     async def splade_search_ids(
@@ -39,7 +41,7 @@ class InvertedSparseSearch(TranslateService):
     ) -> dict[str, Any]:
         if not query:
             return {"items": [], "total": 0, "pages": 0}
-
+        table_name: str = tbl_name(cls.model)
         t0 = time.perf_counter()
         client = get_ch_client()
         openai_client = await get_openai_client()
@@ -86,7 +88,7 @@ class InvertedSparseSearch(TranslateService):
                     id,
                     sum(weight * q_v[indexOf(q_i, token_id)]) AS score,
                     count() OVER () AS total_count
-                FROM default.{tbl_name}
+                FROM default.{table_name}
                 WHERE token_id IN {q_ids:Array(UInt32)}
                 GROUP BY id
                 HAVING score > 0
@@ -98,6 +100,7 @@ class InvertedSparseSearch(TranslateService):
                 "q_w": q_weights,
                 "lim": limit,
                 "offset": offset,
+                "table_name": table_name
             },
         )
         t4 = time.perf_counter()  # search in ch
