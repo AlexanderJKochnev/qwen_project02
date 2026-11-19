@@ -164,17 +164,12 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
         Поиск по всем заданным текстовым полям основной таблицы
         через raw sql и limit
         """
-        logger.critical("ddddddddddddddddd")
         try:
             model = cls.model
-            logger.critical("ddddddddddddddddd1")
-            # query = cls.get_query(model)
             query = cls.get_short_query()
-            logger.critical("ddddddddddddddddd2")
             id_query, count_query = cls.get_sql_search(
                 query, search, limit=limit, offset=skip
             )
-            logger.critical("ddddddddddddddddd3")
             # 1. Получаем список ID:
             compiled = id_query.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
@@ -185,7 +180,7 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
             # 2. Получаем общее кол-во:
             response = await session.execute(count_query)
             total = response.scalar()
-            result = await cls.get_by_ids(ids, model, session)
+            result = await cls.get_by_ids(ids, session)
             return result if result else [], total
         except Exception as e:
             logger.error(f"search.error: {e}")
