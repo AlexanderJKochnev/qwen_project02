@@ -268,6 +268,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         Возвращает список модели только с нужными полями остальные None
         - использовать для list_view и вообще где только можно.
         для моделей с зависимостями - переопределить
+        этот же метод используется в SearchRepositoryMixin
         """
         logger.warning(f"{fields=}")
         fields: List = get_field_list(cls.model, starts=fields)

@@ -440,13 +440,14 @@ class Service(
     ) -> Dict[str, Any]:
         """
         базовый поиск с пагинацией
-        1. search_fuzzy - собственно поиск и получение списка ids
+        1. search_fuzzy - собственно поиск и получение списка ids - ПЕРЕГРУЗИТЬ ДЛЯ ТЕХ МОДЕЛЕЙ КОТОРЫЕ ИСПОЛЬЗУЮТ
+           а используют в основном НЕ справочники
         2. repository.get_by_ids - получение списка instances - при необходимости может быть переопределен если нужны
         данные из связанных таблиц например
         3. если результаты методы также должны быть изменены - переопределить с вызовом super().
         """
         skip = (page - 1) * page_size
-        ids, total = await cls.search_fuzzy(request, search, page_size, skip)
+        ids, total = await cls.search_fuzzy(session, request, search, page_size, skip)
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             items = list_dict(result)
@@ -465,7 +466,7 @@ class Service(
         """
         базовый поиск без пагинации
         """
-        ids, _ = await cls.search_fuzzy(request, search, limit)
+        ids, _ = await cls.search_fuzzy(session, request, search, limit)
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             return list_dict(result)
@@ -484,11 +485,9 @@ class Service(
     ) -> Dict[str, Any]:
         # Запрос с загрузкой связей и пагинацией
         skip = (page - 1) * page_size
-        logger.warning("get_list_view_page===========================")
         if search:
-            logger.warning(f"search ========{search=}=====================")
+            # для справочников см search_unaccent_repository.py search
             items, total = await cls.repository.search(search, skip, page_size, session)
-            logger.warning(f"search ========{items=}=====================")
         else:
             items, total = await cls.repository.get_full_with_pagination(
                 skip, page_size, session
@@ -765,13 +764,15 @@ class Service(
     @classmethod
     async def search_fuzzy(
         cls,
+        session: AsyncSession,
         request: Request,
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
-    ) -> Tuple[Tuple[int, ...], int]:
+    ) -> Tuple[List[int], int]:
         """
-        это поисковый двигатель: должен быть переопеределен.
-        возвращает список ids и total_count
+        это поисковый двигатель: актуален для справочников
+        для drink itmes -переопределеить
+        возвращает список ids и общее кол-во записей
         """
-        return tuple(), 0
+        return await cls.repository.search(search_phrase, offset, limit, session)

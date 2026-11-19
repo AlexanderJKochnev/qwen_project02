@@ -62,6 +62,7 @@ ItemListViewAdapter: TypeAdapter = TypeAdapter(List[ItemListView])
 
 
 class ItemService(
+    InvertedSparseSearch,
     ArrayService,
     SearchService,
     SearchCHService,
@@ -445,8 +446,8 @@ class ItemService(
         if not query:
             return []
         # получение списка СЮДА ВСТАВЛЯЕМ   CLICK
-        service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
-        response: List[Dict] = await service.search(query, limit, top_n_tokens)
+        # service = InvertedSparseSearch  # (ch_manager.client, sparse_client)
+        response: List[Dict] = await cls.splade_search_ids(query, limit, top_n_tokens)
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
         # ).get("result")

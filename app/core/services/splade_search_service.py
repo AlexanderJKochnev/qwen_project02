@@ -43,7 +43,7 @@ from app.dependencies import get_ch_client, get_openai_client
 class InvertedSparseSearch(TranslateService):
 
     @classmethod
-    async def search(
+    async def splade_search_ids(
         cls,
         # openai_client: AsyncOpenAI,
         query: str,

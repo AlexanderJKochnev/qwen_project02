@@ -128,6 +128,7 @@ def get_sql_search(query, search_str: str, limit: int = 100, offset: int = 0) ->
     """
     raw sql for the deep search in text 'Name' fields
     return for select id and selec for total count
+    СРАВНИ С МЕТОДОМ SearchRepositoryMixin.get_sql_search
     """
     raw_sql = str(
         query.compile(
