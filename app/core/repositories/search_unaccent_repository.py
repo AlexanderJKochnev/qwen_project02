@@ -169,7 +169,7 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
             model = cls.model
             logger.critical("ddddddddddddddddd1")
             # query = cls.get_query(model)
-            query = cls.get_short_query(model)
+            query = cls.get_short_query()
             logger.critical("ddddddddddddddddd2")
             id_query, count_query = cls.get_sql_search(
                 query, search, limit=limit, offset=skip
