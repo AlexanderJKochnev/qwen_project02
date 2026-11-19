@@ -263,10 +263,12 @@ class ItemViewRouter:
         ),
     ):
         # service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
-        service = InvertedSparseSearch
+        # service = InvertedSparseSearch
         # service = InvertedSparseSearch(ch_manager.client, sparse_client)
         offset = (page - 1) * limit
-        result = await service.splade_search_ids(query, limit, offset, top_n_tokens)
+        result = await self.service.splade_search_ids(
+            query, limit, offset, top_n_tokens
+        )
         return orresponse(result)
 
     async def search_smart(
