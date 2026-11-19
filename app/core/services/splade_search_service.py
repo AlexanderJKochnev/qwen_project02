@@ -55,7 +55,7 @@ class InvertedSparseSearch(TranslateService):
 
         t0 = time.perf_counter()
         client = get_ch_client()
-        openai_client = get_openai_client()
+        openai_client = await get_openai_client()
         # перевод запроса
         async with db_manager.session_maker() as session:
             query = await cls.simple_search(session, openai_client, query)
