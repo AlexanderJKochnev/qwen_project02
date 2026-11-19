@@ -1000,11 +1000,11 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                 query, search, limit=limit, offset=skip
             )
             raw_sql = str(
-                    id_query.compile(
-                            dialect=postgresql.dialect(),
-                            compile_kwargs={"render_postcompile_parameters": True},
-                            )
-                    )
+                id_query.compile(
+                    dialect=postgresql.dialect(),
+                    compile_kwargs={"render_postcompile_parameters": True},
+                )
+            )
             logger.pretty(raw_sql, title="raw_sql for repoitory.search")
 
             # 1. Получаем список ID:
