@@ -477,10 +477,10 @@ class ItemService(
         offset = (page - 1) * limit
         if not query:
             # full search
-            items, total_pages = await cls.repository.get_list_view_page(
+            items, total = await cls.repository.get_list_view_page(
                 offset, limit, session
             )
-            total_pages = total_pages - 1
+            total_pages = (total + limit - 1) // limit
         else:
             res: Dict = await cls.splade_search_ids(query, limit, offset)
             """

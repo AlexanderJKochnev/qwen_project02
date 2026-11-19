@@ -1,6 +1,6 @@
 # app/support/Item/repository.py
 from decimal import Decimal
-from typing import List, Optional, Tuple, Union
+from typing import Dict, List, Optional, Tuple, Union
 from sqlalchemy.orm import aliased
 from loguru import logger  # NOQA: F401
 from sqlalchemy import (
@@ -228,17 +228,19 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             )
 
     @classmethod
-    async def get_list_view_page(cls, skip: int, limit: int, session: AsyncSession):
+    async def get_list_view_page(
+        cls, skip: int, limit: int, session: AsyncSession
+    ) -> Tuple[List[Dict], int]:
         """Получение списка элементов с плоскими полями для ListView с пагинацией"""
         try:
             query = cls.get_query_for_list_view().order_by(Item.id.asc())
             count_query = select(func.count()).select_from(Item)
             count_result = await session.execute(count_query)
             total = count_result.scalar()
-
+            total_pages = total // limit
             query = query.offset(skip).limit(limit)
             result = await session.execute(query)
-            items = result.scalars().all()
+            items: List[Dict] = result.scalars().all()
             return items, total
         except Exception as e:
             raise AppBaseException(
