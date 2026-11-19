@@ -15,7 +15,7 @@ update
 
 """
 
-from typing import List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import aiohttp
 from aiohttp.client_exceptions import ClientResponseError
@@ -168,7 +168,7 @@ class SeaweedsService:
         table: str,
         content_include: int = 0,
         processor_type: int = 4,
-    ) -> dict | tuple:
+    ) -> Tuple[Dict[str, Any], Union[bytes, None]]:
         """
         загрузка изображения в базу данных:
         content: изображегние в байтах

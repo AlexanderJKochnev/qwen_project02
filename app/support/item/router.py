@@ -327,7 +327,8 @@ class ItemRouter(
                     file, description=data_dict.get("title")
                 )
                 data_dict["image_id"] = image_dict.get("id")
-                data_dict["image_path"] = image_dict.get("filename")
+                # seaweed_fids
+                # data_dict["image_path"] = image_dict.get("filename")
             logger.warning("2.")
             item_drink_data = ItemUpdatePreact(**data_dict)
             logger.warning("3.")

@@ -431,17 +431,18 @@ class ArrayService:
         file: UploadFile,
         description: str,
         image_service: SeaweedsService = Depends(get_seaweeds_service),
-    ) -> Tuple:
+    ) -> Tuple[str, str, bytes]:
         """
         сохраняет полное изображение и thumbnail
         """
-        content = await file.read()
-        result, content = await image_service.create_img2(
+        meta: dict
+        content: bytes = await file.read()
+        meta, content = await image_service.create_img2(
             content, description, "item", 1, 4
         )
-        # {'tags': tags, 'fid': fid, 'fid_thumb': fid_thumb}, content_data
+        # meta {'tags': tags, 'fid': fid, 'fid_thumb': fid_thumb}, content_data
         # return filename, result.get('id'), content
-        return result.get("tags"), result.get("id"), content
+        return meta.get("tags"), meta.get("fid"), content
 
 
 class SetArrayService:

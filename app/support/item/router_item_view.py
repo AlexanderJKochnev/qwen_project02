@@ -5,45 +5,42 @@
 по языкам
 """
 
+import json
 from decimal import Decimal
-from typing import List, Annotated, Callable, Optional, Union
+from typing import List, Optional, Union
+
 from fastapi import (
+    BackgroundTasks,
     Depends,
+    File,
+    Form,
+    HTTPException,
     Path,
     Query,
-    HTTPException,
-    BackgroundTasks,
-    Form,
-    UploadFile,
-    File,
     Request,
+    UploadFile,
 )
-import json
 from loguru import logger  # NOQA: F401
 from openai import AsyncOpenAI
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.auth.dependencies import get_active_user_or_internal
-from app.core.config.database.click_async import ch_manager
 from app.core.config.database.db_async import get_db
 from app.core.config.database.seaweed_async import SeaweedFSManager
-from app.core.config.database.sparse_client import sparse_client
 from app.core.repositories.clickhouse_repository import ClickHouseRepositoryFactory
+from app.core.schemas.base import PaginatedResponse
 from app.core.services.array_service import ArrayService
 from app.core.services.splade_search_service import (
     InvertedSparseSearch,
 )
 from app.core.utils.io_utils import ResponseStreaming
 from app.core.utils.pydantic_utils import orresponse
-from app.core.schemas.base import PaginatedResponse
 from app.dependencies import (
     get_clickhouse_repository_factory,
     get_openai_client,
     get_swfs,
-    get_translator_func,
 )
-from app.support.item.model import Item
-from app.support.item.repository import ItemRepository
 from app.support.item.schemas import ItemListView, ItemUpdatePreact
 from app.support.item.service import ItemService
 
@@ -330,6 +327,7 @@ class ItemViewRouter:
 
     async def update_item_drinS(
         self,
+        request: Request,
         id: int,
         background_tasks: BackgroundTasks,
         data: str = Form(..., description="JSON string of ItemUpdatePreact"),
@@ -346,23 +344,24 @@ class ItemViewRouter:
         """
         try:
             data_dict = json.loads(data)
+            logger.pretty(data_dict)
+            return
             data_dict["drink_action"] = "update"
-            from app.core.utils.common_utils import jprint
 
             # 0. обработка изображения.
             if image_id := data_dict.get("image_id"):
                 pass
-                # пока ничего не делаем (one-to-one)
+                # пока ничего не делаем (one-to-one) ДОДЕЛАТЬ!!!!!!!!!!!!
             else:
                 if file:
-                    image_dict = await image_service.upload_image(
+                    image_tag, image_fid, content = await image_service.upload_image(
                         file, description=data_dict.get("title")
                     )
                     data_dict["image_id"] = image_dict.get("id")
-                    # data_dict['image_path'] = image_dict.get('filename')
+
             item_drink_data = ItemUpdatePreact(**data_dict)
             result = await self.service.update_item_drink(
-                id, item_drink_data, background_tasks, session
+                request, id, item_drink_data, background_tasks, session
             )
             if not result.get("success"):
                 print(result, "ошибка обновления")
