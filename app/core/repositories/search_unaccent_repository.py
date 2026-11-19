@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple, Type
 from sqlalchemy import select, func, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from loguru import logger
 from app.core.exceptions import AppBaseException
 from app.core.types import ModelType
 
@@ -164,15 +164,21 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
         Поиск по всем заданным текстовым полям основной таблицы
         через raw sql и limit
         """
+        logger.critical("ddddddddddddddddd")
         try:
             model = cls.model
+            logger.critical("ddddddddddddddddd1")
             # query = cls.get_query(model)
             query = cls.get_short_query(model)
+            logger.critical("ddddddddddddddddd2")
             id_query, count_query = cls.get_sql_search(
                 query, search, limit=limit, offset=skip
             )
+            logger.critical("ddddddddddddddddd3")
             # 1. Получаем список ID:
-            compiled = id_query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+            compiled = id_query.compile(
+                dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+            )
             logger.pretty(str(compiled))
             response = await session.execute(id_query)
             ids = response.scalars().all()
@@ -182,6 +188,7 @@ class SearchRepositoryMixin:  # (Generic[ModelType]):
             result = await cls.get_by_ids(ids, model, session)
             return result if result else [], total
         except Exception as e:
+            logger.error(f'search.error: {e}')
             raise AppBaseException(
                 message=f"core.repository.error: {str(e)}", status_code=404
             )
