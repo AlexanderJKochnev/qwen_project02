@@ -545,6 +545,9 @@ class ItemService(
         """
         res: Dict = await cls.splade_search_ids(search_phrase, limit, 0)
         response = res.get("items")
+        total = res.get("total")
+        ids: List = [d.get("id", None) for d in response]
+        return ids, total
         # response = (
         #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
         # ).get("result")
