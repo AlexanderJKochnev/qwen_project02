@@ -15,10 +15,10 @@ if TYPE_CHECKING:
 class ImageMixin:
     """Mixin для добавления функционала изображений к моделям"""
 
-    # image file name (оставлено для обратной совместимости - потом удалить
-    image_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    # image id - ИМЯ НЕ МЕНЯТЬ
-    image_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # deprecated image file name (оставлено для обратной совместимости - потом удалить
+    # image_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # deprecatede image id - ИМЯ НЕ МЕНЯТЬ
+    # image_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # ПРЕДЫДУЩИЕ ЗНАЧЕНИЯ DEPRECATED удалить после импорта данных в seaweeds
     # это имя сохранено в переменных - его не менять
     seaweed_fids: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=True)

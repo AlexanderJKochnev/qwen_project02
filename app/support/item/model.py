@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from app.support.drink.model import Drink
 
 
-class Item(Search, Base, BaseAt, ImageMixin):
+class Item(Base, BaseAt, ImageMixin):
     vol: Mapped[volume]  # объем тары
     price: Mapped[money]  # цена
     count: Mapped[ion]  # количество
@@ -28,8 +28,8 @@ class Item(Search, Base, BaseAt, ImageMixin):
     )
     drink: Mapped["Drink"] = relationship(back_populates="items")
 
-    search_content: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
-    vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
+    # search_content: Mapped[str] = mapped_column(Text, deferred=True, nullable=True)
+    # vector_status: Mapped[str] = mapped_column(CHAR, nullable=True, default="p")
 
     __table_args__ = (
         UniqueConstraint("vol", "drink_id", name="uq_items_unique"),
@@ -42,6 +42,7 @@ class Item(Search, Base, BaseAt, ImageMixin):
             unique=True,
             postgresql_nulls_not_distinct=True,
         ),
+        """
         Index(
             "idx_p_name",
             "vector_status",
@@ -53,6 +54,7 @@ class Item(Search, Base, BaseAt, ImageMixin):
             "vector_status",
             postgresql_where=text("vector_status = 'c'"),
         ),
+        """
     )
 
     """
