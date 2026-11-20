@@ -58,7 +58,6 @@ from app.support.subregion.schemas import SubregionRead
 from app.support.country.schemas import CountryRead
 from app.support.sweetness.schemas import SweetnessRead
 
-
 """
 from app.support.category.service import CategoryService
 from app.support.country.service import CountryService
