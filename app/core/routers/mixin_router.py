@@ -253,6 +253,12 @@ class ChimeraRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        self.router.add_api_route(
+            "/ch/create_image",
+            self.save_image_to_sea,
+            methods=["POST"],
+            openapi_extra={"x-request-schema": None},
+        )
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
         if next_method:
@@ -351,6 +357,26 @@ class ChimeraRouter:
             fs_manager,
             session,
             extend=True,
+        )
+        logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        return ResponseStreaming(result.get("content"))
+
+    async def save_image_to_sea(
+        self,
+        request: Request,
+        tag: str = Query(..., description="название из этикетки"),
+        file: UploadFile = File(..., description="файл изображения"),
+        repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+        fs_manager: SeaweedFSManager = Depends(get_swfs),
+        session: AsyncSession = Depends(get_db),
+    ):
+        """
+        получает изображение
+        """
+        result: dict = await self.service.save_image_to_sea(
+            file, tag, repo_factory, fs_manager, session
         )
         logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         return ResponseStreaming(result.get("content"))

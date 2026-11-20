@@ -302,10 +302,66 @@ class ChimeraService:
                 status_code=505, detail="ошибка преобраования и сохранения изображения"
             )
 
+    @classmethod
+    async def save_image_to_sea(
+        cls,
+        file: UploadFile,
+        tag: str,
+        repo_factory: ClickHouseRepositoryFactory,
+        fs_manager: SeaweedFSManager,
+        session: AsyncSession
+    ) -> dict:
+        """
+        extend: bool = True: добавление в конец массива
+                       False: вставка на первое место, остальное сдвигается
+        * 1. получение изображения
+        ## * 2. получение id записи + __repr__ для тэга картинки
+        * 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+        * 4. погонка размера удаление фона, создание thumb
+        * 5. сохранение в seaweed
+        * 6. получение fid/thumb_fid
+        * 7. сохранение fid/thumb_fid/tag в каталоге ch
+        ## 8. сохранение fid/thumb_fid в поде seaweed_fids записи.НА ПЕРВОМ МЕСТЕ - ОСТАЛЬНЫЕ СДВИГАЮТСЯ
+        9. возврат результата (full_image/thumb)
+        """
+        # 1. получение изображения
+        content: bytes = await file.read()
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+        ch_repo = repo_factory.for_table("images_metadata")
+        source_hash: int = FastImageHasher.xxhash64(content)
+        if resp := await cls.hash_exists(source_hash, ch_repo):
+            # находим и скачиваем изображение для отображения
+            logger.warning(
+                f"hash {source_hash} found. image from database will be used"
+            )
+            fid, fid_thumb = resp
+            result = await cls.seaweed_repo.get_by_fid(fid, fs_manager)
+        else:
+            # 4-7 return fid, fid_thumb, content
+            response = await cls.image_save(
+                content,
+                tag,
+                source_hash,
+                cls.model.__name__,
+                fs_manager,
+                ch_repo,
+                4,
+                True,
+            )
+            if response:
+                fid, fid_thumb, content = response
+            else:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"image for record {id}. {tag} has not been converted",
+                )
+        result = content
+        return {"fid": resp[0], "fid_thumbnail": resp[1], "content": result}
+
 
 class ChimeraHelper:
     """
-    емтоды для получения clickhouse repository factory, SeaweedFSManager
+    методы для получения clickhouse repository factory, SeaweedFSManager
     """
 
     @staticmethod
