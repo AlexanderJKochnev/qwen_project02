@@ -266,7 +266,6 @@ class ChimeraRouter:
 
     async def test_image_processing(
         self,
-        request: Request,
         file: UploadFile = File(..., description="файл изображения"),
         full: bool = Query(True, description="True: full, False: thumb"),
     ):
@@ -283,7 +282,6 @@ class ChimeraRouter:
 
     async def append_image_by_id(
         self,
-        request: Request,
         id: int = Query(..., description="id записи в которую добавляется изображение"),
         file: UploadFile = File(..., description="файл изображения"),
         full: bool = Query(True, description="True: full, False: thumb"),
@@ -305,7 +303,6 @@ class ChimeraRouter:
 
     async def insert_image_by_id(
         self,
-        request: Request,
         id: int = Query(..., description="id записи в которую добавляется изображение"),
         file: UploadFile = File(..., description="файл изображения"),
         # full: bool = Query(True, description="True: full, False: thumb"),
@@ -333,7 +330,6 @@ class ChimeraRouter:
 
     async def extend_image_by_id(
         self,
-        request: Request,
         id: int = Query(..., description="id записи в которую добавляется изображение"),
         file: UploadFile = File(..., description="файл изображения"),
         # full: bool = Query(True, description="True: full, False: thumb"),
