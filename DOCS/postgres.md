@@ -2,6 +2,7 @@
 ## entry to container:
 docker exec -it test-wine_host-1 psql -U wine -d wine_db
 
+
 docker exec -it test-wine_host-1 psql -U wine -d wine_db -c "
 SELECT trigger_name, event_object_table
 FROM information_schema.triggers
