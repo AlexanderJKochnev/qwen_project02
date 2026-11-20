@@ -42,35 +42,7 @@ class Item(Base, BaseAt, ImageMixin):
             unique=True,
             postgresql_nulls_not_distinct=True,
         ),
-        """
-        Index(
-            "idx_p_name",
-            "vector_status",
-            postgresql_where=text("vector_status = 'p'"),
-        ),
-        # Индекс для синхронизатора, который ищет готовые векторы для отправки в ClickHouse
-        Index(
-            "idx_c_name",
-            "vector_status",
-            postgresql_where=text("vector_status = 'c'"),
-        ),
-        """,
     )
-
-    """
-    _local_table_args = (
-        UniqueConstraint("vol", "drink_id", name="uq_items_unique"),
-        Index(
-            "uq_unique",
-            "drink_id",
-            "vol",
-            "price",
-            "count",
-            unique=True,
-            postgresql_nulls_not_distinct=True,
-        ),
-    )
-    """
 
     def __str__(self):
         # переоопределять в особенных формах

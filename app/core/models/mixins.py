@@ -88,54 +88,6 @@ class Search(GeneralMixin):
         return [Index(index_name, "search_vector", postgresql_using="gin")]
 
 
-class Search2(GeneralMixin):
-    """
-    Миксин для хранения search_content.
-    Данные векторизуются и передаются в ClickHouse для поиска.
-    """
-
-    @declared_attr
-    def search_content(cls) -> Mapped[Optional[str]]:
-        return mapped_column(Text, deferred=True, nullable=True)
-
-    @declared_attr
-    def vector_status(
-        cls,
-    ) -> Mapped[str]:  # Статус не должен быть Optional, так как есть default
-        """
-        Статус индексирования search_content:
-            • 'p' (pending) — текст изменился в Postgres, вектор устарел или еще не создан.
-            • 'c' (calculated) — Python сгенерировал вектор и сохранил его в эту таблицу. Строка ждет отправки в ClickHouse.
-        """
-        return mapped_column(CHAR, nullable=False, default="p")
-
-    @classmethod
-    def __extra_indices__(cls):
-        # Безопасно получаем имя таблицы. Если оно еще не инициализировано, используем имя класса
-        tablename = getattr(cls, "__tablename__", cls.__name__.lower())
-
-        # Обрезаем имена до 63 символов (жесткое ограничение PostgreSQL для имен индексов)
-        idx_p_name = f"idx_{tablename}_vec_status_pending"[:63]
-        idx_c_name = f"idx_{tablename}_vec_status_ready"[:63]
-
-        # Для postgresql_where ОБЯЗАТЕЛЬНО передаем текстовое выражение text(),
-        # чтобы избежать ошибок компиляции объектов на этапе инициализации миксина.
-        return [
-            # Индекс для воркера, который ищет новые задачи на векторизацию
-            Index(
-                idx_p_name,
-                "vector_status",
-                postgresql_where=text("vector_status = 'p'"),
-            ),
-            # Индекс для синхронизатора, который ищет готовые векторы для отправки в ClickHouse
-            Index(
-                idx_c_name,
-                "vector_status",
-                postgresql_where=text("vector_status = 'c'"),
-            ),
-        ]
-
-
 # ---------------------------------------------------------
 # МИКСИН 1: Одиночный уникальный индекс (lower + unaccent)
 # ---------------------------------------------------------
