@@ -349,7 +349,7 @@ class ChimeraService:
                 True,
             )
             if response:
-                fid, fid_thumb, content = response
+                resp, content = response
             else:
                 raise HTTPException(
                     status_code=500,
