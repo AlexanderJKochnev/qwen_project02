@@ -54,7 +54,7 @@ class Item(Base, BaseAt, ImageMixin):
             "vector_status",
             postgresql_where=text("vector_status = 'c'"),
         ),
-        """
+        """,
     )
 
     """
