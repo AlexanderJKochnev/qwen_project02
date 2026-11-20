@@ -349,14 +349,14 @@ class ChimeraService:
                 True,
             )
             if response:
-                resp, content = response
+                fid, fid_thumb, content = response
             else:
                 raise HTTPException(
                     status_code=500,
                     detail=f"image for record {id}. {tag} has not been converted",
                 )
         result = content
-        return {"fid": resp[0], "fid_thumbnail": resp[1], "content": result}
+        return {"fid": fid, "fid_thumbnail": fid_thumb, "content": result}
 
 
 class ChimeraHelper:
