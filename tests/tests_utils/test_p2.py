@@ -398,7 +398,7 @@ def test_is_dependencies(authenticated_client_with_db):
     """проверка функции is_dependencies"""
     from app.core.services.service import Service
     from app.support.country.model import Country
-    from app.support.parser.model import Rawdata
+    # from app.support.parser.model import Rawdata
     from app.support.item.model import Item
     from app.service_registry import _SEARCH_DEPENDENCIES, get_search_dependencies
 

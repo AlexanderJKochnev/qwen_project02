@@ -17,7 +17,6 @@ from app.support.subregion.model import Subregion
 from app.support.region.model import Region
 from app.support.country.model import Country
 from app.support.sweetness.model import Sweetness
-from app.support.parser.model import Name, Code, Rawdata, Image, Status
 from app.support.lwin.model import Lwin
 from app.support.producer.model import Producer, ProducerTitle
 from app.support.vintage.model import VintageConfig, Designation, Classification
@@ -58,28 +57,7 @@ from app.support.region.schemas import RegionRead
 from app.support.subregion.schemas import SubregionRead
 from app.support.country.schemas import CountryRead
 from app.support.sweetness.schemas import SweetnessRead
-from app.support.parser.schemas import (
-    StatusCreate,
-    StatusCreateResponseSchema,
-    StatusRead,
-    StatusUpdate,
-    CodeCreate,
-    CodeCreateResponseSchema,
-    CodeRead,
-    CodeUpdate,
-    NameCreate,
-    NameCreateResponseSchema,
-    NameRead,
-    NameUpdate,
-    ImageCreate,
-    ImageCreateResponseSchema,
-    ImageRead,
-    ImageUpdate,
-    RawdataCreate,
-    RawdataCreateResponseSchema,
-    RawdataRead,
-    RawdataUpdate,
-)
+
 
 """
 from app.support.category.service import CategoryService

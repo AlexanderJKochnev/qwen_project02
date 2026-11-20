@@ -10,3 +10,6 @@ DROP INDEX IF EXISTS idx_p_name; -- В вашем списке "idx_c_name" ук
 ALTER TABLE items DROP COLUMN IF EXISTS search_vector;
 ALTER TABLE items DROP COLUMN IF EXISTS search_content;
 ...
+
+ALTER TABLE images DROP COLUMN IF EXISTS image_path,
+ALTER TABLE images DROP COLUMN IF EXISTS image_id;
