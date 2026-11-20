@@ -309,7 +309,7 @@ class ChimeraService:
         tag: str,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
-        session: AsyncSession
+        session: AsyncSession,
     ) -> dict:
         """
         extend: bool = True: добавление в конец массива
