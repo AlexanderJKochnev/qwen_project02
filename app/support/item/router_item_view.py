@@ -109,9 +109,8 @@ class ItemViewRouter:
             "/search_smartX",
             self.search_smartx,
             methods=["GET"],
-            # response_model=PaginatedResponse[ItemListView],
             tags=self.tags,
-            summary="Поиск элементов по разреженному индексу с тестовтой инфлормацие",
+            summary="Поиск элементов по разреженному индексу с тестовой инфлормацией",
             openapi_extra={"x-request-schema": None},
         )
         # 4.1. Маршрут для поиска с использованием разреженного индекса TEST
@@ -119,7 +118,6 @@ class ItemViewRouter:
             "/search_smart",
             self.search_smart,
             methods=["GET"],
-            # response_model=PaginatedResponse[ItemListView],
             tags=self.tags,
             summary="Поиск элементов по разреженному индексу",
             openapi_extra={"x-request-schema": None},
@@ -129,9 +127,8 @@ class ItemViewRouter:
             "/search_smart_page/{lang}",
             self.search_smart_page,
             methods=["GET"],
-            # response_model=PaginatedResponse[ItemListView],
             tags=self.tags,
-            summary="Поиск элементов по hash index + word..",
+            summary="Поиск элементов по разреженному индексу и пагинацией",
             openapi_extra={"x-request-schema": None},
         )
         # 6. ДЛЯ ЗАГРУЗКИ В данных в PREACT_UPDATE
@@ -262,9 +259,6 @@ class ItemViewRouter:
             0.5, description="минимальный вес значимого токена"
         ),
     ):
-        # service = AsyncSparseVectorStore(ch_manager.client, sparse_client)
-        # service = InvertedSparseSearch
-        # service = InvertedSparseSearch(ch_manager.client, sparse_client)
         offset = (page - 1) * limit
         result = await self.service.splade_search_ids(
             query, limit, offset, top_n_tokens, min_token_weight
@@ -368,7 +362,7 @@ class ItemViewRouter:
         """
         try:
             data_dict = json.loads(data)
-            logger.pretty(data_dict)
+            # logger.pretty(data_dict)
             return
             data_dict["drink_action"] = "update"
 

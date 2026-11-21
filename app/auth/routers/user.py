@@ -3,6 +3,8 @@ from typing import List
 from fastapi import APIRouter, Depends, Form, HTTPException, status, BackgroundTasks
 from pydantic import EmailStr, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
+
 from app.core.config.database.db_async import get_db
 from app.core.schemas.base import DeleteResponse
 from app.auth.repository import UserRepository
@@ -120,11 +122,12 @@ async def change_password(
     "/get_full", response_model=List[UserResponse], status_code=status.HTTP_200_OK
 )
 async def get_users(
+    request: Request,
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
     """получениее списка пользователей"""
-    result = await service.get_full(session)
+    result = await service.get_full(None, session)
     return result
 
 

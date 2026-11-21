@@ -270,10 +270,15 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         для моделей с зависимостями - переопределить
         этот же метод используется в SearchRepositoryMixin
         """
-        logger.warning(f"{fields=}")
         fields: List = get_field_list(cls.model, starts=fields)
-        logger.warning(f"{fields=}")
         return select(cls.model).options(load_only(*fields))
+
+    @classmethod
+    def get_display_name_query(cls):
+        """
+        возвращает display_name: поле для отображения записи на англ языке: для поиска
+        """
+        pass
 
     @classmethod
     def get_repr_query(cls):
@@ -994,12 +999,10 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         Поиск по всем заданным текстовым полям основной таблицы
         через raw sql и limit
         """
-        logger.critical("this is normal Repository")
         try:
             model = cls.model
             # query = cls.get_query()
             query = cls.get_short_query()
-            logger.critical("w")
             id_query, count_query = get_sql_search(
                 query, search, limit=limit, offset=skip
             )
@@ -1009,7 +1012,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
                     compile_kwargs={"render_postcompile_parameters": True},
                 )
             )
-            logger.pretty(raw_sql, title="raw_sql for repoitory.search")
+            logger.pretty(raw_sql, title="raw_sql for repository.search")
 
             # 1. Получаем список ID:
             response = await session.execute(id_query)
