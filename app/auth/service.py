@@ -31,7 +31,7 @@ class UserService(Service):
                 if key in ("username", "email")
             }
             response = await cls.repository.get_by_username(filter, session)
-            if response:
+            if response is not None:
                 return response, False  # запись существует
             else:
                 verified_data = UserInDB(**data_dict)

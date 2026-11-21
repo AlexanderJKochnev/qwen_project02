@@ -28,7 +28,10 @@ async def register_user(
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    #   Создание нового пользователя с проверкой, существует ли пользователь с таким именем
+    """
+        Создание нового пользователя с проверкой, существует ли пользователь с таким именем
+        на входе словарь
+    """
     try:
         db_user, exist = await service.get_or_create(
             user,
@@ -62,7 +65,10 @@ async def create_user(
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    #   Создание нового пользователя с проверкой, существует ли пользователь с таким именем
+    """
+        Создание нового пользователя с проверкой, существует ли пользователь с таким именем
+        форма для ввода
+    """
     try:
         user = UserCreate(
             username=username,
