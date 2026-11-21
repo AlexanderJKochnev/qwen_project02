@@ -6,6 +6,15 @@ from passlib.context import CryptContext
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
+class MobileLoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class MobileTokenResponse(BaseModel):
+    access_token: str
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str
