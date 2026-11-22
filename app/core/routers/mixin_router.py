@@ -7,7 +7,7 @@ ItemRouter(BaseRouter, MixinRouter)
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
-from fastapi.openapi.models import Response
+from fastapi import Response
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
