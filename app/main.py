@@ -290,7 +290,10 @@ setup_starlette_admin(app, db_manager.engine)
 # log_all_admin_routes(app)
 
 app.include_router(ApiRouter().router)
-app.include_router(LwinRouter().router, include_in_schema=False,)
+app.include_router(
+    LwinRouter().router,
+    include_in_schema=False,
+)
 app.include_router(PromptRouter().router)
 app.include_router(ProptionRouter().router)
 app.include_router(WriterRuleRouter().router)
@@ -299,13 +302,34 @@ app.include_router(VllmRouter().router)
 
 app.include_router(SeaweedsRouter().router)
 app.include_router(SeaweedDirectRouter().router)
-app.include_router(HandbookRouter().router, include_in_schema=False,)
-app.include_router(HandbookRouterPage().router, include_in_schema=False,)
-app.include_router(CreateRouter().router, include_in_schema=False,)
-app.include_router(GetRouter().router, include_in_schema=False,)
-app.include_router(ReadRouter().router, include_in_schema=False,)
-app.include_router(DeleteRouter().router, include_in_schema=False,)
-app.include_router(PatchRouter().router, include_in_schema=False,)
+app.include_router(
+    HandbookRouter().router,
+    include_in_schema=False,
+)
+app.include_router(
+    HandbookRouterPage().router,
+    include_in_schema=False,
+)
+app.include_router(
+    CreateRouter().router,
+    include_in_schema=False,
+)
+app.include_router(
+    GetRouter().router,
+    include_in_schema=False,
+)
+app.include_router(
+    ReadRouter().router,
+    include_in_schema=False,
+)
+app.include_router(
+    DeleteRouter().router,
+    include_in_schema=False,
+)
+app.include_router(
+    PatchRouter().router,
+    include_in_schema=False,
+)
 app.include_router(ItemImageRouter().router)
 app.include_router(ItemViewRouter().router)
 app.include_router(ItemRouter().router)
