@@ -774,7 +774,7 @@ class Service(
         для drink itmes -переопределеить
         возвращает список ids и общее кол-во записей
         """
-        return await cls.repository.search(search_phrase, offset, limit, session)
+        return await cls.repository.search_fuzzy(search_phrase, offset, limit, session)
 
     @classmethod
     async def search_display_name(

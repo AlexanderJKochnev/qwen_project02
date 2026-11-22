@@ -1883,6 +1883,17 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         result = await session.execute(stmt)
         response = result.mappings().all()
 
+    @classmethod
+    async def search_fuzzy(cls, search: str, offset:int, limit: int, session: AsyncSession):
+        """
+        заглушка
+        """
+        model = cls.model
+        stmt = Select(model.id).where(or_(getattr(model, "name").icontains(search)))
+        stmt = stmt.offset(offset).limit(limit)
+        result = session.scalars(stmt)
+        return result.all()
+
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
     """
