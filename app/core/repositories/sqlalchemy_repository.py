@@ -1879,8 +1879,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             func.array_position(ids_sorted, model.id)
         )
         result = await session.execute(stmt)
-        # return [dict(row) for row in result.mappings().all()]  # словари
-        return [tuple(row) for row in result.all()]  # кортежи
+        return [dict(row) for row in result.mappings().all()]  # словари
+        # return [tuple(row) for row in result.all()]  # кортежи
 
     @classmethod
     async def search_fuzzy(
