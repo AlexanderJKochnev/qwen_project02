@@ -1893,8 +1893,9 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         model = cls.model
         stmt = Select(model.id).where(or_(getattr(model, "name").icontains(search)))
         stmt = stmt.offset(offset).limit(limit)
+        total = await get_count(stmt, session)
         result = await session.scalars(stmt)
-        return result.all()
+        return result.all(), total
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
