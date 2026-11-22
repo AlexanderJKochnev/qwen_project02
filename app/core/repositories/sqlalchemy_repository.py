@@ -1878,10 +1878,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
-        result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
-        return result
+        # result = (await session.scalars(stmt)).all()
+        logger.warning(f'{len((await session.scalars(stmt)).all())=}')
+        logger.warning(f'{len((await session.execute(stmt)).all())=}')
         result = await session.execute(stmt)
         response = result.mappings().all()
+        return response
 
     @classmethod
     async def search_fuzzy(
