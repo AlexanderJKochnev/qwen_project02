@@ -55,9 +55,6 @@ class ApiRouter(ItemRouter):
     def setup_routes(self):
         # вывод записей постранично
         self.setup_route_adv("get", "get_all", "get_by_ids", "search_all")
-        # self.setup_route_custom("/search_all_old", self.smart_search_all, "GET")
-        # self.setup_route_custom("/search_all", self.search_all, "GET")
-        # self.setup_route_custom("/search_by_ids_old", self.search_by_ids, "GET")
         self.setup_route_custom("/{id}", self.get_api, "GET")
         self.setup_route_custom("/image/{id}", self.get_image_by_id, "GET")
         self.setup_route_custom("/thumbnail/{id}", self.get_thumbnail_by_id, "GET")
@@ -132,27 +129,6 @@ class ApiRouter(ItemRouter):
         )
         # result = self.paginated_response(**response)
         return orresponse(response)
-
-    async def smart_search_all(
-        self,
-        request: Request,
-        search: str = Query(None, description="Поисковый запрос"),
-        session: AsyncSession = Depends(get_db),
-        limit: int = 20,
-        # ch_repo_factory=Depends(get_clickhouse_repository_factory),
-    ):
-        """NOT USED
-        поисковый запрос c ранжированием
-        результат должен выдавать список словарей отражированный по релевантности
-        """
-        try:
-            service = ApiService
-            response = await service.execute_smart_search(
-                request, search, session, limit  # ch_repo_factory,
-            )
-            return orresponse(response)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"{e}")
 
     async def get_by_ids(
         self,

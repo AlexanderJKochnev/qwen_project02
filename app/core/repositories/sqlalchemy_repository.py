@@ -1851,6 +1851,15 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         await session.commit()
         return result.rowcount
 
+    @classmethod
+    def get_photo_query(cls):
+        """
+        метод для возврата id, display_name
+        """
+        model = cls.model
+        query = select(model.id, model.name).label("display_name")
+        return query
+
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
     """

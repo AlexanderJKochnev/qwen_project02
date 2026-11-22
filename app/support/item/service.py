@@ -549,7 +549,6 @@ class ItemService(
     async def search_fuzzy(
         cls,
         session: AsyncSession,
-        request: Request,
         search_phrase: str,
         limit: int = 20,
         offset: int = 0,  # отсчет начинается с 1 страницы

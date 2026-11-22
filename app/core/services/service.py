@@ -776,3 +776,21 @@ class Service(
         возвращает список ids и общее кол-во записей
         """
         return await cls.repository.search(search_phrase, offset, limit, session)
+
+    @classmethod
+    async def search_display_name(
+        cls,
+        request: Request,
+        search: str,
+        session: AsyncSession,
+        limit: int = 20,
+    ) -> Optional[List[Dict]]:
+        """
+        базовый поиск без пагинации
+        """
+        ids, _ = await cls.search_fuzzy(session, request, search, limit)
+        if ids:
+            result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+            return list_dict(result)
+        else:
+            return []

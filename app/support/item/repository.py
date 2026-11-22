@@ -153,6 +153,28 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return query
 
     @classmethod
+    def get_photo_query(cls):
+        excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
+        subquery = DrinkRepository.get_selectin()
+        query = select(
+            Item.id,
+            func.coalesce(
+                Drink.display_name,
+                func.concat_ws(
+                    ". ",
+                    func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
+                    func.coalesce(Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr),
+                    func.coalesce(Producer.name, Drink.name_ru, Drink.name_fr),
+                ),
+            ).label("display_name"),
+        ).options(
+            load_only(*excl),
+            selectinload(Item.drink).options(*subquery),
+        )
+
+        return query
+
+    @classmethod
     def get_repr_query(cls):
         """
         запроc для загрузки relationships полей испольуемых в query
