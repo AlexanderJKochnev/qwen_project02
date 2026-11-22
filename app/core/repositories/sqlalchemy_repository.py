@@ -1866,7 +1866,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
     @classmethod
     async def get_display_name_by_ids(
         cls, ids_sorted: Tuple[int, ...], session: AsyncSession
-    ) -> Optional[List[ModelType]]:
+    ) -> Optional[List]:
         """
         get records by ids tuple
         получение с сортировкой по списку ids_sorted (должен содержать только уникальные элементы)
@@ -1879,7 +1879,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             func.array_position(ids_sorted, model.id)
         )
         result = await session.execute(stmt)
-        return [dict(row) for row in result.mappings().all()]  # словари
+        # return [dict(row) for row in result.mappings().all()]  # словари
         return [tuple(row) for row in result.all()]  # кортежи
 
     @classmethod
