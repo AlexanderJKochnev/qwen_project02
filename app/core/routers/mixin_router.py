@@ -367,12 +367,13 @@ class ChimeraRouter:
         file: UploadFile = File(..., description="файл изображения"),
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
-        save: bool = True,
+        save: bool = False,
         byte_only: bool = True,
     ):
         """
         получает изображение
         """
+        logger.pretty(tag)
         result: dict = await self.service.save_image_to_sea(
             file, tag, repo_factory, fs_manager, session, save
         )
