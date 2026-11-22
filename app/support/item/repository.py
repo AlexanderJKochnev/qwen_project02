@@ -157,7 +157,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         display_name for mobile search
         """
-        excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
+        # excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
         subquery = DrinkRepository.get_selectin()
         query = select(
             Item.id,
@@ -171,7 +171,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                 ),
             ).label("display_name"),
         ).options(
-            load_only(*excl),
+            # load_only(*excl),
             selectinload(Item.drink).options(*subquery),
         )
 
