@@ -273,7 +273,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         fields: List = get_field_list(cls.model, starts=fields)
         return select(cls.model).options(load_only(*fields))
 
-
     @classmethod
     def get_repr_query(cls):
         """

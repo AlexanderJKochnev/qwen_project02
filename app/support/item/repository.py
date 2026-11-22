@@ -167,7 +167,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
                     ". ",
                     func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
                     func.coalesce(Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr),
-                    func.coalesce(Producer.name, Drink.name_ru, Drink.name_fr),
+                    func.coalesce(Producer.name, Producer.name_ru, Producer.name_fr),
                 ),
             ).label("display_name"),
         ).options(
