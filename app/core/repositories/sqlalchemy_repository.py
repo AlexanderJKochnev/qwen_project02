@@ -1868,7 +1868,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             func.array_position(ids_sorted, model.id)
         )
         result = await session.execute(stmt)
-        return result.mappings().all()
+        response = result.mappings().all()
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):

@@ -471,19 +471,12 @@ class BaseRouter:
         ),
         session: AsyncSession = Depends(get_db),
         limit: int = 15,
-    ) -> List[TReadSchema]:
+    ):
         """
         Поиск по всем текстовым полям основной таблицы БЕЗ пагинации
         """
         result = await self.service.search_display_name(search, session, limit)
         return orresponse(result)
-        """
-        except Exception as e:
-            logger.error(e)
-            raise HTTPException(
-                status_code=404, detail=f"Nothing is found for query {search}. {e}"
-            )
-        """
 
 
 class LightRouter:

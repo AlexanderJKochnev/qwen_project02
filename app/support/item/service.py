@@ -562,5 +562,4 @@ class ItemService(
         response = res.get("items")
         total = res.get("total")
         ids: List = [d.get("id", None) for d in response]
-        logger.warning(f"item.service: {ids=}, {total=}")
         return ids, total

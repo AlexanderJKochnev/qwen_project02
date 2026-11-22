@@ -792,6 +792,6 @@ class Service(
             result: List[Tuple] = await cls.repository.get_display_name_by_ids(
                 ids, session
             )
-            return
+            return result
         else:
             return []
