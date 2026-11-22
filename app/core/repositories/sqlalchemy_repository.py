@@ -1860,7 +1860,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
             )
             return query
         except Exception as e:
-            logger.error(f'get_photo_query.error: {e}')
+            logger.error(f"get_photo_query.error: {e}")
             raise Exception
 
     @classmethod
