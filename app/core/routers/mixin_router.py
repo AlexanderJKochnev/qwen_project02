@@ -366,12 +366,13 @@ class ChimeraRouter:
         ),
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
+        save: bool = True,
     ):
         """
         получает изображение
         """
         result: dict = await self.service.save_image_to_sea(
-            file, tag, repo_factory, fs_manager, session
+            file, tag, repo_factory, fs_manager, session, save
         )
         logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         return ResponseStreaming(result.get("content"))

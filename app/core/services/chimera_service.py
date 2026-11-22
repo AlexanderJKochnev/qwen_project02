@@ -134,6 +134,7 @@ class ChimeraService:
         click_repo: ClickHouseRepository,
         type: int = 4,
         full: bool = False,
+        save: bool = True,
     ) -> Tuple[str, str, bytes]:
         """
         * 4. погонка размера удаление фона, создание thumb
@@ -149,6 +150,11 @@ class ChimeraService:
             logger.warning("image processing finished")
             if result:
                 full_data, thumb_data, meta_data = result
+                if not save:
+                    fid = "00,010d0fd3test"
+                    fid_thumb = "00,010d0fd3test"
+                    return (fid, fid_thumb, full_data if full else thumb_data)
+
                 # * 5. сохранение в seaweed /* 6. получение fid/thumb_fid
                 fid = await fs.upload(full_data)
                 fid_thumb = await fs.upload(thumb_data)
@@ -310,6 +316,7 @@ class ChimeraService:
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         session: AsyncSession,
+        save: bool = True,
     ) -> dict:
         """
         extend: bool = True: добавление в конец массива
@@ -347,6 +354,7 @@ class ChimeraService:
                 ch_repo,
                 4,
                 True,
+                save,
             )
             if response:
                 fid, fid_thumb, content = response
