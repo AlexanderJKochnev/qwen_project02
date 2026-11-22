@@ -1867,8 +1867,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
-        result: Optional[List[ModelType]] = (await session.execute(stmt)).all()
-        return result
+        result = await session.execute(stmt)
+        return result.mappings().all()
 
 
 class HandbookRepository(SearchRepositoryMixin, Repository):
