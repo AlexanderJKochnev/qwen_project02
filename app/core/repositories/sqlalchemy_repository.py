@@ -1850,7 +1850,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         метод для возврата id, display_name
         """
         model = cls.model
-        query = select(model.id, model.name.label("display_name"))
+        query = select(
+            model.id,
+            func.coalesce(model.name, model.name_ru, model.name_fr).label(
+                "display_name"
+            ),
+        )
         return query
 
     @classmethod
