@@ -562,10 +562,6 @@ class ItemService(
         response = res.get("items")
         total = res.get("total")
         ids: List = [d.get("id", None) for d in response]
+        logger.warning(f"item.service: {ids=}, {total=}")
         return ids, total
-        # response = (
-        #     await cls.splade_search_ids(query, limit, top_n_tokens, min_token_weight)
-        # ).get("result")
-        # ids: list = [x[0] for x in response]
-
-        return await cls.repository.search(search_phrase, offset, limit, session)
+        
