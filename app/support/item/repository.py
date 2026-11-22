@@ -180,7 +180,7 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
             )
             return query
         except Exception as e:
-            logger.error(f'item get_photo_query.error: {e}')
+            logger.error(f"item get_photo_query.error: {e}")
             raise Exception
 
     @classmethod
