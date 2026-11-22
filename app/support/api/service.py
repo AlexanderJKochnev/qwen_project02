@@ -196,7 +196,6 @@ class ApiService(ItemService):
         #         result.append(cls.__api_view__(item_dict))
         return make_paginated_response(result, total, page, page_size)
 
-
     @classmethod
     async def search_all(
         cls,
