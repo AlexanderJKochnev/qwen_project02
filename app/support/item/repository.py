@@ -153,7 +153,10 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return query
 
     @classmethod
-    def get_photo_query(cls):
+    def get_photo_query(cls) -> Select:
+        """
+        display_name for mobile search
+        """
         excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
         subquery = DrinkRepository.get_selectin()
         query = select(
@@ -448,10 +451,11 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         return items
 
     @classmethod
-    async def get_by_ids(
+    async def get_by_ids3(
         cls, ids_sorted: Tuple[int, ...], session: AsyncSession
     ) -> Optional[List[ModelType]]:
         """
+        DEPRECATED. see core get_by_ids
         get records by ids tuple
         получение с сортировкой по списку ids_sorted (должен содержать только уникальные элементы)
         СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted

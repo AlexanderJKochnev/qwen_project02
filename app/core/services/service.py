@@ -779,7 +779,6 @@ class Service(
     @classmethod
     async def search_display_name(
         cls,
-        request: Request,
         search: str,
         session: AsyncSession,
         limit: int = 20,
@@ -789,7 +788,7 @@ class Service(
         """
         ids, _ = await cls.search_fuzzy(session, search, limit)
         if ids:
-            result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
+            result: List[ModelType] = await cls.repository.get_display_name_by_ids(ids, session)
             return list_dict(result)
         else:
             return []
