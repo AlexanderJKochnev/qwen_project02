@@ -1482,5 +1482,7 @@ def print_raw(stmt: Select):
     """
     вывод на экран raw sql
     """
-    compiled_pg = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    compiled_pg = stmt.compile(
+        dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+    )
     logger.pretty(str(compiled_pg))

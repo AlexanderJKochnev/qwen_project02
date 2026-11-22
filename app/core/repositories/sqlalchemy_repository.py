@@ -1878,7 +1878,8 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
-        print_raw(stmt)
+        result: Optional[List[ModelType]] = await cls.nonpagination(stmt, session)
+        return result
         result = await session.execute(stmt)
         response = result.mappings().all()
 
