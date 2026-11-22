@@ -113,6 +113,12 @@ class BaseRouter:
             "get": ("/", self.get, ["GET"], None),
             "search": ("/search", self.search, ["GET"], None),
             "search_all": ("/search_all", self.search_all, ["GET"], None),
+            "search_display_name": (
+                "/search_display_name_all",
+                self.search_display_name,
+                ["GET"],
+                None,
+            ),
             "get_by_ids": ("/get_by_ids", self.get_by_ids, ["GET"], None),
             "get_all": ("/all", self.get_all, ["GET"], None),
             "get_full": ("/full", self.get_full, ["GET"], None),
@@ -457,6 +463,27 @@ class BaseRouter:
             )
         return orresponse(response)
         # return response
+
+    async def search_display_name(
+        self,
+        search: str = Query(
+            None, description="Поисковый запрос. " "В случае пустого запроса ничего "
+        ),
+        session: AsyncSession = Depends(get_db),
+        limit: int = 15,
+    ) -> List[TReadSchema]:
+        """
+        Поиск по всем текстовым полям основной таблицы БЕЗ пагинации
+        """
+        result = await self.service.search_display_name(search, session, limit)
+        return orresponse(result)
+        """
+        except Exception as e:
+            logger.error(e)
+            raise HTTPException(
+                status_code=404, detail=f"Nothing is found for query {search}. {e}"
+            )
+        """
 
 
 class LightRouter:
