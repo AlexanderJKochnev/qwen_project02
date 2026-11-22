@@ -157,24 +157,26 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         display_name for mobile search
         """
-        # excl = exclude_field_list(Item, ("search_vector", "drink", "search_source"))
-        subquery = DrinkRepository.get_selectin()
-        query = select(
-            Item.id,
-            func.coalesce(
-                Drink.display_name,
-                func.concat_ws(
-                    ". ",
-                    func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
-                    func.coalesce(Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr),
-                    func.coalesce(Producer.name, Producer.name_ru, Producer.name_fr),
-                ),
-            ).label("display_name"),
-        ).options(
-            # load_only(*excl),
-            selectinload(Item.drink).options(*subquery),
+        query = (
+            select(
+                Item.id,
+                func.coalesce(
+                    Drink.display_name,
+                    func.concat_ws(
+                        ". ",
+                        func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
+                        func.coalesce(
+                            Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr
+                        ),
+                        func.coalesce(
+                            Producer.name, Producer.name_ru, Producer.name_fr
+                        ),
+                    ),
+                ).label("display_name"),
+            )
+            .join(Item.drink)
+            .outerjoin(Drink.producer)
         )
-
         return query
 
     @classmethod
