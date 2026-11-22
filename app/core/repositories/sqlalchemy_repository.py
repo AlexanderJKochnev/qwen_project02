@@ -273,12 +273,6 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         fields: List = get_field_list(cls.model, starts=fields)
         return select(cls.model).options(load_only(*fields))
 
-    @classmethod
-    def get_display_name_query(cls):
-        """
-        возвращает display_name: поле для отображения записи на англ языке: для поиска
-        """
-        pass
 
     @classmethod
     def get_repr_query(cls):
@@ -1870,7 +1864,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         СОРТИРОВКА РЕЗУЛЬТАТА СООТВЕСТВУЕТ ПОРЯДКУ В ИСХОДНОМ ids_sorted
         """
         model = cls.model
-        stmt = cls.get_display_name_query()
+        stmt = cls.get_photo_query()
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
