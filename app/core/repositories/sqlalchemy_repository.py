@@ -1869,10 +1869,12 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         """
         model = cls.model
         stmt = cls.get_photo_query()
+        logger.warning(ids_sorted)
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
-
+        compiled_pg = stmt.compile(dialect=postgresql.dialect())
+        logger.critical(str(compiled_pg))
         result = await session.execute(stmt)
         response = result.mappings().all()
 
