@@ -447,7 +447,7 @@ class Service(
         3. если результаты методы также должны быть изменены - переопределить с вызовом super().
         """
         skip = (page - 1) * page_size
-        ids, total = await cls.search_fuzzy(session, request, search, page_size, skip)
+        ids, total = await cls.search_fuzzy(session, search, page_size, skip)
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             items = list_dict(result)
@@ -466,7 +466,7 @@ class Service(
         """
         базовый поиск без пагинации
         """
-        ids, _ = await cls.search_fuzzy(session, request, search, limit)
+        ids, _ = await cls.search_fuzzy(session, search, limit)
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             return list_dict(result)
@@ -765,7 +765,6 @@ class Service(
     async def search_fuzzy(
         cls,
         session: AsyncSession,
-        request: Request,
         search_phrase: str,
         limit: int = 10,
         offset: int = 0,  # отсчет начинается с 1 страницы
@@ -788,7 +787,7 @@ class Service(
         """
         базовый поиск без пагинации
         """
-        ids, _ = await cls.search_fuzzy(session, request, search, limit)
+        ids, _ = await cls.search_fuzzy(session, search, limit)
         if ids:
             result: List[ModelType] = await cls.repository.get_by_ids(ids, session)
             return list_dict(result)

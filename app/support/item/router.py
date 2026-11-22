@@ -47,7 +47,7 @@ from app.support.item.schemas import (
 class ItemRouter(
     ArrayRouter,
     # TranslateRouter,
-    SearchCHRouter,
+    # SearchCHRouter,
     ChimeraRouter,
     BaseRouter,
 ):

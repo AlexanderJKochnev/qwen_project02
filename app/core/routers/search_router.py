@@ -105,7 +105,7 @@ class SearchCHRouter:
         )
         self.router.add_api_route(
             "/ch_search/search",
-            self.search_fuzzy,
+            self.search_fuzzy_test,
             methods=["GET"],
             openapi_extra={"x-request-schema": None},
         )
@@ -133,7 +133,7 @@ class SearchCHRouter:
         result = await self.service.init_insert(request, session)
         return {"total_count": result}
 
-    async def search_fuzzy(
+    async def search_fuzzy_test(
         self,
         request: Request,
         search: str = Query(..., description="поисковый запрос, допускаются опечатки"),
