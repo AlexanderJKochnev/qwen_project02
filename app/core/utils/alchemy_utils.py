@@ -1476,3 +1476,11 @@ async def fetch_chunk(
             if len(batch) < batch_size:
                 break
             # return await session.execute(q)  # объект Result
+
+
+def print_raw(stmt: Select):
+    """
+    вывод на экран raw sql
+    """
+    compiled_pg = stmt.compile(dialect=postgresql.dialect())
+    logger.critical(str(compiled_pg))

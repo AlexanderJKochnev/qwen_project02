@@ -157,27 +157,31 @@ class ItemRepository(ArrayRepository, SearchRepository, SearchCHRepository, Repo
         """
         display_name for mobile search
         """
-        query = (
-            select(
-                Item.id,
-                func.coalesce(
-                    Drink.display_name,
-                    func.concat_ws(
-                        ". ",
-                        func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
-                        func.coalesce(
-                            Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr
+        try:
+            query = (
+                select(
+                    Item.id,
+                    func.coalesce(
+                        Drink.display_name,
+                        func.concat_ws(
+                            ". ",
+                            func.coalesce(Drink.title, Drink.title_ru, Drink.title_fr),
+                            func.coalesce(
+                                Drink.subtitle, Drink.subtitle_ru, Drink.subtitle_fr
+                            ),
+                            func.coalesce(
+                                Producer.name, Producer.name_ru, Producer.name_fr
+                            ),
                         ),
-                        func.coalesce(
-                            Producer.name, Producer.name_ru, Producer.name_fr
-                        ),
-                    ),
-                ).label("display_name"),
+                    ).label("display_name"),
+                )
+                .join(Item.drink)
+                .outerjoin(Drink.producer)
             )
-            .join(Item.drink)
-            .outerjoin(Drink.producer)
-        )
-        return query
+            return query
+        except Exception as e:
+            logger.error(f'item get_photo_query.error: {e}')
+            raise Exception
 
     @classmethod
     def get_repr_query(cls):

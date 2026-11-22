@@ -79,6 +79,7 @@ from app.core.utils.alchemy_utils import (
     get_count,
     get_field_list,
     get_sql_search,
+    print_raw,
 )
 from app.core.utils.project_config_utils import tbl_name
 from app.core.utils.pydantic_utils import get_repo
@@ -1845,18 +1846,22 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         return result.rowcount
 
     @classmethod
-    def get_photo_query(cls):
+    def get_photo_query(cls) -> Select:
         """
         метод для возврата id, display_name
         """
-        model = cls.model
-        query = select(
-            model.id,
-            func.coalesce(model.name, model.name_ru, model.name_fr).label(
-                "display_name"
-            ),
-        )
-        return query
+        try:
+            model = cls.model
+            query = select(
+                model.id,
+                func.coalesce(model.name, model.name_ru, model.name_fr).label(
+                    "display_name"
+                ),
+            )
+            return query
+        except Exception as e:
+            logger.error(f'get_photo_query.error: {e}')
+            raise Exception
 
     @classmethod
     async def get_display_name_by_ids(
@@ -1873,8 +1878,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
-        compiled_pg = stmt.compile(dialect=postgresql.dialect())
-        logger.critical(str(compiled_pg))
+        print_raw(stmt)
         result = await session.execute(stmt)
         response = result.mappings().all()
 
