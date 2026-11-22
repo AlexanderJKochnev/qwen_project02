@@ -360,11 +360,11 @@ class ChimeraRouter:
 
     async def save_image_to_sea(
         self,
-        tag: str = Query(..., description="наименовение"),
-        file: UploadFile = File(..., description="файл изображения"),
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
         ),
+        tag: str = Query(..., description="наименовение"),
+        file: UploadFile = File(..., description="файл изображения"),
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
         save: bool = True,
