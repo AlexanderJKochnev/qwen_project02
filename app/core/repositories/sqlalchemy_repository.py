@@ -1850,7 +1850,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         метод для возврата id, display_name
         """
         model = cls.model
-        query = select(model.id, model.name).label("display_name")
+        query = select(model.id, model.name.label("display_name"))
         return query
 
     @classmethod
@@ -1867,6 +1867,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         stmt = stmt.where(model.id.in_(ids_sorted)).order_by(
             func.array_position(ids_sorted, model.id)
         )
+
         result = await session.execute(stmt)
         response = result.mappings().all()
 
