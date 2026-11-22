@@ -787,7 +787,6 @@ class Service(
         базовый поиск без пагинации
         """
         ids, _ = await cls.search_fuzzy(session, search, limit)
-        logger.warning(f"{ids=}")
         if ids:
             result: List[Tuple] = await cls.repository.get_display_name_by_ids(
                 ids, session
