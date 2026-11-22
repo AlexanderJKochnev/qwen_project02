@@ -789,9 +789,9 @@ class Service(
         ids, _ = await cls.search_fuzzy(session, search, limit)
         logger.warning(f"{ids=}")
         if ids:
-            result: List[ModelType] = await cls.repository.get_display_name_by_ids(
+            result: List[Tuple] = await cls.repository.get_display_name_by_ids(
                 ids, session
             )
-            return list_dict(result)
+            return result
         else:
             return []
