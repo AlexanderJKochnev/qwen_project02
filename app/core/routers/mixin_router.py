@@ -7,6 +7,7 @@ ItemRouter(BaseRouter, MixinRouter)
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
+from fastapi.openapi.models import Response
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -367,6 +368,7 @@ class ChimeraRouter:
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
         save: bool = True,
+        byte_only: bool = True,
     ):
         """
         получает изображение
@@ -374,5 +376,8 @@ class ChimeraRouter:
         result: dict = await self.service.save_image_to_sea(
             file, tag, repo_factory, fs_manager, session, save
         )
-        logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        # logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        content = result.get("content")
+        if byte_only:
+            return Response(content=content, media_type="image/webp")
         return ResponseStreaming(result.get("content"))
