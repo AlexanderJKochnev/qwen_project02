@@ -360,7 +360,7 @@ class ChimeraRouter:
 
     async def save_image_to_sea(
         self,
-        tag: str = Query(..., description="название из этикетки"),
+        tag: str = Query(..., description="наименовение"),
         file: UploadFile = File(..., description="файл изображения"),
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
