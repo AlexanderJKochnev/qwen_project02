@@ -387,7 +387,7 @@ class ChimeraRouter:
         """
         logger.warning(f"{tag=}, {id=}")
         result: dict = await self.service.save_image_to_sea(
-            file, tag, repo_factory, fs_manager, session, save
+            file, tag, id, repo_factory, fs_manager, session, save
         )
         # logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         content = result.get("content")
