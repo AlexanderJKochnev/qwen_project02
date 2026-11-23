@@ -365,15 +365,55 @@ class ChimeraRouter:
         ),
         tag: str = Query(..., description="наименовение"),
         file: UploadFile = File(..., description="файл изображения"),
+        id: int | None = None,
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
         save: bool = False,
         byte_only: bool = True,
+        approved: bool = False,
     ):
         """
-        получает изображение
+        получает изображение / обрабатывает / проверяеm наличие в базе данных
+        если save = False - просто возвращает результат
+        если  save = True - сохраняет в базу данных
+            если approved = False -add watermark | ?
+            если id is not None: записывает fid / fid_thumb в items
+        применяется также в мобильном приложении в следующем pipeline
+        1. фото
+        2. отправка на обработку save_image_to_sea (без сохранение)
+        3. получение результата/оценка/при положительной оценке:
+        4. отправка на сохранение в базе данных save_approved_image_to_sea (тот же сервис но без обработки но с
+        сохранением
         """
-        logger.pretty(tag)
+        logger.warning(f"{tag=}, {id=}")
+        result: dict = await self.service.save_image_to_sea(
+            file, tag, repo_factory, fs_manager, session, save
+        )
+        # logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
+        content = result.get("content")
+        if byte_only:
+            return Response(content=content, media_type="image/webp")
+        return ResponseStreaming(result.get("content"))
+
+    async def save_approved_image_to_sea(
+        self,
+        repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+        tag: str = Query(..., description="наименовение"),
+        file: UploadFile = File(..., description="файл изображения"),
+        id: int | None = None,
+        fs_manager: SeaweedFSManager = Depends(get_swfs),
+        session: AsyncSession = Depends(get_db),
+        save: bool = False,
+        byte_only: bool = True,
+        approved: bool = True,
+    ):
+        """
+        получает изображение и сохраняет в базе данных
+        детально описание см. в аннотации к save_image_to_sea
+        """
+        logger.warning(f"{tag=}, {id=}")
         result: dict = await self.service.save_image_to_sea(
             file, tag, repo_factory, fs_manager, session, save
         )

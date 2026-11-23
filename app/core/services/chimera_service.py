@@ -64,6 +64,31 @@ class ChimeraService:
             return fid, fid_thumb
         return None
 
+    @classmethod
+    async def _find_source_img_in_click_(
+        cls,
+        source_hash: int,
+        ch_repo: ClickHouseRepository,
+        fs_manager: SeaweedFSManager,
+        full: bool = True,
+    ):
+        """
+        поиск изображения в базе данных по хэшу
+        """
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+
+        # source_hash: int = FastImageHasher.xxhash64(content)
+        if resp := await cls.hash_exists(source_hash, ch_repo):
+            # находим и скачиваем изображение для отображения
+            logger.warning(
+                f"hash {source_hash} found. image from database will be used"
+            )
+            fid, fid_thumb = resp
+            fi = fid if full else fid_thumb
+            result: bytes = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
+            return fid, fid_thumb, result
+        return None, None, None
+
     @staticmethod
     async def image_processing(
         content: bytes, type: int = 4
@@ -124,7 +149,7 @@ class ChimeraService:
                 return await processor_fast.process_single(content, remove_bg=True)
 
     @classmethod
-    async def image_save(
+    async def __image_save__(
         cls,
         content: bytes,
         tag: str,
@@ -175,7 +200,7 @@ class ChimeraService:
         except Exception as e:
             raise HTTPException(
                 status_code=500,
-                detail=f"Ошибка сохранения изиборажения в базу данных: {e}",
+                detail=f"Ошибка сохранения изображения в базу данных: {e}",
             )
 
     @classmethod
@@ -216,10 +241,10 @@ class ChimeraService:
             )
             fid, fid_thumb = resp
             fi = fid if full else fid_thumb
-            result = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
+            result: bytes = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
         else:
             # 4-7 return fid, fid_thumb, content
-            response = await cls.image_save(
+            response = await cls.__image_save__(
                 content,
                 tag,
                 source_hash,
@@ -291,7 +316,7 @@ class ChimeraService:
             content = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
             result = fid, fid_thumb, content
         else:
-            result = await cls.image_save(
+            result = await cls.__image_save__(
                 content,
                 tag,
                 source_hash,
@@ -313,10 +338,12 @@ class ChimeraService:
         cls,
         file: UploadFile,
         tag: str,
+        id: int | None,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         session: AsyncSession,
         save: bool = True,
+        approved: bool = False,
     ) -> dict:
         """
         extend: bool = True: добавление в конец массива
@@ -332,20 +359,15 @@ class ChimeraService:
         9. возврат результата (full_image/thumb)
         """
         # 1. получение изображения
-        content: bytes = await file.read()
-        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
         ch_repo = repo_factory.for_table("images_metadata")
+        content: bytes = await file.read()
         source_hash: int = FastImageHasher.xxhash64(content)
-        if resp := await cls.hash_exists(source_hash, ch_repo):
-            # находим и скачиваем изображение для отображения
-            logger.warning(
-                f"hash {source_hash} found. image from database will be used"
-            )
-            fid, fid_thumb = resp
-            result = await cls.seaweed_repo.get_by_fid(fid, fs_manager)
-        else:
-            # 4-7 return fid, fid_thumb, content
-            response = await cls.image_save(
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+        fid, fid_thumb, content2 = await cls._find_source_img_in_click_(
+            source_hash, ch_repo, fs_manager
+        )
+        if fid is None:  # изображения в базе данных нет
+            fid, fid_thumb, content2 = await cls.__image_save__(
                 content,
                 tag,
                 source_hash,
@@ -356,15 +378,8 @@ class ChimeraService:
                 True,
                 save,
             )
-            if response:
-                fid, fid_thumb, content = response
-            else:
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"image for record {id}. {tag} has not been converted",
-                )
         result = content
-        return {"fid": fid, "fid_thumbnail": fid_thumb, "content": result}
+        return {"fid": fid, "fid_thumbnail": fid_thumb, "content": content2}
 
 
 class ChimeraHelper:

@@ -145,7 +145,6 @@ class ClickHouseRepository:
     ) -> Optional[Dict[str, Any]]:
         """
         Получение записи по ID.
-
         Args:
             id_field: Имя поля ID
             id_value: Значение ID
