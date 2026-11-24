@@ -366,6 +366,7 @@ class ChimeraService:
             return tuple(result.values())[:2]
         return None
 
+
 class ChimeraHelper:
     """
     методы для получения clickhouse repository factory, SeaweedFSManager
