@@ -315,16 +315,17 @@ class ChimeraService:
         # 2. получение id записи + __repr__ для тэга картинки
         tag = await cls.repository.get_repr_by_id(id, session)
         # 1. обработка изображения
-        fid, fid_thumb, content = await cls._save_image_to_sea_(
+        result: dict = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved, processing, id
         )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
         if save:
+            fid, fid_thumb = tuple(result.values())[:2]
             response = await cls._assign_image_to_data_(
                 id, session, extend, fid, fid_thumb
             )
 
-        return {"fid": fid, "fid_thumb": fid_thumb, "content": content}
+        return result
 
     @classmethod
     async def delete_default_image_by_id(
