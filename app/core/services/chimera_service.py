@@ -324,7 +324,7 @@ class ChimeraService:
                 id, session, extend, fid, fid_thumb
             )
 
-        return fid, fid_thumb, content
+        return {"fid": fid, "fid_thumb": fid_thumb, "content": content}
 
     @classmethod
     async def delete_default_image_by_id(
