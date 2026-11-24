@@ -301,7 +301,7 @@ class ImageProcessor:
     # ==================== ВНУТРЕННИЕ МЕТОДЫ ====================
 
     async def _process_single_async(
-        self, image_bytes: bytes, remove_bg: bool
+        self, image_bytes: bytes, remove_bg: bool, thumb_only: bool = True
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """
         Основная асинхронная обработка

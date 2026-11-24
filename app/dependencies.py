@@ -50,6 +50,7 @@ async def get_translation_service(request: Request):
 def get_redis_client(request: Request) -> AsyncRedis:
     """Отдать чистый асинхронный клиент Redis в эндпоинт."""
     redis_manager = request.app.state.redis_manager
+    redis_manager = redis_manager
     return redis_manager.get_async_client()
 
 

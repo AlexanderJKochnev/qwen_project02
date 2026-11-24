@@ -256,7 +256,7 @@ class ChimeraRouter:
         )
         self.router.add_api_route(
             "/ch/create_image",
-            self.save_image_to_sea,
+            self.save_approved_image_to_sea,
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
@@ -298,7 +298,7 @@ class ChimeraRouter:
         на выходе возвращает картинку
         """
         result: dict = await self.service.append_image_by_id(
-            id, file, full, repo_factory, fs_manager, session
+            id, file, repo_factory, fs_manager, session
         )
         return ResponseStreaming(result.get("content"))
 
@@ -320,7 +320,6 @@ class ChimeraRouter:
         result: dict = await self.service.append_image_by_id(
             id,
             file,
-            True,
             repo_factory,
             fs_manager,
             session,
@@ -349,7 +348,6 @@ class ChimeraRouter:
         result: dict = await self.service.append_image_by_id(
             id,
             file,
-            True,
             repo_factory,
             fs_manager,
             session,
@@ -358,7 +356,7 @@ class ChimeraRouter:
         logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         return ResponseStreaming(result.get("content"))
 
-    async def save_image_to_sea(
+    async def convert_image_to_sea(
         self,
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
@@ -382,14 +380,13 @@ class ChimeraRouter:
         1. фото
         2. отправка на обработку save_image_to_sea (без сохранение)
         3. получение результата/оценка/при положительной оценке:
-        4. отправка на сохранение в базе данных save_approved_image_to_sea (тот же сервис но без обработки но с
+        4. отправка на сохранение в базе данных save_approved_image_to_sea (тот же сервис без обработки но с
         сохранением
         """
         logger.warning(f"{tag=}, {id=}")
-        result: dict = await self.service.save_image_to_sea(
-            file, tag, id, repo_factory, fs_manager, session, save
+        result: dict = await self.service.append_image_by_id(
+            id, file, repo_factory, fs_manager, session, save, approved
         )
-        # logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         content = result.get("content")
         if byte_only:
             return Response(content=content, media_type="image/webp")
@@ -411,13 +408,12 @@ class ChimeraRouter:
     ):
         """
         получает изображение и сохраняет в базе данных
-        детально описание см. в аннотации к save_image_to_sea
+        детально описание см. в аннотации к convert_image_to_sea
         """
         logger.warning(f"{tag=}, {id=}")
-        result: dict = await self.service.save_image_to_sea(
-            file, tag, repo_factory, fs_manager, session, save
+        result: dict = await self.service.append_image_by_id(
+            id, file, repo_factory, fs_manager, session, save, approved
         )
-        # logger.info(f"{result.get('fid')=}, {result.get('fid_thumbnail')=}")
         content = result.get("content")
         if byte_only:
             return Response(content=content, media_type="image/webp")

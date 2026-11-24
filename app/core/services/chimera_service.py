@@ -10,6 +10,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config.database.db_async import db_manager
+from app.core.config.database.redis_async import RedisManager
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.repositories.array_repository import ArrayRepository
@@ -86,13 +87,13 @@ class ChimeraService:
             )
             fid, fid_thumb = resp
             fi = fid if full else fid_thumb
-            result: bytes = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
-            return fid, fid_thumb, result
+            content: bytes = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
+            return fid, fid_thumb, content
         return None, None, None
 
     @staticmethod
     async def image_processing(
-        content: bytes, type: int = 4
+        content: bytes, type: int = 4, processing: bool = True
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """обработка изображения разными способами
         по умолчанию - web lossy, все настройки из .env
@@ -161,6 +162,8 @@ class ChimeraService:
         type: int = 4,
         full: bool = False,
         save: bool = True,
+        processing: bool = True,
+        id: int = None,
     ) -> Tuple[str, str, bytes]:
         """
         * 4. погонка размера удаление фона, создание thumb
@@ -171,7 +174,7 @@ class ChimeraService:
         """
         try:
             result: Tuple[bytes, bytes, Dict[str, Any]] = await cls.image_processing(
-                content, type
+                content, type, processing
             )
             logger.warning("image processing finished")
             if result:
@@ -179,25 +182,27 @@ class ChimeraService:
                 if not save:
                     fid = "00,010d0fd3test"
                     fid_thumb = "00,010d0fd3test"
+                    await cls._redis_save_(
+                        source_hash, id, tag, full_data, thumb_data, meta_data
+                    )
                     return (fid, fid_thumb, full_data if full else thumb_data)
 
                 # * 5. сохранение в seaweed /* 6. получение fid/thumb_fid
-                fid = await fs.upload(full_data)
-                fid_thumb = await fs.upload(thumb_data)
-                # * 7. сохранение fid/thumb_fid/tag в каталоге ch
-                meta = make_meta(
-                    fid,
-                    fid_thumb,
+                return await cls._upload_to_seaweed_(
                     full_data,
                     thumb_data,
                     tag,
                     source_hash,
                     table,
-                    meta_data.get("full_mime_type"),
+                    meta_data,
+                    fs,
+                    click_repo,
+                    full,
                 )
-                await click_repo.create(meta)
-                # возврат результата
-                return (fid, fid_thumb, full_data if full else thumb_data)
+            raise HTTPException(
+                status_code=500,
+                detail="Ошибка обработки изображения (очистка и подгонка размера)",
+            )
         except Exception as e:
             raise HTTPException(
                 status_code=500,
@@ -205,17 +210,104 @@ class ChimeraService:
             )
 
     @classmethod
+    async def _upload_to_seaweed_(
+        cls,
+        full_data: bytes,
+        thumb_data: bytes,
+        tag: str,
+        source_hash: int,
+        table: str,
+        meta_data: dict,
+        fs: SeaweedFSManager,
+        click_repo: ClickHouseRepository,
+        full: bool = True,
+    ) -> Tuple[str, str, bytes]:
+        """
+        непосредственно сохранение в seaweed и и запись в каталоге click
+        """
+        fid = await fs.upload(full_data)
+        fid_thumb = await fs.upload(thumb_data)
+        # * 7. сохранение fid/thumb_fid/tag в каталоге ch
+        meta = make_meta(
+            fid,
+            fid_thumb,
+            full_data,
+            thumb_data,
+            tag,
+            source_hash,
+            table,
+            meta_data.get("full_mime_type"),
+        )
+        await click_repo.create(meta)
+        # возврат результата
+        return (fid, fid_thumb, full_data if full else thumb_data)
+
+    @staticmethod
+    def hash_key(image_hash: int) -> str:
+        """
+        генрирует уникальный ключ для redis
+        """
+        return f"img_{image_hash}"
+
+    @classmethod
+    async def _redis_save_(
+        cls,
+        image_hash: int,
+        id: int | None,
+        tag: str,
+        full_bytes: bytes,
+        thumb_bytes: bytes,
+        meta_data: dict,
+        ttl: int = 300,
+    ):
+        """
+        временное сохранение в redis
+        """
+        key = cls.hash_key(image_hash)
+        await RedisManager().save_temp_dict(
+            key=key,
+            data={
+                "id": id,
+                "tag": tag,
+                "full_img": full_bytes,
+                "thumb_img": thumb_bytes,
+                "meta_data": meta_data,
+            },
+            ttl=ttl,
+        )
+
+    @classmethod
+    async def _redis_get_(
+        cls,
+        image_hash: int,
+    ) -> tuple[int, str, bytes, bytes, dict]:
+        """
+        получение данных из redis
+        """
+        key = cls.hash_key(image_hash)
+        data = await RedisManager().get_temp_dict(key)
+        if not data:
+            raise HTTPException(status_code=404, detail="Not found or expired")
+
+        id: int = data["id"]
+        tag: str = data["tag"]
+        full_img: bytes = data["full_img"]
+        thumb_img: bytes = data["thumb_img"]
+        meta_data: dict = data["meta_data"]
+        return id, tag, full_img, thumb_img, meta_data
+
+    @classmethod
     async def append_image_by_id(
         cls,
         id: int,
         file: UploadFile,
-        full: bool,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         session: AsyncSession,
         extend: bool = False,
         save: bool = True,
         approved: bool = True,
+        processing: bool = True,  # true обрабатываать, false необрабатывать
     ) -> dict:
         """
         запись изображения в базу и в карточку
@@ -224,21 +316,15 @@ class ChimeraService:
         tag = await cls.repository.get_repr_by_id(id, session)
         # 1. обработка изображения
         fid, fid_thumb, content = await cls._save_image_to_sea_(
-            file, tag, repo_factory, fs_manager, save, approved
+            file, tag, repo_factory, fs_manager, save, approved, processing, id
         )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
-        response = await cls._assign_image_to_data_(
-            id, session, extend, save, fid, fid_thumb
-        )
-        return fid, fid_thumb, content
+        if save:
+            response = await cls._assign_image_to_data_(
+                id, session, extend, fid, fid_thumb
+            )
 
-        if extend:
-            mtd = cls.repository.add_to_array  # записываем в конец
-        else:
-            mtd = cls.repository.add_first_to_array  # записываем в начало
-        resp = await mtd(id, [fid, fid_thumb], cls.seaweed_fids, session)
-        result = content
-        return {"fid": resp[0], "fid_thumbnail": resp[1], "content": result}
+        return fid, fid_thumb, content
 
     @classmethod
     async def delete_default_image_by_id(
@@ -267,6 +353,8 @@ class ChimeraService:
         fs_manager: SeaweedFSManager,
         save: bool = True,
         approved: bool = False,
+        processing: bool = True,
+        id: int = None,
     ) -> dict:
         """
         extend: bool = True: добавление в конец массива
@@ -302,6 +390,8 @@ class ChimeraService:
                 4,
                 True,
                 save,
+                processing,
+                id,
             )
 
         return {"fid": fid, "fid_thumbnail": fid_thumb, "content": content2}
@@ -312,7 +402,6 @@ class ChimeraService:
         id: int,
         session: AsyncSession,
         extend: bool = True,  # True - add to the end, False - add to the first place
-        save: bool = True,
         *fids,  # fids, fids_thumb, ...
     ) -> List[str]:
         """
@@ -348,8 +437,8 @@ class ChimeraService:
         if result is not None:
             async with db_manager.session_maker() as session:
                 return await cls._assign_image_to_data_(
-                    id, session, True, False, tuple(result.values())[:2]
-                )
+                    id, session, True, tuple(result.values())[:2]
+                )  # данные обрабатываются но не сохраняются в
             # return tuple(result.values())[:2]
         return None
 
