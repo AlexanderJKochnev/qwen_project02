@@ -3,7 +3,7 @@
 методы SQLAlchemy repository для работы с полями  ARRAY[]
 """
 
-from typing import List
+from typing import List, Tuple
 from sqlalchemy import update, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,7 +64,7 @@ class ArrayRepository:
     async def add_to_array(
         cls,
         id: int,
-        new_elements: list[str],
+        new_elements: Tuple[str, str],
         arrayName: str,
         session: AsyncSession,
     ) -> list:
@@ -84,7 +84,7 @@ class ArrayRepository:
     async def add_first_to_array(
         cls,
         id: int,
-        new_elements: list[str],
+        new_elements: Tuple[str, str],
         arrayName: str,
         session: AsyncSession,
     ) -> list:

@@ -94,12 +94,10 @@ class ModelView(CoreModelView):
         ch_repo_factory: ClickHouseRepositoryFactory = (
             get_clickhouse_repository_factory()
         )
-        # ch_repo_factory: ClickHouseRepositoryFactory = app.state.ch_repo_factory
-        ch_repo: ClickHouseRepository = ch_repo_factory.for_table("images_metadata")
+        # ch_repo: ClickHouseRepository = ch_repo_factory.for_table("images_metadata")
         fs_manager: SeaweedFSManager = get_swfs()
-        # fs_manager: SeaweedFSManager = app.state.sw_manager
-        processor_type: int = 4  # LOSSLESS
-        full: bool = True  # вернет полное изображение
+        # processor_type: int = 4  # LOSSLESS
+        # full: bool = True  # вернет полное изображение
         images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
 
@@ -124,23 +122,13 @@ class ModelView(CoreModelView):
                                 value, tag, ch_repo_factory, fs_manager
                             )
                         )
-                        """
-                        fids: tuple = await service.add_image_to_seawee(
-                            value,
-                            tag,
-                            fs_manager,
-                            ch_repo,
-                            processor_type,
-                            full,
-                        )
-                        """
                         if fids:
                             images_fids[fid_index] = fids
             else:
                 setattr(obj, name, value)
             if images_fids:
                 logger.warning(f"{image_field}: {images_fids}")
-                fids = [x for v in images_fids.values() if v for x in v]
+                fids: List = [x for v in images_fids.values() if v for x in v]
                 setattr(obj, image_field, fids)
         return obj
 

@@ -3,7 +3,7 @@
 mixin for service layer of models with images
 """
 
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 from fastapi import HTTPException, Request, UploadFile
 from loguru import logger
@@ -225,8 +225,10 @@ class ChimeraService:
         fid, fid_thumb, content = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved
         )
-
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
+        response = await cls._assign_image_to_data_(id, session, extend, fid, fid_thumb)
+        return fid, fid_thumb, content
+        
         if extend:
             mtd = cls.repository.add_to_array  # записываем в конец
         else:
@@ -252,51 +254,6 @@ class ChimeraService:
             return result[0:2]
         else:
             return None
-
-    @classmethod
-    async def add_image_to_seawee(
-        cls,
-        file: UploadFile,
-        tag: str,
-        fs_manager: SeaweedFSManager,
-        ch_repo: ClickHouseRepository,
-        processor_type: int,
-        full: bool,
-    ) -> Tuple[str, str]:
-        """
-        used in starlette-admin ModelView._populate_obj
-        add image to seaweed & clickhouse,
-        return: tuple(fid, thumbnail_fid)
-        """
-        content = await file.read()
-        # logger.warning(f'{type(content)=}')
-        source_hash: int = FastImageHasher.xxhash64(content)
-        if resp := await cls.hash_exists(source_hash, ch_repo):
-            # находим и и забираем из бд изображение для отображения
-            logger.warning(
-                f"hash {source_hash} found. image from database will be used"
-            )
-            fid, fid_thumb = resp
-            fi = fid if full else fid_thumb
-            content = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
-            result = fid, fid_thumb, content
-        else:
-            result = await cls._image_save_(
-                content,
-                tag,
-                source_hash,
-                cls.model.__name__,
-                fs_manager,
-                ch_repo,
-                processor_type,
-                full,
-            )
-        if result and len(result) == 3:
-            return result[0:2]
-        else:
-            raise HTTPException(
-                status_code=505, detail="ошибка преобраования и сохранения изображения"
-            )
 
     @classmethod
     async def _save_image_to_sea_(
@@ -345,6 +302,27 @@ class ChimeraService:
             )
 
         return {"fid": fid, "fid_thumbnail": fid_thumb, "content": content2}
+
+    @classmethod
+    async def _assign_image_to_data_(
+        cls,
+        id: int,
+        session: AsyncSession,
+        extend: bool = True,  # True - add to the end, False - add to the first place
+        *fids,  # fids, fids_thumb, ...
+    ) -> List[str]:
+        """
+        сохраняет fid, fid_thumb в запись
+        возвращает все fids для этой записи
+        """
+        fids: Tuple = fids
+        # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
+        if extend:
+            mtd = cls.repository.add_to_array  # записываем в конец
+        else:
+            mtd = cls.repository.add_first_to_array  # записываем в начало
+        resp: List = await mtd(id, fids, cls.seaweed_fids, session)
+        return resp
 
     @classmethod
     async def save_image_to_sea_starlette(
