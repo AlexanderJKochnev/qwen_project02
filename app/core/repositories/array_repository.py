@@ -76,6 +76,7 @@ class ArrayRepository:
         arrayName:      имя поля
         """
         array_list: List[str] = await cls._get_array_(id, arrayName, session)
+        logger.warning(f"{array_list=}")
         array_list.extend(new_elements)
         await cls._set_array_(id, arrayName, array_list, session)
         return array_list
@@ -96,6 +97,7 @@ class ArrayRepository:
         arrayName:      имя поля
         """
         array_list: List[str] = await cls._get_array_(id, arrayName, session)
+        logger.warning(f"{array_list=}")
         if array_list:
             new_elements.extend(array_list)
         await cls._set_array_(id, arrayName, new_elements, session)
