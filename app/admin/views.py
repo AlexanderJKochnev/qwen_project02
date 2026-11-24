@@ -1,5 +1,5 @@
 # app.admin.views.py
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import anyio
 import httpx
@@ -117,8 +117,14 @@ class ModelView(CoreModelView):
                 if should_be_deleted:
                     images_fids[fid_index] = None
                 else:
-                    if value:
+                    if value is not None:
                         tag: str = self.__tage_generator__(data, value)
+                        fids: Tuple[str, str] = (
+                            await service.save_image_to_sea_starlette(
+                                value, tag, ch_repo_factory, fs_manager
+                            )
+                        )
+                        """
                         fids: tuple = await service.add_image_to_seawee(
                             value,
                             tag,
@@ -127,6 +133,7 @@ class ModelView(CoreModelView):
                             processor_type,
                             full,
                         )
+                        """
                         if fids:
                             images_fids[fid_index] = fids
             else:
