@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request, UploadFile
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config.database.db_async import db_manager
 from app.core.config.database.seaweed_async import SeaweedFSManager
 from app.core.config.project_config import settings
 from app.core.repositories.array_repository import ArrayRepository
@@ -226,7 +227,9 @@ class ChimeraService:
             file, tag, repo_factory, fs_manager, save, approved
         )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
-        response = await cls._assign_image_to_data_(id, session, extend, fid, fid_thumb)
+        response = await cls._assign_image_to_data_(
+            id, session, extend, save, fid, fid_thumb
+        )
         return fid, fid_thumb, content
 
         if extend:
@@ -309,6 +312,7 @@ class ChimeraService:
         id: int,
         session: AsyncSession,
         extend: bool = True,  # True - add to the end, False - add to the first place
+        save: bool = True,
         *fids,  # fids, fids_thumb, ...
     ) -> List[str]:
         """
@@ -333,7 +337,7 @@ class ChimeraService:
         fs_manager: SeaweedFSManager,
         save: bool = True,
         approved: bool = False,
-    ) -> Tuple[str, str]:
+    ) -> List[str]:
         """
         конвертирует ответ save_image_to_sea в fid, fid_thumb
         """
@@ -341,7 +345,9 @@ class ChimeraService:
             file, tag, repo_factory, fs_manager, save, approved
         )
         if result is not None:
-            return tuple(result.values())[:2]
+            async with db_manager.session_maker() as session:
+                return await cls._assign_image_to_data_(id, session, True, False, tuple(result.values())[:2])
+            # return tuple(result.values())[:2]
         return None
 
 

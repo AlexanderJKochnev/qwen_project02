@@ -29,17 +29,17 @@ class ArrayRepository:
     model: ModelType
 
     @classmethod
-    async def _get_array_(cls, id: int, arrayName: str, session: AsyncSession) -> list:
+    async def _get_array_(cls, id: int, arrayName: str, session: AsyncSession) -> List:
         """получение instance только с полем массива"""
         model = cls.model
         field = getter(model, arrayName)
         result = await session.execute(select(field).where(model.id == id))
         if not result:
             return []
-        res = result.mappings().one_or_none()
-        logger.warning(f"{res=}")
-        logger.warning(f"{result.one_or_none()=}")
-        return res.get(arrayName) or []
+        # res = result.mappings().one_or_none()
+        # return res.get(arrayName) or []
+        res: List | None = result.one_or_none()
+        return res
 
     @classmethod
     async def _set_array_(
@@ -69,6 +69,7 @@ class ArrayRepository:
         new_elements: Tuple[str, str],
         arrayName: str,
         session: AsyncSession,
+        save: bool = True,
     ) -> list:
         """
         Добавление элементов в конец массива
@@ -79,7 +80,8 @@ class ArrayRepository:
         """
         array_list: List[str] = await cls._get_array_(id, arrayName, session)
         array_list.extend(new_elements)
-        await cls._set_array_(id, arrayName, array_list, session)
+        if save:
+            await cls._set_array_(id, arrayName, array_list, session)
         return array_list
 
     @classmethod
@@ -89,6 +91,7 @@ class ArrayRepository:
         new_elements: Tuple[str, str],
         arrayName: str,
         session: AsyncSession,
+        save: bool = True,
     ) -> list:
         """
         Добавление элементов в начало массива - существующие элементы сдвигаются
@@ -97,10 +100,12 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
+        new_elements: list = list(new_elements)
         array_list: List[str] = await cls._get_array_(id, arrayName, session)
         if array_list:
             new_elements.extend(array_list)
-        await cls._set_array_(id, arrayName, new_elements, session)
+        if save:
+            await cls._set_array_(id, arrayName, new_elements, session)
         return new_elements
 
     @classmethod
