@@ -228,7 +228,7 @@ class ChimeraService:
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
         response = await cls._assign_image_to_data_(id, session, extend, fid, fid_thumb)
         return fid, fid_thumb, content
-        
+
         if extend:
             mtd = cls.repository.add_to_array  # записываем в конец
         else:
