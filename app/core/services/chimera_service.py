@@ -264,6 +264,7 @@ class ChimeraService:
         временное сохранение в redis
         """
         key = cls.hash_key(image_hash)
+        logger.critical(f'{key=}')
         await RedisManager().save_temp_dict(
             key=key,
             data={
