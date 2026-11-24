@@ -222,8 +222,8 @@ class ChimeraService:
         # 2. получение id записи + __repr__ для тэга картинки
         tag = await cls.repository.get_repr_by_id(id, session)
         # 1. обработка изображения
-        fid, fid_thumb, content = await cls.save_image_to_sea(
-            file, tag, id, repo_factory, fs_manager, save, approved
+        fid, fid_thumb, content = await cls._save_image_to_sea_(
+            file, tag, repo_factory, fs_manager, save, approved
         )
 
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
@@ -299,11 +299,10 @@ class ChimeraService:
             )
 
     @classmethod
-    async def save_image_to_sea(
+    async def _save_image_to_sea_(
         cls,
         file: UploadFile,
         tag: str,
-        id: int | None,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         save: bool = True,
@@ -352,7 +351,6 @@ class ChimeraService:
         cls,
         file: UploadFile,
         tag: str,
-        id: int | None,
         repo_factory: ClickHouseRepositoryFactory,
         fs_manager: SeaweedFSManager,
         save: bool = True,
@@ -361,8 +359,8 @@ class ChimeraService:
         """
         конвертирует ответ save_image_to_sea в fid, fid_thumb
         """
-        result = await cls.save_image_to_sea(
-            file, tag, id, repo_factory, fs_manager, save, approved
+        result = await cls._save_image_to_sea_(
+            file, tag, repo_factory, fs_manager, save, approved
         )
         return tuple(result)[:2]
 
