@@ -101,7 +101,7 @@ class ModelView(CoreModelView):
         images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
         logger.pretty(obj, title="object")
-        logger.warning('----------------')
+        logger.warning("----------------")
         logger.pretty(data, title="data")
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
