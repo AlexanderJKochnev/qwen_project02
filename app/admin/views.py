@@ -139,9 +139,9 @@ class ModelView(CoreModelView):
                 logger.warning(f"{image_field}: {images_fids}")
                 # список [fids, fids_thumb, fids, ...]
                 fids: List = [x for v in images_fids.values() if v for x in v]
-                current_images.extend(fids)
-                unique_items = list(dict.fromkeys(current_images))
-                setattr(obj, image_field, unique_items)
+                fids.extend(current_images)
+                unique_items = list(dict.fromkeys(fids))
+                setattr(obj, image_field, fids)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
