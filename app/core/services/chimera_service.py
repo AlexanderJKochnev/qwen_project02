@@ -337,7 +337,7 @@ class ChimeraService:
         fs_manager: SeaweedFSManager,
         save: bool = True,
         approved: bool = False,
-    ) -> Tuple[str]:
+    ) -> Tuple[str, str]:
         """
         сохранение
         """

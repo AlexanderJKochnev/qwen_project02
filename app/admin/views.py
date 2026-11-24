@@ -103,14 +103,11 @@ class ModelView(CoreModelView):
         # full: bool = True  # вернет полное изображение
         images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
-        logger.warning(f"{obj.__repr__()=}")
         current_images: list = getattr(
             obj, image_field
         )  # существующие назначенные картинки
-        logger.pretty(data, title="data")
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
-            logger.warning(f"{name=},  {value=}")
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 """
