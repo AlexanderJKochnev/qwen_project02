@@ -339,7 +339,7 @@ class ChimeraService:
         approved: bool = False,
     ) -> Tuple[str]:
         """
-        конвертирует ответ save_image_to_sea в fid, fid_thumb
+        сохранение
         """
         result = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved

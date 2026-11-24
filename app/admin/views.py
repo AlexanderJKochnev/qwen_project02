@@ -141,7 +141,7 @@ class ModelView(CoreModelView):
                 fids: List = [x for v in images_fids.values() if v for x in v]
                 fids.extend(current_images)
                 unique_items = list(dict.fromkeys(fids))
-                setattr(obj, image_field, fids)
+                setattr(obj, image_field, unique_items)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
