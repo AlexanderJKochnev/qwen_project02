@@ -81,6 +81,9 @@ class ModelView(CoreModelView):
         is_edit: bool = False,
     ) -> Any:
         """
+        ДОДЕЛАТЬ:
+        ДОБАВЛЕНИЕ: - пока только 2 кратинки - нужно неограниченное
+        УДАЛЕНИЕ: -  удаляет все а не только помеченное
         создает объект на базе модели из словаря
         здесь включаем бизнес логику для обработки словаря в нормальные данные
         0. Имя поля для сохранения изображений
@@ -101,12 +104,13 @@ class ModelView(CoreModelView):
         images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
         logger.warning(f"{obj.__repr__()=}")
-        logger.warning(f"{getattr(obj, image_field)=}")
-        logger.warning("----------------")
+        current_images: list = getattr(
+            obj, image_field
+        )  # существующие назначенные картинки
         logger.pretty(data, title="data")
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
-            logger.warning(f'{name=},  {value=}')
+            logger.warning(f"{name=},  {value=}")
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 """
@@ -133,8 +137,11 @@ class ModelView(CoreModelView):
                 setattr(obj, name, value)
             if images_fids:
                 logger.warning(f"{image_field}: {images_fids}")
+                # список [fids, fids_thumb, fids, ...]
                 fids: List = [x for v in images_fids.values() if v for x in v]
-                setattr(obj, image_field, fids)
+                current_images.extend(fids)
+                unique_items = list(dict.fromkeys(current_images))
+                setattr(obj, image_field, unique_items)
         return obj
 
     def __tage_generator__(self, data: dict, value: UploadFile):
