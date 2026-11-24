@@ -362,7 +362,7 @@ class ChimeraService:
         result = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved
         )
-        return tuple(result)[:2]
+        return tuple(result.values)[:2]
 
 
 class ChimeraHelper:
