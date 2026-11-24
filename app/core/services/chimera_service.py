@@ -337,16 +337,19 @@ class ChimeraService:
         fs_manager: SeaweedFSManager,
         save: bool = True,
         approved: bool = False,
-    ) -> List[str]:
+    ) -> Tuple[str]:
         """
         конвертирует ответ save_image_to_sea в fid, fid_thumb
         """
         result = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved
         )
+        return tuple(result.values())[:2]
         if result is not None:
             async with db_manager.session_maker() as session:
-                return await cls._assign_image_to_data_(id, session, True, False, tuple(result.values())[:2])
+                return await cls._assign_image_to_data_(
+                    id, session, True, False, tuple(result.values())[:2]
+                )
             # return tuple(result.values())[:2]
         return None
 
