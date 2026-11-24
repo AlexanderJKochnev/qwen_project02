@@ -133,7 +133,6 @@ class ModelView(CoreModelView):
 
                 setattr(obj, name, value)
             if images_fids:
-                logger.warning(f"{image_field}: {images_fids}")
                 # список [fids, fids_thumb, fids, ...]
                 fids: List = [x for v in images_fids.values() if v for x in v]
                 fids.extend(current_images)
