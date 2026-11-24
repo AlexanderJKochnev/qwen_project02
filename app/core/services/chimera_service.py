@@ -247,7 +247,7 @@ class ChimeraService:
         """
         генрирует уникальный ключ для redis
         """
-        return f"img_{image_hash}"
+        return f"temp_img:{image_hash}"
 
     @classmethod
     async def _redis_save_(
