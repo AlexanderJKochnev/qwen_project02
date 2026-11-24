@@ -106,6 +106,7 @@ class ModelView(CoreModelView):
         logger.pretty(data, title="data")
         for field in self.get_fields_list(request, request.state.action):
             name, value = field.name, data.get(field.name)
+            logger.warning(f'{name=},  {value=}')
             if isinstance(field, FileField):
                 # это обработка изображений и файлов
                 """
@@ -128,6 +129,7 @@ class ModelView(CoreModelView):
                         if fids:
                             images_fids[fid_index] = fids
             else:
+
                 setattr(obj, name, value)
             if images_fids:
                 logger.warning(f"{image_field}: {images_fids}")
