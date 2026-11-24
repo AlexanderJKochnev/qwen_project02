@@ -100,7 +100,8 @@ class ModelView(CoreModelView):
         # full: bool = True  # вернет полное изображение
         images_fids: dict = {}
         service: ChimeraService = get_service(self.model)
-        logger.pretty(obj, title="object")
+        logger.warning(f'{obj.__repr__=}')
+        logger.warning(f'{getattr(obj, image_field)=}')
         logger.warning("----------------")
         logger.pretty(data, title="data")
         for field in self.get_fields_list(request, request.state.action):
