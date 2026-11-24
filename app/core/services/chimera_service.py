@@ -362,8 +362,9 @@ class ChimeraService:
         result = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved
         )
-        return tuple(result.values())[:2]
-
+        if result is not None:
+            return tuple(result.values())[:2]
+        return None
 
 class ChimeraHelper:
     """
