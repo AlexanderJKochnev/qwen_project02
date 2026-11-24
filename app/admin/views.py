@@ -121,7 +121,7 @@ class ModelView(CoreModelView):
                         tag: str = self.__tage_generator__(data, value)
                         fids: Tuple[str, str] = (
                             await service.save_image_to_sea_starlette(
-                                value, tag, None, ch_repo_factory, fs_manager
+                                value, tag, ch_repo_factory, fs_manager
                             )
                         )
                         """
