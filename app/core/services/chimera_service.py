@@ -479,8 +479,8 @@ class ChimeraService:
         ch_repo = repo_factory.for_table("images_metadata")
         table: str = cls.model.__name__
         id, tag, full_data, thumb_data, meta_data = data
-        return {"result": True, "detail": "Изображение успешно сохранено TEST"}
-        return full_data
+        # return {"result": True, "detail": "Изображение успешно сохранено TEST"}
+        # return full_data
 
         data: Tuple[str, str, bytes] = await cls._upload_to_seaweed_(
             full_data,
