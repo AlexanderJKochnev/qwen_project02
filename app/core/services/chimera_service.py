@@ -452,7 +452,7 @@ class ChimeraService:
     @classmethod
     async def save_approved_image_to_sea(
         cls,
-        image_hash: int,
+        image_hash: int | None,
         repo_factory: ClickHouseRepositoryFactory,
         fs: SeaweedFSManager,
         type: int = 4,
@@ -467,6 +467,7 @@ class ChimeraService:
         4.1. сохранение fid/fids_thumb в Item
         """
         if image_hash is None:
+            logger.error("empty_request")
             return HTTPException(status_code=404, detail="empty request")
         # 1.
         data: tuple = await cls._redis_get_(image_hash)
