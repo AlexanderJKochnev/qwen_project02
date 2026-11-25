@@ -387,17 +387,33 @@ class ChimeraRouter:
         result: dict = await self.service.append_image_by_id(
             id, file, repo_factory, fs_manager, session, save, approved
         )
-        content = result.get("content")
-        logger.warning(f"{result.get('image_hash')=}")
+        content: bytes = result.get("content")
+        image_hash: str = f"{result.get('image_hash')}"
         if byte_only:
-            return Response(content=content, media_type="image/webp")
+            logger.warning(f'{image_hash=}')
+            return Response(
+                content=content,
+                media_type="image/webp",
+                headers={"X-Image-Hash": image_hash},
+            )
         return ResponseStreaming(result.get("content"))
 
-    async def save_approved_image_to_sea(self, image_hash: int):
+    async def save_approved_image_to_sea(
+        self,
+        image_hash: int,
+        fs_manager: SeaweedFSManager = Depends(get_swfs),
+        repo_factory: ClickHouseRepositoryFactory = Depends(
+            get_clickhouse_repository_factory
+        ),
+    ):
         """
         получает изображение и сохраняет в базе данных
         детально описание см. в аннотации к convert_image_to_sea
         """
-        content: dict = await self.service.save_approved_image_to_sea(image_hash)
-        return Response(content=content, media_type="image/webp")
+        logger.warning(f'save_approved_to_sea: {image_hash}')
+        content: dict = await self.service.save_approved_image_to_sea(
+            image_hash, repo_factory, fs_manager
+        )
+
+        # return Response(content=content, media_type="image/webp")
         # return ResponseStreaming(result.get("content"))

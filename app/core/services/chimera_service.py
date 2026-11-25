@@ -284,8 +284,7 @@ class ChimeraService:
         """
         получение данных из redis
         """
-        key = image_hash
-        logger.warning(f"{key=} =========")
+        key = cls.hash_key(image_hash)
         data = await RedisManager().get_temp_dict(key)
         if not data:
             raise HTTPException(status_code=404, detail="Not found or expired")
@@ -400,7 +399,7 @@ class ChimeraService:
         return {
             "fid": fid,
             "fid_thumbnail": fid_thumb,
-            "content": content,
+            "content": content2,
             "image_hash": source_hash,
         }
 
@@ -451,7 +450,14 @@ class ChimeraService:
         return None
 
     @classmethod
-    async def save_approved_image_to_sea(cls, image_hash: int):
+    async def save_approved_image_to_sea(
+        cls,
+        image_hash: int,
+        repo_factory: ClickHouseRepositoryFactory,
+        fs: SeaweedFSManager,
+        type: int = 4,
+        full: bool = False,
+    ):
         """
         сохранение одобреного изображения в seaweed и items
         1. получение данных их redis
@@ -463,22 +469,32 @@ class ChimeraService:
         if image_hash is None:
             return HTTPException(status_code=404, detail="empty request")
         # 1.
-        key = cls.hash_key(image_hash)
-        logger.info(f"hash_key: {key}")
-        data: tuple = await cls._redis_get_(key)
+        data: tuple = await cls._redis_get_(image_hash)
         if data is None:
             raise HTTPException(
                 status_code=404,
                 detail="There is not temporary saved reecords with that credential",
             )
-        id, tag, full_img, thumb_img, meta_data = data
-        return full_img
-        data = await cls._upload_to_seaweed_(
-            full_img,
-            thumb_img,
+        ch_repo = repo_factory.for_table("images_metadata")
+        table: str = cls.model.__name__
+        id, tag, full_data, thumb_data, meta_data = data
+        return {"result": True, "detail": "Изображение успешно сохранено TEST"}
+        return full_data
+
+        data: Tuple[str, str, bytes] = await cls._upload_to_seaweed_(
+            full_data,
+            thumb_data,
             tag,
             image_hash,
+            table,
+            meta_data,
+            fs,
+            ch_repo,
+            full,
         )
+        if data is not None:
+            return {"result": True, "detail": "Изображение успешно сохранено"}
+        return {"result": False, "detail": "Ошибка сохранения изображения"}
 
 
 class ChimeraHelper:
