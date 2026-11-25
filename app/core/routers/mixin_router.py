@@ -414,6 +414,7 @@ class ChimeraRouter:
         content: dict = await self.service.save_approved_image_to_sea(
             image_hash, repo_factory, fs_manager
         )
-
+        logger.warning(f"{content=}")
+        return content
         # return Response(content=content, media_type="image/webp")
         # return ResponseStreaming(result.get("content"))
