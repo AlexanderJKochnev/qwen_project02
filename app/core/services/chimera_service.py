@@ -284,8 +284,8 @@ class ChimeraService:
         """
         получение данных из redis
         """
-        key = cls.hash_key(image_hash)
-        logger.warning(f'{key=} =========')
+        key = image_hash
+        logger.warning(f"{key=} =========")
         data = await RedisManager().get_temp_dict(key)
         if not data:
             raise HTTPException(status_code=404, detail="Not found or expired")
