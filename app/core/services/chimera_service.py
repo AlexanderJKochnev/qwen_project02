@@ -314,7 +314,7 @@ class ChimeraService:
         """
         # 2. получение id записи + __repr__ для тэга картинки
         tag = await cls.repository.get_repr_by_id(id, session)
-        # 1. обработка изображения
+        # 1. обработка изображения result = {fid: str, fid_thumb: str, content: bytes, image_hash: int}
         result: dict = await cls._save_image_to_sea_(
             file, tag, repo_factory, fs_manager, save, approved, processing, id
         )
@@ -396,7 +396,12 @@ class ChimeraService:
                 id,
             )
 
-        return {"fid": fid, "fid_thumbnail": fid_thumb, "content": content2}
+        return {
+            "fid": fid,
+            "fid_thumbnail": fid_thumb,
+            "content": content2,
+            "image_hash": source_hash,
+        }
 
     @classmethod
     async def _assign_image_to_data_(
@@ -443,6 +448,35 @@ class ChimeraService:
                 )  # данные обрабатываются но не сохраняются в
             # return tuple(result.values())[:2]
         return None
+
+    @classmethod
+    async def save_approved_image_to_sea(cls, image_hash: int):
+        """
+        сохранение одобреного изображения в seaweed и items
+        1. получение данных их redis
+        2. сохранение в seaweed
+        3. сохранение в каталог ch
+        4. проверка id is not None:
+        4.1. сохранение fid/fids_thumb в Item
+        """
+        if image_hash is None:
+            return HTTPException(status_code=404, detail="empty request")
+        # 1.
+        key = cls.hash_key(image_hash)
+        data: tuple = await cls._redis_get_(key)
+        if data is None:
+            raise HTTPException(
+                status_code=404,
+                detail="There is not temporary saved reecords with that credential",
+            )
+        id, tag, full_img, thumb_img, meta_data = data
+        return full_img
+        data = await cls._upload_to_seaweed_(
+            full_img,
+            thumb_img,
+            tag,
+            image_hash,
+        )
 
 
 class ChimeraHelper:
