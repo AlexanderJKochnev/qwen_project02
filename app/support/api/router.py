@@ -61,6 +61,7 @@ class ApiRouter(ItemRouter):
         self.setup_route_custom("/insert_image", self.insert_image_by_id, "POST")
         self.setup_route_custom("/extend_image", self.extend_image_by_id, "POST")
         self.setup_route_custom("/upload_image", self.convert_image_to_sea, "POST")
+        self.setup_route_custom("/save_image", self.save_approved_image_to_sea, "POST")
         self.setup_route_adv("get_one")
         return
 
