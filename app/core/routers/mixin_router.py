@@ -398,6 +398,6 @@ class ChimeraRouter:
         получает изображение и сохраняет в базе данных
         детально описание см. в аннотации к convert_image_to_sea
         """
-        content: dict = await self.service.save_approved_image_to_sea()
+        content: dict = await self.service.save_approved_image_to_sea(image_hash)
         return Response(content=content, media_type="image/webp")
         # return ResponseStreaming(result.get("content"))

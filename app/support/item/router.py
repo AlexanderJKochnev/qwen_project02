@@ -68,6 +68,7 @@ class ItemRouter(
         super().setup_routes()
         # Добавляем маршруты для ListView и DetailView
         self.setup_route_custom("/upload_image", self.convert_image_to_sea, "POST")
+        self.setup_route_custom("/save_image", self.save_approved_image_to_sea, "POST")
         self.router.add_api_route(
             "/full",
             self.create_relation_image,
