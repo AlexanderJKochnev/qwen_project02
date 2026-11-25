@@ -264,7 +264,7 @@ class ChimeraService:
         временное сохранение в redis
         """
         key = cls.hash_key(image_hash)
-        logger.critical(f'{key=}')
+        logger.critical(f"{key=}")
         await RedisManager().save_temp_dict(
             key=key,
             data={
@@ -378,6 +378,7 @@ class ChimeraService:
         fid, fid_thumb, content2 = await cls._find_source_img_in_click_(
             source_hash, ch_repo, fs_manager
         )
+
         if fid is None:  # изображения в базе данных нет
             if approved == False:
                 # здесь добавить non-aproved тэг в tag
