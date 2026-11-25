@@ -243,7 +243,7 @@ class ChimeraService:
         return (fid, fid_thumb, full_data if full else thumb_data)
 
     @staticmethod
-    def hash_key(image_hash: int) -> str:
+    def hash_key(image_hash: int | str) -> str:
         """
         генрирует уникальный ключ для redis
         """
@@ -279,7 +279,7 @@ class ChimeraService:
     @classmethod
     async def _redis_get_(
         cls,
-        image_hash: int,
+        image_hash: str,
     ) -> tuple[int, str, bytes, bytes, dict]:
         """
         получение данных из redis
@@ -452,11 +452,11 @@ class ChimeraService:
     @classmethod
     async def save_approved_image_to_sea(
         cls,
-        image_hash: int | None,
+        image_hash: str,
         repo_factory: ClickHouseRepositoryFactory,
         fs: SeaweedFSManager,
         type: int = 4,
-        full: bool = False,
+        full: bool = True,
     ):
         """
         сохранение одобреного изображения в seaweed и items

@@ -400,7 +400,7 @@ class ChimeraRouter:
 
     async def save_approved_image_to_sea(
         self,
-        image_hash: int,
+        image_hash: str,
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
