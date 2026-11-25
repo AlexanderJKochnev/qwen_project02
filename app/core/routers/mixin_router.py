@@ -390,7 +390,7 @@ class ChimeraRouter:
         content: bytes = result.get("content")
         image_hash: str = f"{result.get('image_hash')}"
         if byte_only:
-            logger.warning(f'{image_hash=}')
+            logger.warning(f"{image_hash=}")
             return Response(
                 content=content,
                 media_type="image/webp",
@@ -410,7 +410,7 @@ class ChimeraRouter:
         получает изображение и сохраняет в базе данных
         детально описание см. в аннотации к convert_image_to_sea
         """
-        logger.warning(f'save_approved_to_sea: {image_hash}')
+        logger.warning(f"save_approved_to_sea: {image_hash}")
         content: dict = await self.service.save_approved_image_to_sea(
             image_hash, repo_factory, fs_manager
         )
