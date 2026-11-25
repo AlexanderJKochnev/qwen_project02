@@ -400,7 +400,7 @@ class ChimeraService:
         return {
             "fid": fid,
             "fid_thumbnail": fid_thumb,
-            "content": content2,
+            "content": content,
             "image_hash": source_hash,
         }
 
