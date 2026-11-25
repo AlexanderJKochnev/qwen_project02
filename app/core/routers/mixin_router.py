@@ -393,14 +393,11 @@ class ChimeraRouter:
             return Response(content=content, media_type="image/webp")
         return ResponseStreaming(result.get("content"))
 
-    async def save_approved_image_to_sea(
-        self, image_hash: int
-    ):
+    async def save_approved_image_to_sea(self, image_hash: int):
         """
         получает изображение и сохраняет в базе данных
         детально описание см. в аннотации к convert_image_to_sea
         """
-        content: dict = await self.service.save_approved_image_to_sea(
-        )
+        content: dict = await self.service.save_approved_image_to_sea()
         return Response(content=content, media_type="image/webp")
         # return ResponseStreaming(result.get("content"))
