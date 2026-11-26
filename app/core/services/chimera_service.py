@@ -50,6 +50,24 @@ class ChimeraService:
     seaweed_fids = settings.IMAGE_FIELD
 
     @classmethod
+    async def delete_default_image_by_id(
+        cls,
+        id: int,
+        session: AsyncSession,
+    ) -> list | None:
+        """
+        удаление первого (дефолтного изображения. остальные, если они есть сдвигаются вперед
+        return: list =  model.seawwed_fids
+        """
+        result: list = await cls.repository.del_by_index_array(
+            id, 0, cls.seaweed_fids, session, 2
+        )
+        if isinstance(result, list) and len(result) > 1:
+            return result[0:2]
+        else:
+            return None
+
+    @classmethod
     async def hash_exists(
         cls, source_hash: int, ch_repository: ClickHouseRepository
     ) -> tuple | None:
@@ -66,34 +84,16 @@ class ChimeraService:
             return fid, fid_thumb
         return None
 
-    @classmethod
-    async def _find_source_img_in_click_(
-        cls,
-        source_hash: int,
-        ch_repo: ClickHouseRepository,
-        fs_manager: SeaweedFSManager,
-        full: bool = True,
-    ):
+    @staticmethod
+    def hash_key(image_hash: int | str) -> str:
         """
-        поиск изображения в базе данных по хэшу
+        генрирует уникальный ключ для redis
         """
-        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
-
-        # source_hash: int = FastImageHasher.xxhash64(content)
-        if resp := await cls.hash_exists(source_hash, ch_repo):
-            # находим и скачиваем изображение для отображения
-            logger.warning(
-                f"hash {source_hash} found. image from database will be used"
-            )
-            fid, fid_thumb = resp
-            fi = fid if full else fid_thumb
-            content: bytes = await cls.seaweed_repo.get_by_fid(fi, fs_manager)
-            return fid, fid_thumb, content
-        return None, None, None
+        return f"temp_img:{image_hash}"
 
     @staticmethod
     async def image_processing(
-        content: bytes, type: int = 4, processing: bool = True
+        content: bytes, type: int = 4
     ) -> Tuple[bytes, bytes, Dict[str, Any]]:
         """обработка изображения разными способами
         по умолчанию - web lossy, все настройки из .env
@@ -151,6 +151,122 @@ class ChimeraService:
                 return await processor_fast.process_single(content, remove_bg=True)
 
     @classmethod
+    async def append_image_by_id(
+        cls,
+        id: int | None,  #
+        file: UploadFile,
+        repo_factory: ClickHouseRepositoryFactory,
+        fs_manager: SeaweedFSManager,
+        session: AsyncSession,
+        extend: bool = False,  # True дописать в конец, False в начало
+        save: bool = True,  # Сохранять / нет ПРИЗНАК МОБИЛЬНОГО ПРИЛОЖЕНИЯ
+        approved: bool = True,  # False - поле approved in ср = True (на будущее проверять добавленные фото
+        tag: str = None,  # ручной ввод tag
+    ) -> dict:
+        """
+        запись изображения в базу и в карточку
+        """
+        # 2. получение tag по id записи + __repr__ для тэга картинки
+        if id:
+            tag = await cls.repository.get_repr_by_id(id, session) or tag
+
+        # 1. обработка изображения result = {fid: str, fid_thumb: str, content: bytes, image_hash: int}
+        result: dict = await cls._save_image_to_sea_(
+            file, tag, repo_factory, fs_manager, save, approved, id
+        )
+        # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
+        if save:    # только для web, not mobile
+            fid, fid_thumb = tuple(result.values())[:2]
+            response = await cls._assign_image_to_data_(
+                id, session, extend, fid, fid_thumb
+            )
+
+        return result
+
+    @classmethod
+    async def _save_image_to_sea_(
+        cls,
+        file: UploadFile,
+        tag: str,
+        repo_factory: ClickHouseRepositoryFactory,
+        fs_manager: SeaweedFSManager,
+        save: bool = True,
+        approved: bool = False,
+        id: int = None,
+    ) -> dict:
+        """
+        * 1. получение изображения
+        ## * 2. получение id записи + __repr__ для тэга картинки
+        * 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+        если нет, то:
+        * 4. погонка размера удаление фона, создание thumb
+        * 5. сохранение в seaweed
+        * 6. получение fid/thumb_fid
+        * 7. сохранение fid/thumb_fid/tag в каталоге ch
+        9. возврат результата (full_image/thumb)
+        """
+
+        ch_repo = repo_factory.for_table("images_metadata")
+        # 1. чтение изображения
+        content: bytes = await file.read()
+        # 2. получение hash
+        source_hash: int = FastImageHasher.xxhash64(content)
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его, ТОЛЬКО ЕСЛИ save = True
+        # если save == False значит источник фото и у него не может быьт клона в базе - фото уникальны
+        if save:
+            fid, fid_thumb, content2 = await cls._find_source_img_in_click_(
+                source_hash, ch_repo, fs_manager, save
+            )
+        if save == False or fid is None:  # это фото или изображения в базе данных нет
+            # 4-7 обработка и сохранение изображения
+            fid, fid_thumb, content2 = await cls._image_save_(
+                content,
+                tag,
+                source_hash,
+                cls.model.__name__,
+                fs_manager,
+                ch_repo,
+                4,
+                True,
+                save,
+                id,
+                approved,
+            )
+
+        return {
+            "fid": fid,
+            "fid_thumbnail": fid_thumb,
+            "content": content2,
+            "image_hash": source_hash,
+        }
+
+    @classmethod
+    async def _find_source_img_in_click_(
+        cls,
+        source_hash: int,
+        ch_repo: ClickHouseRepository,
+        fs_manager: SeaweedFSManager,
+        save: bool = True,
+        full: bool = True,
+    ):
+        """
+        поиск изображения в базе данных по хэшу
+        """
+        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
+
+        # source_hash: int = FastImageHasher.xxhash64(content)
+        if resp := await cls.hash_exists(source_hash, ch_repo):
+            # находим и скачиваем изображение для отображения
+            logger.warning(
+                f"hash {source_hash} found. image from database will be used"
+            )
+            fid, fid_thumb = resp
+            # fi = fid if full else fid_thumb
+            content: bytes = await cls.seaweed_repo.get_by_fid(fid, fs_manager)
+            return fid, fid_thumb, content
+        return None, None, None
+
+    @classmethod
     async def _image_save_(
         cls,
         content: bytes,
@@ -160,9 +276,7 @@ class ChimeraService:
         fs: SeaweedFSManager,
         click_repo: ClickHouseRepository,
         type: int = 4,
-        full: bool = False,
         save: bool = True,
-        processing: bool = True,
         id: int = None,
         approved: bool = False,
     ) -> Tuple[str, str, bytes]:
@@ -176,19 +290,24 @@ class ChimeraService:
         try:
             # обработка изображения
             result: Tuple[bytes, bytes, Dict[str, Any]] = await cls.image_processing(
-                content, type, processing
+                content, type
             )
             logger.warning("image processing finished")
             if result:
                 full_data, thumb_data, meta_data = result
-                if not save:  # не сохранять
+                if not save:  # не сохранять ТОЛЬКО ДЛЯ МОБИЛЬНЫХ ПРИЛОЖЕНИЙ
                     fid = "00,010d0fd3test"
                     fid_thumb = "00,010d0fd3test"
                     # сохранить во временной базе данных
                     await cls._redis_save_(
-                        source_hash, id, tag, full_data, thumb_data, meta_data
+                        source_hash,
+                        id=id,
+                        tag=tag,
+                        full_data=full_data,
+                        thumb_data=thumb_data,
+                        meta_data=meta_data,
                     )
-                    return (fid, fid_thumb, full_data if full else thumb_data)
+                    return (fid, fid_thumb, full_data)  # if full else thumb_data)
 
                 # * 5. сохранение в seaweed /* 6. получение fid/thumb_fid
                 return await cls._upload_to_seaweed_(
@@ -200,7 +319,6 @@ class ChimeraService:
                     meta_data,
                     fs,
                     click_repo,
-                    full,
                     approved,
                 )
             raise HTTPException(
@@ -224,7 +342,6 @@ class ChimeraService:
         meta_data: dict,
         fs: SeaweedFSManager,
         click_repo: ClickHouseRepository,
-        full: bool = True,
         approved: bool = False,  # false для всех c мобильного
     ) -> Tuple[str, str, bytes]:
         """
@@ -246,41 +363,26 @@ class ChimeraService:
         )
         await click_repo.create(meta)
         # возврат результата
-        return (fid, fid_thumb, full_data if full else thumb_data)
-
-    @staticmethod
-    def hash_key(image_hash: int | str) -> str:
-        """
-        генрирует уникальный ключ для redis
-        """
-        return f"temp_img:{image_hash}"
+        return (fid, fid_thumb, full_data)  # if full else thumb_data)
 
     @classmethod
     async def _redis_save_(
         cls,
         image_hash: int,
-        id: int | None,
-        tag: str,
-        full_bytes: bytes,
-        thumb_bytes: bytes,
-        meta_data: dict,
         ttl: int = 300,
+        **kwargs,
+        # id: int | None,
+        # tag: str,
+        # full_bytes: bytes,
+        # thumb_bytes: bytes,
+        # meta_data: dict,
+        # ttl: int = 300,
     ):
         """
         временное сохранение в redis
         """
         key = cls.hash_key(image_hash)
-        await RedisManager().save_temp_dict(
-            key=key,
-            data={
-                "id": id,
-                "tag": tag,
-                "full_img": full_bytes,
-                "thumb_img": thumb_bytes,
-                "meta_data": meta_data,
-            },
-            ttl=ttl,
-        )
+        await RedisManager().save_temp_dict(key=key, data=kwargs, ttl=ttl)
 
     @classmethod
     async def _redis_get_(
@@ -295,121 +397,13 @@ class ChimeraService:
         if not data:
             raise HTTPException(status_code=404, detail="Not found or expired")
 
-        id: int = data["id"]
-        tag: str = data["tag"]
-        full_img: bytes = data["full_img"]
-        thumb_img: bytes = data["thumb_img"]
-        meta_data: dict = data["meta_data"]
+        id: int = data.get("id")
+        tag: str = data.get("tag")
+        full_img: bytes = data.get("full_img")
+        thumb_img: bytes = data.get("thumb_img")
+        meta_data: dict = data.get("meta_data")
         return id, tag, full_img, thumb_img, meta_data
 
-    @classmethod
-    async def append_image_by_id(
-        cls,
-        id: int | None,  #
-        file: UploadFile,
-        repo_factory: ClickHouseRepositoryFactory,
-        fs_manager: SeaweedFSManager,
-        session: AsyncSession,
-        extend: bool = False,  # True дописать в конец, False в начало
-        save: bool = True,  # Сохранять / нет
-        approved: bool = True,  # ?
-        processing: bool = True,  # true обрабатываать, false необрабатывать
-        tag: str = None,  # ручной ввод tag
-    ) -> dict:
-        """
-        запись изображения в базу и в карточку
-        """
-        # 2. получение tag по id записи + __repr__ для тэга картинки
-        if id:
-            tag = await cls.repository.get_repr_by_id(id, session) or tag
-
-        # 1. обработка изображения result = {fid: str, fid_thumb: str, content: bytes, image_hash: int}
-        result: dict = await cls._save_image_to_sea_(
-            file, tag, repo_factory, fs_manager, save, approved, processing, id
-        )
-        # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
-        if save:
-            fid, fid_thumb = tuple(result.values())[:2]
-            response = await cls._assign_image_to_data_(
-                id, session, extend, fid, fid_thumb
-            )
-
-        return result
-
-    @classmethod
-    async def delete_default_image_by_id(
-        cls,
-        id: int,
-        session: AsyncSession,
-    ) -> list | None:
-        """
-        удаление первого (дефолтного изображения. остальные, если они есть сдвигаются вперед
-        return: list =  model.seawwed_fids
-        """
-        result: list = await cls.repository.del_by_index_array(
-            id, 0, cls.seaweed_fids, session, 2
-        )
-        if isinstance(result, list) and len(result) > 1:
-            return result[0:2]
-        else:
-            return None
-
-    @classmethod
-    async def _save_image_to_sea_(
-        cls,
-        file: UploadFile,
-        tag: str,
-        repo_factory: ClickHouseRepositoryFactory,
-        fs_manager: SeaweedFSManager,
-        save: bool = True,
-        approved: bool = False,
-        processing: bool = True,
-        id: int = None,
-    ) -> dict:
-        """
-        * 1. получение изображения
-        ## * 2. получение id записи + __repr__ для тэга картинки
-        * 3. поиск такого же изображения в базе (по хэшу), если есть берем его
-        * 4. погонка размера удаление фона, создание thumb
-        * 5. сохранение в seaweed
-        * 6. получение fid/thumb_fid
-        * 7. сохранение fid/thumb_fid/tag в каталоге ch
-        9. возврат результата (full_image/thumb)
-        """
-
-        ch_repo = repo_factory.for_table("images_metadata")
-        # 1. чтение изображения
-        content: bytes = await file.read()
-        # 2. получение hash
-        source_hash: int = FastImageHasher.xxhash64(content)
-        # 3. поиск такого же изображения в базе (по хэшу), если есть берем его
-        fid, fid_thumb, content2 = await cls._find_source_img_in_click_(
-            source_hash, ch_repo, fs_manager
-        )
-
-        if fid is None:  # изображения в базе данных нет
-            # 4-7 обработка и сохранение изображения
-            fid, fid_thumb, content2 = await cls._image_save_(
-                content,
-                tag,
-                source_hash,
-                cls.model.__name__,
-                fs_manager,
-                ch_repo,
-                4,
-                True,
-                save,
-                processing,
-                id,
-                approved,
-            )
-
-        return {
-            "fid": fid,
-            "fid_thumbnail": fid_thumb,
-            "content": content2,
-            "image_hash": source_hash,
-        }
 
     @classmethod
     async def _assign_image_to_data_(
@@ -464,11 +458,11 @@ class ChimeraService:
         repo_factory: ClickHouseRepositoryFactory,
         fs: SeaweedFSManager,
         type: int = 4,
-        full: bool = True,
     ):
         """
+        второй этап мобильного pipeline (первый append_image_by_id с save=False)
         сохранение одобреного изображения в seaweed и items
-        1. получение данных их redis
+        1. получение данных из redis
         2. сохранение в seaweed
         3. сохранение в каталог ch
         4. проверка id is not None:
@@ -500,10 +494,13 @@ class ChimeraService:
             table,
             meta_data,
             fs,
-            ch_repo,
-            full,
+            ch_repo
         )
         if data is not None:
+            async with db_manager.session_maker() as session:
+                return await cls._assign_image_to_data_(
+                    id, session, True, data[:2]
+                )
             return {"result": True, "detail": "Изображение успешно сохранено"}
         return {"result": False, "detail": "Ошибка сохранения изображения"}
 

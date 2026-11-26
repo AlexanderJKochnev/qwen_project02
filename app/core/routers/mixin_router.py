@@ -248,6 +248,7 @@ class ChimeraRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        """ добавлять через self.setup_route_custom("/upload_image", self.convert_image_to_sea, "POST")
         self.router.add_api_route(
             "/ch/add_image",
             self.append_image_by_id,
@@ -260,6 +261,7 @@ class ChimeraRouter:
             methods=["POST"],
             openapi_extra={"x-request-schema": None},
         )
+        """
         # добавление остальных роутов
         next_method = getattr(super(), "setup_routes", None)
         if next_method:
@@ -293,9 +295,11 @@ class ChimeraRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """
-        получает, обрабаывает и сохраняет изображение в базу данных и в запись
+        НЕ ИСПОЛЬЗУЕТСЯ
+        получает, обрабаывает и сохраняет изображение в базу данных и в запись в начало
+        tag картинки по __repr__ основной записи
         на входе id,  UploadFile
-        на выходе возвращает картинку
+        на выходе возвращает картинку или thumbnail
         """
         result: dict = await self.service.append_image_by_id(
             id, file, repo_factory, fs_manager, session
@@ -306,7 +310,6 @@ class ChimeraRouter:
         self,
         id: int = Query(..., description="id записи в которую добавляется изображение"),
         file: UploadFile = File(..., description="файл изображения"),
-        # full: bool = Query(True, description="True: full, False: thumb"),
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
         ),
@@ -315,7 +318,8 @@ class ChimeraRouter:
     ):
         """
         принимает id UpoadFile
-        обрабатывает и сохраняет в начале
+        обрабатывает и сохраняет в начале (ставит дефолтной)
+        tag картинки по __repr__ основной записи
         """
         result: dict = await self.service.append_image_by_id(
             id,
@@ -332,7 +336,6 @@ class ChimeraRouter:
         self,
         id: int = Query(..., description="id записи в которую добавляется изображение"),
         file: UploadFile = File(..., description="файл изображения"),
-        # full: bool = Query(True, description="True: full, False: thumb"),
         repo_factory: ClickHouseRepositoryFactory = Depends(
             get_clickhouse_repository_factory
         ),
@@ -340,10 +343,9 @@ class ChimeraRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """
-
         принимает id UpoadFile
-        обрабатывает и сохраняет в конце списка изображений
-
+        обрабатывает и сохраняет в конце списка изображений (сток)
+        tag картинки по __repr__ основной записи
         """
         result: dict = await self.service.append_image_by_id(
             id,
@@ -366,11 +368,12 @@ class ChimeraRouter:
         id: int | None = None,
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
-        save: bool = False,
-        byte_only: bool = True,
-        approved: bool = False,
+        save: bool = False,  # для web возможность сохранить - также это признак мобильного приложения
+        byte_only: bool = True,  # возвращает совместимый с mobile формат
+        approved: bool = False,  # для web возможность сразу записать проверенную картинку
     ):
         """
+        используется в мобильном приложении
         получает изображение / обрабатывает / проверяеm наличие в базе данных
         если save = False - просто возвращает результат
         если  save = True - сохраняет в базу данных
@@ -390,10 +393,9 @@ class ChimeraRouter:
             repo_factory,
             fs_manager,
             session,
-            False,  # extend False
+            False,  # extend False - запись первой картинкой
             save,
             approved,
-            True,  # processing
             tag,
         )
         content: bytes = result.get("content")
@@ -418,7 +420,7 @@ class ChimeraRouter:
         получает изображение и сохраняет в базе данных
         детально описание см. в аннотации к convert_image_to_sea
         """
-        logger.warning(f"save_approved_to_sea: {image_hash}")
+        logger.critical(f"save_approved_to_sea: {image_hash}")
         content: dict = await self.service.save_approved_image_to_sea(
             image_hash, repo_factory, fs_manager
         )
