@@ -8,6 +8,7 @@ from sqlalchemy import update, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories.sqlalchemy_repository import Repository
+from app.core.utils.alchemy_utils import print_raw
 from app.core.utils.common_utils import getter
 from app.core.types import ModelType
 from loguru import logger  # noqa: F401
@@ -54,6 +55,7 @@ class ArrayRepository:
         logger.critical(f"{values=} ==================")
         try:
             stmt = update(model).where(model.id == id).values(**{arrayName: values})
+            print_raw(stmt)
             await session.execute(stmt)
             await session.commit()
         except Exception as e:
