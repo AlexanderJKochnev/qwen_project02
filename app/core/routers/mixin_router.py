@@ -390,7 +390,7 @@ class ChimeraRouter:
             repo_factory,
             fs_manager,
             session,
-            False,  # extend
+            False,  # extend False
             save,
             approved,
             True,  # processing

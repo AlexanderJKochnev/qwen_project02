@@ -192,13 +192,14 @@ class ArrayService:
                 detail=f"{cls.model.__name__} model has no images at all",
             )
         # 1. получение image_id by id
-        image_id = await cls.get_item_of_array_by_id(
+        image_id: str = await cls.get_item_of_array_by_id(
             request,
             id,
             arrayColname,
             session,
             pos,
         )
+        logger.critical(f'{image_id}, {type(image_id)=}')
         # если изображения нет - генерирует картинку по названию
         if not image_id:
             # image_id = get_default_image(request, pos)
