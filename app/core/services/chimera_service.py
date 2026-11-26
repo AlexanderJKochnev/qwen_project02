@@ -167,7 +167,7 @@ class ChimeraService:
         запись изображения в базу и в карточку
         """
         # 2. получение tag по id записи + __repr__ для тэга картинки
-        logger.critical(f'======================={id}=====================')
+        logger.critical(f"======================={id}=====================")
         if id:
             tag = await cls.repository.get_repr_by_id(id, session) or tag
 
