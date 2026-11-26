@@ -50,9 +50,15 @@ class ArrayRepository:
     ):
         """сохранение значения в поле массива"""
         model = cls.model
-        stmt = update(model).where(model.id == id).values(**{arrayName: values})
-        await session.execute(stmt)
-        await session.commit()
+        logger.critical(f"{arrayName=} ==================")
+        logger.critical(f"{values=} ==================")
+        try:
+            stmt = update(model).where(model.id == id).values(**{arrayName: values})
+            await session.execute(stmt)
+            await session.commit()
+        except Exception as e:
+            logger.error(e)
+            raise Exception
 
     @classmethod
     async def get_array_by_id(
