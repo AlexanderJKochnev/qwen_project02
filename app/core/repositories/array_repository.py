@@ -38,7 +38,7 @@ class ArrayRepository:
             return []
         # res = result.mappings().one_or_none()
         # return res.get(arrayName) or []
-        res: List | None = result.one_or_none()
+        res: List | None = result.scalar_one_or_none()
         logger.critical(f"{res=}, {type(res)=}")
         return res
 
