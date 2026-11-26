@@ -55,7 +55,10 @@ class ArrayService:
         pos: int = 0,
     ) -> Any:
         """получение элемента массива по id и индексу"""
-        result = await cls.repository.get_array_by_id(id, arrayName, session)
+        result: list = await cls.repository.get_array_by_id(id, arrayName, session)
+        logger.critical(f"get_item_of_array_by_id: {result=}")
+        logger.critical(f"get_item_of_array_by_id: {len(result)=}")
+        logger.critical(f"get_item_of_array_by_id: {result[min(len(result), pos)]=}")
         if result:
             return result[min(len(result), pos)]
         else:
@@ -199,7 +202,7 @@ class ArrayService:
             session,
             pos,
         )
-        logger.critical(f'{image_id}, {type(image_id)=}')
+        logger.critical(f"{image_id}, {type(image_id)=}")
         # если изображения нет - генерирует картинку по названию
         if not image_id:
             # image_id = get_default_image(request, pos)
