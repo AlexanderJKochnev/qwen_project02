@@ -416,13 +416,18 @@ class ChimeraService:
         сохраняет fid, fid_thumb в запись
         возвращает все fids для этой записи
         """
+        arrayName: str = settings.IMAGE_FIELD
+        new_elements: tuple[str, str] = fids
+        
         fids: Tuple = fids
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
         if extend:
+            logger.warning(f"{extend} ===========================")
             mtd = cls.repository.add_to_array  # записываем в конец
         else:
+            logger.warning(f"{extend} ===========================")
             mtd = cls.repository.add_first_to_array  # записываем в начало
-        resp: List = await mtd(id, fids, cls.seaweed_fids, session)
+        resp: List = await mtd(id, new_elements, arrayName, session)
         return resp
 
     @classmethod
@@ -490,8 +495,11 @@ class ChimeraService:
         )
         if data is not None:
             async with db_manager.session_maker() as session:
-                return await cls._assign_image_to_data_(id, session, True, data[:2])
-            return {"result": True, "detail": "Изображение успешно сохранено"}
+                response = await cls._assign_image_to_data_(
+                    id, session, False, data[:2]
+                )
+            if response is not None:
+                return {"result": True, "detail": "Изображение успешно сохранено"}
         return {"result": False, "detail": "Ошибка сохранения изображения"}
 
 
