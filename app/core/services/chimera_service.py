@@ -448,7 +448,7 @@ class ChimeraService:
         if result is not None:
             async with db_manager.session_maker() as session:
                 return await cls._assign_image_to_data_(
-                    id, session, True, tuple(result.values())[:2]
+                    id, session, True, *tuple(result.values())[:2]
                 )  # данные обрабатываются но не сохраняются в
             # return tuple(result.values())[:2]
         return None
@@ -494,7 +494,7 @@ class ChimeraService:
         if data is not None:
             async with db_manager.session_maker() as session:
                 response = await cls._assign_image_to_data_(
-                    id, session, False, data[:2]
+                    id, session, False, *data[:2]
                 )
             if response is not None:
                 return {"result": True, "detail": "Изображение успешно сохранено"}
