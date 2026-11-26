@@ -365,7 +365,7 @@ class ChimeraRouter:
         ),
         tag: str = Query(..., description="наименовение"),
         file: UploadFile = File(..., description="файл изображения"),
-        id: int | None = None,
+        id: str | None = None,
         fs_manager: SeaweedFSManager = Depends(get_swfs),
         session: AsyncSession = Depends(get_db),
         save: bool = False,  # для web возможность сохранить - также это признак мобильного приложения
@@ -387,6 +387,9 @@ class ChimeraRouter:
         сохранением
         """
         logger.warning(f"{tag=}, {id=}")
+        if id and isinstance(id, str):
+            id = int(str)
+
         result: dict = await self.service.append_image_by_id(
             id,
             file,
