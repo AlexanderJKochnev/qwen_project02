@@ -294,7 +294,7 @@ class ChimeraService:
             logger.warning("image processing finished")
             if result:
                 full_data, thumb_data, meta_data = result
-                logger.critical(f'{meta_data=}')
+                logger.critical(f"{meta_data=}")
                 if not save:  # не сохранять ТОЛЬКО ДЛЯ МОБИЛЬНЫХ ПРИЛОЖЕНИЙ
                     fid = "00,010d0fd3test"
                     fid_thumb = "00,010d0fd3test"
@@ -396,14 +396,13 @@ class ChimeraService:
         data = await RedisManager().get_temp_dict(key)
         if not data:
             raise HTTPException(status_code=404, detail="Not found or expired")
-
         id: int = data.get("id")
         tag: str = data.get("tag")
-        full_img: bytes = data.get("full_img")
-        thumb_img: bytes = data.get("thumb_img")
+        full_data: bytes = data.get("full_data")
+        thumb_data: bytes = data.get("thumb_data")
         meta_data: dict = data.get("meta_data")
         logger.warning(f"======={meta_data=}")
-        return id, tag, full_img, thumb_img, meta_data
+        return id, tag, full_data, thumb_data, meta_data
 
     @classmethod
     async def _assign_image_to_data_(
