@@ -382,6 +382,7 @@ class ChimeraService:
         временное сохранение в redis
         """
         key = cls.hash_key(image_hash)
+        logger.pretty(kwargs)
         await RedisManager().save_temp_dict(key=key, data=kwargs, ttl=ttl)
 
     @classmethod
@@ -401,7 +402,7 @@ class ChimeraService:
         full_data: bytes = data.get("full_data")
         thumb_data: bytes = data.get("thumb_data")
         meta_data: dict = data.get("meta_data")
-        logger.warning(f"======={meta_data=}")
+        logger.warning(f"======={id=}, {tag=}")
         return id, tag, full_data, thumb_data, meta_data
 
     @classmethod
