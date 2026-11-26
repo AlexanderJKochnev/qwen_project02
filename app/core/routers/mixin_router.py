@@ -315,7 +315,7 @@ class ChimeraRouter:
     ):
         """
         принимает id UpoadFile
-        обрабатывает и сохраняет вначале
+        обрабатывает и сохраняет в начале
         """
         result: dict = await self.service.append_image_by_id(
             id,
@@ -385,12 +385,20 @@ class ChimeraRouter:
         """
         logger.warning(f"{tag=}, {id=}")
         result: dict = await self.service.append_image_by_id(
-            id, file, repo_factory, fs_manager, session, save, approved
+            id,
+            file,
+            repo_factory,
+            fs_manager,
+            session,
+            False,  # extend
+            save,
+            approved,
+            True,  # processing
+            tag,
         )
         content: bytes = result.get("content")
         image_hash: str = f"{result.get('image_hash')}"
         if byte_only:
-            logger.warning(f"{image_hash=}")
             return Response(
                 content=content,
                 media_type="image/webp",

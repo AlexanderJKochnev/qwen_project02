@@ -181,10 +181,9 @@ class ImageProcessor:
                     try:
                         new_session = get_new_session()
                         session = new_session(self.config.rembg_model)
-                        logger.critical(f"{type(session)=}")
-                        logger.info(
-                            f"Модель rembg '{self.config.rembg_model}' успешно загружена"
-                        )
+                        # logger.info(
+                        #     f"Модель rembg '{self.config.rembg_model}' успешно загружена"
+                        # )
                         return session
                     except Exception as e:
                         logger.error(f"Ошибка загрузки модели rembg: {e}")

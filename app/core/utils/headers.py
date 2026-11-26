@@ -128,10 +128,13 @@ def make_meta(
     data_hash: int,
     table_name: str,
     mime_type: str,
+    approved: bool = True,
 ):
     """
     make meta for seawwed images for clickhouse records
+    approved value is inverted (0 - True, 1 - False
     """
+    appr = 0 if approved else 1
     return {
         "fid": fid,
         "fid_thumb": fid_thumb,
@@ -141,6 +144,7 @@ def make_meta(
         "data_hash": data_hash,
         "table": table_name,
         "mime_type": mime_type,
+        "approved": appr,
     }
 
 

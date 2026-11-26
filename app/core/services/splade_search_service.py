@@ -52,11 +52,8 @@ class InvertedSparseSearch(TranslateService):
         # перевод запроса
         async with db_manager.session_maker() as session:
             query = await cls.simple_search(session, openai_client, query)
-        logger.info(f"{query=}")
         t1 = time.perf_counter()  # translate
         q_vec = await sparse_client.embed_query(query)
-        # logger.info(f"q_vec")
-        logger.pretty(q_vec, level="WARNING")
         # q_doc = await sparse_client.embed_documents(query)
         # logger.pretty(q_doc, title="query_doc:", level="INFO")
         t2 = time.perf_counter()  # embedding
