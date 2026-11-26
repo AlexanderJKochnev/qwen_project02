@@ -175,7 +175,7 @@ class ChimeraService:
             file, tag, repo_factory, fs_manager, save, approved, id
         )
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
-        if save:    # только для web, not mobile
+        if save:  # только для web, not mobile
             fid, fid_thumb = tuple(result.values())[:2]
             response = await cls._assign_image_to_data_(
                 id, session, extend, fid, fid_thumb
@@ -227,7 +227,6 @@ class ChimeraService:
                 fs_manager,
                 ch_repo,
                 4,
-                True,
                 save,
                 id,
                 approved,
@@ -404,7 +403,6 @@ class ChimeraService:
         meta_data: dict = data.get("meta_data")
         return id, tag, full_img, thumb_img, meta_data
 
-
     @classmethod
     async def _assign_image_to_data_(
         cls,
@@ -487,20 +485,11 @@ class ChimeraService:
         # return full_data
 
         data: Tuple[str, str, bytes] = await cls._upload_to_seaweed_(
-            full_data,
-            thumb_data,
-            tag,
-            image_hash,
-            table,
-            meta_data,
-            fs,
-            ch_repo
+            full_data, thumb_data, tag, image_hash, table, meta_data, fs, ch_repo
         )
         if data is not None:
             async with db_manager.session_maker() as session:
-                return await cls._assign_image_to_data_(
-                    id, session, True, data[:2]
-                )
+                return await cls._assign_image_to_data_(id, session, True, data[:2])
             return {"result": True, "detail": "Изображение успешно сохранено"}
         return {"result": False, "detail": "Ошибка сохранения изображения"}
 
