@@ -39,8 +39,7 @@ class ArrayRepository:
         # res = result.mappings().one_or_none()
         # return res.get(arrayName) or []
         res: List | None = result.one_or_none()
-        logger.critical(f"{res=}, {res.extend(['222'])=}")
-
+        logger.critical(f"{res=}, {type(res)=}")
         return res
 
     @classmethod
