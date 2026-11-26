@@ -167,6 +167,7 @@ class ChimeraService:
         запись изображения в базу и в карточку
         """
         # 2. получение tag по id записи + __repr__ для тэга картинки
+        logger.critical(f'======================={id}=====================')
         if id:
             tag = await cls.repository.get_repr_by_id(id, session) or tag
 
@@ -382,7 +383,7 @@ class ChimeraService:
         временное сохранение в redis
         """
         key = cls.hash_key(image_hash)
-        logger.pretty(kwargs.get('id'))
+        logger.pretty(kwargs.get("id"))
         await RedisManager().save_temp_dict(key=key, data=kwargs, ttl=ttl)
 
     @classmethod
