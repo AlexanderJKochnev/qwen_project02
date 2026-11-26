@@ -409,7 +409,7 @@ class ChimeraService:
         cls,
         id: int,
         session: AsyncSession,
-        extend: bool = True,  # True - add to the end, False - add to the first place
+        extend: bool = False,  # True - add to the end, False - add to the first place
         *fids,  # fids, fids_thumb, ...
     ) -> List[str]:
         """

@@ -77,7 +77,7 @@ class ArrayRepository:
         model:          модель
         arrayName:      имя поля
         """
-        array_list: List[str] = await cls._get_array_(id, arrayName, session)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session) or []
         array_list.extend(new_elements)
         if save:
             await cls._set_array_(id, arrayName, array_list, session)
@@ -100,9 +100,8 @@ class ArrayRepository:
         arrayName:      имя поля
         """
         new_elements: list = list(new_elements)
-        array_list: List[str] = await cls._get_array_(id, arrayName, session)
-        if array_list:
-            new_elements.extend(array_list)
+        array_list: List[str] = await cls._get_array_(id, arrayName, session) or []
+        new_elements.extend(array_list)
         if save:
             await cls._set_array_(id, arrayName, new_elements, session)
         return new_elements
