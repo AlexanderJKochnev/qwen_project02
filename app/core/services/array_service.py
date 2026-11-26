@@ -56,7 +56,7 @@ class ArrayService:
     ) -> Any:
         """получение элемента массива по id и индексу"""
         result: list = await cls.repository.get_array_by_id(id, arrayName, session)
-        logger.critical(f"get_item_of_array_by_id: {result=}")
+        logger.critical(f"get_item_of_array_by_id: {result=} ,  {type(result)=}")
         logger.critical(f"get_item_of_array_by_id: {len(result)=}")
         logger.critical(f"get_item_of_array_by_id: {result[min(len(result), pos)]=}")
         if result:
