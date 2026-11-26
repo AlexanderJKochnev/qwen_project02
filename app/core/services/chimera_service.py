@@ -418,14 +418,12 @@ class ChimeraService:
         """
         arrayName: str = settings.IMAGE_FIELD
         new_elements: tuple[str, str] = fids
-        
+
         fids: Tuple = fids
         # 8. сохранение fid/thumb_fid в поле seaweed_fids записи
         if extend:
-            logger.warning(f"{extend} ===========================")
             mtd = cls.repository.add_to_array  # записываем в конец
         else:
-            logger.warning(f"{extend} ===========================")
             mtd = cls.repository.add_first_to_array  # записываем в начало
         resp: List = await mtd(id, new_elements, arrayName, session)
         return resp
