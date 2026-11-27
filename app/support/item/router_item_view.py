@@ -201,7 +201,6 @@ class ItemViewRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """Получить список элементов с пагинацией и локализацией"""
-        logger.critical(f"get_list_paginated =======================")
         result = await self.service.get_list_view_page(
             request, page, page_size, session, lang
         )
@@ -314,6 +313,7 @@ class ItemViewRouter:
         USED ONLY FOR ITEMS_PREACT! IT IS VERY IMPORTANT! FTS SEARCH!
         ItemService.execute_smart_search_page -> app.core.utils.alchemy_utils.transform_list_view
         """
+        logger.critical(f"search_smart_page =======================")
         result = await self.service.execute_smart_search_page(
             request, lang, search_str, session, limit, page
         )
