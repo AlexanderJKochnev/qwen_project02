@@ -161,7 +161,7 @@ class ItemRouter(
         session: AsyncSession = Depends(get_db),
     ):
         """Получить детальную информацию по элементу с локализацией"""
-        logger.warning('get_detail_view ==========================')
+        logger.warning("get_detail_view ==========================")
         item = await self.service.get_detail_view(request, lang, id, session)
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
