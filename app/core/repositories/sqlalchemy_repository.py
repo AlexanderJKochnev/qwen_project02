@@ -752,10 +752,7 @@ class Repository(ChunkRepository, metaclass=RepositoryMeta):
         """
         model = cls.model
         stmt = cls.get_query().where(model.id == id)
-        """
-        compiled_pg = stmt.compile(dialect=postgresql.dialect())
-        logger.critical(str(compiled_pg))
-        """
+        print_raw(stmt)
         return await cls.get_one_or_none(stmt, session)
 
     @classmethod
