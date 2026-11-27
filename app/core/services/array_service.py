@@ -201,7 +201,7 @@ class ArrayService:
         )
         logger.critical(f"{image_id}, {type(image_id)=}")
         # если изображения нет - генерирует картинку по названию
-        if not image_id:
+        if image_id is None:
             # image_id = get_default_image(request, pos)
             image: bytes = await cls.generate_random_image_by_id(
                 request, id, session, False
