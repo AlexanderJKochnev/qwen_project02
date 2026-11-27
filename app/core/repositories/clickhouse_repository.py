@@ -136,7 +136,7 @@ class ClickHouseRepository:
     # READ
     # ============================================================
 
-    async def get_by_id(
+    async def get_ch_by_id(
         self,
         id_field: str,
         id_value: Any,

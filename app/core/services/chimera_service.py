@@ -74,7 +74,7 @@ class ChimeraService:
         """
         проверка - существует ли уже изображение если да - возвращает fis fid_thumb, если нет - None
         """
-        res: dict = await ch_repository.get_by_id(
+        res: dict = await ch_repository.get_ch_by_id(
             "data_hash", source_hash, ["fid", "fid_thumb", "tags"]
         )
         if (
