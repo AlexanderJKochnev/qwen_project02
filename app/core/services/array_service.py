@@ -319,8 +319,9 @@ class ArrayService:
         """
         генерация рисунка по тексту с адаптивной цветовой палитрой - новый метод
         """
-        logger.critical(f"{id} =============")
         instance: Type[ModelType] = await cls.repository.get_by_id(id, session)
+        if instance is None:
+            return None
         item_dict: dict = instance.to_dict_fast()
         drink_dict = item_dict.get("drink")
         # get txt
