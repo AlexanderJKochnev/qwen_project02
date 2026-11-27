@@ -388,8 +388,7 @@ class ChimeraRouter:
         """
         logger.warning(f"{tag=}, {id=}")
         if id and isinstance(id, str):
-            id = int(str)
-
+            id = int(id)
         result: dict = await self.service.append_image_by_id(
             id,
             file,
