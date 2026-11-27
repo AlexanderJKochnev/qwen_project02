@@ -187,7 +187,7 @@ class ItemViewRouter:
         limit: int = 20,
     ):
         """Получить список элементов с локализацией"""
-
+        logger.critical(f"get_list =======================")
         result = await self.service.get_list_view(request, lang, session, limit)
         return orresponse(result)
         # return result
@@ -201,6 +201,7 @@ class ItemViewRouter:
         session: AsyncSession = Depends(get_db),
     ):
         """Получить список элементов с пагинацией и локализацией"""
+        logger.critical(f"get_list_paginated =======================")
         result = await self.service.get_list_view_page(
             request, page, page_size, session, lang
         )

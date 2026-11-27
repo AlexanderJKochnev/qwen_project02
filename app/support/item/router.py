@@ -160,8 +160,9 @@ class ItemRouter(
         id: int = Path(..., description="ID элемента"),
         session: AsyncSession = Depends(get_db),
     ):
-        """Получить детальную информацию по элементу с локализацией"""
-        logger.warning("get_detail_view ==========================")
+        """Получить детальную информацию по элементу с локализацией
+        см get_detail in Items.router_item_view.py
+        """
         item = await self.service.get_detail_view(request, lang, id, session)
         if not item:
             raise HTTPException(status_code=404, detail=f"Item with id {id} not found")
