@@ -476,6 +476,7 @@ class BaseRouter:
         Поиск по всем текстовым полям основной таблицы БЕЗ пагинации
         """
         result = await self.service.search_display_name(search, session, limit)
+        logger.pretty(result, title="search_display_name_all")
         return orresponse(result)
 
 
